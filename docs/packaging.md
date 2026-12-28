@@ -201,6 +201,15 @@ first. Call a system a preview where its checks have not been run.
 
 Do not treat a green packaging workflow as proof that soak passed.
 
+## winget
+
+`node scripts/winget-manifest.mjs <version> <folder>` writes the three manifest files
+for a **published** release. Copy them to `manifests/i/izkac/Helm/<version>/` in a fork of
+[winget-pkgs](https://github.com/microsoft/winget-pkgs), check them with
+`winget validate --manifest <folder>` and `winget install --manifest <folder>`, and open
+one pull request per version. The publisher in `tauri.conf.json` must stay: a different
+"Helm" by "Helm" is in winget, and winget matches installed programs by name and publisher.
+
 ## Licenses and source code
 
 Helm uses the [GNU GPL version 3 only](../LICENSE). Before publishing binaries,
