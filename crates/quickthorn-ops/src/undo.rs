@@ -39,7 +39,7 @@ fn record_effect_history_visit(count: usize) {
 /// The operation engine stores this token unchanged. Its producer defines the
 /// token and must keep it stable across queue restarts; receipt code never
 /// guesses provider identity from a path or from [`quickthorn_vfs::ProviderKind`].
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ProviderIdentity {
     token: String,

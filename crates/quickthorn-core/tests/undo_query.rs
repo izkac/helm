@@ -299,3 +299,41 @@ fn job_updated_invalidates_undo_and_frontend_requeries_authoritative_state() {
     assert!(saw_invalidation, "job update must invalidate Jobs and Undo");
     assert_eq!(query_undo(&mut workspace).state, UndoState::Ready);
 }
+
+#[test]
+fn a_step_whose_drive_is_gone_is_not_listed_as_ready() {
+    let vfs = Arc::new(FakeVfs::builder().dir("/panes").build());
+    let (mut workspace, engine, queue) = workspace_with_engine(Arc::clone(&vfs));
+    let job = engine
+        .submit(JobSpec::new(
+            JobRequest::CreateFile {
+                path: path("/new.txt"),
+            },
+            ConflictPolicy::Fail,
+        ))
+        .expect("submit create");
+    assert_eq!(engine.wait(job), Some(JobState::Completed));
+    assert!(query_undo(&mut workspace).undo_stack[0].available);
+    drop((workspace, engine));
+
+    let mut mounts = MountTable::new();
+    mounts.mount(
+        VPath::from_segments(Vec::new()),
+        Arc::clone(&vfs) as Arc<dyn VfsProvider + Send + Sync>,
+    );
+    let mut workspace =
+        Workspace::new(mounts, path("/panes"), path("/panes")).expect("workspace opens");
+    let engine = Engine::open_with_provider_identity(
+        vfs,
+        ProviderIdentity::new("fake:another-drive"),
+        quickthorn_ops::Journal::open(queue.path().join("queue.jsonl")).expect("queue journal"),
+        workspace.job_event_sink(),
+    )
+    .expect("durable engine");
+    workspace.attach_engine(Arc::new(engine));
+
+    let info = query_undo(&mut workspace);
+    assert_eq!(info.state, UndoState::Unavailable);
+    assert!(!info.undo_stack[0].available);
+    assert_eq!(info.undo_stack[0].reason, info.disabled_reason);
+}
