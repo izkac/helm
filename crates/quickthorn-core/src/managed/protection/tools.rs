@@ -345,7 +345,7 @@ pub(super) fn skip(p: &Policy, path: &Path, kind: &str) -> bool {
         return true;
     }
     if kind == "Temporary session" && !p.preferences.excluded_tools.is_empty() {
-        match super::super::lease::read_disk(&super::super::lease::path_in(&path)) {
+        match super::super::lease::read_disk(&super::super::lease::path_in(path)) {
             Ok(Some(lease)) => return p.preferences.excluded_tools.contains(&lease.producer),
             _ => return true,
         }

@@ -44,7 +44,7 @@ pub(super) fn protected(path: &Path, view: &ConfigView) -> Result<()> {
         {
             return Err(format!("Protected by {}", p.display()));
         }
-        if p != path && lease::path_in(&p).try_exists().map_err(|e| e.to_string())? {
+        if p != path && lease::path_in(p).try_exists().map_err(|e| e.to_string())? {
             return Err("Inside a managed session or pinned container".into());
         }
         if p.join(".git").try_exists().map_err(|e| e.to_string())? {
@@ -92,7 +92,7 @@ fn session(path: &Path, view: &ConfigView, dir: &Path) -> Result<()> {
     if !cfg!(windows) {
         return Err("Exclusive access to temporary files cannot be established here.".into());
     }
-    let mut lease = lease::read_disk(&lease::path_in(&path))
+    let mut lease = lease::read_disk(&lease::path_in(path))
         .map_err(|e| e.to_string())?
         .ok_or("Missing session record")?;
     if lease.ended.is_none() {
@@ -299,7 +299,7 @@ pub(super) fn recognize(path: &Path) -> Option<&'static str> {
     if name.starts_with("s-") && path.ancestors().nth(2)?.file_name()?.to_str()? == "incremental" {
         return Some("Cargo incremental");
     }
-    if lease::path_in(&path).is_file() {
+    if lease::path_in(path).is_file() {
         return Some("Temporary session");
     }
     Some(match name.as_str() {

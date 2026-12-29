@@ -272,7 +272,7 @@ impl FolderAction<'_> {
             )
         })?;
         Lease::for_folder(previous, kind, why, canonical.into(), at)
-            .map_err(|error| lease_error(&lease::path_in(&path), error))
+            .map_err(|error| lease_error(&lease::path_in(path), error))
     }
 
     fn check_kind(&self, kind: &str) -> Result<(), ManagedError> {
@@ -293,7 +293,7 @@ impl FolderAction<'_> {
         lease: &Lease,
         replaces_invalid_lease: bool,
     ) -> Result<ActionResult, ManagedError> {
-        let lease_path = lease::path_in(&path);
+        let lease_path = lease::path_in(path);
         let bytes = lease
             .encode()
             .map_err(|error| lease_error(&lease_path, error))?;
@@ -347,7 +347,7 @@ pub(super) fn publish_folder(
 }
 
 pub(super) fn new_lease_file(folder: &Path, lease: &Lease) -> Result<(), ManagedError> {
-    let path = lease::path_in(&folder);
+    let path = lease::path_in(folder);
     let bytes = lease.encode().map_err(|error| lease_error(&path, error))?;
     crate::atomic_file::write(&path, &bytes)
         .map_err(|error| ManagedError::io(&path, "save lease", error))

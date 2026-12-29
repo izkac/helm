@@ -82,6 +82,8 @@ pub fn move_data(old: &Path, new: &Path) -> io::Result<bool> {
     rename_inside(new)?;
     // Fails while programs are still there, which is right.
     let _ = fs::remove_dir(old);
+    // The web view's cache. It holds nothing Helm stored itself.
+    let _ = fs::remove_dir_all(old.with_file_name("dev.helm.desktop"));
     Ok(!names.is_empty())
 }
 
@@ -230,6 +232,7 @@ mod tests {
         fs::write(old.join("queue/queue.jsonl"), "jobs").unwrap();
         fs::write(old.join("edit-sessions/one/.helm-edit-session.json"), "{}").unwrap();
         fs::write(old.join("helm-cli.exe"), "program").unwrap();
+        fs::create_dir_all(base.path().join("dev.helm.desktop/EBWebView")).unwrap();
         fs::write(
             old.join("settings.toml"),
             "[ui]\ntheme = \"night-helm\"\nstart = 'S:/Projects/helm'\ncontext_menu = \"helm\"\n[keymap]\npreset = 'helm-default'\n",
@@ -265,6 +268,7 @@ mod tests {
             .map(|e| e.unwrap().file_name())
             .collect();
         assert_eq!(left, ["helm-cli.exe"]);
+        assert!(!base.path().join("dev.helm.desktop").exists());
     }
 
     #[test]

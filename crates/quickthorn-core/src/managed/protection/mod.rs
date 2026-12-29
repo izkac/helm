@@ -180,7 +180,7 @@ struct Completion {
 }
 
 pub(super) fn session_key(path: &Path) -> Option<String> {
-    let lease = super::lease::read_disk(&super::lease::path_in(&path)).ok()??;
+    let lease = super::lease::read_disk(&super::lease::path_in(path)).ok()??;
     if lease.supervision_lost.is_some()
         || lease.ended.is_some()
         || lease.pid.is_none()

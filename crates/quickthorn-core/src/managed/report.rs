@@ -401,7 +401,7 @@ impl Inspection<'_> {
             }
         }
         let mut lease_path = relative.clone();
-        lease_path.push(lease::file_name(&path).into());
+        lease_path.push(lease::file_name(path).into());
         let result = match self
             .provider
             .read_bounded_no_follow(&lease_path, lease::MAX_BYTES)
@@ -419,7 +419,7 @@ impl Inspection<'_> {
                 folder.state = ManagedLeaseState::Invalid;
                 folder
                     .reasons
-                    .push(lease_read_error(&lease::path_in(&path), &error).to_string());
+                    .push(lease_read_error(&lease::path_in(path), &error).to_string());
                 return facts;
             }
         };

@@ -479,7 +479,7 @@ fn recorded_folder_kind(
 }
 
 fn read_lease_for_scheduled(folder: &Path) -> Result<Lease, String> {
-    let lease_path = lease::path_in(&folder);
+    let lease_path = lease::path_in(folder);
     let file = quickthorn_platform::fs_no_follow::open_regular_file(&lease_path)
         .map_err(|error| format!("Could not read folder note: {error}"))?;
     let mut bytes = Vec::new();

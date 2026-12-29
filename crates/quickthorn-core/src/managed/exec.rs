@@ -163,7 +163,7 @@ impl ManagedStore {
         outcome: Option<&ExecOutcome>,
     ) -> Result<(), ManagedError> {
         let _guard = self.lock_writer()?;
-        let lease_file = lease::path_in(&session_path);
+        let lease_file = lease::path_in(session_path);
         let Some(mut lease) =
             lease::read_disk(&lease_file).map_err(|error| lease_read_error(&lease_file, &error))?
         else {
