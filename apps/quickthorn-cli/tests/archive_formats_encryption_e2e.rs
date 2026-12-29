@@ -103,7 +103,7 @@ fn workspace_unlocks_header_encrypted_archive_and_copies_member() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let secret = "quickthorn-fixtur\u{e9}";
+    let secret = "helm-fixtur\u{e9}";
     let wrong = "fixture-only-invalid";
     let args = |password| serde_json::json!({"archive": &archive, "password": password});
     writeln!(
@@ -124,7 +124,7 @@ fn workspace_unlocks_header_encrypted_archive_and_copies_member() {
         .any(|line| line.starts_with("a-secret.txt\t")));
     assert_eq!(
         fs::read(root.path().join("a-secret.txt")).unwrap(),
-        b"Quickthorn 7z reference member.\n",
+        b"Helm 7z reference member.\n",
     );
     for store in [session, settings].into_iter().filter(|path| path.exists()) {
         let text = fs::read_to_string(store).unwrap();
@@ -164,7 +164,7 @@ fn standalone_archive_commands_accept_passwords_only_on_stdin() {
     );
     let success = test(
         &["--password-stdin"],
-        "quickthorn-fixtur\u{e9}\r\nignored\n".as_bytes(),
+        "helm-fixtur\u{e9}\r\nignored\n".as_bytes(),
     );
     assert!(success.status.success(), "{success:?}");
     let report: quickthorn_api::ArchiveTestSummary =
@@ -253,11 +253,7 @@ fn archive_command(
     let result = child.wait_with_output().expect("wait for archive command");
     for stream in [&result.stdout, &result.stderr] {
         let text = String::from_utf8_lossy(stream);
-        for secret in [
-            "quickthorn-fixture",
-            "quickthorn-fixtur\u{e9}",
-            "fixture-only-invalid",
-        ] {
+        for secret in ["helm-fixture", "helm-fixtur\u{e9}", "fixture-only-invalid"] {
             assert!(
                 !text.contains(secret),
                 "archive command output exposed a password"
@@ -384,15 +380,11 @@ fn unpack_reference_aes_zip_and_read_back_new_encrypted_zip() {
             input,
         )
     };
-    let success = unpack(
-        "reference.zip",
-        &["--password-stdin"],
-        b"quickthorn-fixture\n",
-    );
+    let success = unpack("reference.zip", &["--password-stdin"], b"helm-fixture\n");
     assert!(success.status.success(), "{success:?}");
     assert_eq!(
         fs::read(root.path().join("out/member.txt")).unwrap(),
-        b"Quickthorn ZIP interoperability fixture.\n"
+        b"Helm ZIP interoperability fixture.\n"
     );
 
     fs::write(root.path().join("payload.txt"), b"encrypted pack member\n").unwrap();
@@ -406,7 +398,7 @@ fn unpack_reference_aes_zip_and_read_back_new_encrypted_zip() {
     let locked = unpack("packed.zip", &[], b"");
     assert_archive_error(&locked, 4, "archive_password_required");
     assert!(!root.path().join("out/payload.txt").exists());
-    let wrong = unpack("packed.zip", &["--password-stdin"], b"quickthorn-fixture\n");
+    let wrong = unpack("packed.zip", &["--password-stdin"], b"helm-fixture\n");
     assert_archive_error(&wrong, 5, "archive_password_rejected");
     assert!(!root.path().join("out/payload.txt").exists());
     let success = unpack(

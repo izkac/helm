@@ -2626,7 +2626,7 @@ mod tests {
             ))
         ));
         assert!(!is_exact_mount(&ws, &archive));
-        unlock(&mut ws, "quickthorn-fixtur\u{e9}").unwrap();
+        unlock(&mut ws, "helm-fixtur\u{e9}").unwrap();
         ws.enter().unwrap();
         wait_tab_complete(&ws, PaneSide::Left);
         assert!(is_exact_mount(&ws, &archive));
@@ -2710,7 +2710,7 @@ mod tests {
             if question.archive.as_str() == "/data/outer.zip/locked.zip")
         );
         assert!(ws.mounts.metadata(&vp("/out/member.txt")).is_err());
-        unlock(&mut ws, "quickthorn-fixture").unwrap();
+        unlock(&mut ws, "helm-fixture").unwrap();
         // A typo on a second unlock must preserve the password used by the parked copy.
         assert!(matches!(
             unlock(&mut ws, "wrong"),
@@ -2742,7 +2742,7 @@ mod tests {
         );
         let output = wire.to_string();
         assert!(!output.contains("\"password\""));
-        assert!(!output.contains("quickthorn-fixture"));
+        assert!(!output.contains("helm-fixture"));
         crate::handle_command(
             &mut ws,
             &registry,
@@ -2761,10 +2761,7 @@ mod tests {
         let mut destination = ws.mounts.read(&vp("/out/member.txt")).unwrap();
         let mut actual = [0; 128];
         let size = destination.read(&mut actual).unwrap();
-        assert_eq!(
-            &actual[..size],
-            b"Quickthorn ZIP interoperability fixture.\n"
-        );
+        assert_eq!(&actual[..size], b"Helm ZIP interoperability fixture.\n");
         assert_eq!(destination.read(&mut actual).unwrap(), 0);
 
         registry
@@ -2807,7 +2804,7 @@ mod tests {
                 .dispatch(
                     &mut ws,
                     "archive.unlock",
-                    serde_json::json!({"archive": path, "password": "quickthorn-fixture"}),
+                    serde_json::json!({"archive": path, "password": "helm-fixture"}),
                 )
                 .unwrap();
         }
@@ -2849,7 +2846,7 @@ mod tests {
         ));
         assert!(!std::fs::read_to_string(store.path())
             .unwrap()
-            .contains("quickthorn-fixture"));
+            .contains("helm-fixture"));
     }
 
     fn update_archive_password_settings(
@@ -2913,7 +2910,7 @@ mod tests {
             .dispatch(
                 &mut ws,
                 "archive.unlock",
-                serde_json::json!({"archive": "/data/locked.zip", "password": "quickthorn-fixture"}),
+                serde_json::json!({"archive": "/data/locked.zip", "password": "helm-fixture"}),
             )
             .unwrap();
         crate::handle_command(
@@ -2936,7 +2933,7 @@ mod tests {
             .unwrap()
             .read_to_end()
             .unwrap();
-        assert_eq!(copied, b"Quickthorn ZIP interoperability fixture.\n");
+        assert_eq!(copied, b"Helm ZIP interoperability fixture.\n");
 
         let left_mounted = ws.is_archive_mounted(&archive);
         ws.open_archive(PaneSide::Left, archive.clone()).unwrap();
@@ -3039,7 +3036,7 @@ mod tests {
                 &mut ws,
                 "archive.unlock",
                 serde_json::json!({
-                    "archive": "/data/locked.zip", "password": "quickthorn-fixture"
+                    "archive": "/data/locked.zip", "password": "helm-fixture"
                 }),
             )
             .unwrap();
@@ -3089,7 +3086,7 @@ mod tests {
             .dispatch(
                 &mut ws,
                 "archive.unlock",
-                serde_json::json!({"archive": "/data/locked.zip", "password": "quickthorn-fixture"}),
+                serde_json::json!({"archive": "/data/locked.zip", "password": "helm-fixture"}),
             )
             .unwrap();
         let command = serde_json::from_value(
@@ -3148,7 +3145,7 @@ mod tests {
             ws.mounts.read(&encrypted),
             Err(quickthorn_vfs::VfsError::ArchivePasswordRequired { .. })
         ));
-        unlock(&mut ws, "quickthorn-fixtur\u{e9}").unwrap();
+        unlock(&mut ws, "helm-fixtur\u{e9}").unwrap();
         assert!(ws.mounts.read(&encrypted).is_ok());
     }
 

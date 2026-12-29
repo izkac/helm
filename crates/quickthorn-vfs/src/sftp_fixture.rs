@@ -326,7 +326,7 @@ impl FixtureAgent {
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         #[cfg(windows)]
         let socket = PathBuf::from(format!(
-            r"\\.\pipe\quickthorn-fixture-agent-{}-{id}",
+            r"\\.\pipe\helm-fixture-agent-{}-{id}",
             std::process::id()
         ));
         #[cfg(unix)]
@@ -336,7 +336,7 @@ impl FixtureAgent {
         let serve_socket = socket.clone();
         let (ready_tx, ready_rx) = std::sync::mpsc::channel();
         let join = std::thread::Builder::new()
-            .name("quickthorn-fixture-agent".into())
+            .name("helm-fixture-agent".into())
             .spawn(move || {
                 let rt = tokio::runtime::Builder::new_multi_thread()
                     .worker_threads(2)

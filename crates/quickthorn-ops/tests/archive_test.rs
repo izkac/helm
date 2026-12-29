@@ -390,12 +390,12 @@ fn unpack_wrong_zipcrypto_password_reparks_and_publishes_only_verified_bytes() {
     answer(&engine, job, Retry);
     assert_eq!(question(&engine, job).attempt, 2);
     assert!(vfs.metadata(&path("/out/member.txt")).is_err());
-    passwords.unlock("/secret.zip", "quickthorn-fixture");
+    passwords.unlock("/secret.zip", "helm-fixture");
     answer(&engine, job, Retry);
     assert_eq!(engine.wait(job), Some(JobState::Completed));
     assert_eq!(
         read(vfs.as_ref(), "/out/member.txt"),
-        b"Quickthorn ZIP interoperability fixture.
+        b"Helm ZIP interoperability fixture.
 "
     );
 }
@@ -612,12 +612,12 @@ fn header_encrypted_sevenz_unpacks_after_unlock_and_mixed_blocks_skip_individual
     assert!(vfs.metadata(&path("/out/a-secret.txt")).is_err());
     let job = engine.submit(unpack(&["/hidden.7z"])).unwrap();
     assert_eq!(question(&engine, job).archive.as_str(), "/hidden.7z");
-    passwords.unlock("/hidden.7z", "quickthorn-fixtur\u{e9}");
+    passwords.unlock("/hidden.7z", "helm-fixtur\u{e9}");
     answer(&engine, job, Retry);
     assert_eq!(engine.wait(job), Some(JobState::Completed));
     assert_eq!(
         read(vfs.as_ref(), "/out/a-secret.txt"),
-        b"Quickthorn 7z reference member.\n"
+        b"Helm 7z reference member.\n"
     );
     assert_eq!(
         read(vfs.as_ref(), "/out/b-secret.txt"),

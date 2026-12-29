@@ -90,7 +90,7 @@ pub fn os_trash_open_target() -> Option<OsTrashOpenTarget> {
 const MAX_UNAVAILABLE_REASON_BYTES: usize = 256;
 #[cfg(any(windows, test))]
 const WINDOWS_TRASH_UNDO_UNAVAILABLE: &str =
-    "Undo is unavailable here; restore this item from Trash in Quickthorn or from the Recycle Bin";
+    "Undo is unavailable here; restore it from Trash in Quickthorn or from the Recycle Bin";
 #[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
 pub(super) const LINUX_TRASH_UNDO_RECOVERY_HINT: &str =
     "restore this item from Trash in Quickthorn";

@@ -109,7 +109,7 @@ fn quick_access_6_2_cell_snapshots_80_and_120() {
     for width in [80, 120] {
         let actual = json!({
             "columns":width,
-            "saved_headers":headers(&app,width,Some(quickthorn_api::SavedFolderState::Saved { id:"favorite-quickthorn".into(),name:"Quickthorn Workspace favorite destination".into(),group:None,other_names:vec![],other_count:0 })),
+            "saved_headers":headers(&app,width,Some(quickthorn_api::SavedFolderState::Saved { id:"favorite-quickthorn".into(),name:"Docs Workspace favorite destination".into(),group:None,other_names:vec![],other_count:0 })),
             "unsaved_headers":headers(&app,width,None),
             "unavailable_headers":headers(&app,width,Some(quickthorn_api::SavedFolderState::Unavailable { diagnostic:"Favorites file is unavailable".into() })),
             "help":help(&mut app,width,false),
@@ -118,7 +118,7 @@ fn quick_access_6_2_cell_snapshots_80_and_120() {
         assert!(actual["saved_headers"][0]
             .as_str()
             .unwrap()
-            .contains("* Quickthorn"));
+            .contains("* Docs"));
         assert_eq!(actual["saved_headers"][1], actual["unsaved_headers"][1]);
         assert_eq!(actual["unavailable_headers"], actual["unsaved_headers"]);
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../design/workspace-refresh/evidence/favorites-quick-access/tui-native/cells/{width}.json"));

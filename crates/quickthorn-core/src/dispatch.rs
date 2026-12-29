@@ -8015,7 +8015,7 @@ mod dispatch_tests {
             "archive.unlock",
             serde_json::json!({
                 "archive": archive.display(),
-                "password": "quickthorn-fixture",
+                "password": "helm-fixture",
             }),
         )
         .unwrap();
@@ -8024,10 +8024,7 @@ mod dispatch_tests {
         let quickthorn_api::ViewPayload::Text(window) = view.payload else {
             panic!("expected text payload");
         };
-        assert_eq!(
-            window.lines[0].text,
-            "Quickthorn ZIP interoperability fixture."
-        );
+        assert_eq!(window.lines[0].text, "Helm ZIP interoperability fixture.");
     }
 
     fn expect_find(result: QueryResult) -> quickthorn_api::FindResult {

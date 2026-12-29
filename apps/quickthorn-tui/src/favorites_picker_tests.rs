@@ -820,7 +820,7 @@ fn quick_access_6_2_saved_header_uses_typed_state_and_keeps_path_at_80_and_120()
         .into_iter()
         .map(|width| render(&mut app, width, 24))
         .collect();
-    let label = "Quickthorn saved folder with a deliberately long descriptive label";
+    let label = "Docs saved folder with a deliberately long descriptive label";
     add_favorite(&mut app, label, root.path(), Some(1));
     let context = app.query_folder_context().expect("context");
     let chrome = app.shell.with_workspace(|ws, reg, km| {
@@ -844,10 +844,7 @@ fn quick_access_6_2_saved_header_uses_typed_state_and_keeps_path_at_80_and_120()
     for (index, width) in [80, 120].into_iter().enumerate() {
         let screen = render(&mut app, width, 24);
         let header = screen.lines().next().expect("header");
-        assert!(
-            header.contains('*') && header.contains("Quickthorn"),
-            "{screen}"
-        );
+        assert!(header.contains('*') && header.contains("Docs"), "{screen}");
         assert!(
             !header.contains(label),
             "the long label must truncate at pane width"

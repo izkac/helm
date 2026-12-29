@@ -71,7 +71,7 @@ impl Fixture {
             real_git,
         };
         fixture.git(&["init", "--template=", "-b", "main"]);
-        fixture.git(&["config", "user.email", "quickthorn-fixture@example.invalid"]);
+        fixture.git(&["config", "user.email", "helm-fixture@example.invalid"]);
         fixture.git(&["config", "user.name", "Quickthorn fixture"]);
         for path in [
             "clean.txt",

@@ -266,9 +266,8 @@ impl App {
             ArchiveIndexStatus::Ready {
                 udf_present: true, ..
             } => {
-                const FULL: &str = "This image also has a UDF file system that Quickthorn does not read; some files may be missing";
-                const SHORT: &str =
-                    "Quickthorn skips the UDF file system. Some files may be missing.";
+                const FULL: &str = "This image also has a UDF file system that Quickthorn cannot read; files may be missing";
+                const SHORT: &str = "Quickthorn skips the UDF file system; files may be missing";
                 let width = usize::from(width);
                 let notice = if width >= FULL.len() {
                     FULL

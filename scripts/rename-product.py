@@ -24,6 +24,7 @@ KEEP = re.compile(
     rb"|helm-local-(?:stable-entry|undo-owner|undo-cleanup|undo-backup|file-backup|recursive-backup)-v\d"
     rb"|helm-ops-(?:backed-up|preserved)-target-v1|helm-mounted-undo-provider-v1"
     rb"|helm\.favorite-local-target\.v1|helm-directory-sync-v2|user\.helm\.relocation-v1"
+    rb"|helm-fixtur|Helm (?:ZIP interoperability|7z reference)"  # inside test archives
     rb"|\.helmignore|overwhelm\w*"
     rb"|(?:adr/)?\d{4}-(?!\d\d-)[a-z0-9-]*helm[a-z0-9-]*\.md|\d{4}-\d\d-\d\d-[a-z0-9-]*helm[a-z0-9-]*"
 )

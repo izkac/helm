@@ -222,9 +222,9 @@ fn metadata_listing_and_reads_distinguish_roots_directories_files_and_missing_pa
 const ENCRYPTED_MEMBERS: &[u8] = include_bytes!("fixtures/7z-encrypted-members.7z");
 const ENCRYPTED_HEADERS: &[u8] = include_bytes!("fixtures/7z-encrypted-headers.7z");
 const MIXED: &[u8] = include_bytes!("fixtures/7z-mixed.7z");
-const FIXTURE_PASSWORD: &str = "quickthorn-fixtur\u{e9}";
+const FIXTURE_PASSWORD: &str = "helm-fixtur\u{e9}";
 const WRONG_PASSWORD: &str = "wrong-7z-fixture";
-const FIRST_MEMBER: &[u8] = b"Quickthorn 7z reference member.\n";
+const FIRST_MEMBER: &[u8] = b"Helm 7z reference member.\n";
 const SECOND_MEMBER: &[u8] = b"Second file in the solid block.\n";
 
 struct PasswordSource {

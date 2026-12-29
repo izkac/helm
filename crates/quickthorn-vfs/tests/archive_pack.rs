@@ -731,7 +731,7 @@ fn tar_streams_progress_and_abandons_the_staged_file_on_cancel() {
     );
 }
 
-const FIXTURE_PASSWORD: &str = "quickthorn-fixture";
+const FIXTURE_PASSWORD: &str = "helm-fixture";
 
 struct FixturePasswordSource;
 

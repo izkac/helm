@@ -163,7 +163,7 @@ fn workspace_shell_failure_keeps_one_corrective_action() {
 fn workspace_shell_failure_missing_program_keeps_one_corrective_action() {
     let dir = tempfile::tempdir().unwrap();
     let mut ws = history_workspace(dir.path());
-    let missing = "quickthorn-fixture-shell-does-not-exist";
+    let missing = "helm-fixture-shell-does-not-exist";
     let settings = serde_json::from_value(serde_json::json!({
         "UpdateSettings": { "shell": missing }
     }))

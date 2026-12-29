@@ -10,8 +10,8 @@ const HIDDEN: &[u8] =
     include_bytes!("../../../crates/quickthorn-vfs/tests/fixtures/7z-encrypted-headers.7z");
 const MIXED: &[u8] = include_bytes!("../../../crates/quickthorn-vfs/tests/fixtures/7z-mixed.7z");
 const UDF: &[u8] = include_bytes!("../../../crates/quickthorn-vfs/fuzz/corpus/iso_list/udf_bridge");
-const ZIP_PASSWORD: &str = "quickthorn-fixture";
-const SEVEN_PASSWORD: &str = "quickthorn-fixtur\u{e9}";
+const ZIP_PASSWORD: &str = "helm-fixture";
+const SEVEN_PASSWORD: &str = "helm-fixtur\u{e9}";
 const WRONG: &str = "fixture-only-invalid";
 
 fn fixture(name: &str, bytes: &[u8]) -> (tempfile::TempDir, crate::test_support::IsolatedApp) {
@@ -130,7 +130,7 @@ fn clear_headers_open_before_the_member_prompts_and_retries() {
     wait_screen(&mut app, "Password rejected");
     type_text(&mut app, ZIP_PASSWORD);
     key(&mut app, KeyCode::Enter);
-    wait_screen(&mut app, "Quickthorn ZIP interoperability fixture.");
+    wait_screen(&mut app, "Helm ZIP interoperability fixture.");
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn parked_unpack_rejects_bad_password_then_extracts_real_bytes() {
     );
     assert_eq!(
         std::fs::read(dir.path().join("out/member.txt")).unwrap(),
-        b"Quickthorn ZIP interoperability fixture.\n"
+        b"Helm ZIP interoperability fixture.\n"
     );
 }
 
@@ -254,7 +254,7 @@ fn iso_bridge_warns_about_udf_in_the_pane() {
     key(&mut app, KeyCode::Enter);
     wait_screen(&mut app, "UDF");
     let wide = draw_at(&mut app, 200, 36);
-    assert!(wide.contains("This image also has a UDF file system that Quickthorn does not read; some files may be missing"), "{wide}");
+    assert!(wide.contains("This image also has a UDF file system that Quickthorn cannot read; files may be missing"), "{wide}");
     let normal = draw(&mut app);
     assert!(
         normal.contains("UDF file system") && normal.contains("files may be missing"),
@@ -369,7 +369,7 @@ fn quick_view_unlocks_in_place_without_toggling_off() {
     wait_screen(&mut app, "Archive password");
     type_text(&mut app, ZIP_PASSWORD);
     key(&mut app, KeyCode::Enter);
-    wait_screen(&mut app, "Quickthorn ZIP interoperability fixture.");
+    wait_screen(&mut app, "Helm ZIP interoperability fixture.");
 }
 
 #[test]
@@ -400,7 +400,7 @@ fn quick_view_escape_stays_dismissed_after_refresh_and_successful_command() {
     wait_screen(&mut app, "Archive password");
     type_text(&mut app, ZIP_PASSWORD);
     key(&mut app, KeyCode::Enter);
-    wait_screen(&mut app, "Quickthorn ZIP interoperability fixture.");
+    wait_screen(&mut app, "Helm ZIP interoperability fixture.");
 }
 
 #[test]

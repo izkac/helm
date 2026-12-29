@@ -316,8 +316,8 @@ const ZIP_CRYPTO: &[u8] = include_bytes!("fixtures/zip-zipcrypto.zip");
 const AES_128: &[u8] = include_bytes!("fixtures/zip-aes128.zip");
 const AES_192: &[u8] = include_bytes!("fixtures/zip-aes192.zip");
 const AES_256: &[u8] = include_bytes!("fixtures/zip-aes256.zip");
-const FIXTURE_PASSWORD: &str = "quickthorn-fixture";
-const FIXTURE_PAYLOAD: &[u8] = b"Quickthorn ZIP interoperability fixture.\n";
+const FIXTURE_PASSWORD: &str = "helm-fixture";
+const FIXTURE_PAYLOAD: &[u8] = b"Helm ZIP interoperability fixture.\n";
 
 struct FixturePasswordSource {
     password: Option<&'static str>,

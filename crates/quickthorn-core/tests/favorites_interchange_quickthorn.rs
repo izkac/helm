@@ -138,7 +138,7 @@ fn explicit_group_order_is_independent_of_first_favorite_and_names_are_literal()
 
 #[test]
 fn controls_bidi_empty_and_long_unicode_labels_are_sanitized_with_notes() {
-    let body = "[[group]]\nname = \"Wo\\trk\\u202e\"\n[[favorite]]\nlabel = \"Hel\\tm\\u2066\"\ngroup = \"Wo\\trk\\u202e\"\ntarget = { kind = 'template', template = '{home}/folder' }\n";
+    let body = "[[group]]\nname = \"Wo\\trk\\u202e\"\n[[favorite]]\nlabel = \"Quick\\tthorn\\u2066\"\ngroup = \"Wo\\trk\\u202e\"\ntarget = { kind = 'template', template = '{home}/folder' }\n";
     let parsed = parse_quickthorn_favorites(document(body).as_bytes()).unwrap();
     assert_eq!(parsed.groups, ["Work"]);
     assert_eq!(parsed.entries[0].label, "Quickthorn");
