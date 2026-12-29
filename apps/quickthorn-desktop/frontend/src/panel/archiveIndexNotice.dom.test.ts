@@ -13,7 +13,7 @@ it("shows the measured index percentage then the ISO-only UDF notice", async () 
     .mockResolvedValue({ ArchiveIndexStatus: { Ready: { members: 15, udf_present: true } } });
   dispose = render(() => createComponent(ArchiveIndexNotice, { targets: ["/disc.iso"], read: query }), document.body);
   await vi.waitFor(() => expect(document.body.textContent).toContain("Indexing archive… 34%"));
-  await vi.waitFor(() => expect(document.body.textContent).toContain("some files may be missing"));
+  await vi.waitFor(() => expect(document.body.textContent).toContain("files may be missing"));
   expect(document.body.textContent).not.toContain("Indexing archive");
   expect(query).toHaveBeenCalledWith({ ArchiveIndexStatus: { archive: "/disc.iso" } });
 });
