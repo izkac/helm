@@ -26,6 +26,8 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Iztok Kacin",
+    "homepage": "https://github.com/izkac/helm",
     "resources": {
       "../../LICENSE": "LICENSE.txt",
       "frontend/src/icons/PHOSPHOR-LICENSE": "resources/PHOSPHOR-LICENSE.txt",

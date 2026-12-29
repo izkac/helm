@@ -236,6 +236,11 @@ jobs:
           $scope = $db.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='ALLUSERS'")
           $scope.Execute()
           if ($scope.Fetch().StringData(1) -ne '1') { throw 'MSI must install per machine' }
+          # "Helm" by "helm" is another program in winget, which would offer it as an upgrade.
+          $maker = $db.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='Manufacturer'")
+          $maker.Execute()
+          $expected = (Get-Content apps/helm-desktop/tauri.conf.json -Raw | ConvertFrom-Json).bundle.publisher
+          if (!$expected -or $maker.Fetch().StringData(1) -ne $expected) { throw 'MSI must name its publisher' }
           $files = $db.OpenView('SELECT `File`.`FileName`, `Component`.`Directory_` FROM `File`, `Component` WHERE `File`.`Component_`=`Component`.`Component`')
           $files.Execute()
           $dirs = @{}
