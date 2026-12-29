@@ -205,11 +205,14 @@ fn find_outcome_stop_remains_distinguishable_after_requery() {
     let mut wire = Wire::new();
     let gate = wire.hang_listing(DEEP);
     wire.start(json!({ "name": PATTERN, "root": SEARCH, "content": "needle" }));
-    // DEEP is only queued once the root's outcome published, so its hits are
-    // visible when the worker parks here.
     assert!(
         gate.wait_until_entered(Duration::from_secs(2)),
         "worker must enter the hung subdirectory listing"
+    );
+    // Other workers read the contents, so the root's hits may still be coming.
+    wait_until(
+        || wire.find(100).window.rows.len() == ROOT_HITS.len(),
+        "the root's hits never arrived",
     );
     wire.run("find.stop", Value::Null);
     gate.release();

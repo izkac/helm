@@ -191,15 +191,14 @@ fn recovery_snapshot_polls_live_remote_recovery_without_list_window() {
         "expected right tab to become Unavailable(UnreachableHost), got {route_after:?}",
     );
 
-    let published: Vec<Event> = events
-        .drain()
-        .into_iter()
-        .filter_map(quickthorn_core::to_api_event)
-        .collect();
-    assert!(
-        published
-            .iter()
-            .any(|event| matches!(event, Event::RecoveryChanged { .. })),
-        "expected Event::RecoveryChanged to be published, got {published:?}",
-    );
+    // Another thread hands events out, so the event may still be on its way.
+    let mut published = Vec::new();
+    while !matches!(published.last(), Some(Event::RecoveryChanged { .. })) {
+        let event = events
+            .recv_timeout(Duration::from_secs(10))
+            .unwrap_or_else(|_| {
+                panic!("expected Event::RecoveryChanged to be published, got {published:?}")
+            });
+        published.extend(quickthorn_core::to_api_event(event));
+    }
 }

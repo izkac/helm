@@ -160,10 +160,6 @@ const ALLOWED: &[(&str, &str)] = &[
     ("lib.rs::metadata", HANDS_ON),
     // `IdleEmptyProvider`; see `capabilities`.
     ("lib.rs::mkdir", HANDS_ON),
-    // Engine construction asks the mounted provider for its real, stable undo
-    // identity. This is ownership metadata for the journal hand-off, not a
-    // file operation; an unavailable identity keeps undo fail-closed.
-    ("lib.rs::open_engine", CALLS),
     // Task 1.4 regression guard: calls `engine.provider().metadata` after a
     // post-open mount to prove the shared mount table (not a production
     // command path).

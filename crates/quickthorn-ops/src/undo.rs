@@ -47,8 +47,11 @@ pub struct ProviderIdentity {
     /// `token` is then the one older versions recorded for all of them. Never
     /// stored; an effect keeps the token of the drive its path is on.
     #[serde(skip)]
-    drives: Option<Arc<Vec<(VPath, Option<String>)>>>,
+    drives: Option<Arc<Drives>>,
 }
+
+/// Where each drive is and the token that identifies it.
+type Drives = Vec<(VPath, Option<String>)>;
 
 /// The token of a path no mount serves, such as an address of a network share.
 const UNMOUNTED: &str = "unmounted-v1";

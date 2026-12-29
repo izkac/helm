@@ -5298,7 +5298,7 @@ fn discard_owned_backup(
     if !provider_identity.owns(ownership.destination()) {
         let err = OpsError::InvalidRequest {
             message: format!(
-                "backup cleanup provider {} does not match the storage there now",
+                "backup cleanup provider {} does not match engine provider",
                 ownership.destination().provider().as_str()
             ),
         };
