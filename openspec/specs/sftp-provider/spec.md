@@ -6,7 +6,7 @@ TBD - created by archiving change phase-5-sftp-provider. Update Purpose after ar
 ## Requirements
 
 ### Requirement: SFTP provider implements browse VFS surface
-`helm-vfs` SHALL provide an `SftpProvider` implementing `VfsProvider` over SFTP
+`quickthorn-vfs` SHALL provide an `SftpProvider` implementing `VfsProvider` over SFTP
 (`russh` / `russh-sftp`). It MUST support `list`, `metadata`, `read`, `write`,
 `mkdir`, `delete`, and `rename` against the connected remote. `watch` MUST be
 reported false and `watch` calls MUST return `Unsupported`. When the provider

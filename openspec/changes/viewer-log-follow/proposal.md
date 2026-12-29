@@ -1,6 +1,6 @@
 ## Why
 
-Developers watch build, test and server logs grow while they work. Helm's viewer streams large files but shows a snapshot, so following a log means an editor or `tail -f` in a terminal.
+Developers watch build, test and server logs grow while they work. Quickthorn's viewer streams large files but shows a snapshot, so following a log means an editor or `tail -f` in a terminal.
 
 ## What Changes
 
@@ -17,6 +17,6 @@ Developers watch build, test and server logs grow while they work. Helm's viewer
 
 ## Impact
 
-- `helm-core` viewer session; `helm-vfs` local reads use sharing flags on Windows.
-- `helm-api` additive follow and filter state and commands (snapshot update).
-- Desktop, TUI and `helm-cli view` controls; docs.
+- `quickthorn-core` viewer session; `quickthorn-vfs` local reads use sharing flags on Windows.
+- `quickthorn-api` additive follow and filter state and commands (snapshot update).
+- Desktop, TUI and `quickthorn-cli view` controls; docs.

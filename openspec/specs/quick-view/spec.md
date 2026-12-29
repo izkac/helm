@@ -100,8 +100,8 @@ opening one MUST NOT implicitly clear or require the other.
 - **THEN** both the F3 viewer session and the quick-view session may be
   active, and closing the F3 viewer leaves quick view enabled
 
-### Requirement: helm-cli proves quick view end-to-end
-`helm-cli` SHALL expose workspace `exec view.quick_toggle` and a quick-view
+### Requirement: quickthorn-cli proves quick view end-to-end
+`quickthorn-cli` SHALL expose workspace `exec view.quick_toggle` and a quick-view
 query path (e.g. `query quick-view`) that prints or returns a bounded preview
 window. A fixture-backed e2e script MUST prove toggle on, live cursor sync,
 and toggle off with listings still queryable.

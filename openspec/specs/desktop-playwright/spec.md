@@ -1,27 +1,27 @@
 # desktop-playwright Specification
 
 ## Purpose
-Linux Playwright smoke against the real `helm-desktop` webview via a
-feature-gated bridge — complementary to `HELM_UI_AUTORUN`, presentation-only.
+Linux Playwright smoke against the real `quickthorn-desktop` webview via a
+feature-gated bridge — complementary to `QUICKTHORN_UI_AUTORUN`, presentation-only.
 
 ## Requirements
 
 ### Requirement: Playwright drives the real desktop webview on Linux
 
-The desktop Playwright harness SHALL attach to a real `helm-desktop` process
+The desktop Playwright harness SHALL attach to a real `quickthorn-desktop` process
 webview (not a mocked browser-only frontend) when the e2e build feature is
 enabled, using a bridge suitable for Linux WebKitGTK.
 
 #### Scenario: Smoke attaches to the running shell
 
-- **WHEN** CI or the change e2e script starts `helm-desktop` built with the
+- **WHEN** CI or the change e2e script starts `quickthorn-desktop` built with the
   e2e feature under `xvfb` on a fixture directory
 - **THEN** Playwright connects through the bridge and can query the webview
   DOM within a bounded timeout
 
 #### Scenario: Interactive builds omit the bridge
 
-- **WHEN** `helm-desktop` is built without the e2e feature
+- **WHEN** `quickthorn-desktop` is built without the e2e feature
 - **THEN** the Playwright bridge is not active and normal interactive use is
   unchanged
 
@@ -51,7 +51,7 @@ presentation-only.
 
 Linux CI SHALL run the Playwright smoke unattended under `xvfb` on every
 push path that already builds the desktop shell. The suite is complementary
-to `HELM_UI_AUTORUN` and MUST NOT replace it.
+to `QUICKTHORN_UI_AUTORUN` and MUST NOT replace it.
 
 #### Scenario: CI smoke is a gate
 
@@ -61,7 +61,7 @@ to `HELM_UI_AUTORUN` and MUST NOT replace it.
 #### Scenario: Autorun remains
 
 - **WHEN** the same CI configuration is inspected
-- **THEN** the existing `HELM_UI_AUTORUN` acceptance step is still present
+- **THEN** the existing `QUICKTHORN_UI_AUTORUN` acceptance step is still present
 
 ### Requirement: Playwright covers real pointer and splitter interactions
 The Linux real-webview suite SHALL drive row modifier clicks, background-tab activation, tab close propagation, pointer splitter drag, and keyboard splitter resize against a running desktop process. Tests SHALL assert core or persisted state for domain claims and DOM geometry/accessibility for presentation claims.

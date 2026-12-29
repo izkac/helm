@@ -1,4 +1,4 @@
-/* Design fixture only: memory-only folders and favorites. No Helm API or filesystem access. */
+/* Design fixture only: memory-only folders and favorites. No Quickthorn API or filesystem access. */
 'use strict';
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -8,8 +8,8 @@ const home = '/home/irena';
 const short = path => path.replace(/^\/home\/irena(?=\/|$)/, '~');
 const basename = path => path.split('/').filter(Boolean).at(-1) || '/';
 const seed = [
-  {id:'helm',name:'Helm',path:home+'/Projects/helm',group:'Work',alias:'helm',key:'1'},
-  {id:'design',name:'Design assets',path:home+'/Projects/helm/design',group:'Work',alias:'design',key:'2'},
+  {id:'quickthorn',name:'Quickthorn',path:home+'/Projects/quickthorn',group:'Work',alias:'quickthorn',key:'1'},
+  {id:'design',name:'Design assets',path:home+'/Projects/quickthorn/design',group:'Work',alias:'design',key:'2'},
   {id:'projects',name:'Projects',path:home+'/Projects',group:'Work',alias:'projects',key:'3'},
   {id:'downloads',name:'Downloads',path:home+'/Downloads',group:'Personal',alias:'dl',key:''},
   {id:'archive',name:'Archive',path:'/media/Archive/Projects',group:'Storage',alias:'archive',key:'4'},
@@ -26,9 +26,9 @@ function log(text) { $('#action-log').textContent = text; }
 function reset(scenario = 'everyday') {
   if ($('#manager').open) $('#manager').close();
   favorites = structuredClone(seed);
-  recents = [home+'/temp',home+'/Documents/Invoices',home+'/Pictures/Screenshots',home+'/Projects/helm/docs'];
+  recents = [home+'/temp',home+'/Documents/Invoices',home+'/Pictures/Screenshots',home+'/Projects/quickthorn/docs'];
   const left = tab(home+'/temp'), right = tab(home+'/Projects');
-  panes = {left:{tabs:[left,tab(home+'/Projects/helm')],activeTab:left.id,selection:'logo.svg'},right:{tabs:[right],activeTab:right.id,selection:null}};
+  panes = {left:{tabs:[left,tab(home+'/Projects/quickthorn')],activeTab:left.id,selection:'logo.svg'},right:{tabs:[right],activeTab:right.id,selection:null}};
   active = 'left'; removed = null; pending = null; undoSave = null;
   if (scenario === 'empty') { favorites = []; recents = []; }
   if (scenario === 'many') favorites = Array.from({length:1000}, (_, i) => ({id:'project-'+i,name:'Project '+String(i+1).padStart(4,'0'),path:home+'/Projects/project-'+String(i+1).padStart(4,'0'),group:'Projects',alias:'p'+(i+1),key:''}));
@@ -36,14 +36,14 @@ function reset(scenario = 'everyday') {
   renderPanes(); openPicker('left');
   const query = {duplicates:'src',remote:'logs',missing:'Old client',many:'',empty:'',everyday:''}[scenario];
   $('#search').value = query; renderResults();
-  log('Try typing “helm”, then Enter. Open in other pane keeps the source selection.');
+  log('Try typing “quickthorn”, then Enter. Open in other pane keeps the source selection.');
 }
 function fixtureFiles(path) {
   if (path.endsWith('/temp')) return [['favicon.svg','svg','1.1 KB'],['logo-dark.svg','svg','2.0 KB'],['logo-icon.svg','svg','1.1 KB'],['logo-mono.svg','svg','1.4 KB'],['logo.svg','svg','2.3 KB'],['LOGO_README.md','md','3.0 KB'],['vite.svg','svg','1.5 KB'],['atlas.svg','svg','2.6 KB']];
   if (path.endsWith('/var/log')) return [['archive','','—'],['application.log','log','142 KB'],['access.log','log','86 KB'],['system.log','log','24 KB']];
-  if (path.endsWith('/Projects')) return [['helm','','—'],['client-a','','—'],['client-b','','—'],['design-system','','—'],['notes.md','md','2.4 KB']];
+  if (path.endsWith('/Projects')) return [['quickthorn','','—'],['client-a','','—'],['client-b','','—'],['design-system','','—'],['notes.md','md','2.4 KB']];
   if (path.endsWith('/design')) return [['workspace-refresh','','—'],['identity','','—'],['README.md','md','1.8 KB']];
-  if (path.endsWith('/helm')) return [['apps','','—'],['crates','','—'],['design','','—'],['docs','','—'],['openspec','','—'],['Cargo.toml','toml','3.1 KB'],['README.md','md','5.8 KB']];
+  if (path.endsWith('/quickthorn')) return [['apps','','—'],['crates','','—'],['design','','—'],['docs','','—'],['openspec','','—'],['Cargo.toml','toml','3.1 KB'],['README.md','md','5.8 KB']];
   return [['assets','','—'],['documents','','—'],['README.md','md','2.1 KB']];
 }
 function renderPanes() {

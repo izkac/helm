@@ -26,7 +26,7 @@ The separator SHALL expose native accessibility semantics including vertical ori
 The desktop SHALL load the split from typed settings before rendering the pane grid and SHALL persist one final value when a pointer or keyboard resize, or a double-click reset, completes. A failed settings write SHALL leave the current process usable and surface the failure; it MUST NOT report persistence success.
 
 #### Scenario: Restart restores the split
-- **WHEN** the user completes a resize and restarts Helm with the same settings store
+- **WHEN** the user completes a resize and restarts Quickthorn with the same settings store
 - **THEN** the pane grid restores the persisted percentage
 
 #### Scenario: Persistence failure stays visible
@@ -142,7 +142,7 @@ and expose Open Settings and Keyboard Help in that order through the same
 shared overlay routing helper as the command palette. Visible command titles
 and shortcut hints SHALL derive from the live registry; absent commands SHALL
 be omitted and unbound commands SHALL omit hints. Below these actions the
-popover SHALL expose explicit Daylight, Night Helm, System and Dark choices,
+popover SHALL expose explicit Daylight, Night Quickthorn, System and Dark choices,
 followed by More appearance settings. This SHALL replace the menu's theme-cycle
 row while keeping `ui.theme_cycle` callable through existing command routes.
 The `palette.open` button SHALL continue using the shared overlay helper.
@@ -209,7 +209,7 @@ pointed row.
 - **WHEN** the user right-clicks a file row that is not the current cursor
 - **THEN** that row becomes the core cursor before the context menu opens
 - **AND** the menu presents the registered common actions for that row
-- **AND** the webview does not open a second context menu over Helm's menu
+- **AND** the webview does not open a second context menu over Quickthorn's menu
 
 #### Scenario: Right-click in the inactive pane
 - **WHEN** the user right-clicks a row in the inactive pane
@@ -296,7 +296,7 @@ the right-hand pane. Pane-local container queries SHALL continue to adapt each
 pane's columns from its rendered pane width.
 
 #### Scenario: Opening at the default window size fits all desktop rows
-- **WHEN** Helm opens at its configured default native window size
+- **WHEN** Quickthorn opens at its configured default native window size
 - **THEN** the pane row and function-key bar fit within the viewport, and both panes plus the separator exactly consume the pane row width
 
 #### Scenario: Native resize reflows the existing two-pane layout
@@ -411,13 +411,13 @@ When core reports that a pane's current folder is saved, the pane's existing sta
 
 The entrance's action SHALL be identical in every state. Click, Enter and Space SHALL always open the Favorites picker for that pane with the picker's normal initial selection. The entrance SHALL never save, remove, edit or toggle a favorite, and SHALL add no focus stop.
 
-Its accessible name SHALL keep "Favorites for left pane" or "Favorites for right pane", followed by the state, for example "current folder saved as Helm". Its tooltip SHALL give the full label and group, plus up to 3 further matching labels and a count of any others.
+Its accessible name SHALL keep "Favorites for left pane" or "Favorites for right pane", followed by the state, for example "current folder saved as Quickthorn". Its tooltip SHALL give the full label and group, plus up to 3 further matching labels and a count of any others.
 
 Below the pane's narrow container threshold (30rem), the label SHALL hide and the filled star SHALL remain. The unavailable state SHALL show no saved claim. The entrance SHALL update on navigation and store revisions without animation, and SHALL NOT reduce the reachability of the breadcrumb, filter, sort or location controls.
 
 #### Scenario: Saved folder shows its label and still opens the list
-- **WHEN** the left pane shows a folder saved as `Helm` and the user clicks the left pane's star entrance
-- **THEN** the entrance shows a filled star with `Helm`, the picker opens for the left pane, and no favorite is added, removed or edited
+- **WHEN** the left pane shows a folder saved as `Quickthorn` and the user clicks the left pane's star entrance
+- **THEN** the entrance shows a filled star with `Quickthorn`, the picker opens for the left pane, and no favorite is added, removed or edited
 
 #### Scenario: Unsaved folder shows no saved claim
 - **WHEN** the right pane navigates from a saved folder to an unsaved one
@@ -431,8 +431,8 @@ Below the pane's narrow container threshold (30rem), the label SHALL hide and th
 Keyboard Help SHALL keep one row per registered command. The Go to Favorite row SHALL list its argument-free chords first, then each favorite chord with its favorite label, in chord order. Up to 8 favorite chords SHALL appear inline, and any remainder SHALL appear in the row's Details disclosure. Missing and unavailable targets SHALL be labeled as such. Help search SHALL match favorite labels of bound chords. Help SHALL remain read-only.
 
 #### Scenario: Help teaches a favorite chord
-- **WHEN** `Alt+Shift+H` is bound to favorite `Helm` and the user searches Help for `helm`
-- **THEN** the Go to Favorite row is shown with `Ctrl+D` and `Alt+Shift+H → Helm`
+- **WHEN** `Alt+Shift+H` is bound to favorite `Quickthorn` and the user searches Help for `quickthorn`
+- **THEN** the Go to Favorite row is shown with `Ctrl+D` and `Alt+Shift+H → Quickthorn`
 
 #### Scenario: Missing target is not presented as working
 - **WHEN** the favorite behind `Alt+Shift+H` has been removed and Help is reopened

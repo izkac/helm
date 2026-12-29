@@ -261,7 +261,7 @@ tracker.
   stale data and differing overall/current-file percentages.
 - [ ] Test sampled rate/ETA with the stepped clock, pause/resume and stalls;
   assert work counts and payload bounds, not wall-clock timing.
-- [ ] Drive long copy and cancellation through helm-cli, asserting file outcomes
+- [ ] Drive long copy and cancellation through quickthorn-cli, asserting file outcomes
   and the same detail queries; update core/ops/API/CLI/TUI consumers and snapshots.
 - [ ] Through the existing desktop harness, open Queue and Details, inspect a
   current file, pause/resume, dismiss the dialog and verify the transfer continues.

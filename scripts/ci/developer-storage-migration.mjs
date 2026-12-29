@@ -1,4 +1,4 @@
-// Private two-volume fixture. Run with a current helm-cli on PATH from a
+// Private two-volume fixture. Run with a current quickthorn-cli on PATH from a
 // checkout on a different physical volume from the system temp folder.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -6,13 +6,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const a=mkdtempSync(join(tmpdir(),"helm-migration-"));
-const b=mkdtempSync(join(process.cwd(),".helm-migration-"));
+const a=mkdtempSync(join(tmpdir(),"quickthorn-migration-"));
+const b=mkdtempSync(join(process.cwd(),".quickthorn-migration-"));
 const config=join(a,"cfg");
 const sandbox=join(a,"sandbox");
-const env={...process.env,HELM_WIRING_SANDBOX:sandbox};
+const env={...process.env,QUICKTHORN_WIRING_SANDBOX:sandbox};
 const prefix=["managed","--config-dir",config,"--json","protect"];
-const run=(...args)=>JSON.parse(execFileSync("helm-cli",[...prefix,...args],{env,encoding:"utf8"}));
+const run=(...args)=>JSON.parse(execFileSync("quickthorn-cli",[...prefix,...args],{env,encoding:"utf8"}));
 const apply=(...args)=>{
   const change=["configure",...args];
   const draft=run(...change,"--dry-run");
@@ -72,13 +72,13 @@ try {
   run("release","--job","old","--yes");
   apply("--home",home,"--route","jest");
   const job=["run","--volume",home,"--growth","1M","--tool","jest","--repo",repo,"--"];
-  const out=spawnSync("helm-cli",[...prefix,...job,join(a,"missing-command")],{env,encoding:"utf8"});
+  const out=spawnSync("quickthorn-cli",[...prefix,...job,join(a,"missing-command")],{env,encoding:"utf8"});
   assert.notEqual(out.status,0);
   const dir=join(home,"temp","jest");
   const session=join(dir,readdirSync(dir)[0]);
   const report=run("scan");
   const issues=[];
-  if(!read(join(session,".helm-lease.json")).supervisionLost)issues.push("No evidence of failed start");
+  if(!read(join(session,".quickthorn-lease.json")).supervisionLost)issues.push("No evidence of failed start");
   if(!report.items.some(row=>row.path===session&&!row.eligible))issues.push("Session not discovered");
   assert.deepEqual(issues,[]);
   const restore=run("configure","--restore","npm","--dry-run");

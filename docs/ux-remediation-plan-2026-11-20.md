@@ -1,10 +1,10 @@
-# Helm Desktop UX Audit & Remediation Plan — 2026-11-20
+# Quickthorn Desktop UX Audit & Remediation Plan — 2026-11-20
 
-Goal: make Helm desktop trustworthy, pleasant, and genuinely keyboard-first — matching or
+Goal: make Quickthorn desktop trustworthy, pleasant, and genuinely keyboard-first — matching or
 exceeding Total Commander, Double Commander, Directory Opus, and OneCommander on daily
 file-management workflows.
 
-- **Build audited:** fresh release build of `target/release/helm-desktop.exe` from
+- **Build audited:** fresh release build of `target/release/quickthorn-desktop.exe` from
   `master` `1460bc4b` (built 2026-11-20, Windows 10, WebView2, 1280×800 and 960×700).
 - **Method:** isolated release instance (own settings, session, queue, hotlist,
   connections, and WebView profile) driven over CDP with real keyboard and mouse events
@@ -25,7 +25,7 @@ file-management workflows.
 
 ## 1. Executive verdict
 
-Helm already has real visual and architectural strengths: the **Night Helm** dark theme,
+Quickthorn already has real visual and architectural strengths: the **Night Quickthorn** dark theme,
 **Find files** (`Alt+F7`) dialog, **Settings → Appearance** live sample preview,
 streaming **Viewer** (`F3`) text search on large files, and the recently fixed
 **Locations** (`Alt+F1`/`F2`) and **SFTP sign-in** flows feel clean and modern.
@@ -53,7 +53,7 @@ Commander features are either **silently broken**, **unwired in the desktop fron
 
 ## 2. Competitor benchmark summary
 
-| Capability | Total Commander / Double Commander | Directory Opus / OneCommander | Helm (`1460bc4b`) |
+| Capability | Total Commander / Double Commander | Directory Opus / OneCommander | Quickthorn (`1460bc4b`) |
 | --- | --- | --- | --- |
 | **Switch pane + type-to-jump** | Instant everywhere | Instant everywhere | **Broken** after `Tab`, startup, and several dialogs (DOM focus mismatch) |
 | **Pattern select (`Num +`/`-`/`*`)** | Signature workflow with presets/history | Built-in wildcard/filter select | **`Num +` / `Num -` unwired** (`Num *` works) |
@@ -65,7 +65,7 @@ Commander features are either **silently broken**, **unwired in the desktop fron
 | **Find → Feed to pane** | Full listing: select, sort, filter, batch ops | Full file collection with all ops | **Read-only**: selection, sort, filter, and refresh disabled |
 | **Viewer (`F3`) & Quick View (`Ctrl+Q`)** | Auto binary/hex, image view, folder stats in `Ctrl+Q` | Rich image/hex/folder preview | Fast streaming text search; **binary opens as text, images blank, folders empty** |
 | **Multi-Rename (`Ctrl+M`)** | `[N]` `[E]` `[C]` mask, regex, presets, side-by-side table | Full mask + regex + preview table | **Search/Replace only**, undocumented `[C]`, cramped 3-line stacked preview |
-| **Visual polish & theming** | Dated classic Win32 UI | Modern polished UI | **Strength** — clean layout, Night Helm theme, modern Find & Settings |
+| **Visual polish & theming** | Dated classic Win32 UI | Modern polished UI | **Strength** — clean layout, Night Quickthorn theme, modern Find & Settings |
 
 ---
 
@@ -76,19 +76,19 @@ Commander features are either **silently broken**, **unwired in the desktop fron
 | ID | Area | What happens | Verified cause / location |
 | --- | --- | --- | --- |
 | **UX-01** | Focus / Type-to-Jump | At startup DOM focus is on `BODY`. Pressing `Tab` switches `activePane` visually, but DOM focus stays on the previous pane's scroller (`pane-right-rows`) or `BODY`. Focus also drops to `BODY` after `Shift+F4`, `Alt+Down` → `Esc`, `Browse network`, and starting a search in `Find files`. Whenever DOM focus is not on the active pane's rows, plain-letter Type-to-Jump silently does nothing. | Pane switching and several overlay close paths do not focus `[data-testid="pane-{active}-rows"]`. |
-| **UX-02** | Pack & Pattern Select | `Alt+F5` (`file.pack`), `Num +` (`select.pattern`), and `Num -` (`select.pattern_deselect`) silently do nothing — both by keyboard chord and when invoked from `Ctrl+P` Command Palette. (`Num *` works.) | `apps/helm-desktop/frontend/src/keys/namePrompt.ts:21` lists only `["file.mkdir", "file.create"]`; no prompt exists in `helm-desktop` for `file.pack`, `select.pattern`, or `select.pattern_deselect`. |
-| **UX-03** | Windows Undo (`Ctrl+Z`) | After *every* local file op on Windows (Copy, Move, Rename, Mkdir, New file, Multi-rename, Trash), Undo stays disabled with raw tooltip `provider published /C/Users/... without a strong mutation proof`. | `crates/helm-vfs/src/local_undo.rs:155` hardcodes `stable_identity_supported() -> cfg!(target_os = "linux")`; `crates/helm-ops/src/runner.rs:238` marks all non-Linux mutations `Irreversible`. |
-| **UX-04** | Dir size (`Space`) | Pressing `Space` on a folder selects it, but Size stays `—` and footer reports `1 unknown size` indefinitely, contradicting the context menu label *"Toggle Selection and Compute Size"*. | `apps/helm-desktop/frontend/src/panel/format.ts:24` unconditionally returns `"—"` when `row.is_dir` because `Row` lacks a flag distinguishing computed dir size from OS inode size. |
+| **UX-02** | Pack & Pattern Select | `Alt+F5` (`file.pack`), `Num +` (`select.pattern`), and `Num -` (`select.pattern_deselect`) silently do nothing — both by keyboard chord and when invoked from `Ctrl+P` Command Palette. (`Num *` works.) | `apps/quickthorn-desktop/frontend/src/keys/namePrompt.ts:21` lists only `["file.mkdir", "file.create"]`; no prompt exists in `quickthorn-desktop` for `file.pack`, `select.pattern`, or `select.pattern_deselect`. |
+| **UX-03** | Windows Undo (`Ctrl+Z`) | After *every* local file op on Windows (Copy, Move, Rename, Mkdir, New file, Multi-rename, Trash), Undo stays disabled with raw tooltip `provider published /C/Users/... without a strong mutation proof`. | `crates/quickthorn-vfs/src/local_undo.rs:155` hardcodes `stable_identity_supported() -> cfg!(target_os = "linux")`; `crates/quickthorn-ops/src/runner.rs:238` marks all non-Linux mutations `Irreversible`. |
+| **UX-04** | Dir size (`Space`) | Pressing `Space` on a folder selects it, but Size stays `—` and footer reports `1 unknown size` indefinitely, contradicting the context menu label *"Toggle Selection and Compute Size"*. | `apps/quickthorn-desktop/frontend/src/panel/format.ts:24` unconditionally returns `"—"` when `row.is_dir` because `Row` lacks a flag distinguishing computed dir size from OS inode size. |
 | **UX-05** | Conflict modal isolation | While the Conflict card is open, global pane shortcuts (`Tab`, `F8`, `Shift+Delete`) still fire behind it; `F8` opens `Delete to Trash?` on top of the active Conflict prompt. Visually, the floating card covers the progress bar, right footer, and `History`/`Undo` buttons. | Conflict card is rendered non-modally without blocking workspace chord routing, anchored over the lower-right chrome. |
 | **UX-06** | Windows ZIP archives | Standard Windows ZIP files (e.g. PowerShell `Compress-Archive`, which writes `\` separators) display nested entries like `docs\guide.md` as flat files at the archive root, with `Modified: —` for all entries. | Archive path parsing does not normalize `\` into `/` directory hierarchy and omits entry mtimes. |
-| **UX-07** | Viewer & Quick View (binary & images) | (a) `Auto` mode opens `sample.bin` (`0x00..0xFF`, starting with NUL bytes) as garbled `text · utf8-lossy` instead of **Hex**. (b) `icon.png` (valid 4×4 PNG) renders a completely blank white viewport in `F3` Viewer (no image, no dimensions/format readout; focus lands on the Fullscreen button) and blank in `Ctrl+Q` Quick View with a nonsensical `4%` indicator. | Binary sniffing threshold / auto-mode selection in `crates/helm-core/src/viewer/`; image preview rendering & focus in `apps/helm-desktop/frontend/src/overlays/FilePreview.tsx` & `ViewerOverlay.tsx`. |
+| **UX-07** | Viewer & Quick View (binary & images) | (a) `Auto` mode opens `sample.bin` (`0x00..0xFF`, starting with NUL bytes) as garbled `text · utf8-lossy` instead of **Hex**. (b) `icon.png` (valid 4×4 PNG) renders a completely blank white viewport in `F3` Viewer (no image, no dimensions/format readout; focus lands on the Fullscreen button) and blank in `Ctrl+Q` Quick View with a nonsensical `4%` indicator. | Binary sniffing threshold / auto-mode selection in `crates/quickthorn-core/src/viewer/`; image preview rendering & focus in `apps/quickthorn-desktop/frontend/src/overlays/FilePreview.tsx` & `ViewerOverlay.tsx`. |
 | **UX-08** | Inline rename race | Pressing `Shift+F6` on `config.json` right after `Shift+F4` creates a sibling file triggers a stuck banner: *"Rename of config.json in the left pane no longer in the listing — Resume rename or Discard"*, even though `config.json` is still present and under the cursor. | Directory arrival invalidates the captured row identity for an unrelated sibling during inline rename capture. |
 
 ### 3.2 P1 — Daily keyboard & UX friction, competitor gaps
 
 | ID | Area | What happens | Prior audit link |
 | --- | --- | --- | --- |
-| **UX-09** | Breadcrumb bar & path editing | Long paths stay scrolled to `scrollLeft = 0` (`C > Users > Irena > AppData > Local > Temp > helm-ux-ev`) with a horizontal scrollbar, hiding the current folder. Clicking the root icon (`breadcrumb-0`, `target="/"`) does nothing on Windows. No inline click/`Ctrl+L` path editor. | New |
+| **UX-09** | Breadcrumb bar & path editing | Long paths stay scrolled to `scrollLeft = 0` (`C > Users > Irena > AppData > Local > Temp > quickthorn-ux-ev`) with a horizontal scrollbar, hiding the current folder. Clicking the root icon (`breadcrumb-0`, `target="/"`) does nothing on Windows. No inline click/`Ctrl+L` path editor. | New |
 | **UX-10** | Find → Show in pane | Feeds hits into a read-only pane with *"Sort, filter, selection and Refresh are off for find results"*. Rows still render unusable checkboxes, the original folder breadcrumb stays visible underneath, and the relative folder path is glued to the filename (`item_002.txt many_files`). | New |
 | **UX-11** | Multi-Rename (`Ctrl+M`) | Only exposes `Search`, `Replace`, `Start`, `Step`, `Width`, `Case` — no filename mask (`[N]`, `[E]`, `[C]`, `[YMD]`), no regex toggle, no hint that `[C]` works inside `Replace` (`multi_rename.rs:8`), and a cramped 3-line stacked preview showing only ~3.5 rows instead of an `Old Name \| New Name` table. | New |
 | **UX-12** | `F7` New Folder | Nested paths like `new_dir_test/sub_nested` close the dialog silently without creating anything, leaving a failed job titled **`Mkdiring sub_nested — Finished with 1 error`** in the activity row. | New |
@@ -104,7 +104,7 @@ Commander features are either **silently broken**, **unwired in the desktop fron
 | --- | --- | --- | --- |
 | **UX-18** | Row descender clipping | `.row__name` has `height: 15.59px` vs `scrollHeight: 16px` with `overflow: hidden`, shaving the bottom off `g`, `p`, `q`, `y` (`icon.png` reads `icon.pnq`, `IMG_001.jpg` reads `IMG_001.jpq`) — also visible in Settings' `Sample listing`. | New |
 | **UX-19** | Selected checkboxes | Checked row checkboxes render as plain solid white squares with no checkmark tick on the blue selection bar. | `W4` |
-| **UX-20** | Function-key bar & dead bottom strip | Delete button reads **`Delete Delete`** instead of **`F8 Delete`**; `Ctrl+P Commands` clips at 960px. A permanent ~24px bottom strip holds only the word `Helm` (plus transient errors add a *fourth* bottom bar). | New |
+| **UX-20** | Function-key bar & dead bottom strip | Delete button reads **`Delete Delete`** instead of **`F8 Delete`**; `Ctrl+P Commands` clips at 960px. A permanent ~24px bottom strip holds only the word `Quickthorn` (plus transient errors add a *fourth* bottom bar). | New |
 | **UX-21** | POSIX VPaths on Windows | `/C/Users/...` appears in Copy/Move, Conflict, Delete, History, Viewer, Quick View, Find, Favorites, Locations, tab tooltips, and Undo tooltips. | `D7`, `W1`, `FV9` |
 | **UX-22** | Mixed byte units | Pane footers/lists use `GB`/`MB`, Locations/Viewer use `GiB`/`MiB`, Copy/Move use raw `bytes` (`Total: 76 bytes`). | `D7`, `W2` |
 | **UX-23** | Columns & sort arrow | Sort arrow sits at the far right edge of `Name` next to `Ext` (`Name      ↑ Ext`), looking attached to `Ext`. Columns are not resizable; `Modified` truncates time at 960px; extension duplicates in `Name` + `Ext`. | `L4` + new |
@@ -113,7 +113,7 @@ Commander features are either **silently broken**, **unwired in the desktop fron
 | **UX-26** | Context menu wording & gaps | Uses raw command titles (*"Open, Enter or Launch"*, *"Toggle Selection and Compute Size"*); missing `Pack…`, `Open Terminal Here`, and `Quick View`. | New |
 | **UX-27** | Viewer duplicate `Wrap` | Toolbar `Wrap` button and Search bar `☑ Wrap` checkbox both toggle line-wrap instead of wrap-around search. | New |
 | **UX-28** | Quick View on folders | Displays *"Nothing to preview."* instead of folder summary (file/folder counts, total size). | New |
-| **UX-29** | Settings menu & themes | Lists both `Night Helm` and `Dark` with nearly identical black swatches and no explanation; no `Ctrl+,` shortcut for Settings. | New |
+| **UX-29** | Settings menu & themes | Lists both `Night Quickthorn` and `Dark` with nearly identical black swatches and no explanation; no `Ctrl+,` shortcut for Settings. | New |
 | **UX-30** | Connect to server layout | `Target pane: left` is uneditable text; address hint aligns under the label column instead of the input column. | `NW16` |
 | **UX-31** | Tab management gaps | Missing tab context menu (Lock tab, Duplicate tab, Close others) and `Ctrl+Shift+T` reopen closed tab. | New |
 
@@ -130,7 +130,7 @@ native desktop verification pass over CDP (same method as this audit).
 **Scope:** `UX-01`, `UX-05`, `UX-14`, `UX-15`
 
 1. **Active-pane DOM focus invariant (`UX-01`)**
-   - Centralize focus restoration in `apps/helm-desktop/frontend/src/main.tsx`: whenever
+   - Centralize focus restoration in `apps/quickthorn-desktop/frontend/src/main.tsx`: whenever
      startup completes, `panel.switch` (`Tab`) runs, a tab closes, or any modal/menu/drawer
      closes without handing focus to another overlay, focus `[data-testid="pane-{active}-rows"]`.
    - Keep focus inside `Find files` results after `Enter` starts a search.
@@ -176,20 +176,20 @@ native desktop verification pass over CDP (same method as this audit).
      `Alt+F5` → `out.zip` → `Enter` creates a valid archive in the other pane.
 2. **Computed directory size on `Space` (`UX-04`)**
    - Add an explicit `size_known: bool` (or `Option<u64>` / `DirSizeState`) field on `Row`
-     in `helm-api` (snapshot update + ADR if schema bumps) so core distinguishes OS inode
+     in `quickthorn-api` (snapshot update + ADR if schema bumps) so core distinguishes OS inode
      size from a `select.toggle_size` computed total.
-   - Update `formatSize` in `apps/helm-desktop/frontend/src/panel/format.ts` to display
+   - Update `formatSize` in `apps/quickthorn-desktop/frontend/src/panel/format.ts` to display
      computed directory sizes while keeping uncomputed folders as `—`.
    - *Verify:* `Space` on `many_files` displays its computed size in the Size column and
      updates the footer byte total without `unknown size`.
 3. **Windows local Undo support (`UX-03`)**
-   - Implement Windows file-identity / mutation proof in `crates/helm-vfs/src/local_undo.rs`
+   - Implement Windows file-identity / mutation proof in `crates/quickthorn-vfs/src/local_undo.rs`
      (e.g. `GetFileInformationByHandle` volume serial + 64-bit file index + content hash,
      matching the Linux inode+dev+hash safety contract) so Copy, Move, Mkdir, New file,
      Rename, and Multi-rename can be undone safely on Windows NTFS.
    - Where an action is genuinely irreversible (e.g. native Recycle Bin restore if
      unsupported), show a short plain-language reason instead of raw internal Rust errors.
-   - *Verify:* `cargo test -p helm-vfs -p helm-ops` on Windows + desktop `F5` Copy → `Ctrl+Z`,
+   - *Verify:* `cargo test -p quickthorn-vfs -p quickthorn-ops` on Windows + desktop `F5` Copy → `Ctrl+Z`,
      `Shift+F4` → `Ctrl+Z`, `F7` → `Ctrl+Z`, `Shift+F6` → `Ctrl+Z`, `Ctrl+M` → `Ctrl+Z`.
 4. **Selection clear, `Shift` range, empty filter close & `F2` (`UX-13`)**
    - `Escape` in an active pane: (1) close empty Quick Filter bar if open, (2) clear active
@@ -208,12 +208,12 @@ native desktop verification pass over CDP (same method as this audit).
 **Scope:** `UX-06`, `UX-07`, `UX-08`, `UX-12`, `UX-27`, `UX-28`
 
 1. **Windows ZIP hierarchy & timestamps (`UX-06`)**
-   - Normalize `\` to `/` when indexing ZIP member paths in `crates/helm-vfs` and populate
+   - Normalize `\` to `/` when indexing ZIP member paths in `crates/quickthorn-vfs` and populate
      member `mtime` from ZIP headers.
    - *Verify:* `Compress-Archive` ZIP opens with a navigable `docs/` folder containing
      `guide.md` and non-empty Modified dates.
 2. **Viewer binary auto-detect & image rendering (`UX-07`, `UX-27`)**
-   - Fix `Auto` mode detection in `crates/helm-core/src/viewer/` so files containing NUL
+   - Fix `Auto` mode detection in `crates/quickthorn-core/src/viewer/` so files containing NUL
      bytes or high non-UTF-8 control ratios open in **Hex** mode automatically.
    - Fix image rendering in `FilePreview.tsx` / `ViewerOverlay.tsx` (verify data URI /
      scaling / checkerboard backdrop for small images, show `PNG · W×H · size` metadata,
@@ -269,13 +269,13 @@ native desktop verification pass over CDP (same method as this audit).
      never clipped (including in Settings' `Sample listing`).
    - Draw a crisp checkmark inside selected checkboxes.
    - Rename `Delete Delete` → `F8 Delete` on the function-key bar, handle narrow widths
-     gracefully, and fold the mostly empty bottom `Helm` bar into the activity row.
+     gracefully, and fold the mostly empty bottom `Quickthorn` bar into the activity row.
 2. **Columns, sorting & splitter (`UX-23`, `UX-24`)**
    - Place the sort arrow directly next to the active column label (`Name ↑`).
    - Add persisted drag-resizable columns and compact narrow-width date formatting.
    - Reset splitter to 50/50 on double-click.
 3. **Settings & tab ergonomics (`UX-29`, `UX-31`)**
-   - Clarify or deduplicate `Night Helm` vs `Dark` in the Settings theme menu and bind
+   - Clarify or deduplicate `Night Quickthorn` vs `Dark` in the Settings theme menu and bind
      `Ctrl+,` to Open Settings.
    - Add tab context menu (Lock, Duplicate, Close others) and `Ctrl+Shift+T` reopen closed
      tab.
@@ -285,7 +285,7 @@ native desktop verification pass over CDP (same method as this audit).
 ## 5. Specs & decisions to settle before implementation
 
 - **`Row` directory size flag (`UX-04`):** adding an explicit computed-size indicator on
-  `helm_api::Row` updates API snapshots (`insta`) and warrants a brief ADR or spec delta
+  `quickthorn_api::Row` updates API snapshots (`insta`) and warrants a brief ADR or spec delta
   on `frontend-api` / `listing-engine`.
 - **Windows mutation proof (`UX-03`):** extending `local_undo.rs` beyond Linux should
   update the undo/recovery spec and record NTFS identity guarantees (volume serial +
@@ -302,7 +302,7 @@ native desktop verification pass over CDP (same method as this audit).
 
 ## 6. What already works well (preserve during fixes)
 
-- **Night Helm** dark theme and overall visual calmness.
+- **Night Quickthorn** dark theme and overall visual calmness.
 - **Streaming Viewer (`F3` → `Ctrl+F`)** fast search and highlighting in 30k-line / 2 MB
   files with proper focus return on `Escape`.
 - **Find files (`Alt+F7`)** two-column layout, live result filtering, sorting, pagination,

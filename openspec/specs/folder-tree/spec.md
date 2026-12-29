@@ -6,7 +6,7 @@ TBD - created by archiving change folder-tree. Update Purpose after archive.
 ## Requirements
 
 ### Requirement: Core owns one tree store and per-view tree state
-`helm-core` SHALL own one folder tree store per workspace, holding loaded folder nodes keyed by serving mount and `VPath`, and SHALL hold separate view state for each visible tree: `Shared`, `Side(left|right)` and `Tab(tab_id)` for an in-pane tree. View state SHALL consist of the root, the expanded nodes, the tree cursor and the followed pane or tab. Views SHALL read nodes from the shared store, so one folder is read at most once for all views that show it. The store SHALL be created when the first tree view becomes visible and SHALL perform no reads and hold no nodes while no tree view exists. Focus in a tree SHALL NOT change which pane is active.
+`quickthorn-core` SHALL own one folder tree store per workspace, holding loaded folder nodes keyed by serving mount and `VPath`, and SHALL hold separate view state for each visible tree: `Shared`, `Side(left|right)` and `Tab(tab_id)` for an in-pane tree. View state SHALL consist of the root, the expanded nodes, the tree cursor and the followed pane or tab. Views SHALL read nodes from the shared store, so one folder is read at most once for all views that show it. The store SHALL be created when the first tree view becomes visible and SHALL perform no reads and hold no nodes while no tree view exists. Focus in a tree SHALL NOT change which pane is active.
 
 #### Scenario: Two views share one read
 - **WHEN** the layout is `per_pane`, both panes are in `/work`, and both trees show `/work`
@@ -104,14 +104,14 @@ A view's root SHALL be the place the followed tab's breadcrumb trail starts, dec
 - **THEN** the tree shows `data`, then `backup.zip` as an archive node, then `photos`, and reads `backup.zip`'s children from the existing mount without mounting again
 
 ### Requirement: Loaded nodes reconcile from events core already has
-Loaded nodes SHALL be updated without provider reads from (a) a completed pane listing of the same folder, whose folder rows replace the node's children, and (b) watch patches of a pane listing for that folder that add, remove or rename folders. When a Helm operation job creates, renames, moves or deletes a folder under a loaded node, that node SHALL be marked stale and reloaded if it is expanded and displayed, otherwise on its next expand. The tree SHALL NOT register OS file watchers of its own.
+Loaded nodes SHALL be updated without provider reads from (a) a completed pane listing of the same folder, whose folder rows replace the node's children, and (b) watch patches of a pane listing for that folder that add, remove or rename folders. When a Quickthorn operation job creates, renames, moves or deletes a folder under a loaded node, that node SHALL be marked stale and reloaded if it is expanded and displayed, otherwise on its next expand. The tree SHALL NOT register OS file watchers of its own.
 
 #### Scenario: Pane watch patch updates the tree
 - **WHEN** the followed pane shows `/proj`, `/proj` is loaded in the tree, and a folder `new` appears through the pane's watch stream
 - **THEN** `new` appears under `/proj` in the tree and the provider records no tree list call
 
-#### Scenario: Helm mkdir updates an expanded node
-- **WHEN** `/proj` is expanded in the tree and a Helm job creates `/proj/build`
+#### Scenario: Quickthorn mkdir updates an expanded node
+- **WHEN** `/proj` is expanded in the tree and a Quickthorn job creates `/proj/build`
 - **THEN** `/proj` reloads once and `build` appears
 
 ### Requirement: Tree commands drive navigation and focus
@@ -133,11 +133,11 @@ The command registry SHALL provide `tree.panel_cycle`, `tree.pane_toggle`, `tree
 - **THEN** the right pane opens `/proj/docs`, and the left pane's path, selection and active state are unchanged
 
 #### Scenario: Missing local folder leaves the pane alone
-- **WHEN** a loaded node's folder was deleted outside Helm and `tree.open` runs on it
+- **WHEN** a loaded node's folder was deleted outside Quickthorn and `tree.open` runs on it
 - **THEN** activation fails with the typed not-found error, the target tab keeps its path and history, and the node is marked stale
 
 ### Requirement: The tree is drivable headless
-`helm-cli workspace` SHALL provide `query tree <shared|left|right|tab:ID> [--offset N] [--len N]`, printing one `tree: <json>` window, and `wait-tree`, which waits until no node load is queued or running. Every tree command SHALL be reachable with `exec tree.* [<json>]` and through the typed `FolderTree` query and command path, so a script can expand, open and observe the tree without a frontend.
+`quickthorn-cli workspace` SHALL provide `query tree <shared|left|right|tab:ID> [--offset N] [--len N]`, printing one `tree: <json>` window, and `wait-tree`, which waits until no node load is queued or running. Every tree command SHALL be reachable with `exec tree.* [<json>]` and through the typed `FolderTree` query and command path, so a script can expand, open and observe the tree without a frontend.
 
 #### Scenario: Script explores and opens a folder
 - **WHEN** a script sets the layout to `shared`, expands `/proj/a` by path, runs `wait-tree`, queries the tree, and opens `/proj/a/x` in the other pane

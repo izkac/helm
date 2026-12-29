@@ -7,6 +7,6 @@ When the cursor rests on a file whose availability is online-only, Quick View SH
 - **WHEN** Quick View is open and the cursor moves onto an online-only FakeVfs file
 - **THEN** Quick View reports the online-only notice with the file size and the fake records no open or read for that path
 
-#### Scenario: helm-cli proves the notice
+#### Scenario: quickthorn-cli proves the notice
 - **WHEN** the CLI e2e opens Quick View on a fixture folder and moves onto an online-only file
 - **THEN** the quick-view query returns the online-only state rather than content

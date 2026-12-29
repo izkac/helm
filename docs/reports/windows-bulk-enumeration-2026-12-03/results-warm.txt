@@ -1,3 +1,3 @@
-# Warm runs: 10 alternating non-elevated runs per build, helm-cli ls S:\archive --len 10 (2026-12-03), sorted ms
+# Warm runs: 10 alternating non-elevated runs per build, quickthorn-cli ls S:\archive --len 10 (2026-12-03), sorted ms
 master: 508 540 548 601 630 653 660 785 899 949
 branch: 514 529 551 570 572 627 630 664 668 927

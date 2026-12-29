@@ -14,8 +14,8 @@ The operation engine SHALL accept a pack job that takes one or more source paths
 
 #### Scenario: Pack a mixed ZIP for standard readers
 - **WHEN** a plain ZIP contains compressible text, tiny files and compressed media
-- **THEN** Helm uses Deflate for text and Stored for tiny files and recognized compressed media, preserving selection order and complete local headers
-- **AND** members that would exceed Helm's expansion ratio limit use Stored without weakening the reader's limit
+- **THEN** Quickthorn uses Deflate for text and Stored for tiny files and recognized compressed media, preserving selection order and complete local headers
+- **AND** members that would exceed Quickthorn's expansion ratio limit use Stored without weakening the reader's limit
 - **AND** duplicate member names fail before publication
 
 #### Scenario: Pack 7z from files and directories

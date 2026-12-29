@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Quickthorn — A — Night Quickthorn</title>
+    <style>
+    :root {
+    --surface-base: oklch(0.225 0.042 258);
+    --surface-raised: oklch(0.265 0.048 258);
+    --surface-sunken: oklch(0.185 0.036 258);
+    --surface-hover: oklch(0.305 0.052 258);
+    --border-subtle: oklch(0.34 0.05 258);
+    --border-strong: oklch(0.47 0.055 258);
+    --text-primary: oklch(0.935 0.012 258);
+    --text-secondary: oklch(0.72 0.03 258);
+    --entry-dir: oklch(0.81 0.1 232);
+    --entry-symlink: oklch(0.82 0.09 190);
+    --cursor-outline: oklch(0.87 0.12 88);
+    --cursor-outline-inactive: oklch(0.47 0.055 258);
+    --selection-bg: oklch(0.5 0.11 262);
+    --selection-bg-inactive: oklch(0.36 0.05 260);
+    --selection-text: oklch(0.97 0.008 258);
+    --accent: oklch(0.81 0.125 85);
+    --danger: oklch(0.72 0.16 25);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+      --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+      --text-xs: 0.75rem; --text-sm: 0.8125rem;
+      --row-height: 22px; --row-icon: 14px;
+      --radius-sm: 4px; --radius-md: 6px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--surface-base); color: var(--text-primary);
+      font-family: var(--font-ui); font-size: 0.875rem; line-height: 1.2;
+      user-select: none; overflow: hidden;
+    }
+    .variant-tag {
+      position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+      z-index: 10; padding: 2px 10px; border-radius: 999px;
+      background: var(--accent); color: var(--surface-base);
+      font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em;
+    }
+    .app { display: grid; grid-template-rows: 1fr auto auto; height: 100%; }
+    .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border-subtle); min-height: 0; }
+    .pane { display: flex; flex-direction: column; background: var(--surface-base); min-height: 0; min-width: 0; }
+    .pane[data-active="true"] .pane__path { color: var(--text-primary); border-bottom-color: var(--accent); }
+    .pane__path {
+      padding: var(--space-2) var(--space-3); font-family: var(--font-mono); font-size: var(--text-sm);
+      color: var(--text-secondary); background: var(--surface-raised);
+      border-bottom: 2px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tabstrip { display: flex; gap: 2px; padding: var(--space-1) var(--space-2) 0; background: var(--surface-sunken); }
+    .tabstrip__tab {
+      padding: var(--space-1) var(--space-3); border-radius: var(--radius-md) var(--radius-md) 0 0;
+      color: var(--text-secondary); font-size: var(--text-sm); white-space: nowrap;
+    }
+    .tabstrip__tab--active { background: var(--surface-raised); color: var(--text-primary); box-shadow: inset 0 2px 0 var(--accent); }
+    .panel { flex: 1; min-height: 0; overflow: hidden; padding-top: 2px; }
+    .row {
+      display: flex; align-items: center; gap: var(--space-2);
+      height: var(--row-height); padding: 0 var(--space-2);
+      border-radius: var(--radius-sm); font-size: var(--text-sm); white-space: nowrap;
+    }
+    .row__icon { width: var(--row-icon); height: var(--row-icon); flex: 0 0 auto; color: var(--text-secondary); }
+    .row__name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .row__size { flex: 0 0 auto; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .row--dir .row__name { color: var(--entry-dir); font-weight: 500; }
+    .row--dir .row__icon { color: var(--entry-dir); }
+    .row--link .row__name, .row--link .row__icon { color: var(--entry-symlink); }
+    .row--hidden { opacity: 0.6; }
+    .row--selected { background: var(--selection-bg); color: var(--selection-text); }
+    .row--selected .row__name, .row--selected .row__size, .row--selected .row__icon { color: var(--selection-text); }
+    .pane[data-active="false"] .row--selected { background: var(--selection-bg-inactive); color: var(--text-primary); }
+    .pane[data-active="false"] .row--selected .row__name { color: var(--text-primary); }
+    .pane[data-active="false"] .row--selected .row__size,
+    .pane[data-active="false"] .row--selected .row__icon { color: var(--text-secondary); }
+    .row--cursor { outline: 2px solid var(--cursor-outline); outline-offset: -2px; }
+    .pane[data-active="false"] .row--cursor { outline-color: var(--cursor-outline-inactive); }
+    .progress-strip {
+      display: flex; align-items: center; gap: var(--space-3); margin: 0;
+      padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border-subtle);
+      background: var(--surface-raised); color: var(--text-secondary); font-size: var(--text-xs);
+    }
+    .progress-strip__track { flex: 1; height: 4px; border-radius: 999px; background: var(--surface-sunken); }
+    .statusbar {
+      display: flex; align-items: center; gap: var(--space-4);
+      padding: var(--space-1) var(--space-3); background: var(--surface-sunken);
+      border-top: 1px solid var(--border-subtle); font-size: var(--text-xs); color: var(--text-secondary);
+    }
+    .statusbar > span:first-child { font-weight: 600; letter-spacing: 0.02em; color: var(--text-primary); }
+    </style>
+  </head>
+  <body>
+    <div class="variant-tag">A — Night Quickthorn</div>
+    <div class="app">
+      <div class="panes">
+      <section class="pane" data-active="true" data-side="left">
+        <nav class="tabstrip" aria-label="left pane tabs">
+          <span class="tabstrip__tab tabstrip__tab--active">quickthorn</span>
+          <span class="tabstrip__tab">openspec</span>
+        </nav>
+        <header class="pane__path">/home/irena/Projects/quickthorn</header>
+        <div class="panel">
+          <div class="panel__rows">
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.claude</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.codex</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.cursor</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.forge</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.git</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.github</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.opencode</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--selected"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">apps</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--selected"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">crates</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--selected row--cursor"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">docs</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">fixtures</span><span class="row__size">—</span></div>
+                <div class="row row--link"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5 12.5 6.5 9.5 9.5"/><path d="M12.5 6.5H8a4 4 0 0 0-4 4v2"/></svg><span class="row__name">latest</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">openspec</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">scripts</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">spikes</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">target</span><span class="row__size">—</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">-</span><span class="row__size">0 B</span></div>
+                <div class="row row--file row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">.gitattributes</span><span class="row__size">243 B</span></div>
+                <div class="row row--file row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">.gitignore</span><span class="row__size">1.5 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">AGENTS.md</span><span class="row__size">16 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">Cargo.lock</span><span class="row__size">175 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">Cargo.toml</span><span class="row__size">1.1 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">CLAUDE.md</span><span class="row__size">590 B</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">clippy.toml</span><span class="row__size">191 B</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">Executed</span><span class="row__size">0 B</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">rust-toolchain.toml</span><span class="row__size">33 B</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="pane" data-active="false" data-side="right">
+        <nav class="tabstrip" aria-label="right pane tabs">
+          <span class="tabstrip__tab tabstrip__tab--active">quickthorn</span>
+          <span class="tabstrip__tab">openspec</span>
+        </nav>
+        <header class="pane__path">/home/irena/Projects/quickthorn</header>
+        <div class="panel">
+          <div class="panel__rows">
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.claude</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.codex</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.cursor</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.forge</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.git</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.github</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">.opencode</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">apps</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">crates</span><span class="row__size">—</span></div>
+                <div class="row row--dir row--selected"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">docs</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">fixtures</span><span class="row__size">—</span></div>
+                <div class="row row--link"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5 12.5 6.5 9.5 9.5"/><path d="M12.5 6.5H8a4 4 0 0 0-4 4v2"/></svg><span class="row__name">latest</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">openspec</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">scripts</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">spikes</span><span class="row__size">—</span></div>
+                <div class="row row--dir"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.2v6.2a1.1 1.1 0 0 0 1.1 1.1h9.8a1.1 1.1 0 0 0 1.1-1.1V6a1.1 1.1 0 0 0-1.1-1.1H8L6.6 3.5H3.1A1.1 1.1 0 0 0 2 4.6Z"/></svg><span class="row__name">target</span><span class="row__size">—</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">-</span><span class="row__size">0 B</span></div>
+                <div class="row row--file row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">.gitattributes</span><span class="row__size">243 B</span></div>
+                <div class="row row--file row--hidden"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">.gitignore</span><span class="row__size">1.5 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">AGENTS.md</span><span class="row__size">16 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">Cargo.lock</span><span class="row__size">175 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">Cargo.toml</span><span class="row__size">1.1 KB</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">CLAUDE.md</span><span class="row__size">590 B</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">clippy.toml</span><span class="row__size">191 B</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">Executed</span><span class="row__size">0 B</span></div>
+                <div class="row row--file"><svg class="row__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 1.8h4.4l3.2 3.2v8.2a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1Z"/><path d="M8.6 1.8V5h3.2"/></svg><span class="row__name">rust-toolchain.toml</span><span class="row__size">33 B</span></div>
+          </div>
+        </div>
+      </section>
+      </div>
+      <div class="progress-strip"><span class="progress-strip__track"></span><span>Queue idle</span></div>
+      <footer class="statusbar"><span>Quickthorn</span><span>3 selected · 26 entries</span></footer>
+    </div>
+  </body>
+</html>

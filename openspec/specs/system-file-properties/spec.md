@@ -4,7 +4,7 @@
 TBD - created by archiving change system-file-properties. Update Purpose after archive.
 ## Requirements
 ### Requirement: Bounded handoff to the operating system's properties dialog
-Helm SHALL be able to ask the operating system to show its own Properties dialog
+Quickthorn SHALL be able to ask the operating system to show its own Properties dialog
 for a chosen set of files, behind an injectable platform service alongside the
 existing clipboard, drag and application-launch adapters. The request SHALL carry
 exact OS paths, SHALL be bounded by item count with the count checked before
@@ -27,7 +27,7 @@ require elevation.
 
 #### Scenario: An oversized set is refused, not trimmed
 - **WHEN** a handoff is requested for more items than the bound allows
-- **THEN** Helm refuses with a message naming the limit, and no dialog is
+- **THEN** Quickthorn refuses with a message naming the limit, and no dialog is
   requested for any of them
 
 ### Requirement: Platform support is reported, never assumed
@@ -42,13 +42,13 @@ with a reason, and MUST NOT report success.
 - **THEN** the service reports the route unavailable with a reason, and no
   success is reported to the caller
 
-#### Scenario: An unresponsive desktop cannot wedge Helm
+#### Scenario: An unresponsive desktop cannot wedge Quickthorn
 - **WHEN** the platform facility accepts the request but does not answer
 - **THEN** the call is bounded by a timeout, navigation and listing queries
   remain available throughout, and the timeout is reported as unavailable
 
-### Requirement: Helm does not own the system dialog
-Helm SHALL treat the handoff as a request, not a window it manages. It MUST NOT
+### Requirement: Quickthorn does not own the system dialog
+Quickthorn SHALL treat the handoff as a request, not a window it manages. It MUST NOT
 claim to control the resulting dialog's position, focus, or lifetime, and MUST
 NOT block on the dialog being closed. A handoff that was accepted SHALL be
 reported as accepted, and nothing further about the dialog SHALL be asserted.
@@ -56,9 +56,9 @@ reported as accepted, and nothing further about the dialog SHALL be asserted.
 Not owning the dialog SHALL NOT mean withholding what the desktop needs to place
 it in front of the person who asked. Where the platform's request carries an
 activation token — a startup-notification id on X11, an `xdg-activation-v1`
-token on Wayland — Helm SHALL pass one, so that the desktop's focus-stealing
+token on Wayland — Quickthorn SHALL pass one, so that the desktop's focus-stealing
 prevention has a token to honour and is *able* to focus the dialog. The token
-SHALL be minted by the layer that owns Helm's window and its display
+SHALL be minted by the layer that owns Quickthorn's window and its display
 connection, never invented inside the portable platform port, and its timestamp
 SHALL come from the display server's own clock rather than a wall clock, so it
 cannot win a focus race the person did not ask for. A token that cannot be
@@ -69,11 +69,11 @@ decision.
 #### Scenario: Accepted handoff does not wait for the user
 - **WHEN** the system dialog request is accepted
 - **THEN** the command completes without waiting for the dialog to be dismissed,
-  and Helm remains fully usable
+  and Quickthorn remains fully usable
 
 #### Scenario: The desktop is given what it needs to focus the dialog
-- **WHEN** a person asks for the system Properties dialog from Helm's window
+- **WHEN** a person asks for the system Properties dialog from Quickthorn's window
 - **THEN** the handoff carries an activation token minted from that window,
   stamped with the display server's clock, so the desktop is able to raise and
-  focus the dialog instead of opening it behind Helm — and Helm still neither
+  focus the dialog instead of opening it behind Quickthorn — and Quickthorn still neither
   positions, tracks, raises nor closes that window

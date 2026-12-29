@@ -6,7 +6,7 @@ TBD - created by archiving change phase-0-bedrock. Update Purpose after archive.
 ## Requirements
 
 ### Requirement: Windowed listing with stable order
-`helm-core` SHALL store listings in a columnar table (names, sizes, mtimes, flags in parallel columns) keyed by stable `EntryId`s, and expose `query_window(offset, len) → WindowResult` reading through the active sort/filter view. Default order: directories first, then files, natural-ordered (`file2` before `file10`), case-insensitive by name. `WindowResult` SHALL carry the listing's generation counter alongside `rows` and `total`. The table MUST remain unaware of selection and cursor state: rows it produces carry selection-neutral defaults (`selected = false`, absent `cursor_index`), and the workspace session layer above it is authoritative for decorating windows with the tab's selection and cursor.
+`quickthorn-core` SHALL store listings in a columnar table (names, sizes, mtimes, flags in parallel columns) keyed by stable `EntryId`s, and expose `query_window(offset, len) → WindowResult` reading through the active sort/filter view. Default order: directories first, then files, natural-ordered (`file2` before `file10`), case-insensitive by name. `WindowResult` SHALL carry the listing's generation counter alongside `rows` and `total`. The table MUST remain unaware of selection and cursor state: rows it produces carry selection-neutral defaults (`selected = false`, absent `cursor_index`), and the workspace session layer above it is authoritative for decorating windows with the tab's selection and cursor.
 
 #### Scenario: Window subset and bound
 - **WHEN** `query_window` is called with offset and len
@@ -70,7 +70,7 @@ Enumeration SHALL run on a worker thread that obtains the provider's `ListingStr
 
 #### Scenario: Enumeration cost does not grow super-linearly in entries
 - **WHEN** enumeration runs over increasing entry counts, with and without an active filter
-- **THEN** the per-entry work stays proportional to the entry count, with no quadratic term from re-filtering or re-sorting the accumulated view once per landed entry or once per batch. Verified by counting filter evaluations across entry counts deterministically rather than by timing them; the wall-clock side is recorded in `docs/benchmarks.md` and gated in CI by `helm-cli bench --check`.
+- **THEN** the per-entry work stays proportional to the entry count, with no quadratic term from re-filtering or re-sorting the accumulated view once per landed entry or once per batch. Verified by counting filter evaluations across entry counts deterministically rather than by timing them; the wall-clock side is recorded in `docs/benchmarks.md` and gated in CI by `quickthorn-cli bench --check`.
 
 #### Scenario: Query window during delayed list
 - **WHEN** the provider delays producing a listing stream or first batch

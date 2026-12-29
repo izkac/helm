@@ -55,7 +55,7 @@
     "dmabufRenderer": "disabled (WEBKIT_DISABLE_DMABUF_RENDERER=1)",
     "rasterizer": "llvmpipe (software)",
     "pinnedState": "theme light/density default/icon-size medium via fixture settings; sort Name ascending; 50/50 split; cursors on first rows (project: apps, backup: archive); no selection; fixed mtimes 2026-09-06T10:00Z (project) and 2026-09-05T10:00Z (backup)",
-    "binaryPath": "/home/irena/Projects/helm/target/release/helm-desktop",
+    "binaryPath": "/home/irena/Projects/quickthorn/target/release/quickthorn-desktop",
     "binarySha256": "7f0636c4989e8838e359db228271b59a8ca0cb5440b97c7c513054a5ddeabae3",
     "embeddedFrontendVerified": "assets/index-DY83E8IC.js and assets/index-BLpJyrYA.css from the current dist are embedded in the binary (byte check, e2e/helpers/visualCapture.ts)",
     "commit": "a9138d95b4d5713b05358186cd1d025a35db3a10",
@@ -2676,7 +2676,7 @@
         }
       },
       "signOff": "The three further corrections (daylight:danger, night:danger, night:action) were presented to the user with the measured-vs-shipped table on 2026-09-07 and approved; VISUAL-CONTRACT.md records the sign-off. All six corrections are now enumerated approvals.",
-      "ratioProvenance": "The ratios recorded here come from the visual harness's converter (e2e/helpers/visualDiff.ts), which rounds oklch to 8-bit sRGB before computing luminance. The SHIPPING gate is apps/helm-desktop/frontend/scripts/check-contrast.mjs, which converts at full precision and therefore reads ~0.02 lower (e.g. daylight:cursor-outline 3.11/3.00 rather than 3.13/3.02). Where the two disagree the gate is authoritative — it is what fails a build. Every value here clears its floor under BOTH converters; daylight:cursor-outline on --surface-raised is the tightest at exactly 3.00 under the gate. The tokens.css comments quote the gate's numbers."
+      "ratioProvenance": "The ratios recorded here come from the visual harness's converter (e2e/helpers/visualDiff.ts), which rounds oklch to 8-bit sRGB before computing luminance. The SHIPPING gate is apps/quickthorn-desktop/frontend/scripts/check-contrast.mjs, which converts at full precision and therefore reads ~0.02 lower (e.g. daylight:cursor-outline 3.11/3.00 rather than 3.13/3.02). Where the two disagree the gate is authoritative — it is what fails a build. Every value here clears its floor under BOTH converters; daylight:cursor-outline on --surface-raised is the tightest at exactly 3.00 under the gate. The tokens.css comments quote the gate's numbers."
     }
   },
   "hashVerification": {

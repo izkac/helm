@@ -6,7 +6,7 @@ Let users colour file names by ordered rules (name, kind, hidden, attributes, si
 ## Requirements
 
 ### Requirement: Colour rules persist in a versioned, validated store
-Helm SHALL persist file colour rules in a typed TOML file named `file-colors.toml` in the platform data directory, with a top-level integer `version` (currently `1`) and an ordered array of `[[rule]]` tables. Each rule SHALL have a unique `id` (`[a-z0-9-]{1,40}`), a `name`, a `color` naming one palette slot, an optional `enabled` flag (default `true`), and optional conditions: `names` (whole-name globs), `extensions`, `kind` (`file`, `dir`, `symlink`), `hidden`, `readonly`, `system`, `executable`, `min_size`, `max_size`, `newer_than` and `older_than`. The schema SHALL live next to the loader in `helm-core`, and a checked-in `file-colors.toml.example` SHALL document every field. A missing file SHALL mean no rules. The loader SHALL fail fast on malformed TOML, an unknown version, an unknown field, a wrong type, an invalid value, a duplicate id, an empty size or age range, an age below 1 minute or above 3650 days, a rule without conditions that is not the last rule, or a file over the documented limits (64 KiB, 128 rules, 256 name patterns, 255 characters per pattern). Its error SHALL name the file, the rule index and id, the field, and a fix. Saves SHALL be atomic and SHALL be refused with a typed conflict when the file changed on disk since the revision the caller edited.
+Quickthorn SHALL persist file colour rules in a typed TOML file named `file-colors.toml` in the platform data directory, with a top-level integer `version` (currently `1`) and an ordered array of `[[rule]]` tables. Each rule SHALL have a unique `id` (`[a-z0-9-]{1,40}`), a `name`, a `color` naming one palette slot, an optional `enabled` flag (default `true`), and optional conditions: `names` (whole-name globs), `extensions`, `kind` (`file`, `dir`, `symlink`), `hidden`, `readonly`, `system`, `executable`, `min_size`, `max_size`, `newer_than` and `older_than`. The schema SHALL live next to the loader in `quickthorn-core`, and a checked-in `file-colors.toml.example` SHALL document every field. A missing file SHALL mean no rules. The loader SHALL fail fast on malformed TOML, an unknown version, an unknown field, a wrong type, an invalid value, a duplicate id, an empty size or age range, an age below 1 minute or above 3650 days, a rule without conditions that is not the last rule, or a file over the documented limits (64 KiB, 128 rules, 256 name patterns, 255 characters per pattern). Its error SHALL name the file, the rule index and id, the field, and a fix. Saves SHALL be atomic and SHALL be refused with a typed conflict when the file changed on disk since the revision the caller edited.
 
 #### Scenario: Missing file means no colours
 - **WHEN** `file-colors.toml` does not exist
@@ -48,7 +48,7 @@ For a content row, core SHALL evaluate enabled rules in file order and SHALL rep
 - **THEN** only the file row is coloured by that rule
 
 ### Requirement: Rule evaluation is bounded by the returned window and adds no I/O
-Core SHALL evaluate colour rules only while it builds a window result, only for the content rows it returns, and only from metadata the listing already holds. Evaluation MUST NOT call a provider, open or stat a file, or run during enumeration, sorting, filtering or watch patching. The number of rule-set evaluations per window SHALL equal the number of returned content rows, independent of directory size. A `helm-cli bench` case SHALL measure a 200-row window against the largest valid rule set, with its budget recorded in `docs/benchmarks.md`.
+Core SHALL evaluate colour rules only while it builds a window result, only for the content rows it returns, and only from metadata the listing already holds. Evaluation MUST NOT call a provider, open or stat a file, or run during enumeration, sorting, filtering or watch patching. The number of rule-set evaluations per window SHALL equal the number of returned content rows, independent of directory size. A `quickthorn-cli bench` case SHALL measure a 200-row window against the largest valid rule set, with its budget recorded in `docs/benchmarks.md`.
 
 #### Scenario: Large and small directories cost the same
 - **WHEN** a window of 50 rows is requested over a 100,000-entry FakeVfs listing and over a 60-entry listing with the same rules
@@ -89,16 +89,16 @@ When `file-colors.toml` fails to load, core SHALL continue with no colour rules,
 - **THEN** the new file is written atomically and the status becomes `loaded`
 
 ### Requirement: Colour rules are drivable headless
-`helm-cli` SHALL manage colour rules through core with `colors list`, `colors add`, `colors edit <id>`, `colors move <id> --to <position>`, `colors enable <id>`, `colors disable <id>`, `colors remove <id>`, `colors reset`, `colors check <file>` and `colors preview <dir>`. Every subcommand SHALL accept `--json` and `--file-colors-store <path>`. Every writing subcommand SHALL accept `--dry-run`, which prints the resulting change and validation without writing. `colors preview` SHALL list a bounded window (`--offset`, `--len` ≤ 200) of a real directory with each row's slot and rule id, optionally for a draft rules file, without writing anything. Errors SHALL use the same validation messages as the loader.
+`quickthorn-cli` SHALL manage colour rules through core with `colors list`, `colors add`, `colors edit <id>`, `colors move <id> --to <position>`, `colors enable <id>`, `colors disable <id>`, `colors remove <id>`, `colors reset`, `colors check <file>` and `colors preview <dir>`. Every subcommand SHALL accept `--json` and `--file-colors-store <path>`. Every writing subcommand SHALL accept `--dry-run`, which prints the resulting change and validation without writing. `colors preview` SHALL list a bounded window (`--offset`, `--len` ≤ 200) of a real directory with each row's slot and rule id, optionally for a draft rules file, without writing anything. Errors SHALL use the same validation messages as the loader.
 
 #### Scenario: Add with dry run writes nothing
-- **WHEN** `helm-cli colors add --name Archives --color orange --extensions zip,7z --dry-run --json` runs against a store
+- **WHEN** `quickthorn-cli colors add --name Archives --color orange --extensions zip,7z --dry-run --json` runs against a store
 - **THEN** the JSON reports the would-be rule list and revision, and the store file is unchanged
 
 #### Scenario: Preview shows the real effect
-- **WHEN** `helm-cli colors preview <dir> --json` runs over a directory containing `a.zip` and `b.txt` with an archives rule stored
+- **WHEN** `quickthorn-cli colors preview <dir> --json` runs over a directory containing `a.zip` and `b.txt` with an archives rule stored
 - **THEN** the JSON row for `a.zip` reports slot `orange` and the archives rule id, and `b.txt` reports no colour
 
 #### Scenario: Invalid edit is refused with the loader's message
-- **WHEN** `helm-cli colors edit archives --newer-than 10s` runs
+- **WHEN** `quickthorn-cli colors edit archives --newer-than 10s` runs
 - **THEN** it fails naming `newer_than`, stating the minimum of 1 minute, and writes nothing

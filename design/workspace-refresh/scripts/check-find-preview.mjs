@@ -1,8 +1,8 @@
-// Design-fixture checks, not a Helm product or native e2e test.
+// Design-fixture checks, not a Quickthorn product or native e2e test.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '../../../apps/helm-desktop/frontend/node_modules/playwright/index.mjs';
+import { chromium } from '../../../apps/quickthorn-desktop/frontend/node_modules/playwright/index.mjs';
 const browser = await chromium.launch({headless:true});
 const page = await browser.newPage({viewport:{width:1280,height:800}});
 const errors=[]; page.on('pageerror', e=>errors.push(e.message));

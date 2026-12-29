@@ -7,7 +7,7 @@ TBD - created by archiving change git-quick-view-diff. Update Purpose after arch
 
 ### Requirement: Staged and unstaged diffs for a file
 
-Helm SHALL compare a changed file in a local Git worktree as staged (`HEAD` to index) or unstaged (index to working tree) through the existing diff session. A file with both kinds of edits SHALL offer both. Blob reads SHALL be bounded by a size cap.
+Quickthorn SHALL compare a changed file in a local Git worktree as staged (`HEAD` to index) or unstaged (index to working tree) through the existing diff session. A file with both kinds of edits SHALL offer both. Blob reads SHALL be bounded by a size cap.
 
 #### Scenario: Partially staged file
 
@@ -22,11 +22,11 @@ Helm SHALL compare a changed file in a local Git worktree as staged (`HEAD` to i
 #### Scenario: Oversized blob
 
 - **WHEN** a blob exceeds the size cap
-- **THEN** Helm reports the limit and does not diff that side
+- **THEN** Quickthorn reports the limit and does not diff that side
 
 ### Requirement: File history in bounded pages
 
-Helm SHALL list commits that touched the selected file in pages, following renames, and SHALL let the user view the file at a listed commit or diff it against its parent.
+Quickthorn SHALL list commits that touched the selected file in pages, following renames, and SHALL let the user view the file at a listed commit or diff it against its parent.
 
 #### Scenario: Renamed file
 
@@ -40,9 +40,9 @@ Helm SHALL list commits that touched the selected file in pages, following renam
 
 ### Requirement: Blame is explicit and windowed
 
-Helm SHALL run blame only on explicit request, for a bounded line range, and SHALL allow cancellation.
+Quickthorn SHALL run blame only on explicit request, for a bounded line range, and SHALL allow cancellation.
 
 #### Scenario: Blame visible lines
 
 - **WHEN** the user requests blame for lines 1 to 40
-- **THEN** Helm reports the commit, author and date for those lines only
+- **THEN** Quickthorn reports the commit, author and date for those lines only

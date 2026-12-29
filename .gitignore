@@ -2,13 +2,13 @@
 /target/
 
 # Packaging script output (openspec/changes/v2-c-release-gate/scripts/
-# package-tui-static.sh writes the static helm-tui artifact + checksum here)
+# package-tui-static.sh writes the static quickthorn-tui artifact + checksum here)
 /dist/
 
 # cargo-fuzz build / crash artefacts (corpus seeds stay tracked)
-crates/helm-vfs/fuzz/target/
-crates/helm-vfs/fuzz/artifacts/
-crates/helm-vfs/fuzz/coverage/
+crates/quickthorn-vfs/fuzz/target/
+crates/quickthorn-vfs/fuzz/artifacts/
+crates/quickthorn-vfs/fuzz/coverage/
 
 # Mutation-testing artefacts (cargo-mutants writes these into the repo root
 # unless `-o` redirects them; see docs/mutation-testing.md)
@@ -46,23 +46,23 @@ tarpaulin-report.html
 models.local.json
 
 # Desktop shell frontend build output (Vite writes it; Tauri consumes it).
-apps/helm-desktop/frontend/dist/
-apps/helm-desktop/frontend/node_modules/
-apps/helm-desktop/frontend/test-results/
-apps/helm-desktop/frontend/playwright-report/
-apps/helm-desktop/frontend/blob-report/
-apps/helm-desktop/frontend/playwright/.cache/
+apps/quickthorn-desktop/frontend/dist/
+apps/quickthorn-desktop/frontend/node_modules/
+apps/quickthorn-desktop/frontend/test-results/
+apps/quickthorn-desktop/frontend/playwright-report/
+apps/quickthorn-desktop/frontend/blob-report/
+apps/quickthorn-desktop/frontend/playwright/.cache/
 
 # Tauri build-generated ACL/capability schemas: `tauri-build` rewrites these on
 # every build and their content is platform-specific, so tracking them would
 # dirty the tree on any OS but the one that last committed them — and the
 # "no test wrote into the working tree" CI gate would fail on that alone.
-apps/helm-desktop/gen/
+apps/quickthorn-desktop/gen/
 
-# Frontend API types are generated from helm-api's schema snapshot on every
+# Frontend API types are generated from quickthorn-api's schema snapshot on every
 # build (see frontend/scripts/generate-api-types.mjs). A committed copy could
 # be stale, and a stale copy is the exact drift the generator prevents.
-apps/helm-desktop/frontend/src/generated/
+apps/quickthorn-desktop/frontend/src/generated/
 # accidental forge session copies at repo root
 /[0-9]*T*-*/
 openspec/target/
@@ -75,7 +75,7 @@ openspec/target/
 # Instrumented e2e build (kept out of target/ so cargo run does not
 # overwrite it). Unanchored: a stray build from a subdirectory cwd must
 # be ignored too — an anchored /target-e2e/ once let 1.7 GB of artifacts
-# under apps/helm-desktop/frontend/target-e2e/ into a commit.
+# under apps/quickthorn-desktop/frontend/target-e2e/ into a commit.
 target-e2e/
 
 # Root npm scratch + Windows cross-build target (cargo-xwin)

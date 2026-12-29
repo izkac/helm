@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Saved connections persist non-secret fields
-Helm SHALL persist saved remote connections as structured TOML containing
+Quickthorn SHALL persist saved remote connections as structured TOML containing
 stable opaque id, nickname, kind, host, optional port, optional username, optional remote_root,
 optional share, optional remote, and optional auto_reconnect. Kind SHALL be `sftp`, `smb` or `rclone`.
 SMB entries MUST include share and MUST NOT require username or port. rclone entries MUST include

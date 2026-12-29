@@ -1,18 +1,18 @@
-# Helm — agent instructions
+# Quickthorn — agent instructions
 
 This file is read by Claude Code, Cursor, Codex CLI, and other coding agents when
-working in the Helm repository. It is the **canonical, agent-agnostic** instruction
+working in the Quickthorn repository. It is the **canonical, agent-agnostic** instruction
 set.
 
-Running the product: [`docs/running-helm.md`](docs/running-helm.md) — build and drive
-Helm (desktop, `helm-tui`, headless `helm-cli`).
+Running the product: [`docs/running-quickthorn.md`](docs/running-quickthorn.md) — build and drive
+Quickthorn (desktop, `quickthorn-tui`, headless `quickthorn-cli`).
 Repo layout: [`docs/monorepo.md`](docs/monorepo.md).
 Conceptual architecture: [`docs/architecture-map.md`](docs/architecture-map.md).
 Founding document (principles, budgets, keymap, reliability): [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## What Helm is
+## What Quickthorn is
 
-Helm is a modern, cross-platform, dual-pane file manager in the spirit of Total
+Quickthorn is a modern, cross-platform, dual-pane file manager in the spirit of Total
 Commander — keyboard-first, focused, and fast. It is **not** a feature-parity clone.
 
 It ships as a **Cargo workspace monorepo** with a headless Rust core and swappable
@@ -20,18 +20,18 @@ frontends:
 
 | Piece | Role |
 | ----- | ---- |
-| `crates/helm-core` (+ `helm-vfs`, `helm-ops`, `helm-platform`, `helm-api`) | Product logic: VFS, listing, operations, commands, keymaps |
-| `apps/helm-cli` | Headless client — integration tests, benches, scripting (P2 proof) |
-| `apps/helm-desktop` | Tauri 2 + SolidJS desktop UI (first shipping frontend) |
-| `apps/helm-tui` | ratatui terminal UI (second frontend; core in-process) |
-| `crates/helm-testkit` | Fake VFS, fault injection, fixtures |
+| `crates/quickthorn-core` (+ `quickthorn-vfs`, `quickthorn-ops`, `quickthorn-platform`, `quickthorn-api`) | Product logic: VFS, listing, operations, commands, keymaps |
+| `apps/quickthorn-cli` | Headless client — integration tests, benches, scripting (P2 proof) |
+| `apps/quickthorn-desktop` | Tauri 2 + SolidJS desktop UI (first shipping frontend) |
+| `apps/quickthorn-tui` | ratatui terminal UI (second frontend; core in-process) |
+| `crates/quickthorn-testkit` | Fake VFS, fault injection, fixtures |
 
 **Rules of the product** (full detail in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)):
 
 - **P1** — Performance budgets are enforced; data-heavy paths stay in Rust; frontends hold windows, not full listings.
-- **P2** — Headless backend, swappable frontend. If it can’t be driven via `helm-cli`, it isn’t finished.
+- **P2** — Headless backend, swappable frontend. If it can’t be driven via `quickthorn-cli`, it isn’t finished.
 - **P3** — Total Commander keybindings by default (documented deviations only).
-- **P4** — Regression contract + `helm-testkit`; no panics in core crates.
+- **P4** — Regression contract + `quickthorn-testkit`; no panics in core crates.
 
 ## Documentation contract
 
@@ -53,7 +53,7 @@ entire tree.
 
 ## Configuration: ENV vs structured config
 
-Helm settings should stay reviewable and typed. Prefer:
+Quickthorn settings should stay reviewable and typed. Prefer:
 
 1. **Structured settings in committed or example data files** (TOML/JSON) owned by
    core — keymaps, themes, defaults. Schema lives next to the loader; fail fast on
@@ -177,7 +177,7 @@ requests Linux verification; report missing Linux evidence otherwise.
   unless the user asks for a debugging session: any change rebuilds everything and
   multiplies disk use.
 - When the system drive is short of space, prefer the approved developer
-  folder for builds. Preview with `helm-cli managed protect run --volume <home>
+  folder for builds. Preview with `quickthorn-cli managed protect run --volume <home>
   --growth <estimate> --tool cargo --repo <worktree> --dry-run`. Replace
   `--dry-run` with `-- cargo <args>` for an approved launch. If unavailable,
   use an agreed task-specific build folder on a drive with sufficient space.
@@ -215,11 +215,11 @@ files that filled the disk and spent most build time linking.
 - **All of a crate's integration tests share one process** and run on parallel threads.
   Do not change process-wide state (environment variables, current directory, global
   hooks) from a test. If a test truly must, give that file its own `[[test]]` target
-  with a comment saying why, like `helm-desktop`'s `queue_dir`.
+  with a comment saying why, like `quickthorn-desktop`'s `queue_dir`.
 - **Re-running the test binary as a child process** (`current_exe()` with `--exact`):
   the test name includes the module path, e.g. `--exact crash::crash_child`.
-- **helm-cli soak tests** (`tests/soak_*.rs`) are a separate `soak` binary, registered in
-  `tests/soak.rs`: `cargo test -p helm-cli --test soak`. They are not part of
+- **quickthorn-cli soak tests** (`tests/soak_*.rs`) are a separate `soak` binary, registered in
+  `tests/soak.rs`: `cargo test -p quickthorn-cli --test soak`. They are not part of
   `--test integration`.
 - **insta snapshots** are named after the module path:
   `tests/snapshots/integration__<file>__<snapshot>.snap`.
@@ -239,13 +239,13 @@ suite after every edit.
 
 | Surface | Runner | Narrow command (repo root) |
 | ------- | ------ | -------------------------- |
-| Library crate | `cargo test` | `cargo test -p helm-core` (or `helm-vfs`, `helm-ops`, …) |
-| CLI | `cargo test` + manual | `cargo test -p helm-cli`; exercise via `cargo run -p helm-cli -- …` |
+| Library crate | `cargo test` | `cargo test -p quickthorn-core` (or `quickthorn-vfs`, `quickthorn-ops`, …) |
+| CLI | `cargo test` + manual | `cargo test -p quickthorn-cli`; exercise via `cargo run -p quickthorn-cli -- …` |
 | Property tests | `proptest` (dev-dep where present) | included in `cargo test -p <crate>` |
-| API snapshots | `insta` | `cargo test -p helm-api` / `helm-cli`; `cargo insta review` if needed |
-| Coverage gates | `cargo llvm-cov` | see CI: ≥90% `helm-core`/`helm-vfs`/`helm-ops`, ≥80% `helm-platform` |
+| API snapshots | `insta` | `cargo test -p quickthorn-api` / `quickthorn-cli`; `cargo insta review` if needed |
+| Coverage gates | `cargo llvm-cov` | see CI: ≥90% `quickthorn-core`/`quickthorn-vfs`/`quickthorn-ops`, ≥80% `quickthorn-platform` |
 
-Prefer **`helm-testkit` / `FakeVfs`** for core logic. Real-disk tests validate providers,
+Prefer **`quickthorn-testkit` / `FakeVfs`** for core logic. Real-disk tests validate providers,
 not the logic above them. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §8 for the
 philosophy, and [`docs/core-guide.md`](docs/core-guide.md) for the harness in practice —
 `FakeVfs` builders, scripted watch streams, the stepped test clock, fault injection, and
@@ -254,14 +254,14 @@ hostile/stress fixtures.
 **Assert work, not wall-clock.** Regression guards in `cargo test` should count
 algorithmic quantities (filter evaluations, landed batches, comparisons); timing
 assertions flake on loaded runners, and a flaky gate gets ignored. Wall-clock belongs in
-`helm-cli bench --check` and [`docs/benchmarks.md`](docs/benchmarks.md).
+`quickthorn-cli bench --check` and [`docs/benchmarks.md`](docs/benchmarks.md).
 
 ## Product loop (headless first; UI e2e later)
 
 Unit tests cannot see **wiring**. Features with real seams must be proven through the
 **product entry point** once:
 
-1. **Primary loop today:** drive the capability end-to-end via **`helm-cli` against a
+1. **Primary loop today:** drive the capability end-to-end via **`quickthorn-cli` against a
    headless core** (P2 definition of done). Assert the **domain side effect** (listing
    window, sort order, job outcome), not that a string merely printed.
 2. **Desktop UI loop (when the panel exists):** Playwright against the Tauri webview —
@@ -279,8 +279,8 @@ is fine; silence is not).
 
 - Prefer package-scoped `cargo test -p …` while iterating. For routine cross-cutting
   Forge verification, cover the workspace without the long-running CLI soak tests
-  (for example, `cargo test --workspace --exclude helm-cli`, then `cargo test -p
-  helm-cli --lib --bins --test integration`; never `--test soak`). Run soak tests
+  (for example, `cargo test --workspace --exclude quickthorn-cli`, then `cargo test -p
+  quickthorn-cli --lib --bins --test integration`; never `--test soak`). Run soak tests
   only when the user explicitly asks for them; they are an on-demand
   reliability/performance exercise, not a per-session completion gate.
 - Don’t “fix” a red product-loop assertion by relaxing it to match broken behavior.
@@ -296,7 +296,7 @@ Code must stay **clippy- and rustfmt-clean**. Treat Clippy errors like failing t
 | Lint | `cargo clippy -p <crate> --all-targets -- -D warnings` |
 | Workspace lint | `cargo clippy --workspace --all-targets -- -D warnings` |
 
-**Core policy (P4):** `helm-core`, `helm-vfs`, and `helm-ops` deny `unwrap` / `expect` /
+**Core policy (P4):** `quickthorn-core`, `quickthorn-vfs`, and `quickthorn-ops` deny `unwrap` / `expect` /
 `panic!` via workspace Clippy lints (allowed in tests per `clippy.toml`). Prefer typed
 errors (`thiserror`) with actionable context.
 
@@ -306,13 +306,13 @@ pre-existing and unrelated to your change, leave it and note it.
 ## Settings
 
 Every new or changed user-facing setting follows [`docs/settings-ux.md`](docs/settings-ux.md)
-(plain words, explanation, validation with a fix, reachable from `helm-cli` with `--json`
+(plain words, explanation, validation with a fix, reachable from `quickthorn-cli` with `--json`
 and a dry run) and is added to [`docs/agent-settings-guide.md`](docs/agent-settings-guide.md)
 in the same change.
 
 ## Ecosystem impact (update downstream consumers)
 
-Helm shares contracts across crates and frontends even when code is split. **When a
+Quickthorn shares contracts across crates and frontends even when code is split. **When a
 change could affect anything outside the crate or app you are editing, update every
 affected part in the same change** unless the user explicitly scopes narrower.
 
@@ -320,7 +320,7 @@ affected part in the same change** unless the user explicitly scopes narrower.
 
 Treat a change as cross-cutting when it alters any of:
 
-- **`helm-api` shapes** — commands, queries, events, schemas (snapshot-guarded).
+- **`quickthorn-api` shapes** — commands, queries, events, schemas (snapshot-guarded).
 - **VFS / listing / ops semantics** consumed by core and CLI (and later desktop/TUI).
 - **Keymap / command IDs** — bindings are data; command registry is shared.
 - **Performance budgets** or CI gates (§3 / §8 of the founding doc).
@@ -333,8 +333,8 @@ contract change) do **not** trigger this rule.
 
 Before claiming done, trace consumers:
 
-1. **All frontends that exist** — at minimum `helm-cli`; later `helm-desktop` and
-   `helm-tui` when they consume the surface.
+1. **All frontends that exist** — at minimum `quickthorn-cli`; later `quickthorn-desktop` and
+   `quickthorn-tui` when they consume the surface.
 2. **Tests** — crate tests **and** CLI/integration coverage for the path.
 3. **Docs** — `docs/`, ADRs when architectural, `.env.example` / config examples when
    config changes.
@@ -413,13 +413,13 @@ Substantial features and fixes go through **OpenSpec** (`openspec/`). Specs live
 `openspec/changes/archive/YYYY-MM-DD-<slug>/`.
 
 - **Capabilities are flat, domain-named** (e.g. `vfs-provider`, `listing-engine`,
-  `frontend-api`, `fake-vfs-harness`, `helm-cli-ls`, `ci-reliability`). Helm is a
+  `frontend-api`, `fake-vfs-harness`, `quickthorn-cli-ls`, `ci-reliability`). Quickthorn is a
   **single product** — name a capability after the domain concern it owns.
 - When working on a capability, read **only** the spec(s) that capability touches plus
   any it directly consumes.
 - Archive folders follow `YYYY-MM-DD-<slug>/`.
 - OpenSpec skills/commands (`openspec-*`, `opsx:*`) are vendor-managed — **do not
-  hand-edit** them. Helm-specific behavior lives in `AGENTS.md` and these docs.
+  hand-edit** them. Quickthorn-specific behavior lives in `AGENTS.md` and these docs.
 
 For substantial work, the **`forge`** skill orchestrates triage → brainstorm → OpenSpec
 plan → subagent-driven TDD → verify → review → finish — invoke with `/forge` (or skip

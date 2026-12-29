@@ -6,7 +6,7 @@ Saved remote connections (nickname + non-secret connect params) persisted as TOM
 ## Requirements
 
 ### Requirement: Saved connections persist non-secret fields
-Helm SHALL persist saved remote connections as structured TOML containing
+Quickthorn SHALL persist saved remote connections as structured TOML containing
 stable opaque id, nickname, kind, host, optional port, optional username, optional remote_root,
 optional share, and optional auto_reconnect. Kind SHALL be `sftp` or `smb`.
 SMB entries MUST include share and MUST NOT require username or port. New writes SHALL carry a schema version; legacy records SHALL remain readable through migration. The store
@@ -93,7 +93,7 @@ the caller as a bounded, secret-free report.
 
 #### Scenario: Flagged SMB remounts on open without a login window
 - **WHEN** the store has one auto_reconnect SMB entry and workspace opens
-- **THEN** Helm does not show a GTK/GVfs login dialog for that remount; a
+- **THEN** Quickthorn does not show a GTK/GVfs login dialog for that remount; a
   matching Location listed after the short wait is recorded as connected
 
 #### Scenario: Already-mounted SMB remount is not a reconnect failure
@@ -122,7 +122,7 @@ the caller as a bounded, secret-free report.
 - **THEN** local tabs remain usable, affected known remote tabs retain Unavailable routes, and the caller receives a bounded report naming the saved nickname and reason without any credential value
 
 ### Requirement: Headless CLI manages saved connections
-`helm-cli` SHALL expose list, save, delete, and connect-by-nickname for the
+`quickthorn-cli` SHALL expose list, save, delete, and connect-by-nickname for the
 connections store, including `kind=smb` with `--share`, and MUST prove the
 product loop against a fixture SFTP server without a public network host and
 against a fake opener plus drives fixture for SMB.
@@ -176,7 +176,7 @@ A saved SFTP connection SHALL record its sign-in method and, for a key, the key 
 - **THEN** every SFTP record reports the password method
 
 ### Requirement: Connection Manager stores FTP/FTPS and WebDAV records without plaintext secrets
-`connections.toml` SHALL support saved connection records for protocols `ftp`, `ftps` (with `tls_mode`), and `webdav` (with `base_url` / scheme and path) using stable record IDs. Passwords and bearer tokens MUST NEVER be written to `connections.toml` and SHALL live solely in the OS credential store under `helm.ftp` / `helm.webdav` on explicit user consent. Older `connections.toml` files without these protocols SHALL continue loading unchanged.
+`connections.toml` SHALL support saved connection records for protocols `ftp`, `ftps` (with `tls_mode`), and `webdav` (with `base_url` / scheme and path) using stable record IDs. Passwords and bearer tokens MUST NEVER be written to `connections.toml` and SHALL live solely in the OS credential store under `quickthorn.ftp` / `quickthorn.webdav` on explicit user consent. Older `connections.toml` files without these protocols SHALL continue loading unchanged.
 
 #### Scenario: Saved FTPS and WebDAV connections round-trip without writing secrets
 - **WHEN** an FTPS connection and a WebDAV connection are saved with `store_secret = true`

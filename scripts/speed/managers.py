@@ -1,6 +1,6 @@
 """Drivers for the other file managers: each one works on test folders only, with its own settings folder."""
 import re,win32api,win32con,win32console,win32file,win32gui,win32process
-from helm import *
+from quickthorn import *
 W=lambda p:p.replace("/","\\")
 # Total Commander: window messages
 EXE=(DL+'/tc/TOTALCMD64.EXE').replace('/','\\')

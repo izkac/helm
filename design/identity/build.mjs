@@ -51,7 +51,7 @@ const ICON_ROLES = [
   "warning", "close", "empty",
 ];
 const SET_LICENSES = {
-  "hand-drawn": "project-owned (shipped Helm glyphs)",
+  "hand-drawn": "project-owned (shipped Quickthorn glyphs)",
   lucide: "ISC — lucide-static@0.542.0",
   phosphor: "MIT — @phosphor-icons/core@2.1.1 (regular)",
   tabler: "MIT — @tabler/icons@3.34.0 (outline)",
@@ -91,7 +91,7 @@ function iconSlot(role, cls) {
 }
 
 // ---------------------------------------------------------------------------
-// Fake listing data (the Helm repo root, same fixture as signature-theme).
+// Fake listing data (the Quickthorn repo root, same fixture as signature-theme).
 // ---------------------------------------------------------------------------
 
 const ENTRIES = [
@@ -156,12 +156,12 @@ function fnbarMarkup() {
 function tabstrip(active) {
   const tab = (label, isActive) =>
     `<span class="tabstrip__tab${isActive ? " tabstrip__tab--active" : ""}"><span class="tabstrip__label">${label}</span><button type="button" class="tabstrip__close" aria-label="Close tab">${iconSlot("close", "tabstrip__close-icon")}</button></span>`;
-  return `<nav class="tabstrip" aria-label="pane tabs">${tab("helm", active)}${tab("openspec", false)}</nav>`;
+  return `<nav class="tabstrip" aria-label="pane tabs">${tab("quickthorn", active)}${tab("openspec", false)}</nav>`;
 }
 
 function breadcrumbs() {
   const sep = `<span class="panel__breadcrumb-separator" aria-hidden="true">/</span>`;
-  return `<span class="panel__breadcrumbs"><button type="button">home</button>${sep}<button type="button">irena</button>${sep}<button type="button">Projects</button>${sep}<button type="button" aria-current="location">helm</button></span>`;
+  return `<span class="panel__breadcrumbs"><button type="button">home</button>${sep}<button type="button">irena</button>${sep}<button type="button">Projects</button>${sep}<button type="button" aria-current="location">quickthorn</button></span>`;
 }
 
 function paneMarkup(side, active, entries) {
@@ -418,7 +418,7 @@ function shellPage(candidate) {
 <html lang="en" data-iconset="hand-drawn">
   <head>
     <meta charset="utf-8" />
-    <title>Helm — ${candidate.label}</title>
+    <title>Quickthorn — ${candidate.label}</title>
     <style>${shellCss(candidate)}
     </style>
   </head>
@@ -431,7 +431,7 @@ ${paneMarkup("right", "false", rightEntries)}
       </div>
       <div class="progress-strip"><span class="progress-strip__track"><span class="progress-strip__bar"></span></span><span>Copying apps → /backup … 38% · 12 MB/s</span></div>
       ${fnbarMarkup()}
-      <footer class="statusbar"><span>Helm</span><span>3 selected · ${ENTRIES.length} entries</span><span>${candidate.tagline}</span></footer>
+      <footer class="statusbar"><span>Quickthorn</span><span>3 selected · ${ENTRIES.length} entries</span><span>${candidate.tagline}</span></footer>
     </div>
     <script>${SWITCHBOARD_JS}
     </script>
@@ -467,7 +467,7 @@ ${ENTRIES.slice(0, 18).map(row).join("\n")}
 <html lang="en" data-iconset="hand-drawn">
   <head>
     <meta charset="utf-8" />
-    <title>Helm — ${candidate.label} — density</title>
+    <title>Quickthorn — ${candidate.label} — density</title>
     <style>${shellCss(candidate)}
     .density-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); height: 100%; padding: 56px var(--space-4) var(--space-4); }
     .density { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); overflow: hidden; }
@@ -505,7 +505,7 @@ function motionPage(candidate) {
         <h2>Active-tab underline</h2>
         <p>Click a tab: the accent underline slides at <code>--motion-med</code>. The one indulgence.</p>
         <div class="tabstrip demo-tabs" style="position: relative;">
-          <span class="tabstrip__tab tabstrip__tab--active demo-tab" data-tab="0"><span class="tabstrip__label">helm</span></span>
+          <span class="tabstrip__tab tabstrip__tab--active demo-tab" data-tab="0"><span class="tabstrip__label">quickthorn</span></span>
           <span class="tabstrip__tab demo-tab" data-tab="1"><span class="tabstrip__label">openspec</span></span>
           <span class="tabstrip__tab demo-tab" data-tab="2"><span class="tabstrip__label">design</span></span>
           <span class="demo-underline" aria-hidden="true"></span>
@@ -527,7 +527,7 @@ function motionPage(candidate) {
 <html lang="en" data-iconset="hand-drawn">
   <head>
     <meta charset="utf-8" />
-    <title>Helm — ${candidate.label} — motion</title>
+    <title>Quickthorn — ${candidate.label} — motion</title>
     <style>${shellCss(candidate)}
     body { overflow: auto; }
     .motion-doc { max-width: 720px; margin: 0 auto; padding: 64px var(--space-4) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
@@ -738,7 +738,7 @@ ${tokensCss(tokens, "      ")}
       "24-grid, 2px stroke, 5900+ glyphs. Rounder and softer than Lucide at the same weight.",
       (role, cls) => iconSvg("tabler", role, cls)),
     iconSection("Hybrid: open set + hand-drawn providers", "mixed — see above",
-      "Entries and UI glyphs from an open set (Lucide shown), the seven provider glyphs stay hand-drawn as Helm's signature. Works with any set above.",
+      "Entries and UI glyphs from an open set (Lucide shown), the seven provider glyphs stay hand-drawn as Quickthorn's signature. Works with any set above.",
       (role, cls) => iconSvg(role.startsWith("prov-") ? "hand-drawn" : "lucide", role, cls)),
   ].join("\n");
 
@@ -747,7 +747,7 @@ ${tokensCss(tokens, "      ")}
 <html lang="en" data-palette="${c0.slug}-dark">
   <head>
     <meta charset="utf-8" />
-    <title>Helm — icon-set comparison</title>
+    <title>Quickthorn — icon-set comparison</title>
     <style>
     :root {
 ${tokensCss(c0.variants.dark, "      ")}
@@ -851,7 +851,7 @@ function indexPage() {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Helm — V2-d identity candidates</title>
+    <title>Quickthorn — V2-d identity candidates</title>
     <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }

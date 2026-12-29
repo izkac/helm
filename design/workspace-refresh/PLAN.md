@@ -42,7 +42,7 @@ dated archive after it is completed.
 searchable Favorites & folders picker, a labeled toolbar entrance and explicit
 pane access. [FAVORITES-RESEARCH.md](FAVORITES-RESEARCH.md) compares official
 documentation for Total Commander, Double Commander, Directory Opus, Explorer,
-Finder, Dolphin and GNOME Files, alongside the current Helm implementation.
+Finder, Dolphin and GNOME Files, alongside the current Quickthorn implementation.
 
 The [interactive preview](favorites-preview.html) demonstrates search, pane/tab
 targets, save/edit/remove/undo, quick keys and simulated recovery in Daylight and
@@ -85,10 +85,10 @@ saved-folder pane state and stable-ID workspace shortcuts. The body and Ctrl+D
 keep the full picker; the chevron and unbound `hotlist.quick_menu` command open
 the compact menu. Quick-key slots stay distinct from workspace chords. Bindings
 persist in `keymap.toml`; `hotlist.toml` remains schema v2, and
-[`hotlist.toml.example`](../../crates/helm-core/hotlist.toml.example) needs no
+[`hotlist.toml.example`](../../crates/quickthorn-core/hotlist.toml.example) needs no
 schema change. See the [interaction contract](VISUAL-CONTRACT.md#favorites-quick-access-f2--interaction-contract),
 [user guide](../../docs/user-guide.md#favorites--folders-desktop),
-[CLI/keymap reference](../../docs/running-helm.md#favorite-shortcuts) and
+[CLI/keymap reference](../../docs/running-quickthorn.md#favorite-shortcuts) and
 [migration guide](../../docs/tc-migration.md#directory-hotlist-quick-access).
 
 **Status: complete, 29/29 tasks. Technical suites, formal four-step e2e and
@@ -166,7 +166,7 @@ and behavior, criteria, saved searches and result actions. These are synthetic
 design checks, not native product acceptance.
 
 **Status, September 30, 2026:** 8a is complete, synced and archived. Core, API,
-`helm-cli`, desktop and TUI checks pass; four independently verified review defects
+`quickthorn-cli`, desktop and TUI checks pass; four independently verified review defects
 are fixed. The user accepted the captured appearance and documented departures/limits.
 Native Windows evidence
 and review receipts record the runs;
@@ -283,7 +283,7 @@ approved shell/settings targets. No existing task is reopened or marked complete
 
 Settings search is included in change 2; it is no longer optional for this delivery. Keymap, Tools and General receive the same visual language and retain their current editing behavior. No new backend settings-search API is required: search indexes existing setting labels and descriptions, not private values.
 
-Keep the main three theme tiles as pictured; retain neutral Dark behind an accessible additional-themes disclosure. Display Daylight for the existing `light` ID and Night Helm for `night-helm`; preserve System behavior and the user's saved default. Do not add a redundant theme ID or change the default without a separate request.
+Keep the main three theme tiles as pictured; retain neutral Dark behind an accessible additional-themes disclosure. Display Daylight for the existing `light` ID and Night Quickthorn for `night-quickthorn`; preserve System behavior and the user's saved default. Do not add a redundant theme ID or change the default without a separate request.
 
 The panes show full filenames plus Ext as pictured, changing the current basename-only display rule. All authoritative names, commands and extension sorting remain unchanged. Folder and file icons use the existing system provider and bounded fallback path, with source/size/color treatment measured and documented.
 
@@ -299,7 +299,7 @@ The measurement proof found inconsistent source row pitches. The user approved a
 
 ## Verification throughout
 
-Each change adds behavior/regression tests for its scope and runs the narrow existing suites. New behavior must pass through the real desktop entry point; core-owned behavior must also be demonstrated through helm-cli, using existing harnesses and asserting stored state or file outcomes.
+Each change adds behavior/regression tests for its scope and runs the narrow existing suites. New behavior must pass through the real desktop entry point; core-owned behavior must also be demonstrated through quickthorn-cli, using existing harnesses and asserting stored state or file outcomes.
 
 Capture both reference themes, Settings in context, active/inactive cursor and selection combinations, and adapted 1280×800 / 1024×768 windows. Validate 25/50/75 percent splits, all theme/density/icon combinations, high DPI, keyboard navigation and reduced motion. Targeted native checks must distinguish Linux runtime proof from unavailable Windows/macOS runtime proof.
 

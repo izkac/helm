@@ -27,11 +27,11 @@ for the approved workspace images.
 
 | Situation | Intended journey |
 | --- | --- |
-| Saved project | Ctrl+D → type `helm` → Enter. Search already has focus. |
+| Saved project | Ctrl+D → type `quickthorn` → Enter. Search already has focus. |
 | Favorite used constantly | Ctrl+D → assigned quick key. No changing result position to memorize. |
 | Mouse-only navigation | Favorites button → click a folder. Two clicks from the workspace. |
 | Choose a copy destination | Ctrl+D → type `archive` → Open in other pane. The source keeps its selection and focus. |
-| Path copied from a message | Ctrl+D → paste `/home/irena/Projects/helm` → Enter. Saving is optional. |
+| Path copied from a message | Ctrl+D → paste `/home/irena/Projects/quickthorn` → Enter. Saving is optional. |
 | Two folders called `src` | Type `client-b src`; the parent path distinguishes the result. Neither favorite overwrites the other. |
 | Remote project | Find by name; open through its saved connection and retain the deep folder after reconnect. |
 
@@ -54,8 +54,8 @@ The star-and-chevron always means **open the list**. It must not switch between
 saving and opening depending on current-folder state. Show “Current folder saved”
 inside the picker with Edit; keep saving as a separate named action.
 
-“Desktop GUI” here means the Helm window. A desktop widget, global hotkey, tray
-app or taskbar jump list is a separate deferred feature. The visible Helm button
+“Desktop GUI” here means the Quickthorn window. A desktop widget, global hotkey, tray
+app or taskbar jump list is a separate deferred feature. The visible Quickthorn button
 is justified immediately by the importance of folder navigation.
 
 ## Picker layout
@@ -74,10 +74,10 @@ Toolbar: ← → ↑ | Locations ▾  Favorites ▾  Quick view ▾  …
 │ All     Favorites     Recent     Open tabs                   │
 ├──────────────────────────────────────────────────────────────┤
 │ FAVORITES                                                    │
-│ ☆ Helm                                     Work      Alt+1   │
-│   ~/Projects/helm                                            │
+│ ☆ Quickthorn                                     Work      Alt+1   │
+│   ~/Projects/quickthorn                                            │
 │ ☆ Design assets                            Work              │
-│   ~/Projects/helm/design                                     │
+│   ~/Projects/quickthorn/design                                     │
 │ ☆ Server logs                              SFTP              │
 │   Dev server · /var/log                                      │
 │ RECENT                                                       │
@@ -226,7 +226,7 @@ Preserve v1 names, paths and order; assign persistent IDs once and retain a
 recoverable pre-migration copy before publishing v2. Retain unresolved legacy
 remote targets as needing repair rather than guessing a connection or dropping them.
 
-Keep current path resolution and `HELM_HOTLIST_FILE`. Serialize mutations across
+Keep current path resolution and `QUICKTHORN_HOTLIST_FILE`. Serialize mutations across
 processes or use an equivalent conflict-detecting transaction: atomic rename alone
 does not prevent lost updates. Reconcile external edits and stale editor saves.
 Older builds must reject v2 clearly; legacy name-based commands must report an
@@ -279,7 +279,7 @@ remote navigation.
 | Narrow window / enlarged UI | Search and actions remain reachable; window-clamped or centered fallback. |
 | Keyboard / screen reader | Name, path, source and target announced; scoped shortcuts, normal editing, visible/restored focus. |
 
-Validate Daylight/Night Helm and System/neutral Dark compatibility, 1280×800 and
+Validate Daylight/Night Quickthorn and System/neutral Dark compatibility, 1280×800 and
 1024×768, 25/50/75 percent pane splits, existing density/icon settings, high DPI
 and enlarged UI. Honor reduced motion and avoid row animation. Pane access must
 remain reachable when toolbar labels collapse.
@@ -316,7 +316,7 @@ screenshots remain proposal studies, not approved pixel regression goldens.
 
 ## Decisions — September 29, 2026
 
-The user reviewed a proposal to make favorites a first-class part of Helm and
+The user reviewed a proposal to make favorites a first-class part of Quickthorn and
 decided the following. Organizing principle: **a saved place is a core value with
 a stable ID, usable wherever a path is accepted** — navigation, copy/move
 destinations, drag targets, keymap, CLI and TUI — not only a menu that changes
@@ -324,7 +324,7 @@ folder.
 
 1. **Name: Favorites.** The toolbar button, the Ctrl+D dialog and the command
    titles say Favorites (shipped September 29). Command IDs (`hotlist.*`), CLI
-   grammar, `hotlist.toml` and `HELM_HOTLIST_FILE` keep "hotlist"; typing
+   grammar, `hotlist.toml` and `QUICKTHORN_HOTLIST_FILE` keep "hotlist"; typing
    "hotlist" still finds the commands through their IDs and category.
 2. **Toolbar entrance.** Favorites replaced the toolbar's New folder, which
    duplicated F7 in the shortcut bar (shipped September 29, VISUAL-CONTRACT.md
@@ -354,9 +354,9 @@ folder.
    can open as tabs; removing a group moves its entries to Ungrouped. No nested
    groups (each level costs a step and a filing decision) and no tags.
 6. **Entries only navigate.** Unlike Total Commander, where hotlist entries can
-   run commands, Helm favorites are typed data; commands stay in the palette and
+   run commands, Quickthorn favorites are typed data; commands stay in the palette and
    keymap. Learning never reorders saved entries, warm search does no I/O, and
-   every capability is drivable from `helm-cli`.
+   every capability is drivable from `quickthorn-cli`.
 
 ## Follow-on roadmap
 
@@ -366,19 +366,19 @@ core, CLI, desktop and TUI consumers together; each change names any further
 dependency. Suggested order is F1–F4, then F5–F9 as the earlier ones prove their
 value. F2 technical suites and the formal four-step product loop
 are verified. Independent whole-session technical review is complete with no
-findings; the user accepted the visuals on 2026-10-30 and all 29 tasks are complete. F3 is implemented and verified: Windows desktop acceptance (15 of 15 native checks), the `helm-cli` product loops and the Linux PTY terminal loop pass; the Linux desktop lane was not run and macOS has no lane (coverage). F5 is implemented and verified, with H = 7 days. Its measurement gate failed, so it ships opt-in (default off); no default-on follow-up is planned (evidence and verification limits). The remaining rows retain their recorded scope.
+findings; the user accepted the visuals on 2026-10-30 and all 29 tasks are complete. F3 is implemented and verified: Windows desktop acceptance (15 of 15 native checks), the `quickthorn-cli` product loops and the Linux PTY terminal loop pass; the Linux desktop lane was not run and macOS has no lane (coverage). F5 is implemented and verified, with H = 7 days. Its measurement gate failed, so it ships opt-in (default off); no default-on follow-up is planned (evidence and verification limits). The remaining rows retain their recorded scope.
 
 | Order | OpenSpec change | Outcome | Extra dependencies |
 | --- | --- | --- | --- |
 | F1 | [favorites-as-destinations](../../openspec/changes/archive/2026-10-28-favorites-as-destinations/proposal.md) | F5/F6 destination field searches favorites; picker Copy/Move selection here; drop files on the toolbar button | copy-move-dialog |
 | F2 | [favorites-quick-access](../../openspec/changes/archive/2026-10-30-favorites-quick-access/proposal.md) · [tasks](../../openspec/changes/archive/2026-10-30-favorites-quick-access/tasks.md) · [status](PLAN.md#favorites-quick-access-f2) | **Complete (29/29): technical suites/formal e2e verified, independent review with no findings, visuals accepted 2026-10-30.** Toolbar body keeps the picker; chevron opens the bounded saved-order menu; saved-folder star/label; stable-ID favorite shortcuts in the shared keymap. | — |
-| F3 | [favorite-places](../../openspec/changes/archive/2026-11-01-favorite-places/proposal.md) | **Archived 2026-11-01 ([ADR-0126](../../docs/adr/0126-favorites-store-writes-the-lowest-schema-version-its-contents-need.md), [ADR-0127](../../docs/adr/0127-place-activations-are-captured-two-phase-and-undoable.md)). Implemented and verified (Windows desktop, `helm-cli`, Linux PTY terminal; Linux desktop lane not run).** Entries that restore a left/right pair (Open, Open in current tabs, Open swapped), a group opened as tabs (at most 16), or per-entry view (sort, filter, hidden files, newest-file cursor); Undo open; `hotlist.toml` version 3 written only when a pair or preset exists. Evidence · contract · [user guide](../../docs/user-guide.md#favorite-places-pairs-group-tabs-and-view-presets) | — |
-| F4 | [favorite-alias-paths](../../openspec/changes/archive/2026-11-02-favorite-alias-paths/proposal.md) — implemented, verified and archived | `@alias/sub/path` in Favorites & folders / Go to folder, Find roots, F5/F6 destinations, TUI and `helm-cli`; scenario evidence | F1 for the F5/F6 field |
+| F3 | [favorite-places](../../openspec/changes/archive/2026-11-01-favorite-places/proposal.md) | **Archived 2026-11-01 ([ADR-0126](../../docs/adr/0126-favorites-store-writes-the-lowest-schema-version-its-contents-need.md), [ADR-0127](../../docs/adr/0127-place-activations-are-captured-two-phase-and-undoable.md)). Implemented and verified (Windows desktop, `quickthorn-cli`, Linux PTY terminal; Linux desktop lane not run).** Entries that restore a left/right pair (Open, Open in current tabs, Open swapped), a group opened as tabs (at most 16), or per-entry view (sort, filter, hidden files, newest-file cursor); Undo open; `hotlist.toml` version 3 written only when a pair or preset exists. Evidence · contract · [user guide](../../docs/user-guide.md#favorite-places-pairs-group-tabs-and-view-presets) | — |
+| F4 | [favorite-alias-paths](../../openspec/changes/archive/2026-11-02-favorite-alias-paths/proposal.md) — implemented, verified and archived | `@alias/sub/path` in Favorites & folders / Go to folder, Find roots, F5/F6 destinations, TUI and `quickthorn-cli`; scenario evidence | F1 for the F5/F6 field |
 | F5 | [folder-suggestions](../../openspec/changes/archive/2026-11-04-folder-suggestions/proposal.md) — implemented and verified | Durable, decayed visit ranking shown as Suggested; **H = 7 days, gate failed, shipped opt-in (default off)**. No default-on follow-up. Evidence | Measurement gate against recency (recorded fail) |
 | F6 | [favorite-dynamic-targets](../../openspec/changes/archive/2026-11-07-favorite-dynamic-targets/proposal.md) | **Shipped; archived 2026-11-07.** Dynamic targets resolve at open: date templates, known folders, environment variables, newest matching child, project root. Windows CLI, desktop and TUI evidence is indexed in evidence/favorite-dynamic-targets/README.md. Release `{newest:*}` over 100,000 entries missed 150 ms on the recorded VMware guest; cached picker open/search over 1,000 dynamic favorites met 100/50 ms. Not a CI gate. Linux and macOS were not run. Native Windows Undo remains unavailable. | F4 token grammar where shared |
 | F7 | [favorite-durable-identity](../../openspec/changes/archive/2026-11-15-favorite-durable-identity/proposal.md) | **Archived November 15; implementation, verification and independent security review complete.** Machine-local identity and recorded health, explicit verified relocation with Undo/Open once across CLI, desktop and TUI. Windows/Linux native evidence and measured target misses are in the coverage index; native macOS was waived, not passed. | — |
-| F8 | [project-places](../../openspec/changes/archive/2026-11-08-project-places/proposal.md) — archived November 8 ([ADR-0135](../../docs/adr/0135-project-local-places-are-confined-navigation-data.md)) | `.helm/places.toml` contributes confined navigation-only entries; CLI, Windows desktop and native PTY product loop passed. Evidence retains baseline failures, timing-goal misses and platform limits. | — |
-| F9 | [favorites-import-export](../../openspec/changes/archive/2026-11-16-favorites-import-export/proposal.md) | **Archived November16; technically verified.** Import TC, DC, Windows Explorer Quick Access, GTK bookmarks and portable Helm files; export Helm and GTK. Shared core/CLI, desktop wizard and TUI refresh are wired. Finder and local Windows UNC imports remain unsupported. The 10,000-row advisory timing goals were missed (evidence and platform limits). | — |
+| F8 | [project-places](../../openspec/changes/archive/2026-11-08-project-places/proposal.md) — archived November 8 ([ADR-0135](../../docs/adr/0135-project-local-places-are-confined-navigation-data.md)) | `.quickthorn/places.toml` contributes confined navigation-only entries; CLI, Windows desktop and native PTY product loop passed. Evidence retains baseline failures, timing-goal misses and platform limits. | — |
+| F9 | [favorites-import-export](../../openspec/changes/archive/2026-11-16-favorites-import-export/proposal.md) | **Archived November16; technically verified.** Import TC, DC, Windows Explorer Quick Access, GTK bookmarks and portable Quickthorn files; export Quickthorn and GTK. Shared core/CLI, desktop wizard and TUI refresh are wired. Finder and local Windows UNC imports remain unsupported. The 10,000-row advisory timing goals were missed (evidence and platform limits). | — |
 
 Cross-change contracts to freeze when the second of each pair lands: F3 and F6
 each raise the `hotlist.toml` version only while their features are present

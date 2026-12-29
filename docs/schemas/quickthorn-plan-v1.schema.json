@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quickthorn cleanup plan v1",
+  "description": "A read-only cleanup assessment. It expires one hour after creation.",
+  "type": "object",
+  "required": ["schema", "created", "expires", "platform", "configRevision", "folders"],
+  "properties": {
+    "schema": { "const": "quickthorn.plan/v1" },
+    "created": { "type": "string", "format": "date-time" },
+    "expires": { "type": "string", "format": "date-time" },
+    "platform": { "type": "string", "minLength": 1 },
+    "configRevision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "BLAKE3 hex digest of the unsigned 64-bit little-endian length of managed.toml, then the bytes of managed.toml and managed.local.toml in order. A missing file contributes zero bytes."
+    },
+    "folders": { "type": "array", "items": { "$ref": "#/$defs/folder" } },
+    "integrity": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "BLAKE3 hex digest of the UTF-8 compact JSON plan without this field, with object keys sorted lexicographically at every level. Plans saved before apply support may omit it and must be regenerated to apply. The digest detects edits and does not authenticate the author."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "folder": {
+      "type": "object",
+      "required": ["path", "identity", "root", "kind", "verdict", "reasons", "bytes", "checks"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "identity": {
+          "description": "Native volume and file identity. Null means Quickthorn could not read the identity.",
+          "anyOf": [{ "$ref": "#/$defs/identity" }, { "type": "null" }]
+        },
+        "root": { "type": "string", "minLength": 1 },
+        "kind": { "type": ["string", "null"] },
+        "verdict": { "enum": ["keep", "quarantine", "report-only"] },
+        "reasons": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "bytesReason": { "type": "string", "minLength": 1 },
+        "checks": { "$ref": "#/$defs/checks" }
+      },
+      "if": { "properties": { "bytes": { "type": "null" } } },
+      "then": { "required": ["bytesReason"] },
+      "additionalProperties": false
+    },
+    "identity": {
+      "type": "object",
+      "required": ["platform", "volume", "object"],
+      "properties": {
+        "platform": { "enum": ["windows", "linux", "macos"] },
+        "volume": { "type": "string", "pattern": "^[0-9a-f]+$" },
+        "object": { "type": "string", "pattern": "^[0-9a-f]+$" },
+        "guard_seconds": { "type": "integer" },
+        "guard_nanos": { "type": "integer", "minimum": 0, "maximum": 999999999 }
+      },
+      "additionalProperties": false
+    },
+    "checks": {
+      "type": "object",
+      "required": ["confinement", "pins", "lease", "in_use", "open_files", "git", "never_touch"],
+      "properties": {
+        "confinement": { "$ref": "#/$defs/check" },
+        "pins": { "$ref": "#/$defs/check" },
+        "lease": { "$ref": "#/$defs/check" },
+        "in_use": { "$ref": "#/$defs/check" },
+        "open_files": { "$ref": "#/$defs/check" },
+        "git": { "$ref": "#/$defs/check" },
+        "never_touch": { "$ref": "#/$defs/check" }
+      },
+      "additionalProperties": false
+    },
+    "check": { "enum": ["passed", "failed", "best_effort", "at_apply", "could_not_run"] }
+  }
+}

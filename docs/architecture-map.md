@@ -1,6 +1,6 @@
-# Helm architecture
+# Quickthorn architecture
 
-> **Helm** is a cross-platform dual-pane file manager: keyboard-first, headless core,
+> **Quickthorn** is a cross-platform dual-pane file manager: keyboard-first, headless core,
 > swappable frontends. This document is the **conceptual architecture** for agents.
 >
 > **Authoritative founding detail** (principles P1–P4, budgets, keymap, reliability,
@@ -15,12 +15,12 @@
 
 | Piece | Role | Stack |
 | ----- | ---- | ----- |
-| **Core** (`crates/helm-core` + `helm-vfs` / `helm-ops` / `helm-platform`) | Product logic: session, listing, ops, keymaps, OS integration | Rust |
-| **API** (`crates/helm-api`) | Versioned commands, queries, events (serde + schema) | Rust |
-| **CLI** (`apps/helm-cli`) | Headless client — tests, benches, scripting | Rust |
-| **Desktop** (`apps/helm-desktop`) | First shipping UI | Tauri 2 + SolidJS + TypeScript |
-| **TUI** (`apps/helm-tui`) | Second frontend (ssh/servers) | ratatui (in-process core) |
-| **Testkit** (`crates/helm-testkit`) | Fake VFS, fault injection, fixtures | Rust |
+| **Core** (`crates/quickthorn-core` + `quickthorn-vfs` / `quickthorn-ops` / `quickthorn-platform`) | Product logic: session, listing, ops, keymaps, OS integration | Rust |
+| **API** (`crates/quickthorn-api`) | Versioned commands, queries, events (serde + schema) | Rust |
+| **CLI** (`apps/quickthorn-cli`) | Headless client — tests, benches, scripting | Rust |
+| **Desktop** (`apps/quickthorn-desktop`) | First shipping UI | Tauri 2 + SolidJS + TypeScript |
+| **TUI** (`apps/quickthorn-tui`) | Second frontend (ssh/servers) | ratatui (in-process core) |
+| **Testkit** (`crates/quickthorn-testkit`) | Fake VFS, fault injection, fixtures | Rust |
 
 **Core is the single source of truth.** Frontends render state, forward input, and own
 presentation only. Everything a user can do is a **named command** in core; keymaps and
@@ -37,9 +37,9 @@ doesn’t enforce.
 | ID | Name | One-liner |
 | -- | ---- | --------- |
 | **P1** | Performance is foundation | Budgets in CI; heavy paths in Rust; windowed listings only over IPC |
-| **P2** | Headless backend, swappable frontend | `helm-cli` proves every feature; API is the boundary |
+| **P2** | Headless backend, swappable frontend | `quickthorn-cli` proves every feature; API is the boundary |
 | **P3** | TC keybindings by default | Deviations documented; bindings are data → command IDs |
-| **P4** | Nothing regresses | `helm-testkit`, failed-first bug tests, coverage gates, no panics in core |
+| **P4** | Nothing regresses | `quickthorn-testkit`, failed-first bug tests, coverage gates, no panics in core |
 
 Full consequences and numbers: [ARCHITECTURE.md](ARCHITECTURE.md) §§2–3, §7–8.
 
@@ -48,27 +48,27 @@ Full consequences and numbers: [ARCHITECTURE.md](ARCHITECTURE.md) §§2–3, §7
 ## 3. Layering
 
 ```
-helm-desktop / helm-tui / helm-cli
+quickthorn-desktop / quickthorn-tui / quickthorn-cli
         │
         ▼
-   helm-api  (commands · queries · events)
+   quickthorn-api  (commands · queries · events)
         │
         ▼
-   helm-core  (session, listing engine, command registry, keymaps)
+   quickthorn-core  (session, listing engine, command registry, keymaps)
         │
    ┌────┴────┐
    ▼         ▼
-helm-vfs   helm-ops
+quickthorn-vfs   quickthorn-ops
    │
    ▼
-helm-platform   (OS-only: mounts, trash, elevation, …)
+quickthorn-platform   (OS-only: mounts, trash, elevation, …)
 ```
 
-**Dependency rule:** `helm-api` depends on nothing internal. Core never depends on Tauri
-or UI crates. Frontends speak `helm-api` (in-process or IPC) — not core internals, and
-not `helm-vfs`. The one standing exception is `helm-cli`'s `write`/`read`, which exist to
+**Dependency rule:** `quickthorn-api` depends on nothing internal. Core never depends on Tauri
+or UI crates. Frontends speak `quickthorn-api` (in-process or IPC) — not core internals, and
+not `quickthorn-vfs`. The one standing exception is `quickthorn-cli`'s `write`/`read`, which exist to
 exercise the provider's streaming contract from a shell and are pinned as an exact set by
-`apps/helm-cli/tests/layering.rs` — see [core-guide.md](core-guide.md) § Where the rule
+`apps/quickthorn-cli/tests/layering.rs` — see [core-guide.md](core-guide.md) § Where the rule
 bends, and how far.
 
 ---
@@ -129,36 +129,36 @@ inverses are explicit barriers. Changed outputs, occupied restore paths, active
 work, stale receipts, and unsupported providers refuse without changing the
 current filesystem or skipping backward to an older action.
 
-Frontends reach all of this through `helm-api` — `SubmitJob`, `PauseJob`,
+Frontends reach all of this through `quickthorn-api` — `SubmitJob`, `PauseJob`,
 `ResumeJob`, `CancelJob`, `ResolveConflict`, and the `Jobs`/`Job`/`JobErrors`
 queries, plus registered `file.undo` and bounded `Query::Undo` — never by
-calling `helm-ops`. Desktop, TUI, and `helm-cli undo --queue DIR` drive that
+calling `quickthorn-ops`. Desktop, TUI, and `quickthorn-cli undo --queue DIR` drive that
 same global state; `JobUpdated` is only an invalidation signal, so each frontend
 re-queries rather than deriving undo ownership from an event payload.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) §5.4, `helm-ops`, and
-[running-helm.md](running-helm.md) § The operation queue for the commands.
+See [ARCHITECTURE.md](ARCHITECTURE.md) §5.4, `quickthorn-ops`, and
+[running-quickthorn.md](running-quickthorn.md) § The operation queue for the commands.
 
 ---
 
 ## 6. Frontend API (P2 boundary)
 
-Defined as types in `helm-api`:
+Defined as types in `quickthorn-api`:
 
 - **Commands** — `execute(command_id, args)`
 - **Queries** — bounded reads (`query_window`, session, job status)
 - **Events** — invalidations, progress, toasts/errors
 
 Rules: versioned; no unbounded listings; transport-agnostic; **definition of done** =
-exercisable via `helm-cli` with tests. Schema snapshots guard breaking changes
+exercisable via `quickthorn-cli` with tests. Schema snapshots guard breaking changes
 (ADR-0002).
 
 **API compatibility note (2026-09-13, workspace-network-browser):** a pane tab's
 route became a typed union (`file` | `network` | `server`) instead of always a
 directory path. This was additive on the wire — no existing variant was removed
 or renamed — but file-only queries/commands now typed-refuse on the new routes.
-See the `helm-api` crate doc "Route union compatibility (workspace-network-browser)"
-(`crates/helm-api/src/lib.rs`) for the full consumer-facing narrative.
+See the `quickthorn-api` crate doc "Route union compatibility (workspace-network-browser)"
+(`crates/quickthorn-api/src/lib.rs`) for the full consumer-facing narrative.
 
 **API compatibility note (2026-09-29, workspace-find-redesign):** additive —
 `find.close_results` (optional `tab`; availability enforced by the handler as a
@@ -166,7 +166,7 @@ no-op on tabs not showing results), defaulted `FindResult.outcome`/`query`
 (missing → `unknown`, never "exhausted"), the row-free `Query::FindStatus`, and
 the `StaleFindSession` refusal. A stop still reads `complete: true` / phase
 `Complete` on the legacy fields; only `outcome` tells it from exhaustion. See the
-`helm-api` crate doc "Find close-results and walk outcome (workspace-find-redesign)".
+`quickthorn-api` crate doc "Find close-results and walk outcome (workspace-find-redesign)".
 
 **API compatibility note (2026-09-29, workspace-find-redesign — find criteria
 and coverage):** `find.start` takes one typed criteria model: optional `scope`
@@ -188,15 +188,15 @@ repeated roots are listed once, comparing names the way the provider does
 for the local provider on Windows, exact elsewhere);
 symlink/junction aliases are not resolved. New queries: `Query::FindExtensionGroups`
 and `Query::FindSkipped` (paged skip reasons, ≤ 200 per page, ≤ 10 000
-retained). See the `helm-api` crate doc "Find criteria and coverage
+retained). See the `quickthorn-api` crate doc "Find criteria and coverage
 (workspace-find-redesign)".
 
 **API compatibility note (2026-09-29, workspace-find-redesign — saved
 searches):** additive — registry commands `find.saved.save` / `rename` /
 `delete` and `Query::SavedSearches` / `Query::SavedSearch` over a new core-owned,
-versioned `saved-searches.json` (`<data_dir>`; `helm_core::SavedSearchStore`,
-schema on its module doc, example `crates/helm-core/saved-searches.json.example`;
-`helm-cli workspace --saved-searches-store`, `HELM_SAVED_SEARCHES_FILE` in the desktop and
+versioned `saved-searches.json` (`<data_dir>`; `quickthorn_core::SavedSearchStore`,
+schema on its module doc, example `crates/quickthorn-core/saved-searches.json.example`;
+`quickthorn-cli workspace --saved-searches-store`, `QUICKTHORN_SAVED_SEARCHES_FILE` in the desktop and
 terminal shells; the desktop Find dialog's Saved searches page drives it). ≤ 100 entries, names ≤ 120 UTF-8 bytes (trimmed, unique
 case-insensitively); criteria are a `find.start` argument object validated as
 `find.start` validates it, stored in the canonical `FindCriteriaDraft` form, with
@@ -212,7 +212,7 @@ list from one query rather than one `Query::SavedSearch` per entry; a client tre
 an absent `criteria` as "load it to see". Store writes now take an advisory
 `<file>.lock` (created exclusively for one read-modify-write; waits up to 10 s, a
 lock older than 30 s is broken, by one waiter at a time under `<file>.lock.break`), write a unique `<file>.<pid>-<n>.tmp`, `sync_all`
-it and rename, so two Helm processes sharing one file lose no save; the recent-history
+it and rename, so two Quickthorn processes sharing one file lose no save; the recent-history
 file has its own lock.
 
 **API compatibility note (2026-09-29, workspace-find-redesign — recent
@@ -226,7 +226,7 @@ deduplicated (a resubmission moves to the front); pane scopes stay scopes,
 custom roots carry the remote identity they resolved to (never a credential).
 The history is its own versioned file beside the saved searches
 (`saved-searches.recent.json`, `SavedSearchStore::recent_path`, example
-`crates/helm-core/saved-searches.recent.json.example`), so `saved-searches.json`
+`crates/quickthorn-core/saved-searches.recent.json.example`), so `saved-searches.json`
 stays v1 and recording never rewrites explicit saves. Turning the setting off
 clears the history before saving the setting; a failed recording never fails the
 search and is reported by `RecentSearchList.record_error`.
@@ -239,20 +239,20 @@ of the complete collected set filtered/sorted in core: `FindResultSort`
 discovery/name/size/modified, ties by hit id; `filtered` vs `collected` counts;
 `view_generation`; result cursor by hit id), registry commands `find.refine` and
 `find.set_cursor`, `find.jump` `hit`/`session`, and `ApiErrorKind::StaleFindView`.
-Refinement lives in `helm_core::find::results` on the `FindSession`; it never
+Refinement lives in `quickthorn_core::find::results` on the `FindSession`; it never
 touches a provider. Legacy index semantics are kept: `find.jump {index}`,
 `Query::Find` and `FindResult.find_cursor` address the unfiltered session in
 discovery order. The result cursor moved from a workspace-wide index (reset by
 every feed — reconciliation C7) into the session, by hit id; a fed tab's cursor
 still moves it, and feeding no longer resets it. Deliberate change: unknown
 `find.jump` keys are refused. `find.feed_to_listbox` feeds the collected
-session, never the refined view. See the `helm-api` crate doc "Find criteria
+session, never the refined view. See the `quickthorn-api` crate doc "Find criteria
 and coverage (workspace-find-redesign)", "Hit identity and result refinement".
 
 **API compatibility note (2026-09-30, workspace-find-redesign — hit preview):**
 additive — new `Query::FindPreview {session, hit}` → `FindPreview`: one hit's
 bounded text context for the Find dialog's F3 preview, read lazily when asked.
-`helm_core::find::preview` opens the hit through the viewer's own session
+`quickthorn_core::find::preview` opens the hit through the viewer's own session
 (`ViewerSession::open` mode detection, `read_text_prefix`), reads at most
 `FIND_PREVIEW_SCAN_MAX_BYTES` (256 KiB) past a BOM, locates the first line the
 search's own compiled content matcher (kept on the `FindSession` with the
@@ -264,7 +264,7 @@ why a folder / binary / image / document has no text or why a read failed
 (typed `ApiError`). Nothing is listed; stale sessions and unknown ids reuse
 `StaleFindSession` / `FindHitOutOfRange`. The desktop dialog drops an answer
 for a hit its cursor has left (request identity in `overlays/find.ts`); the
-CLI exposes `query find-preview --session S --hit H`. See the `helm-api` crate
+CLI exposes `query find-preview --session S --hit H`. See the `quickthorn-api` crate
 doc "Hit preview".
 
 **API compatibility note (2026-09-30, workspace-find-redesign — fed-pane roots):**
@@ -273,13 +273,13 @@ additive — `FindResultsInfo` (the pane chrome's `find_results`) gains a defaul
 `root` (the first, unchanged, for the badge). A fed pane names each hit relative to
 the root it was found under (longest containing root wins), as the Find dialog's rows
 do. An older core omits it (the desktop falls back to `[root]`); an older frontend
-ignores it. Schema snapshot and generated TS updated with it. See the `helm-api` crate
+ignores it. Schema snapshot and generated TS updated with it. See the `quickthorn-api` crate
 doc "Every submitted root on a fed pane".
 
-**Topologies:** in-process today; **remote core over SSH stdio** (`helm serve --stdio`)
+**Topologies:** in-process today; **remote core over SSH stdio** (`quickthorn serve --stdio`)
 is a committed post-MVP topology ([ADR-0004](adr/0004-remote-core-topology-ssh-stdio.md))
 — distinct from remote VFS providers, which mount a remote filesystem into a *local*
-core. Standing rule: every `helm-api` addition must answer *"could this call cross a
+core. Standing rule: every `quickthorn-api` addition must answer *"could this call cross a
 socket?"* — no handles, no shared memory, no same-process callbacks; events stay
 invalidation-shaped and resumable. Caveats (WAN input latency, reconnect semantics,
 version skew) in the ADR.
@@ -289,7 +289,7 @@ version skew) in the ADR.
 ## 7. Keybindings
 
 Default map is Total Commander–compatible (P3). Deviations are rare and tabulated in
-[ARCHITECTURE.md](ARCHITECTURE.md) §7.2. Keymaps are data; `helm-tui` uses a
+[ARCHITECTURE.md](ARCHITECTURE.md) §7.2. Keymaps are data; `quickthorn-tui` uses a
 terminal-safe **variant** over the same command IDs. `Ctrl+Z` resolves to the
 workspace-global `file.undo`; this is a documented deviation from TC's file-comment
 editor binding. Command palette (`Ctrl+P`) is the discoverability backbone.
@@ -300,9 +300,9 @@ editor binding. Command palette (`Ctrl+P`) is the discoverability backbone.
 
 | Layer | Role |
 | ----- | ---- |
-| `helm-testkit` / `FakeVfs` | Deterministic core tests + fault injection |
+| `quickthorn-testkit` / `FakeVfs` | Deterministic core tests + fault injection |
 | `cargo test` / `proptest` / `insta` | Unit, property, API snapshots |
-| `helm-cli` integration | Product wiring without UI |
+| `quickthorn-cli` integration | Product wiring without UI |
 | Criterion + budgets | P1 regression |
 | Playwright | Desktop presentation only |
 | Clippy no-panic + coverage gates | P4 floors |

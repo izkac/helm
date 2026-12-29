@@ -1,11 +1,11 @@
-# Read-only benchmark of S:\archive with master vs branch helm-cli. Run elevated (cache purge needs admin).
+# Read-only benchmark of S:\archive with master vs branch quickthorn-cli. Run elevated (cache purge needs admin).
 $ErrorActionPreference = 'Stop'
 $d = $PSScriptRoot
 $out = Join-Path $d 'results-cli.txt'
 $dir = 'S:\archive'
 $bins = [ordered]@{
-  master = 'S:\Projects\helm\target\release\helm-cli.exe'
-  branch = 'S:\Projects\helm\.claude\worktrees\windows-bulk-enum\target\release\helm-cli.exe'
+  master = 'S:\Projects\quickthorn\target\release\quickthorn-cli.exe'
+  branch = 'S:\Projects\quickthorn\.claude\worktrees\windows-bulk-enum\target\release\quickthorn-cli.exe'
 }
 "start $(Get-Date -Format o)" | Set-Content $out
 try {

@@ -1,14 +1,14 @@
 "use strict";
 
 // Fixed rows stand in for the desktop's bounded active pane window.
-// This page has no bridge to Helm, no filesystem access, and no persistence.
+// This page has no bridge to Quickthorn, no filesystem access, and no persistence.
 const sample = [
   { name: "..", kind: "dir", parent: true },
   { name: "docs", kind: "dir" },
   { name: "src", kind: "dir" },
-  { name: "helm-release.zip", icon: "archive", size: 189 * 2 ** 20, displaySize: "189 MiB", marker: "?" },
+  { name: "quickthorn-release.zip", icon: "archive", size: 189 * 2 ** 20, displaySize: "189 MiB", marker: "?" },
   { name: "assets.7z", icon: "archive", size: 6 * 2 ** 20, displaySize: "6 MiB", state: "pending-cut" },
-  { name: "helm.exe", icon: "program", size: 18 * 2 ** 20, displaySize: "18 MiB", state: "cursor" },
+  { name: "quickthorn.exe", icon: "program", size: 18 * 2 ** 20, displaySize: "18 MiB", state: "cursor" },
   { name: "updater.exe", icon: "program", size: 2 * 2 ** 20, displaySize: "2 MiB" },
   { name: "scratch.tmp", displaySize: "12 KiB", size: 12288, state: "selected" },
   { name: "settings.bak", displaySize: "3 KiB", size: 3072 },
@@ -20,7 +20,7 @@ const sample = [
 const backup = [
   { name: "..", kind: "dir", parent: true },
   { name: "monthly", kind: "dir" },
-  { name: "helm-2026-11.zip", icon: "archive", size: 44 * 2 ** 20, displaySize: "44 MiB", state: "soft-selected" },
+  { name: "quickthorn-2026-11.zip", icon: "archive", size: 44 * 2 ** 20, displaySize: "44 MiB", state: "soft-selected" },
   { name: "snapshot.tar.gz", icon: "archive", size: 90 * 2 ** 20, displaySize: "90 MiB" },
   { name: "notes.txt", size: 2048, displaySize: "2 KiB" },
 ];
@@ -38,15 +38,15 @@ const slots = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pi
 const attributes = [["hidden", "Hidden"], ["readonly", "Read-only"], ["system", "System"], ["executable", "Executable"]];
 const conditions = ["names", "extensions", "kind", ...attributes.map(([key]) => key), "min", "max", "within", "older"];
 const frames = {
-  C01: { theme: "night-helm", note: "Compare the archive, program and recent-file colours with the brass cursor and blue selection. Hover a row to compare both listing surfaces." },
+  C01: { theme: "night-quickthorn", note: "Compare the archive, program and recent-file colours with the brass cursor and blue selection. Hover a row to compare both listing surfaces." },
   C02: { theme: "light", note: "The same rows in Daylight. Check the selected temp file, faded hidden and cut names, and the dimmed Git-ignored file." },
   C03: { theme: "light", settings: true, note: "Focus Large files and press Alt+Up. The ZIP takes the Large files colour in the preview. Save rules to see Saving… and Saved." },
-  C04: { theme: "night-helm", settings: true, edit: 1, note: "Change the Archives colour or conditions to update the preview. Apply to draft returns to the list. Save rules updates the sample workspace." },
+  C04: { theme: "night-quickthorn", settings: true, edit: 1, note: "Change the Archives colour or conditions to update the preview. Apply to draft returns to the list. Save rules updates the sample workspace." },
   C05: { theme: "light", settings: true, edit: 5, invalid: true, note: "Fix the age range or enter 10s in Modified within to see the minimum-age message." },
   C06: { theme: "light", settings: true, empty: true, note: "Start from an empty rule list. Add suggested rules to preview the sample set before saving." },
-  C07: { theme: "night-helm", settings: true, empty: true, status: "broken", note: "Browsing remains available after a load error. Choose Replace with my edits to prepare a replacement draft." },
+  C07: { theme: "night-quickthorn", settings: true, empty: true, status: "broken", note: "Browsing remains available after a load error. Choose Replace with my edits to prepare a replacement draft." },
   C08: { theme: "light", settings: true, status: "conflict", note: "A newer file revision blocks Save. Reload from file replaces the draft after confirmation." },
-  C09: { theme: "night-helm", settings: true, status: "failed", note: "A write failure keeps the draft intact. Save rules retries the sample write." },
+  C09: { theme: "night-quickthorn", settings: true, status: "failed", note: "A write failure keeps the draft intact. Save rules retries the sample write." },
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -191,7 +191,7 @@ function paneMarkup(tab, path, rows, free, active) {
 
 function renderWorkspace() {
   $("#workspace").innerHTML =
-    paneMarkup("Helm", "C:\\Projects\\Helm", sample, "168 GB free of 512 GB", true) +
+    paneMarkup("Quickthorn", "C:\\Projects\\Quickthorn", sample, "168 GB free of 512 GB", true) +
     paneMarkup("Backups", "D:\\Backups", backup, "1.2 TB free of 2 TB", false);
 }
 

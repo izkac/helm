@@ -2527,263 +2527,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
-name = "helm-api"
-version = "0.2.0"
-dependencies = [
- "derive_more",
- "insta",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "zeroize",
-]
-
-[[package]]
-name = "helm-cli"
-version = "0.9.1"
-dependencies = [
- "base64 0.22.1",
- "blake3",
- "chrono",
- "clap",
- "derive_more",
- "helm-api",
- "helm-core",
- "helm-ops",
- "helm-platform",
- "helm-testkit",
- "helm-vfs",
- "image",
- "insta",
- "libc",
- "mimalloc",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.20",
- "toml 0.8.23",
- "zeroize",
- "zip",
-]
-
-[[package]]
-name = "helm-core"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "blake3",
- "chrono",
- "criterion",
- "csv-core",
- "dunce",
- "hayro",
- "helm-api",
- "helm-core",
- "helm-ops",
- "helm-platform",
- "helm-testkit",
- "helm-vcs",
- "helm-vfs",
- "image",
- "insta",
- "kamadak-exif",
- "memchr",
- "notify",
- "proptest",
- "pulldown-cmark",
- "quick-xml",
- "rand 0.10.2",
- "regex",
- "schemars 0.8.22",
- "serde",
- "serde_json",
- "sevenz-rust",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.20",
- "toml 0.8.23",
- "tracing",
- "tracing-subscriber",
- "zip",
-]
-
-[[package]]
-name = "helm-desktop"
-version = "0.9.1"
-dependencies = [
- "base64 0.22.1",
- "drag",
- "gdkx11",
- "gio",
- "glib",
- "gtk",
- "helm-api",
- "helm-core",
- "helm-ops",
- "helm-platform",
- "helm-testkit",
- "helm-vfs",
- "mimalloc",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "png 0.18.1",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-playwright",
- "tempfile",
- "thiserror 2.0.20",
- "tokio",
- "windows 0.61.3",
- "windows-core 0.61.2",
-]
-
-[[package]]
-name = "helm-elevate"
-version = "0.1.0"
-dependencies = [
- "helm-platform",
-]
-
-[[package]]
-name = "helm-ops"
-version = "0.1.0"
-dependencies = [
- "crc32fast",
- "helm-api",
- "helm-platform",
- "helm-testkit",
- "helm-vfs",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.20",
- "zip",
-]
-
-[[package]]
-name = "helm-platform"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "blake3",
- "clipboard-win",
- "dunce",
- "gio",
- "glib",
- "keyring",
- "libc",
- "mdns-sd",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "proptest",
- "quick-xml",
- "rand 0.10.2",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.20",
- "trash",
- "windows 0.61.3",
- "windows-core 0.61.2",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "helm-testkit"
-version = "0.1.0"
-dependencies = [
- "helm-core",
- "helm-platform",
- "helm-vfs",
- "percent-encoding",
- "proptest",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.20",
- "toml 0.8.23",
-]
-
-[[package]]
-name = "helm-tui"
-version = "0.9.1"
-dependencies = [
- "crossterm",
- "helm-api",
- "helm-core",
- "helm-ops",
- "helm-platform",
- "helm-testkit",
- "helm-vfs",
- "insta",
- "mimalloc",
- "ratatui",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.20",
- "toml 0.8.23",
-]
-
-[[package]]
-name = "helm-vcs"
-version = "0.1.0"
-dependencies = [
- "helm-platform",
- "helm-vfs",
- "quick-xml",
-]
-
-[[package]]
-name = "helm-vfs"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "bzip2",
- "chrono",
- "flate2",
- "futures",
- "helm-platform",
- "helm-testkit",
- "hmac",
- "libc",
- "lzma-rust2 0.26.0",
- "notify",
- "pbkdf2",
- "percent-encoding",
- "proptest",
- "rand 0.10.2",
- "regex",
- "reqwest",
- "roxmltree",
- "russh",
- "russh-sftp",
- "rustls",
- "serde",
- "sevenz-rust",
- "sha1",
- "tar",
- "tempfile",
- "thiserror 2.0.20",
- "tokio",
- "unrar",
- "unrar_sys",
- "webpki-roots",
- "zeroize",
- "zip",
- "zstd",
-]
-
-[[package]]
 name = "hermit-abi"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4805,6 +4548,263 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "quickthorn-api"
+version = "0.2.0"
+dependencies = [
+ "derive_more",
+ "insta",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "zeroize",
+]
+
+[[package]]
+name = "quickthorn-cli"
+version = "0.9.1"
+dependencies = [
+ "base64 0.22.1",
+ "blake3",
+ "chrono",
+ "clap",
+ "derive_more",
+ "image",
+ "insta",
+ "libc",
+ "mimalloc",
+ "quickthorn-api",
+ "quickthorn-core",
+ "quickthorn-ops",
+ "quickthorn-platform",
+ "quickthorn-testkit",
+ "quickthorn-vfs",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.20",
+ "toml 0.8.23",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
+name = "quickthorn-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "blake3",
+ "chrono",
+ "criterion",
+ "csv-core",
+ "dunce",
+ "hayro",
+ "image",
+ "insta",
+ "kamadak-exif",
+ "memchr",
+ "notify",
+ "proptest",
+ "pulldown-cmark",
+ "quick-xml",
+ "quickthorn-api",
+ "quickthorn-core",
+ "quickthorn-ops",
+ "quickthorn-platform",
+ "quickthorn-testkit",
+ "quickthorn-vcs",
+ "quickthorn-vfs",
+ "rand 0.10.2",
+ "regex",
+ "schemars 0.8.22",
+ "serde",
+ "serde_json",
+ "sevenz-rust",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.20",
+ "toml 0.8.23",
+ "tracing",
+ "tracing-subscriber",
+ "zip",
+]
+
+[[package]]
+name = "quickthorn-desktop"
+version = "0.9.1"
+dependencies = [
+ "base64 0.22.1",
+ "drag",
+ "gdkx11",
+ "gio",
+ "glib",
+ "gtk",
+ "mimalloc",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "png 0.18.1",
+ "quickthorn-api",
+ "quickthorn-core",
+ "quickthorn-ops",
+ "quickthorn-platform",
+ "quickthorn-testkit",
+ "quickthorn-vfs",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-playwright",
+ "tempfile",
+ "thiserror 2.0.20",
+ "tokio",
+ "windows 0.61.3",
+ "windows-core 0.61.2",
+]
+
+[[package]]
+name = "quickthorn-elevate"
+version = "0.1.0"
+dependencies = [
+ "quickthorn-platform",
+]
+
+[[package]]
+name = "quickthorn-ops"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "quickthorn-api",
+ "quickthorn-platform",
+ "quickthorn-testkit",
+ "quickthorn-vfs",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.20",
+ "zip",
+]
+
+[[package]]
+name = "quickthorn-platform"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "blake3",
+ "clipboard-win",
+ "dunce",
+ "gio",
+ "glib",
+ "keyring",
+ "libc",
+ "mdns-sd",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "proptest",
+ "quick-xml",
+ "rand 0.10.2",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.20",
+ "trash",
+ "windows 0.61.3",
+ "windows-core 0.61.2",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "quickthorn-testkit"
+version = "0.1.0"
+dependencies = [
+ "percent-encoding",
+ "proptest",
+ "quickthorn-core",
+ "quickthorn-platform",
+ "quickthorn-vfs",
+ "rcgen",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.20",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "quickthorn-tui"
+version = "0.9.1"
+dependencies = [
+ "crossterm",
+ "insta",
+ "mimalloc",
+ "quickthorn-api",
+ "quickthorn-core",
+ "quickthorn-ops",
+ "quickthorn-platform",
+ "quickthorn-testkit",
+ "quickthorn-vfs",
+ "ratatui",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.20",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "quickthorn-vcs"
+version = "0.1.0"
+dependencies = [
+ "quick-xml",
+ "quickthorn-platform",
+ "quickthorn-vfs",
+]
+
+[[package]]
+name = "quickthorn-vfs"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "bzip2",
+ "chrono",
+ "flate2",
+ "futures",
+ "hmac",
+ "libc",
+ "lzma-rust2 0.26.0",
+ "notify",
+ "pbkdf2",
+ "percent-encoding",
+ "proptest",
+ "quickthorn-platform",
+ "quickthorn-testkit",
+ "rand 0.10.2",
+ "regex",
+ "reqwest",
+ "roxmltree",
+ "russh",
+ "russh-sftp",
+ "rustls",
+ "serde",
+ "sevenz-rust",
+ "sha1",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.20",
+ "tokio",
+ "unrar",
+ "unrar_sys",
+ "webpki-roots",
+ "zeroize",
+ "zip",
+ "zstd",
 ]
 
 [[package]]

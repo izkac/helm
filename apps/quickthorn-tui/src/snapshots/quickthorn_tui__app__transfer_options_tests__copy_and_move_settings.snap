@@ -1,0 +1,11 @@
+---
+source: apps/quickthorn-tui/src/transfer_options_tests.rs
+expression: "matching_lines(&text,\n&[\"Copy and move\", \"Verify copies\", \"Speed limit for all transfers\",\n\"Reset to default\", \"Read each copied file back\", \"Copies take about twice\",\n\"Caps the combined speed\", \"running transfers.\",])"
+---
+Copy and move
+Verify copies  on
+Read each copied file back and compare it before it replaces anything. Copies take about twice as lo
+0 Reset to default
+Speed limit for all transfers  1 MiB/s
+Caps the combined speed of all copies and moves. Applies at once to running transfers.
+0 Reset to default

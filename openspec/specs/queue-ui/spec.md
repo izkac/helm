@@ -63,16 +63,16 @@ The desktop SHALL request a name before dispatching make-directory or rename. It
 - **THEN** the transfer request opens with an editable destination rather than a separate name prompt, and no copy job is submitted until confirmation
 
 ### Requirement: The desktop resolves a durable queue directory
-The desktop shell SHALL open its queue under Helm's platform data directory with a `queue` child by default. When `HELM_QUEUE_DIR` is set, its value SHALL replace the complete default queue directory. The resolved path SHALL be passed to the operation engine; queue-location policy MUST NOT move into the operation engine.
+The desktop shell SHALL open its queue under Quickthorn's platform data directory with a `queue` child by default. When `QUICKTHORN_QUEUE_DIR` is set, its value SHALL replace the complete default queue directory. The resolved path SHALL be passed to the operation engine; queue-location policy MUST NOT move into the operation engine.
 
 If the queue directory cannot be resolved, created, read, or written, the shell SHALL still open for navigation, MUST surface an actionable error identifying the queue location or resolution failure, and MUST NOT claim that write commands are available.
 
 #### Scenario: Platform default is used
-- **WHEN** the desktop starts without `HELM_QUEUE_DIR`
-- **THEN** it opens the journal in the `queue` child of Helm's platform data directory
+- **WHEN** the desktop starts without `QUICKTHORN_QUEUE_DIR`
+- **THEN** it opens the journal in the `queue` child of Quickthorn's platform data directory
 
 #### Scenario: Environment override wins
-- **WHEN** `HELM_QUEUE_DIR` names a writable directory at startup
+- **WHEN** `QUICKTHORN_QUEUE_DIR` names a writable directory at startup
 - **THEN** the desktop opens that directory and does not also open the platform default
 
 #### Scenario: An unusable queue directory does not crash the window
@@ -129,7 +129,7 @@ Desktop-submitted copy, move, rename, make-directory, permanent-delete, and tras
 ### Requirement: Desktop exposes undo in the global activity row
 The desktop SHALL place one quiet counter-clockwise-arrow undo button at the
 right edge of the global queue activity strip, above the function-key bar and
-outside both panes. It SHALL use Helm's vendored regular Phosphor icon and
+outside both panes. It SHALL use Quickthorn's vendored regular Phosphor icon and
 existing design tokens, and SHALL dispatch `file.undo` through the shared
 command route.
 
@@ -329,7 +329,7 @@ visible reason. Offering a retry the engine will refuse is the failure mode
 
 #### Scenario: Elevated retry is offered only when available
 - **WHEN** a job is parked on an access-denied failure that the engine reports eligible
-- **THEN** the failure card offers **Retry with administrator rights**, and choosing it shows Helm's confirmation of the exact action before any OS prompt
+- **THEN** the failure card offers **Retry with administrator rights**, and choosing it shows Quickthorn's confirmation of the exact action before any OS prompt
 
 ### Requirement: Parked work never blocks the workspace
 Presenting a collision or a failure SHALL NOT stop other jobs from running or
@@ -338,7 +338,7 @@ leaves the job parked and resolvable, and gives the panes the keyboard back. Whi
 the question is on screen, workspace keyboard chords are held back so they cannot
 act behind it (see "Conflict review owns its local keyboard flow").
 
-This is already the engine's model and the reason Helm's conflict handling is
+This is already the engine's model and the reason Quickthorn's conflict handling is
 better than a modal that freezes the window. Adding failure decisions must not
 quietly introduce a blocking prompt.
 

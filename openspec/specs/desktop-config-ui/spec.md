@@ -357,7 +357,7 @@ The Config UI SHALL reproduce appearance-settings.png under the visual contract:
 - **THEN** focus returns to the invoking workspace target and no dialog chord changes pane state.
 
 ### Requirement: Visual appearance choices retain every supported setting
-The principal theme tiles SHALL show Daylight for light, Night Helm for night-helm and System. An accessible labeled additional-themes disclosure SHALL expose Dark and expose it automatically when it is the stored choice. Density and icon size SHALL remain independently keyboard-operable with distinct focus/selection. Values SHALL persist through existing typed settings updates and the UI SHALL show only confirmed stored state as saved.
+The principal theme tiles SHALL show Daylight for light, Night Quickthorn for night-quickthorn and System. An accessible labeled additional-themes disclosure SHALL expose Dark and expose it automatically when it is the stored choice. Density and icon size SHALL remain independently keyboard-operable with distinct focus/selection. Values SHALL persist through existing typed settings updates and the UI SHALL show only confirmed stored state as saved.
 
 #### Scenario: Dark remains discoverable and selected
 - **WHEN** stored theme is dark when Settings opens
@@ -414,7 +414,7 @@ Keymap, Tools and General SHALL use the shared visual form/nav language without 
 
 ### Requirement: Menu theme choices share truthful settings state
 The toolbar theme picker SHALL use the same typed settings reads and writes as
-Appearance, preserving IDs `light`, `night-helm`, `system`, `dark` and the stored
+Appearance, preserving IDs `light`, `night-quickthorn`, `system`, `dark` and the stored
 default. On every open it SHALL read the current value; loading SHALL show no
 guessed selection, and read failure SHALL expose Retry. Open Settings, Keyboard
 Help and More appearance settings SHALL remain available during theme loading
@@ -444,16 +444,16 @@ settings-error surface SHALL own failures after dismissal. Stale reads SHALL
 NOT overwrite newer acknowledged state.
 
 #### Scenario: Successful theme change survives restart
-- **WHEN** a theme write succeeds and Helm restarts
+- **WHEN** a theme write succeeds and Quickthorn restarts
 - **THEN** both the workspace and reopened menu reflect that persisted theme
 
 #### Scenario: Pending theme does not masquerade as saved
-- **WHEN** Daylight is saved and a Night Helm write is still pending
-- **THEN** Daylight stays applied and checked while Night Helm is marked Pending
+- **WHEN** Daylight is saved and a Night Quickthorn write is still pending
+- **THEN** Daylight stays applied and checked while Night Quickthorn is marked Pending
 
 #### Scenario: Refused theme can be retried
-- **WHEN** the settings store rejects Night Helm and the user chooses Retry
-- **THEN** the previous theme remains applied until the repeated Night Helm write succeeds
+- **WHEN** the settings store rejects Night Quickthorn and the user chooses Retry
+- **THEN** the previous theme remains applied until the repeated Night Quickthorn write succeeds
 
 #### Scenario: Late failure remains visible
 - **WHEN** the popover closes before a pending write fails
@@ -505,11 +505,11 @@ All commands and Without shortcuts off.
 - **THEN** the workspace regained origin focus and the new Help visit uses its initial filters
 
 ### Requirement: The keymap editor shows and removes argument-bearing bindings
-The Settings Keymap section SHALL list every chord of a command, including argument-bearing chords, with each argument-bearing chord's resolved target (favorite label, missing, needs repair or unavailable). A favorite chord SHALL offer Remove shortcut, which resets that chord, and Change, which re-captures a chord for the same favorite ID after the core binding preview. Capturing a new chord from the command-level control SHALL continue to create argument-free bindings only; new favorite shortcuts SHALL be created from the favorites manager or helm-cli. Keymap search SHALL match favorite labels of bound chords.
+The Settings Keymap section SHALL list every chord of a command, including argument-bearing chords, with each argument-bearing chord's resolved target (favorite label, missing, needs repair or unavailable). A favorite chord SHALL offer Remove shortcut, which resets that chord, and Change, which re-captures a chord for the same favorite ID after the core binding preview. Capturing a new chord from the command-level control SHALL continue to create argument-free bindings only; new favorite shortcuts SHALL be created from the favorites manager or quickthorn-cli. Keymap search SHALL match favorite labels of bound chords.
 
 #### Scenario: Favorite chord is listed with its target
-- **WHEN** the Keymap section is opened with `Alt+Shift+H` bound to favorite `Helm`
-- **THEN** the Go to Favorite command shows `Ctrl+D` and `Alt+Shift+H → Helm`, each with its own controls
+- **WHEN** the Keymap section is opened with `Alt+Shift+H` bound to favorite `Quickthorn`
+- **THEN** the Go to Favorite command shows `Ctrl+D` and `Alt+Shift+H → Quickthorn`, each with its own controls
 
 #### Scenario: Removing a missing favorite's chord
 - **WHEN** a chord points to a missing favorite and the user chooses Remove shortcut
@@ -542,14 +542,14 @@ When recent folders are off, the nested controls SHALL be disabled and shown as 
 - **THEN** the Config diagnostics list the folder-suggestions store with the reason and backup path
 
 ### Requirement: Config UI controls project places
-The Config UI SHALL expose a keyboard-operable toggle for `navigation.project_places` in the section that holds navigation settings, initialized from the typed settings query and written through the shared typed update path. The change SHALL take effect without restart. Its description SHALL state that project places are read from `.helm/places.toml` in local folders and only navigate. Sidebar search SHALL match it by project, places, `.helm` and favorites. A failed write SHALL keep the prior acknowledged value and show the error.
+The Config UI SHALL expose a keyboard-operable toggle for `navigation.project_places` in the section that holds navigation settings, initialized from the typed settings query and written through the shared typed update path. The change SHALL take effect without restart. Its description SHALL state that project places are read from `.quickthorn/places.toml` in local folders and only navigate. Sidebar search SHALL match it by project, places, `.quickthorn` and favorites. A failed write SHALL keep the prior acknowledged value and show the error.
 
 #### Scenario: Toggle disables the Project section immediately
 - **WHEN** the user turns project places off in the Config UI and opens the Favorites picker inside a project
 - **THEN** no Project section appears and the setting reads back as disabled after restart
 
 #### Scenario: Setting is findable
-- **WHEN** the user types `.helm` in the Config UI sidebar search
+- **WHEN** the user types `.quickthorn` in the Config UI sidebar search
 - **THEN** the project places toggle is listed with its section
 
 ### Requirement: File colour rules are editable, reorderable and previewed in Settings

@@ -2,8 +2,8 @@
 
 - **Status**: Complete — Slices 1–8 shipped
 - **Date**: 2026-08-31
-- **Area**: `helm-platform` discovery/drives · `helm-core` locations/connections ·
-  `helm-desktop` drive menu + pane chrome
+- **Area**: `quickthorn-platform` discovery/drives · `quickthorn-core` locations/connections ·
+  `quickthorn-desktop` drive menu + pane chrome
 - **Related**: ADR-0032, ADR-0034, ADR-0036, ADR-0037, ADR-0038, ADR-0039,
   ADR-0040, ADR-0056, ADR-0076, ADR-0085, ADR-0086, ADR-0089, ADR-0090,
   ADR-0091 · [roadmap.md](roadmap.md) R12 ·
@@ -58,13 +58,13 @@ who owns the mount.
 
 | Piece | Location |
 | ----- | -------- |
-| Provider | `crates/helm-vfs/src/sftp.rs` (~1150 lines) |
-| Connect options / reconnect | `crates/helm-vfs/src/sftp_conn.rs`, ADR-0036 (transparent reconnect + offset resume) |
-| Credentials | OS keychain via `crates/helm-platform/src/credentials.rs`, host-key TOFU — ADR-0037 |
-| Saved hosts | `crates/helm-core/src/connections.rs` → `<data_dir>/connections.toml`, ADR-0040 |
-| Mount / unmount | `Workspace::connect_sftp` / `disconnect_location` in `crates/helm-core/src/workspace/locations.rs` |
+| Provider | `crates/quickthorn-vfs/src/sftp.rs` (~1150 lines) |
+| Connect options / reconnect | `crates/quickthorn-vfs/src/sftp_conn.rs`, ADR-0036 (transparent reconnect + offset resume) |
+| Credentials | OS keychain via `crates/quickthorn-platform/src/credentials.rs`, host-key TOFU — ADR-0037 |
+| Saved hosts | `crates/quickthorn-core/src/connections.rs` → `<data_dir>/connections.toml`, ADR-0040 |
+| Mount / unmount | `Workspace::connect_sftp` / `disconnect_location` in `crates/quickthorn-core/src/workspace/locations.rs` |
 | Desktop UI | `AddNetworkLocationOverlay.tsx` for new manual/discovered setup; `ConnectionsOverlay.tsx` + `connections.ts` for saved-record management and connect |
-| Test fixture | `crates/helm-vfs/src/sftp_fixture.rs`, autorun harness `apps/helm-desktop/src/connections_autorun.rs` |
+| Test fixture | `crates/quickthorn-vfs/src/sftp_fixture.rs`, autorun harness `apps/quickthorn-desktop/src/connections_autorun.rs` |
 
 A connected SFTP host becomes a `LocationKind::Remote` on the mount table and
 browses through the normal pane, listing, and operation-queue path. The store
@@ -73,31 +73,31 @@ holds non-secret fields only; passwords never touch TOML.
 ### 1.2 SMB / NFS — assisted OS mounts only
 
 ADR-0038 decided against an in-app SMB client for MVP: no GPL `libsmbclient`, no
-0.x pure-Rust SMB crate in the default build. Instead `crates/helm-platform/src/drives.rs`
+0.x pure-Rust SMB crate in the default build. Instead `crates/quickthorn-platform/src/drives.rs`
 enumerates what the OS already mounted — Linux `/proc/mounts` (including GVfs
 `smb-share:` directories under `fuse.gvfsd-fuse`), macOS `mount(8)`,
 Windows drive types and UNC roots — classifies network filesystems as
-`VolumeKind::Network`, and Helm lists them as `LocationKind::Network` opened
+`VolumeKind::Network`, and Quickthorn lists them as `LocationKind::Network` opened
 through `LocalProvider`.
 
-Helm can validate a server/share, browse shares through a separate OS service,
+Quickthorn can validate a server/share, browse shares through a separate OS service,
 show the exact OS command, and **Connect and open** the canonical `smb://` URL.
 Normal disconnect targets one eligible mount; it never forces or disconnects a server. Success is a
-matching network Location (opened in the pane when one is given), not a claim that Helm
+matching network Location (opened in the pane when one is given), not a claim that Quickthorn
 mounted the share. The OS still authenticates and mounts; there is no in-app SMB client.
 
 ### 1.3 Discovery — headless and desktop
 
-`crates/helm-platform/src/discovery.rs` performs a bounded **one-shot** composite LAN
+`crates/quickthorn-platform/src/discovery.rs` performs a bounded **one-shot** composite LAN
 browse behind a portable `DiscoveryProbe` trait, with `FakeDiscovery` as the
 socket-free CI path (ADR-0039 / ADR-0089). `LanDiscoveryProbe` runs DNS-SD and
 WS-Discovery concurrently under one caller deadline. The desktop-owned workspace
-worker repeats that unchanged composite; `helm-cli discover` calls it once and exits.
+worker repeats that unchanged composite; `quickthorn-cli discover` calls it once and exits.
 DNS-SD browses SMB, SFTP, AFP, NFS, WebDAV, secure WebDAV, FTP, and device-info.
 WS-Discovery accepts only related Microsoft Publication Services computer matches;
 it does not fetch metadata.
 
-`crates/helm-core/src/locations.rs:185` maps a `DiscoveredService` into a
+`crates/quickthorn-core/src/locations.rs:185` maps a `DiscoveredService` into a
 `DiscoveredLocationCandidate`. Per ADR-0039, **candidates are not Locations** —
 discover never auto-registers anything.
 
@@ -114,10 +114,10 @@ authenticates, saves, launches an external client, or reconnects a Location.
 
 | Consumer | Path | Discovery contract |
 | -------- | ---- | ------------------ |
-| Desktop lifecycle | `apps/helm-desktop/src/state.rs` | Starts one workspace worker after probe injection and reports startup failure |
-| Desktop event bridge | `apps/helm-desktop/src/bridge.rs`, `apps/helm-desktop/frontend/src/events.ts` | Forwards `LocationsChanged { generation }` as an invalidation |
-| Desktop Locations menu | `apps/helm-desktop/frontend/src/overlays/locations.ts`, `LocationsOverlay.tsx` | Reads the cache on open and re-queries while open; never starts a browse |
-| CLI | `apps/helm-cli` `discover` | Performs one bounded browse and exits |
+| Desktop lifecycle | `apps/quickthorn-desktop/src/state.rs` | Starts one workspace worker after probe injection and reports startup failure |
+| Desktop event bridge | `apps/quickthorn-desktop/src/bridge.rs`, `apps/quickthorn-desktop/frontend/src/events.ts` | Forwards `LocationsChanged { generation }` as an invalidation |
+| Desktop Locations menu | `apps/quickthorn-desktop/frontend/src/overlays/locations.ts`, `LocationsOverlay.tsx` | Reads the cache on open and re-queries while open; never starts a browse |
+| CLI | `apps/quickthorn-cli` `discover` | Performs one bounded browse and exits |
 
 An SFTP candidate opens **Connect to server** with a suggested name, host,
 and port prefilled; it does not fill credentials or save anything. An SMB candidate
@@ -131,7 +131,7 @@ never creates a row.
 
 ### 1.4 Where remote-ness shows in the UI
 
-`crates/helm-core/src/provider_identity.rs` projects the pane's provider into
+`crates/quickthorn-core/src/provider_identity.rs` projects the pane's provider into
 `ProviderKind` + label + capacity. The desktop renders it as a small chip in the
 pane header (`FilePanel.tsx:560`) with a per-kind Phosphor glyph
 (`panel/paneLocations.ts`). The Alt+F1/F2 drive menu groups rows into
@@ -199,7 +199,7 @@ deadline, and never fetches advertised metadata. The production composite runs i
 beside DNS-SD under one timeout; one protocol failing does not blank the list.
 
 Keeps the ADR-0039 boundary: multicast and `#[cfg(target_os)]` stay inside
-`helm-platform`.
+`quickthorn-platform`.
 
 ### 3.3 Continuous browse — shipped (ADR-0086)
 
@@ -212,7 +212,7 @@ one trailing `LocationsChanged` event for the newest generation.
 
 The event is an invalidation, not a result payload. Consumers recover by querying
 `DiscoveredLocations`, so a missed event loses no state. Dropping the workspace stops
-and joins the worker after at most its current bounded browse. `helm-cli discover`
+and joins the worker after at most its current bounded browse. `quickthorn-cli discover`
 does not start the worker; it keeps its one-shot behavior.
 
 ### 3.4 How search works
@@ -252,28 +252,28 @@ known mounted/saved shares if enumeration fails or is unsupported.
 
 ### 4.3 Mounting a discovered SMB share
 
-ADR-0038's boundary is worth keeping: Helm consumes mounts, it does not own mount
+ADR-0038's boundary is worth keeping: Quickthorn consumes mounts, it does not own mount
 privilege or policy. But "go mount it yourself" is a dead end inside a dialog.
 ADR-0090 accepts this boundary for Slice 6:
 
 - A pure platform planner validates an explicit host/share and returns the OS,
   canonical `smb://host/share` URL, exact copyable command text, and structured
   mount argv.
-- **Copy command** copies that text; Helm never executes the copyable string.
+- **Copy command** copies that text; Quickthorn never executes the copyable string.
 - **Connect and open** (no Preview click): on Linux desktop, GIO `mount_enclosing_volume`
   with GTK `MountOperation` so the OS credential dialog can appear (not “spawn
   `gio mount` so a dialog appears”). CLI `--open` spawns planner `gio mount`
-  with inherited stdio. If a matching network Location is already listed, Helm
+  with inherited stdio. If a matching network Location is already listed, Quickthorn
   opens it and does not spawn. After the wait, a matching Location opens in the
   invoking pane; an opener error or missing Location is a typed failure with the
   pane unchanged. Preview/Copy may still show `gio mount` as the copyable command.
 - **Connect at startup** for a flagged saved `kind=smb` row uses a silent short
   spawn of the planner argv (stdin discarded, no GTK dialog) so launch is not
-  blocked on a password dialog. Helm still does not claim it mounted the share.
+  blocked on a password dialog. Quickthorn still does not claim it mounted the share.
 
 Success is “a matching network Location is listed (and opened when a pane is
 given),” not “the handler started.” This refines rather than reverses ADR-0038:
-Helm does not hold SMB credentials or mount privilege. Linux desktop connection
+Quickthorn does not hold SMB credentials or mount privilege. Linux desktop connection
 uses the GTK/GVfs dialog; CLI Open inherits a TTY; startup remount is a silent
 short spawn.
 
@@ -309,9 +309,9 @@ prove it is the requested share. Display addresses remain readable independently
 Browse requests bound time and result count. Unsupported, authentication, permission,
 busy, cancellation, timeout, and changed-mount failures stay explicit; known shares remain
 usable. Disconnect never forces or falls back to a broader server disconnect, and keeps
-saved shortcuts. Removing a shortcut does not unmount. Linux `helm-platform` now needs
+saved shortcuts. Removing a shortcut does not unmount. Linux `quickthorn-platform` now needs
 GLib/GIO development libraries even for headless builds; GTK remains desktop-only
-(see [running-helm.md](running-helm.md#1-build)).
+(see [running-quickthorn.md](running-quickthorn.md#1-build)).
 
 ### 4.5 Availability and reconnect-before-restore shipped
 

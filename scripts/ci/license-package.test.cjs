@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 test('desktop installers include the GPL and third-party notices', () => {
-  const dir = 'apps/helm-desktop';
+  const dir = 'apps/quickthorn-desktop';
   const { bundle } = JSON.parse(fs.readFileSync(path.join(dir, 'tauri.conf.json')));
   for (const source of [
     '../../LICENSE',

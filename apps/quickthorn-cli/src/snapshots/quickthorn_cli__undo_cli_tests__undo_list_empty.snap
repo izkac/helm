@@ -1,0 +1,6 @@
+---
+source: apps/quickthorn-cli/src/undo_cli_tests.rs
+expression: "undo_cli::format_undo_list(&UndoInfo::default())"
+---
+undo: nothing to undo
+redo: nothing to redo

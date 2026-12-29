@@ -31,7 +31,7 @@ No workspace dimming for this nonmodal surface.
 
 Place **Open Settings** and **Keyboard Help** first, routed through the existing
 shared overlay helper. Show a Theme group with four explicit choices: Daylight
-(`light`), Night Helm (`night-helm`), System (`system`), and Dark (`dark`). System
+(`light`), Night Quickthorn (`night-quickthorn`), System (`system`), and Dark (`dark`). System
 means follow the device, not a fifth palette. Finish with **More appearance
 settings**, opening the existing Appearance section. Use the live command titles
 and bindings for command actions; omit the shortcut column when unassigned.
@@ -170,7 +170,7 @@ scroll positions and ongoing jobs across every overlay transition.
 Use existing theme tokens, Phosphor icons and system fonts. State needs more than
 color: checks for selection, outlines for focus, text for errors and unassigned
 commands. Verify text contrast ≥4.5:1, control/focus contrast ≥3:1, 200% text scale,
-keyboard-only use and screen-reader labels/status. Daylight, Night Helm, neutral
+keyboard-only use and screen-reader labels/status. Daylight, Night Quickthorn, neutral
 Dark and both System resolutions need runtime coverage. No row animations;
 spinner motion respects reduced-motion preferences.
 
@@ -202,7 +202,7 @@ production controls. Runtime geometry and contrast still require measurement.
 5. Trace consumers: toolbar/overlay routing, Help lifecycle, Settings/Keymap,
    shared theme persistence, docs/user guide and relevant OpenSpec specs. Keep
    command IDs/API shapes stable; exercise existing core-owned theme/keymap
-   changes through helm-cli and check TUI consumption if contracts change.
+   changes through quickthorn-cli and check TUI consumption if contracts change.
 
 Design-pass e2e: **notApplicable — documentation and generated mockups only; no
 runtime code changed.** No Rust or frontend test result is claimed by this pass.

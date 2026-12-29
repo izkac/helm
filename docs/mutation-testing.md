@@ -1,6 +1,6 @@
 # Mutation testing (`cargo-mutants`)
 
-Phase-1 mutation-testing baseline for `helm-core` and `helm-vfs`, per
+Phase-1 mutation-testing baseline for `quickthorn-core` and `quickthorn-vfs`, per
 [ARCHITECTURE §8.3](ARCHITECTURE.md#83-the-regression-contract) ("mutation
 testing … is how we test the tests") and
 [§8.4](ARCHITECTURE.md#84-coverage-policy) ("coverage is a floor, not a
@@ -18,8 +18,8 @@ Last run: 2026-07-25 (change `phase-1-vfs-listing`, task 8.4), `cargo-mutants`
 
 | | Mutants | Caught | **Survived** | Unviable | Timeout |
 |---|---:|---:|---:|---:|---:|
-| `helm-core` | 380 | 285 | **30** | 50 | 15 |
-| `helm-vfs`  | 144 |  66 | **29** | 45 |  4 |
+| `quickthorn-core` | 380 | 285 | **30** | 50 | 15 |
+| `quickthorn-vfs`  | 144 |  66 | **29** | 45 |  4 |
 | **Total**   | **524** | **351** | **59** | **95** | **19** |
 
 All 59 survivors are triaged below: **32 got a test**, **27 are documented
@@ -60,16 +60,16 @@ though the mutant itself turned out to be equivalent once that bug was fixed.
 
 Both crates, whole, no `--file` narrowing:
 
-- `helm-core`: `listing.rs`, `session.rs`, `dispatch.rs`, `clock.rs`, `lib.rs`
-- `helm-vfs`: `local.rs`, `provider.rs`, `list_pool.rs`, `vpath.rs`,
+- `quickthorn-core`: `listing.rs`, `session.rs`, `dispatch.rs`, `clock.rs`, `lib.rs`
+- `quickthorn-vfs`: `local.rs`, `provider.rs`, `list_pool.rs`, `vpath.rs`,
   `name.rs`, `mount.rs`, `error.rs`, `lib.rs`
 
 Scoping to the Phase-1 modules only was budgeted for and turned out to be
 unnecessary — see [Cost](#cost). Nothing is silently excluded.
 
-The other workspace members are **not** in this baseline: `helm-api` is
-snapshot-guarded types, `helm-ops`/`helm-platform` are near-empty in Phase 1,
-`helm-cli` is a thin shell over `helm-core`, and `helm-testkit` is test
+The other workspace members are **not** in this baseline: `quickthorn-api` is
+snapshot-guarded types, `quickthorn-ops`/`quickthorn-platform` are near-empty in Phase 1,
+`quickthorn-cli` is a thin shell over `quickthorn-core`, and `quickthorn-testkit` is test
 infrastructure (mutating the harness tests the harness's own tests, not the
 product). They come in when they carry real logic.
 
@@ -77,7 +77,7 @@ product). They come in when they carry real logic.
 
 ```sh
 cargo install cargo-mutants --locked     # 27.1.0 for the numbers above
-cargo mutants -p helm-core -p helm-vfs --jobs 6 --timeout 60
+cargo mutants -p quickthorn-core -p quickthorn-vfs --jobs 6 --timeout 60
 ```
 
 - `--jobs 6` — cores minus two on the reference host (8 threads). Each job is
@@ -108,10 +108,10 @@ Measured before committing to the sweep, because the naive projection for a
 
 | | Value |
 |---|---|
-| Mutants listed (`--list \| wc -l`) | 380 (`helm-core`) + 144 (`helm-vfs`) |
+| Mutants listed (`--list \| wc -l`) | 380 (`quickthorn-core`) + 144 (`quickthorn-vfs`) |
 | Unmutated baseline | 33 s build + 5 s test |
 | Calibration probe | 19 mutants in 233 s wall → ~9.9 s/mutant at `--jobs 6` |
-| Projected full sweep | ~63 min (`helm-core`) + ~24 min (`helm-vfs`) |
+| Projected full sweep | ~63 min (`quickthorn-core`) + ~24 min (`quickthorn-vfs`) |
 | **Actual full sweep** | **26 min for all 524** |
 
 The projection was ~3× pessimistic because the probe (`--shard 0/20`, which
@@ -119,14 +119,14 @@ takes a *leading slice*, not a spread) landed on `clock.rs`/`dispatch.rs` and
 the top of `listing.rs`, where several mutants are unviable and pay a full
 failed compile. Steady-state is ~3 s/mutant.
 
-If a future sweep does become impractical (a much larger `helm-core`, or a
+If a future sweep does become impractical (a much larger `quickthorn-core`, or a
 slower CI box), narrow it rather than skipping it, and say so here:
 
 ```sh
 # Phase-1 logic only — the modules that carry sort/filter/session/watch work
-cargo mutants -p helm-core --file 'crates/helm-core/src/{listing,session,dispatch}.rs' \
+cargo mutants -p quickthorn-core --file 'crates/quickthorn-core/src/{listing,session,dispatch}.rs' \
               --jobs 6 --timeout 60
-cargo mutants -p helm-vfs  --file 'crates/helm-vfs/src/{local,vpath,mount,name}.rs' \
+cargo mutants -p quickthorn-vfs  --file 'crates/quickthorn-vfs/src/{local,vpath,mount,name}.rs' \
               --jobs 6 --timeout 60
 ```
 
@@ -137,7 +137,7 @@ overwhelming majority here are `cargo-mutants` replacing a function body with
 `Default::default()` for a return type that has no `Default` (`Instant`,
 `CoreSortKey`, `Capabilities`, `&NameKey`, …). This is noise, not signal —
 a high unviable count is a property of the type system, not of the suite.
-`helm-vfs`'s share is higher (45/144) because its surface is dominated by
+`quickthorn-vfs`'s share is higher (45/144) because its surface is dominated by
 handle types and trait defaults returning `Result<T>` for non-`Default` `T`.
 
 ## Timeouts (19)
@@ -165,7 +165,7 @@ Every surviving mutant, with its outcome. `TEST` names the test added;
 block this baseline does not compile; `CONSTANT` means a tuning value with no
 behavioural contract.
 
-### `helm-core/src/listing.rs` (22)
+### `quickthorn-core/src/listing.rs` (22)
 
 | Site | Mutation | Outcome |
 |---|---|---|
@@ -199,7 +199,7 @@ The last two, plus 1448 and 1322, are pinned indirectly and strongly by
 any of them changed an *answer*. They survive because they change only cost,
 and cost is asserted in `docs/benchmarks.md`, not here.
 
-### `helm-core/src/session.rs` (8)
+### `quickthorn-core/src/session.rs` (8)
 
 | Site | Mutation | Outcome |
 |---|---|---|
@@ -213,7 +213,7 @@ and cost is asserted in `docs/benchmarks.md`, not here.
 | 112:44 | `BATCH_SIZE * 4` → `BATCH_SIZE / 4` | **TEST** `pump_queue_stays_at_least_one_full_batch_deep` — **not** in the original survivor set: it was caught on the first sweep and survived the second, from nothing but thread interleaving. 256 is *below* one `BATCH_SIZE`, so the pump blocks partway through filling every batch and the landed-batch count stops being a function of the entry count alone — a real behaviour change that the batch-count tests only notice when the timing goes their way. The constraint its doc comment already states ("several batches deep") is now asserted directly, which kills it deterministically while leaving the multiplier free. |
 | 784:37 | `events.len() <= RESORT_THRESHOLD` → `>` | **CONSTANT** — flips which of the two patch strategies runs. They are *specified* to produce identical tables (targeted splice vs. one full rebuild), and the property tests hold them equivalent, so no assertion on state can separate them. To make it observable, `apply_watch_batch` would need a counter probe of the kind `listing.rs` already uses for filter evaluations (`note_filter_match` / `filter_match_calls`), asserted by a scaling test. Deferred rather than built: the threshold is a Phase-1 tuning value with no external contract. |
 
-### `helm-vfs/src/local.rs` (18)
+### `quickthorn-vfs/src/local.rs` (18)
 
 | Site | Mutation | Outcome |
 |---|---|---|
@@ -237,7 +237,7 @@ and cost is asserted in `docs/benchmarks.md`, not here.
 | 511:5 | `is_hidden` (other) → `true` | **PLATFORM** — `#[cfg(not(any(unix, windows)))]` body. |
 
 The five `handle_notify_event` arms and both `child_vpath` mutants are the
-single most interesting finding in `helm-vfs`. The real-filesystem
+single most interesting finding in `quickthorn-vfs`. The real-filesystem
 `watch_tests` could not catch them **by construction**: backend event
 coalescing is timing-dependent, so those tests must accept `Rescan` as a
 valid outcome for any scenario — and `Rescan` is exactly what a deleted arm
@@ -251,12 +251,12 @@ is trivially unaffected. **Only a mutation run on a Windows host can triage
 them.** CI already runs the full test suite on `windows-latest`
 (`.github/workflows/ci.yml`), so the *tests* run there; what has never run
 there is `cargo mutants`. Closing this gap means one Windows sweep —
-`cargo mutants -p helm-vfs --file 'crates/helm-vfs/src/local.rs' --timeout 60`
+`cargo mutants -p quickthorn-vfs --file 'crates/quickthorn-vfs/src/local.rs' --timeout 60`
 — which is tracked as a Phase-2 item rather than done here, because a
 mutation baseline is only worth establishing on a platform where it will be
 re-run.
 
-### `helm-vfs/src/provider.rs` (7)
+### `quickthorn-vfs/src/provider.rs` (7)
 
 | Site | Mutation | Outcome |
 |---|---|---|
@@ -268,20 +268,20 @@ re-run.
 | 260:9 | `Debug for WatchGuard` → no-op | **TEST** (same) |
 | 299:9 | `Debug for WatchStream` → no-op | **TEST** (same) |
 
-### `helm-vfs/src/vpath.rs` (2)
+### `quickthorn-vfs/src/vpath.rs` (2)
 
 | Site | Mutation | Outcome |
 |---|---|---|
 | 24:9 | `Display for VPathError` → no-op | **TEST** `display_impls_render_the_same_text_the_accessors_return` — the message is the entire payload of a parse failure (§8.5: an error must say what failed and why). |
-| 147:9 | `Display for VPath` → no-op | **TEST** (same) — `helm_core::dispatch` builds its `PathMismatch` error out of `VPath::to_string()`. |
+| 147:9 | `Display for VPath` → no-op | **TEST** (same) — `quickthorn_core::dispatch` builds its `PathMismatch` error out of `VPath::to_string()`. |
 
-### `helm-vfs/src/name.rs` (1)
+### `quickthorn-vfs/src/name.rs` (1)
 
 | Site | Mutation | Outcome |
 |---|---|---|
 | 88:9 | `Hash for VfsName` → `()` | **TEST** `distinct_names_hash_differently_and_work_as_map_keys` — the prior test asserted only that *equal* names hash equally, which a no-op hasher satisfies. |
 
-### `helm-vfs/src/list_pool.rs` (1)
+### `quickthorn-vfs/src/list_pool.rs` (1)
 
 | Site | Mutation | Outcome |
 |---|---|---|
@@ -317,7 +317,7 @@ that remains the plan. The intended shape when it lands:
   baseline — not "zero survivors".
 
 Until then this document *is* the gate: re-run the sweep when
-`helm-core`/`helm-vfs` change materially, diff the survivor list against the
+`quickthorn-core`/`quickthorn-vfs` change materially, diff the survivor list against the
 tables above, and triage anything new.
 
 ## Re-running this, if you have never used `cargo-mutants`
@@ -326,7 +326,7 @@ tables above, and triage anything new.
 2. Make sure `cargo test --workspace` passes first. `cargo-mutants` runs an
    unmutated baseline and refuses to continue if it fails — a red suite makes
    every mutant look "caught".
-3. `cargo mutants -p helm-core -p helm-vfs --jobs 6 --timeout 60 -o /tmp/mutants`.
+3. `cargo mutants -p quickthorn-core -p quickthorn-vfs --jobs 6 --timeout 60 -o /tmp/mutants`.
    Expect ~26 min and ~2.5 GB of scratch space (one build directory per job).
    Progress is drawn to a terminal; if you redirect output to a file you will
    see only the summary lines, so poll `mutants.out/*.txt` instead.

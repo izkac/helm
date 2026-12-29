@@ -7,7 +7,7 @@ sample files, rules and save responses.
 
 | ID | Screen | What to judge |
 | --- | --- | --- |
-| [C01](file-colors-preview.html#C01) | Listing · Night Helm | Files and extensions carry the rule colours. Hover an archive, compare the brass outline on `helm.exe` with the blue fill on `scratch.tmp`, and find the Cut badge and Git marker. |
+| [C01](file-colors-preview.html#C01) | Listing · Night Quickthorn | Files and extensions carry the rule colours. Hover an archive, compare the brass outline on `quickthorn.exe` with the blue fill on `scratch.tmp`, and find the Cut badge and Git marker. |
 | [C02](file-colors-preview.html#C02) | Listing · Daylight | The same rows use the Daylight palette. Check the hidden `.env.local`, the dimmed `build.tmp` and the inactive-pane selection on the backup ZIP. |
 | [C03](file-colors-preview.html#C03) | Settings · Rules and live preview | Move Large files above Archives with Alt+Up or the move button. The 189 MiB ZIP takes the Large files colour while the smaller archive keeps its colour. Save rules to see Saving rules… followed by Rules saved. |
 | [C04](file-colors-preview.html#C04) | Edit rule | Try another named swatch or condition. The preview follows the valid edit. Apply to draft returns to the list, where Save rules writes the whole rule set in the product. |
@@ -39,7 +39,7 @@ sample files, rules and save responses.
    like this” visible on the row. The same information could move into a detail
    disclosure if the extra lines make the preview too dense.
 4. **Palette.** Use warm coral and clay for red and orange, olive-tinted yellow
-   away from the brass cursor, and a lighter blue ink in Night Helm than the
+   away from the brass cursor, and a lighter blue ink in Night Quickthorn than the
    selection fill. Daylight uses darker text colours against its pale rows.
    Adjust individual slot tokens if any pair is too hard to tell apart in the
    listing, and rerun the surface contrast check.
@@ -87,10 +87,10 @@ that rule's text colour.
 
 Each row names the suffix for `--file-color-<slot>`. Ratios in each theme are
 for `surface-base` / `row-hover`. The two Daylight declarations in production
-should use the same values. Base Dark shares the Night Helm slot values and
+should use the same values. Base Dark shares the Night Quickthorn slot values and
 uses its own listing surfaces.
 
-| Slot | Night Helm value | Night Helm ratio | Daylight value | Daylight ratio | Dark ratio |
+| Slot | Night Quickthorn value | Night Quickthorn ratio | Daylight value | Daylight ratio | Dark ratio |
 | --- | --- | ---: | --- | ---: | ---: |
 | Red | `#ff9da7` | 9.25 / 7.87 | `#a12c43` | 7.04 / 6.22 | 8.94 / 7.39 |
 | Orange | `#ffaf82` | 10.18 / 8.66 | `#a34a24` | 5.85 / 5.16 | 9.84 / 8.13 |

@@ -1,4 +1,4 @@
-# Helm workspace refresh
+# Quickthorn workspace refresh
 
 Status: approved for implementation planning, September 6, 2026. The user approved the proposal and explicitly requires an exact visual match. The three images are binding visual targets under [VISUAL-CONTRACT.md](VISUAL-CONTRACT.md), with delivery tracked in [PLAN.md](PLAN.md). They remain generated references, not screenshots of implemented features. No production frontend files were changed by this plan.
 

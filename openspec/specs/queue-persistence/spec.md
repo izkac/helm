@@ -140,7 +140,7 @@ The journal SHALL distinguish accepted requests awaiting preparation from comple
 - **THEN** the journal contains a durable format transition before the new pending request, and existing job recovery is preserved
 
 #### Scenario: Older reader encounters deferred-capable journal
-- **WHEN** an older Helm build opens the newer journal format
+- **WHEN** an older Quickthorn build opens the newer journal format
 - **THEN** it refuses the unsupported version instead of resuming an empty or partial plan
 
 #### Scenario: Torn older tail cannot hide the transition
@@ -236,7 +236,7 @@ The journal SHALL record a job's transfer options (filter, verify, speed limit) 
 - **THEN** its jobs recover exactly as before, with no filter, no verification and no per-job limit
 
 #### Scenario: Older reader refuses the new format
-- **WHEN** an older Helm build opens a journal holding transfer options
+- **WHEN** an older Quickthorn build opens a journal holding transfer options
 - **THEN** it refuses the unsupported format instead of running the work without them
 
 ### Requirement: Interrupted verification leaves nothing published
@@ -266,7 +266,7 @@ When a job reaches a terminal state with one or more failed items, the journal S
 - **THEN** the job opens normally and reports its failure details as unavailable
 
 #### Scenario: Older builds refuse the new format
-- **WHEN** a Helm build that predates this change opens a journal containing failed-item records
+- **WHEN** a Quickthorn build that predates this change opens a journal containing failed-item records
 - **THEN** it refuses the unsupported version
 
 ### Requirement: Finished jobs persist execution summaries and per-job file outcomes
@@ -288,14 +288,14 @@ The journal SHALL record item-failure elevation evidence, elevated-retry request
 - **THEN** each reports `Ineligible` with reason `EvidenceUnavailable` and the job otherwise recovers unchanged
 
 #### Scenario: Older reader refuses the new format
-- **WHEN** an older Helm build opens a journal containing elevated-retry records
+- **WHEN** an older Quickthorn build opens a journal containing elevated-retry records
 - **THEN** it refuses the unsupported version
 
 ### Requirement: An interrupted elevated attempt is never relaunched automatically
-When Helm restarts after exiting during an elevated job, recovery SHALL keep every item outcome already journaled, SHALL mark the remaining actions `Unknown`, SHALL end the job without starting the helper again, and SHALL NOT resume it through `queue recover --resume` or `ResumeRecovered`. A new elevated retry SHALL require a new explicit request with freshly taken fingerprints.
+When Quickthorn restarts after exiting during an elevated job, recovery SHALL keep every item outcome already journaled, SHALL mark the remaining actions `Unknown`, SHALL end the job without starting the helper again, and SHALL NOT resume it through `queue recover --resume` or `ResumeRecovered`. A new elevated retry SHALL require a new explicit request with freshly taken fingerprints.
 
 #### Scenario: Crash during an elevated job
-- **WHEN** Helm is killed after the helper reported the first of three actions as `Done`
+- **WHEN** Quickthorn is killed after the helper reported the first of three actions as `Done`
 - **THEN** after restart the job reports one `Done` and two `Unknown` actions, no helper is launched, and resuming recovered work does not restart it
 
 #### Scenario: A new request does not repeat completed work

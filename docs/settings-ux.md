@@ -10,24 +10,24 @@ cleanup separate from monitoring. Use one inline review with Back and an explici
 confirmation. Show earlier settings only when there are effects to inspect.
 Use the space readings independently of the progress of a folder inventory.
 
-Updated: **2026-12-03**. Applies to every setting Helm adds or changes, in the desktop
-Settings overlay, the TUI Settings screen and `helm-cli`. New settings are not finished
+Updated: **2026-12-03**. Applies to every setting Quickthorn adds or changes, in the desktop
+Settings overlay, the TUI Settings screen and `quickthorn-cli`. New settings are not finished
 until they meet these rules; reviewers check them like tests.
 
 The goal: a person who has never read the docs can find a setting, understand what it
 does, change it safely and undo it. An LLM agent can do the same for them through
-`helm-cli`, without editing files by hand (see [agent-settings-guide.md](agent-settings-guide.md)).
+`quickthorn-cli`, without editing files by hand (see [agent-settings-guide.md](agent-settings-guide.md)).
 
 ## Rules
 
-1. **Plain words in the UI.** Labels say what the user gets, not how Helm stores it.
+1. **Plain words in the UI.** Labels say what the user gets, not how Quickthorn stores it.
    Technical ids (`ui.density`, `kind = "tmp"`) appear only in the CLI, files and an
    optional "Setting id" detail. Use the vocabulary table below.
 2. **Every setting explains itself.** One short sentence under the control says what
    changes and when it takes effect ("Applies to new tabs"). Settings that delete,
    move or hide data say so in that sentence.
 3. **Show the effect before it matters.** Where a setting changes what the user sees or
-   what Helm will do, show a live sample or a preview (Appearance already shows a sample
+   what Quickthorn will do, show a live sample or a preview (Appearance already shows a sample
    listing; cleanup settings show which folders would be affected).
 4. **Safe defaults, explicit opt-in for risk.** Anything that deletes, moves, sends data
    off the machine or runs unattended is off by default and turned on with a clear
@@ -52,7 +52,7 @@ does, change it safely and undo it. An LLM agent can do the same for them throug
     with the same validation and the same names. A setting that exists only in one
     frontend is a bug unless it is presentation-only (pane geometry, column widths).
 12. **Scriptable and agent-ready.** Every user-facing setting can be read and changed
-    through `helm-cli` with `--json` output, a dry run that shows the change before
+    through `quickthorn-cli` with `--json` output, a dry run that shows the change before
     writing, and plain-language descriptions an agent can read back to the user.
 
 ## Vocabulary
@@ -62,16 +62,16 @@ does, change it safely and undo it. An LLM agent can do the same for them throug
 | root | Managed location |
 | kind | Type (Temporary, Scratch, Worktree, Evidence, Cache) |
 | retention, `retainUntil` | Keep for / Keep until |
-| lease, `.helm-lease.json` | Folder note |
+| lease, `.quickthorn-lease.json` | Folder note |
 | pin | Keep forever (pinned) |
 | quarantine | Set aside (can be restored) |
 | purge | Delete permanently |
 | profile | Tool (Cargo, Jest, uv, …) |
 | observe / allocate | Watch existing folders / Create folders here |
 | `archive.remember_passwords` | Remember archive passwords |
-| `while_open` / `until_exit` | While the archive is open / Until Helm closes |
+| `while_open` / `until_exit` | While the archive is open / Until Quickthorn closes |
 | `ui.context_menu` | Right-click menu |
-| `helm` / `system` | Helm menu / Windows Explorer menu |
+| `quickthorn` / `system` | Quickthorn menu / Windows Explorer menu |
 | `ui.row_hover` | Row hover highlight |
 | `ui.row_hover_color` | Row hover color (`Subtle` / `Teal` / `Green` / `Purple` / `Rose`) |
 | `vcs.quick_actions` | Quick VCS actions |
@@ -81,11 +81,11 @@ does, change it safely and undo it. An LLM agent can do the same for them throug
 | `ui.default_column_set` | Default columns (`Standard` / `Media` / `Permissions` / `Git`) |
 | `ui.thumbnail_cache_max_mb` | Thumbnail memory limit (MB, 8 to 1024) |
 
-Describe **While the archive is open** as the default. Helm keeps the password
+Describe **While the archive is open** as the default. Quickthorn keeps the password
 in memory while an open archive or a job still needs it. Choosing this option
 drops unused archive passwords immediately in the current workspace.
-**Until Helm closes** also keeps passwords in memory for reopening archives in
-the same session. Helm saves only the selected preference.
+**Until Quickthorn closes** also keeps passwords in memory for reopening archives in
+the same session. Quickthorn saves only the selected preference.
 
 ## Quick check of existing settings (2026-12-03)
 
@@ -96,11 +96,11 @@ hands-on pass. A hands-on audit is a separate follow-up.
 | ---- | ----- | ---- |
 | Administrator retry | The Safety switch explains the two approvals. Search by label, id, admin, elevate, UAC or sudo. Reset restores the default offer. | The offer depends on the installation and the failed step. |
 | Overlay structure | Sections, search, keyboard navigation, truthful save states (rules 7, 9, 10) | No `Ctrl+,` to open Settings (UX-29) |
-| Appearance | Live sample listing (rule 3); **Row hover highlight** (`ui.row_hover`) and **Row hover color** (`ui.row_hover_color`) have plain labels, help, **Reset to default**, live hover preview row, search entries, palette toggle (`ui.row_hover_toggle`), and CLI `--dry-run`/`--json`. | `Night Helm` and `Dark` look nearly identical with no explanation (UX-29, rule 2) |
+| Appearance | Live sample listing (rule 3); **Row hover highlight** (`ui.row_hover`) and **Row hover color** (`ui.row_hover_color`) have plain labels, help, **Reset to default**, live hover preview row, search entries, palette toggle (`ui.row_hover_toggle`), and CLI `--dry-run`/`--json`. | `Night Quickthorn` and `Dark` look nearly identical with no explanation (UX-29, rule 2) |
 | Folder tree (2026-12-05) | Plain labels and help, live layout preview, keyboard choices, desktop **Reset to default** (Off), Settings search and **Cycle Folder Tree Layout** in Commands. CLI supports JSON reads and dry runs. | The terminal uses Commands to cycle the layout. Its Settings screen has no direct layout chooser. |
 | Copy and move (2026-12-05) | **Verify copies** and **Speed limit for all transfers** in General, each with a one-line explanation. Search finds them by label, id and the synonyms check, bandwidth and throttle. Each has **Reset to default**. The range error states the limits and `off`. The palette offers **Toggle Verify Copies**. CLI `settings set transfer.*` supports `--json` and `--dry-run` | Match case for transfer filters is CLI-only (`--match-case`); the dialogs have no control for it |
 | Archives (2026-12-11) | Desktop exposes **Remember archive passwords** with memory-only help, **Reset to default**, and search by label, id, password, archive, zip and 7z. CLI supports JSON reads, validation and dry runs. | Terminal interaction tests cover changing retention. The native Windows desktop check exercised the password dialog. The Archives settings screen has component coverage. |
 | General | Validation messages name the problem (rule 6) | Mixed topics in one section; review grouping in the hands-on audit |
-| CLI | `helm-cli settings set` validates every field (rule 11); `settings show/set --json` and `set --dry-run` (rule 12) | — |
+| CLI | `quickthorn-cli settings set` validates every field (rule 11); `settings show/set --json` and `set --dry-run` (rule 12) | — |
 
 Managed-folders settings must meet every rule from their first change.

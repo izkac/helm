@@ -1,4 +1,4 @@
-# Helm
+# Quickthorn
 
 <!-- impeccable:product-schema 1 -->
 
@@ -10,7 +10,7 @@ The desktop frontend uses SolidJS inside Tauri 2 on Linux, Windows, and macOS. T
 
 ## Product Purpose
 
-Helm is a cross-platform, dual-pane file manager in the spirit of Total Commander. It prioritizes fast file work through the keyboard, without aiming for feature parity.
+Quickthorn is a cross-platform, dual-pane file manager in the spirit of Total Commander. It prioritizes fast file work through the keyboard, without aiming for feature parity.
 
 ## Users
 
@@ -22,7 +22,7 @@ Users navigate two directory panes, select files independently of the cursor, an
 
 ## Capabilities and Constraints
 
-- Product behavior belongs to the headless Rust core and must be available through helm-cli.
+- Product behavior belongs to the headless Rust core and must be available through quickthorn-cli.
 - Frontends hold bounded listing windows. File rows do not animate.
 - Total Commander keybindings are the default, with documented deviations.
 - Existing row densities are 18, 22, and 26 pixels. Icon sizing is being changed independently in the current working tree.
@@ -31,11 +31,11 @@ Users navigate two directory panes, select files independently of the cursor, an
 
 ## Brand Commitments
 
-Helm is the product name. The shipped identity is Night Helm Mk II, navy and brass with Phosphor icons, recorded in design/identity/DECISION.md. On September 6, 2026 the user approved the three workspace-refresh images and required an exact visual match. design/workspace-refresh/VISUAL-CONTRACT.md records that approved target; PLAN.md and four OpenSpec changes govern implementation. Existing product defaults are not changed by approval of the visuals.
+Quickthorn is the product name. The shipped identity is Night Quickthorn Mk II, navy and brass with Phosphor icons, recorded in design/identity/DECISION.md. On September 6, 2026 the user approved the three workspace-refresh images and required an exact visual match. design/workspace-refresh/VISUAL-CONTRACT.md records that approved target; PLAN.md and four OpenSpec changes govern implementation. Existing product defaults are not changed by approval of the visuals.
 
 ## Evidence on Hand
 
-AGENTS.md supplies the product principles. docs/user-guide.md and apps/helm-desktop/frontend/src contain current capabilities. The archived identity screenshots show the August 2026 shell; they predate the current file-tool and themed-icon changes and are not current screenshots.
+AGENTS.md supplies the product principles. docs/user-guide.md and apps/quickthorn-desktop/frontend/src contain current capabilities. The archived identity screenshots show the August 2026 shell; they predate the current file-tool and themed-icon changes and are not current screenshots.
 
 ## Product Principles
 

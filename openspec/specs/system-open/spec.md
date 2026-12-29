@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Helm opens ordinary files in the user's default application. It routes
+Quickthorn opens ordinary files in the user's default application. It routes
 navigation, executable launches and network shares separately so each
 action uses the appropriate platform behavior.
 
@@ -30,7 +30,7 @@ MUST NOT capture the child's lifetime.
 #### Scenario: Opening a document on Windows shows no command prompt
 
 - **WHEN** the user double-clicks an HTML file or presses Enter on it in a Windows pane
-- **THEN** Helm passes the file path directly to Explorer for the default browser to open, without starting a command prompt
+- **THEN** Quickthorn passes the file path directly to Explorer for the default browser to open, without starting a command prompt
 
 ### Requirement: Non-local and failing targets refuse with typed errors
 
@@ -73,7 +73,7 @@ without spawning.
 - **THEN** the opener uses GIO mount with GTK MountOperation rather than a stdio-captured `gio` process
 
 #### Scenario: CLI mount inherits a terminal
-- **WHEN** `helm-cli smb-assist --open` runs on a TTY
+- **WHEN** `quickthorn-cli smb-assist --open` runs on a TTY
 - **THEN** `gio mount` is spawned with inherited stdio so the user can authenticate in that terminal
 
 #### Scenario: SMB mount argv opens as structured arguments
@@ -94,7 +94,7 @@ without spawning.
 
 ### Requirement: Item activation dispatches exactly one validated target
 
-The shared `file.activate` command SHALL activate only the current item or an explicitly validated rendered target, independent of marked batch sources. It SHALL navigate directories, synthetic parents and supported archives through existing navigation semantics, launch a platform-runnable application/executable, or open an ordinary local file with its association. Existing Find-result activation SHALL retain reveal-parent-and-cursor behavior. OS handoffs SHALL preserve unrelated marks and Helm’s logical pane focus; navigation SHALL retain existing selection-reset rules. Explicit `nav.enter`, F3 View, F4 Edit and `file.open_system` SHALL retain their existing meanings.
+The shared `file.activate` command SHALL activate only the current item or an explicitly validated rendered target, independent of marked batch sources. It SHALL navigate directories, synthetic parents and supported archives through existing navigation semantics, launch a platform-runnable application/executable, or open an ordinary local file with its association. Existing Find-result activation SHALL retain reveal-parent-and-cursor behavior. OS handoffs SHALL preserve unrelated marks and Quickthorn’s logical pane focus; navigation SHALL retain existing selection-reset rules. Explicit `nav.enter`, F3 View, F4 Edit and `file.open_system` SHALL retain their existing meanings.
 
 #### Scenario: Marked peers are not opened
 - **WHEN** alpha and charlie are marked while echo is activated
@@ -110,7 +110,7 @@ The shared `file.activate` command SHALL activate only the current item or an ex
 
 #### Scenario: Find result keeps its navigation contract
 - **WHEN** a result row in an existing Find view is activated
-- **THEN** Helm reveals the result in its parent with the appropriate cursor
+- **THEN** Quickthorn reveals the result in its parent with the appropriate cursor
 
 ### Requirement: Executable activation uses platform execution semantics
 

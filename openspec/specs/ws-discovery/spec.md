@@ -5,12 +5,12 @@ TBD - created by archiving change networking-broader-discovery. Update Purpose a
 ## Requirements
 ### Requirement: Publication Services computers are discovered through a bounded platform probe
 
-`helm-platform` SHALL provide a WS-Discovery implementation behind the existing
+`quickthorn-platform` SHALL provide a WS-Discovery implementation behind the existing
 `DiscoveryProbe` trait. A browse MUST send a link-local IPv4 SOAP-over-UDP probe
 for Microsoft Publication Services `pub:Computer`, MUST accept only related
 computer ProbeMatch responses, MUST cap accepted datagrams and matches, and MUST
 return by the caller-provided timeout. WS-Discovery socket and XML work MUST remain
-inside `helm-platform`.
+inside `quickthorn-platform`.
 
 #### Scenario: Related computer response becomes an advisory service
 - **WHEN** a bounded probe receives a related ProbeMatch whose Types include `pub:Computer` and whose XAddr or datagram source identifies a host

@@ -6,7 +6,7 @@ Describe how the desktop file manager renders workspace state, routes input and 
 ## Requirements
 
 ### Requirement: The shell owns core state; the frontend renders it
-The desktop shell SHALL hold exactly one `helm_core::Workspace` in process state and reach it only through `helm-api`'s command and query entry points. The rendering layer MUST NOT hold a second copy of any state core owns — cursor position, selection, sort, filter, tab set, or history.
+The desktop shell SHALL hold exactly one `quickthorn_core::Workspace` in process state and reach it only through `quickthorn-api`'s command and query entry points. The rendering layer MUST NOT hold a second copy of any state core owns — cursor position, selection, sort, filter, tab set, or history.
 
 Two sources of truth for a selection is not a display bug once the operation engine lands; it is a delete aimed at the wrong file. The frontend keeps only what a renderer must: scroll offset, viewport geometry, and the last window it was given.
 
@@ -21,7 +21,7 @@ Two sources of truth for a selection is not a display bug once the operation eng
 ### Requirement: The shell starts, or says why
 The shell SHALL open a window and render its first frame on every supported platform, and SHALL apply the WebKitGTK workaround the R9 spike identified rather than leaving it to the user.
 
-On Linux, WebKitGTK was observed to render **nothing at all** — process alive, window never mapped, no error emitted — until `WEBKIT_DISABLE_DMABUF_RENDERER=1` was set. A toolkit that silently renders nothing reads to a user as "Helm does not start", and the failure produces no message to search for.
+On Linux, WebKitGTK was observed to render **nothing at all** — process alive, window never mapped, no error emitted — until `WEBKIT_DISABLE_DMABUF_RENDERER=1` was set. A toolkit that silently renders nothing reads to a user as "Quickthorn does not start", and the failure produces no message to search for.
 
 #### Scenario: The DMABUF workaround is applied by default on Linux
 - **WHEN** the shell starts on Linux and the environment does not already set `WEBKIT_DISABLE_DMABUF_RENDERER`
@@ -32,16 +32,16 @@ On Linux, WebKitGTK was observed to render **nothing at all** — process alive,
 - **THEN** the shell leaves that value alone
 
 ### Requirement: The IPC bridge stays thin and replaceable
-The bridge between the rendering layer and `helm-api` SHALL be confined to one clearly identified module, and SHALL contain no product behaviour — no key mapping, no sorting, no filtering, no path manipulation beyond what the API requires.
+The bridge between the rendering layer and `quickthorn-api` SHALL be confined to one clearly identified module, and SHALL contain no product behaviour — no key mapping, no sorting, no filtering, no path manipulation beyond what the API requires.
 
-The escape hatch for R9 is "the same app in a different shell". That hatch is only cheap while the frontend talks to `helm-api` rather than to Tauri specifics, so the thinness of this layer is a requirement rather than a preference.
+The escape hatch for R9 is "the same app in a different shell". That hatch is only cheap while the frontend talks to `quickthorn-api` rather than to Tauri specifics, so the thinness of this layer is a requirement rather than a preference.
 
 #### Scenario: Product behaviour lives below the bridge
 - **WHEN** the bridge module is inspected
-- **THEN** every operation it exposes forwards to a `helm-api` command or query, and none implements behaviour of its own
+- **THEN** every operation it exposes forwards to a `quickthorn-api` command or query, and none implements behaviour of its own
 
 ### Requirement: The shell consumes the core without changing it
-This change SHALL NOT require modifications to `helm-core`, `helm-api` or `helm-vfs` to make navigation work. Where a gap is found, it SHALL be recorded as a finding, and any resulting API addition SHALL be held to the `frontend-api` transport-neutrality requirement and its snapshot gate.
+This change SHALL NOT require modifications to `quickthorn-core`, `quickthorn-api` or `quickthorn-vfs` to make navigation work. Where a gap is found, it SHALL be recorded as a finding, and any resulting API addition SHALL be held to the `frontend-api` transport-neutrality requirement and its snapshot gate.
 
 A shell that needs the core rewritten to render is evidence that P2 was not achieved; discovering that is a valuable outcome of this change and must not be smoothed over by patching the core quietly.
 
@@ -63,7 +63,7 @@ If attachment fails, the shell SHALL remain available for navigation, MUST expos
 - **THEN** the window and navigation workspace remain available, the error is visible, and file commands submit no job
 
 ### Requirement: The bridge forwards file and job commands without product policy
-The shell bridge SHALL forward file and job commands to the same `helm-api` command entry point used by other commands. It MUST NOT refuse commands solely because they belong to the File category, implement conflict prompts, compute progress, or directly resume recovered work.
+The shell bridge SHALL forward file and job commands to the same `quickthorn-api` command entry point used by other commands. It MUST NOT refuse commands solely because they belong to the File category, implement conflict prompts, compute progress, or directly resume recovered work.
 
 #### Scenario: File dispatch follows the common path
 - **WHEN** a registered file command is dispatched through the bridge with an attached engine
@@ -148,8 +148,8 @@ a settings command changes the theme.
 
 #### Scenario: No wrong-theme frame
 
-- **WHEN** the shell starts with a persisted `night-helm` theme
-- **THEN** the first rendered frame already uses Night Helm tokens
+- **WHEN** the shell starts with a persisted `night-quickthorn` theme
+- **THEN** the first rendered frame already uses Night Quickthorn tokens
 
 #### Scenario: Theme command applies live
 
@@ -259,12 +259,12 @@ that feature MUST NOT enable the bridge.
 
 #### Scenario: Default build has no e2e bridge
 
-- **WHEN** `helm-desktop` is built with default features
+- **WHEN** `quickthorn-desktop` is built with default features
 - **THEN** the e2e bridge is inactive
 
 #### Scenario: E2E feature enables the bridge
 
-- **WHEN** `helm-desktop` is built with the e2e feature enabled
+- **WHEN** `quickthorn-desktop` is built with the e2e feature enabled
 - **THEN** the bridge is available for Playwright to attach during smoke
 
 ### Requirement: The shell attaches a user keymap store
@@ -448,10 +448,10 @@ ongoing operations SHALL survive these transitions.
 - **THEN** only one modal is open, workspace suppression stays active and pane state remains unchanged
 
 ### Requirement: The shell attaches the persistent hotlist store
-The desktop shell SHALL resolve `HELM_HOTLIST_FILE` as a complete path override or use the core default `data_dir()/hotlist.toml`, then load and attach that store before hotlist commands become available. A missing file SHALL start with an empty hotlist. A resolution or load failure MUST NOT prevent browsing and MUST be retained as a hotlist configuration diagnostic.
+The desktop shell SHALL resolve `QUICKTHORN_HOTLIST_FILE` as a complete path override or use the core default `data_dir()/hotlist.toml`, then load and attach that store before hotlist commands become available. A missing file SHALL start with an empty hotlist. A resolution or load failure MUST NOT prevent browsing and MUST be retained as a hotlist configuration diagnostic.
 
 #### Scenario: Override selects the complete store path
-- **WHEN** `HELM_HOTLIST_FILE` names an isolated file
+- **WHEN** `QUICKTHORN_HOTLIST_FILE` names an isolated file
 - **THEN** the shell loads and writes that file rather than the platform default
 
 #### Scenario: Broken store does not stop browsing

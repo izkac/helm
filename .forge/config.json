@@ -12,12 +12,12 @@
   },
   "e2e": {
     "harness": {
-      "description": "Real Tauri/WebKitGTK Playwright suite for helm-desktop (not a mocked browser); runs against the dist assets and an instrumented release binary",
+      "description": "Real Tauri/WebKitGTK Playwright suite for quickthorn-desktop (not a mocked browser); runs against the dist assets and an instrumented release binary",
       "recordedAt": "2026-09-08T08:22:36.186Z",
-      "start": "cd apps/helm-desktop/frontend && HELM_DESKTOP_BIN=../../../target/release/helm-desktop npm run test:e2e",
-      "setup": "cd apps/helm-desktop/frontend && npm run build && cd ../../.. && cargo build -p helm-desktop --features e2e-testing --release",
-      "probe": "test -x target/release/helm-desktop",
-      "dir": "apps/helm-desktop/frontend"
+      "start": "cd apps/quickthorn-desktop/frontend && QUICKTHORN_DESKTOP_BIN=../../../target/release/quickthorn-desktop npm run test:e2e",
+      "setup": "cd apps/quickthorn-desktop/frontend && npm run build && cd ../../.. && cargo build -p quickthorn-desktop --features e2e-testing --release",
+      "probe": "test -x target/release/quickthorn-desktop",
+      "dir": "apps/quickthorn-desktop/frontend"
     }
   }
 }

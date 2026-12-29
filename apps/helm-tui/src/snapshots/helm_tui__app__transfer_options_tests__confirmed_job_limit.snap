@@ -1,8 +1,0 @@
----
-source: apps/helm-tui/src/transfer_options_tests.rs
-expression: "matching_lines(&render(&mut app), &[\"speed limit\", \"verification failures\",])"
----
-Job speed limit: 2 MiB/s · Global speed limit: No limit
-s Change job speed limit
-0 files verified · 0 verification failures
-Effective speed limit: 2 MiB/s

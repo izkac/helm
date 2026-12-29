@@ -74,7 +74,7 @@
   --file-color-muted: #526476;
   color-scheme: light;
 }
-:root[data-theme="night-helm"] {
+:root[data-theme="night-quickthorn"] {
   --surface-base: oklch(0.1951 0.0259 247);
   --surface-raised: oklch(0.2167 0.0254 246.7);
   --surface-sunken: oklch(0.1864 0.0237 246.6);

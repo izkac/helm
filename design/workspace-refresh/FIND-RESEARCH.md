@@ -2,14 +2,14 @@
 
 Research checked September 9, 2026. Scope: upgrade the workspace-refresh design,
 interactive preview and implementation plan first, as requested by the user.
-These are proposed capabilities, not shipped Helm features or measured speed wins.
+These are proposed capabilities, not shipped Quickthorn features or measured speed wins.
 The user's three Total Commander screenshots are the primary reference for its
 General, Advanced and Load/Save tabs. This is a focused documentation comparison,
 not hands-on testing of competitors or an exhaustive parity audit.
 
 ## What to borrow
 
-| Reference | Useful documented behavior | Helm decision |
+| Reference | Useful documented behavior | Quickthorn decision |
 | --- | --- | --- |
 | Total Commander — supplied screenshots | Name/text matching, depth, selected scope, dates/age/size/attributes, archives, encodings, duplicates and named searches | Preserve familiar Alt+F7 and explicit Search; add the frequently useful criteria below. Keep expensive specialized searches separate. |
 | [Directory Opus Find](https://docs.dopus.com/doku.php?id=basic_concepts:searching_and_filtering:find_files) | Reusable presets, multiple root folders, exclusion patterns that avoid entering unwanted folders, optional archive search | Add named searches, explicit multiple locations and early folder exclusions. |
@@ -17,7 +17,7 @@ not hands-on testing of competitors or an exhaustive parity audit.
 | [Double Commander Find](https://doublecmd.github.io/doc/en/findfiles.html) | Search selected folders or open tabs, exclude files/folders, negative content matching, encoding options, templates and viewer access | Add scope shortcuts, exclusions, “does not contain”, saved criteria and F3 inspection. Preserve precise full-path hit identity. |
 | [Dolphin search](https://docs.kde.org/stable_kf6/en/dolphin/dolphin/quick-tips.html) | Current-folder search, file type/time filters, saved searches; indexed and non-indexed search paths have different scope | Offer approachable type and date controls. Always show actual submitted roots and whether results are partial. |
 | [Finder criteria](https://support.apple.com/en-gb/guide/mac-help/mh15155/mac) | Combine criteria and save a search for reuse | Make applied criteria readable and reloadable without automatically scanning a remote drive. |
-| [Everything searching](https://www.voidtools.com/support/everything/searching/) — search utility, not a file manager | Compact size/date/path operators, regex and fast narrowing; some documented syntax requires 1.5 | Add result refinement and stable sort, implemented over the core's full collected result set. Do not imply Helm has an index or adopt a version-dependent query language wholesale. |
+| [Everything searching](https://www.voidtools.com/support/everything/searching/) — search utility, not a file manager | Compact size/date/path operators, regex and fast narrowing; some documented syntax requires 1.5 | Add result refinement and stable sort, implemented over the core's full collected result set. Do not imply Quickthorn has an index or adopt a version-dependent query language wholesale. |
 
 ## Priority and boundary
 
@@ -38,7 +38,7 @@ not hands-on testing of competitors or an exhaustive parity audit.
 | B — DEFERRED | Always-on indexing, Everything integration, fuzzy/semantic ranking | Separate cross-platform freshness, storage and performance decisions. No “instant” claim without measured evidence. |
 | B — DEFERRED | Concurrent searches, following directory links, general Boolean rule trees, destructive batch actions in results | Each changes session, traversal or operation contracts substantially. Preserve one shared session and current fed-pane restrictions. |
 
-## Where Helm can improve the experience
+## Where Quickthorn can improve the experience
 
 The intended advantage is fewer ambiguities: results retain the **submitted**
 criteria when the form changes; stopping retains explicitly partial hits;

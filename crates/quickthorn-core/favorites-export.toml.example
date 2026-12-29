@@ -1,0 +1,48 @@
+# Portable favorites use names and non-secret connection descriptors, never IDs.
+format = "quickthorn-favorites"
+version = 1
+
+[[group]]
+name = "Work"
+
+[[group]]
+name = "Archives"
+
+# A literal native-readable path. This POSIX path is foreign on Windows;
+# replace it with a Windows drive path such as 'C:\Projects\quickthorn' there.
+[[favorite]]
+label = "Quickthorn"
+group = "Work"
+alias = "quickthorn"
+quick_key = 1
+target = { kind = "local", path = "/home/me/Projects/quickthorn" }
+
+# A local dynamic target is portable without resolving the home folder now.
+[[favorite]]
+label = "Monthly reports"
+group = "Work"
+target = { kind = "template", template = "{documents}/Reports/{yyyy-mm}" }
+
+# Pair sides each carry a typed target and optional arrival view.
+[[favorite]]
+label = "Project and logs"
+group = "Work"
+kind = "pair"
+left = { kind = "template", template = "{home}/Projects/quickthorn", view = { filter = "*.rs", hidden = "hide" } }
+right = { kind = "remote_template", template = "logs/{yyyy-mm-dd}", connection = { kind = "sftp", host = "dev.example", port = 22, user = "me", nickname = "Development" } }
+
+[[favorite]]
+label = "Shared archive"
+group = "Archives"
+target = { kind = "remote", path = "reports", connection = { kind = "smb", host = "nas.example", port = 445, user = "me", share = "Archive", nickname = "Office NAS" } }
+
+# Repair text is untrusted prose; import uses a fixed safe repair reason.
+[[favorite]]
+label = "Old location"
+group = "Archives"
+target = { kind = "unresolved", path = "/old/location", reason = "Original location needs repair" }
+
+# Lossless native components are an alternative to path, never combined with it.
+# platform = "unix" uses unix-bytes; platform = "windows" uses windows-utf16le.
+# Windows segments begin with an uppercase drive letter without its colon.
+# target = { kind = "local", platform = "windows", segments = [{ kind = "text", value = "C" }, { kind = "native", encoding = "windows-utf16le", hex = "610000d8" }] }

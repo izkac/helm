@@ -8,7 +8,7 @@ Move eligible managed folders into recoverable quarantine after a reviewed clean
 
 ### Requirement: Apply rechecks before every move
 
-`helm-cli managed apply` SHALL refuse a plan that has expired or was made under a different configuration revision. For each folder it SHALL rerun every safety check and confirm the folder identity before moving it, and SHALL skip with a reason any folder that no longer qualifies.
+`quickthorn-cli managed apply` SHALL refuse a plan that has expired or was made under a different configuration revision. For each folder it SHALL rerun every safety check and confirm the folder identity before moving it, and SHALL skip with a reason any folder that no longer qualifies.
 
 #### Scenario: Folder became busy after planning
 
@@ -41,13 +41,13 @@ Only a purge command with explicit confirmation SHALL permanently delete quarant
 #### Scenario: Purge without confirmation
 
 - **WHEN** the user runs purge without the confirmation flag
-- **THEN** nothing is deleted and Helm lists what would be deleted
+- **THEN** nothing is deleted and Quickthorn lists what would be deleted
 
 ### Requirement: Interrupted moves are recovered
 
-After a crash during apply, Helm SHALL reconcile journaled moves by folder identity so each folder ends up either at its original path or in quarantine with a receipt.
+After a crash during apply, Quickthorn SHALL reconcile journaled moves by folder identity so each folder ends up either at its original path or in quarantine with a receipt.
 
 #### Scenario: Crash during rename
 
-- **WHEN** Helm stops during an apply and starts again
+- **WHEN** Quickthorn stops during an apply and starts again
 - **THEN** each affected folder exists in exactly one place and the report shows where

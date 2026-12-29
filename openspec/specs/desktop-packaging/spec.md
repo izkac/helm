@@ -4,30 +4,31 @@
 TBD - created by archiving change phase-7-packaging. Update Purpose after archive.
 ## Requirements
 ### Requirement: Desktop bundle is active with MVP installer targets
-`apps/helm-desktop/tauri.conf.json` SHALL enable bundling (`bundle.active`
+`apps/quickthorn-desktop/tauri.conf.json` SHALL enable bundling (`bundle.active`
 true) and SHALL declare installer targets covering Linux AppImage and deb,
 Windows MSI, and macOS application plus dmg. The configured targets SHALL be
 sufficient for `cargo tauri build` (or the release workflow's equivalent) to
 attempt production of those artifact kinds on the matching OS.
 
 #### Scenario: Bundle config lists the MVP matrix
-- **WHEN** a reader inspects `apps/helm-desktop/tauri.conf.json`
+- **WHEN** a reader inspects `apps/quickthorn-desktop/tauri.conf.json`
 - **THEN** bundling is active and the target set includes AppImage, deb, MSI,
   and macOS app/dmg (or Tauri's equivalent target names for those formats)
 
 ### Requirement: Icon set is complete for bundlers
-The desktop app SHALL ship icon assets under `apps/helm-desktop/icons/` that
+The desktop app SHALL ship icon assets under `apps/quickthorn-desktop/icons/` that
 satisfy Tauri's bundler requirements for Linux, Windows, and macOS (including
 formats such as `.icns` / sized PNGs as required by the configured Tauri
 version), derived from the canonical product artwork already in the tree.
-The canonical artwork SHALL be the selected Split H mark at
-`design/identity/app-icon.svg`. Every shipped app-icon size and native icon
-container SHALL derive from this source, including the frontend favicon.
+The canonical artwork SHALL be the selected Thorn Q mark at
+`design/identity/app-icon.svg`, with its heavier drawing in
+`design/identity/app-icon-small.svg` for icons of 32 pixels and less. Every shipped app-icon size and native icon
+container SHALL derive from these sources, including the frontend favicon.
 
 #### Scenario: Selected app mark reaches every packaging surface
 - **WHEN** desktop application and installer artifacts are built
 - **THEN** the window icon, Linux launcher icons, Windows executable and installer
-  icons, and macOS application icon use Split H
+  icons, and macOS application icon use the Thorn Q
 - **AND** the frontend browser favicon uses the same canonical artwork
 
 #### Scenario: Bundler does not fail for missing icons

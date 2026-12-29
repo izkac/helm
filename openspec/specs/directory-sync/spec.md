@@ -1,12 +1,12 @@
 # directory-sync Specification
 
 ## Purpose
-Provides staged recursive directory comparison and explicitly previewed synchronization (`sync.start`, `sync.apply`) backed by bounded windows and queued `helm-ops` jobs.
+Provides staged recursive directory comparison and explicitly previewed synchronization (`sync.start`, `sync.apply`) backed by bounded windows and queued `quickthorn-ops` jobs.
 
 ## Requirements
 
 ### Requirement: Recursive sync compare is read-only, bounded, and truthful about equality
-Helm SHALL expose `sync.start` to recursively compare left and right pane roots (with optional `subdirs`, `by_content`, `ignore_date`, `asymmetric`, `timestamp_tolerance_secs`, and wildcard `filter` options). The scan MUST run off the listing path, support cancellation, and expose results via bounded window queries (`Query::SyncWindow`). Every compared relative path SHALL be classified explicitly as `LeftOnly`, `RightOnly`, `LeftNewer`, `RightNewer`, `MetadataDiffers`, `ContentDiffers`, `EqualContent`, `EqualMetadata`, `TypeConflict`, or `Unreadable`. Metadata-only equality MUST be distinguished from content-verified equality.
+Quickthorn SHALL expose `sync.start` to recursively compare left and right pane roots (with optional `subdirs`, `by_content`, `ignore_date`, `asymmetric`, `timestamp_tolerance_secs`, and wildcard `filter` options). The scan MUST run off the listing path, support cancellation, and expose results via bounded window queries (`Query::SyncWindow`). Every compared relative path SHALL be classified explicitly as `LeftOnly`, `RightOnly`, `LeftNewer`, `RightNewer`, `MetadataDiffers`, `ContentDiffers`, `EqualContent`, `EqualMetadata`, `TypeConflict`, or `Unreadable`. Metadata-only equality MUST be distinguished from content-verified equality.
 
 #### Scenario: Metadata compare distinguishes equal metadata from content verification
 - **WHEN** `sync.start` runs with `by_content = false` on two files with identical size and mtime
@@ -25,7 +25,7 @@ Helm SHALL expose `sync.start` to recursively compare left and right pane roots 
 - **THEN** the entry is classified as `Unreadable` with that reason and the file is not opened, while a comparison by metadata classifies it as usual
 
 ### Requirement: Sync apply requires an explicit reviewed preview and never deletes after partial scans
-Before any file mutation, Helm SHALL compute a `SyncPlanPreview` containing exact copy, overwrite, delete, and unreadable-skip counts, known byte totals, and a `plan_digest`. `sync.apply` MUST require that `plan_digest` and execute every approved copy or deletion through ordinary `helm-ops` jobs honoring `ConflictPolicy` and cancellation. If the comparison scan was cancelled, truncated, or encountered unreadable entries on the source side, asymmetric deletions MUST be refused for affected paths.
+Before any file mutation, Quickthorn SHALL compute a `SyncPlanPreview` containing exact copy, overwrite, delete, and unreadable-skip counts, known byte totals, and a `plan_digest`. `sync.apply` MUST require that `plan_digest` and execute every approved copy or deletion through ordinary `quickthorn-ops` jobs honoring `ConflictPolicy` and cancellation. If the comparison scan was cancelled, truncated, or encountered unreadable entries on the source side, asymmetric deletions MUST be refused for affected paths.
 
 #### Scenario: Approved sync plan executes through the operation engine
 - **WHEN** `sync.apply` is invoked with the current `plan_digest` after reviewing a clean compare
@@ -33,7 +33,7 @@ Before any file mutation, Helm SHALL compute a `SyncPlanPreview` containing exac
 
 #### Scenario: Partial or errored scan blocks asymmetric deletions
 - **WHEN** an asymmetric sync compare encountered an unreadable source directory or was cancelled early and the user attempts `sync.apply` with right-side deletions enabled
-- **THEN** Helm refuses to delete unmatched right-side items in affected paths and reports the safety reason
+- **THEN** Quickthorn refuses to delete unmatched right-side items in affected paths and reports the safety reason
 
 ### Requirement: Desktop compares directory entries side by side
 The desktop SHALL align left and right observations by relative path, show the kind, available size and modified time, and place the proposed action and classification between them. The view SHALL identify each root and scan count, distinguish missing from unreadable entries, clarify the scope of result filters and keep full-plan approval separate from row edits.
@@ -63,10 +63,10 @@ Default directory scans SHALL continue beyond 125,000 entries per side. Explicit
 
 #### Scenario: Scroll a large result
 - **WHEN** the user scrolls or jumps to the end of the desktop sync list
-- **THEN** Helm renders a bounded window including the last entry without page controls or stale responses replacing the current window
+- **THEN** Quickthorn renders a bounded window including the last entry without page controls or stale responses replacing the current window
 
 ### Requirement: Show progress while preparing a synchronization plan
-Helm SHALL expose proposed counts and the number of verified actions once the plan is enumerated. The desktop SHALL distinguish read-only preparation from execution, keep the requested review pending across view-only navigation, and offer approval only after successful verification.
+Quickthorn SHALL expose proposed counts and the number of verified actions once the plan is enumerated. The desktop SHALL distinguish read-only preparation from execution, keep the requested review pending across view-only navigation, and offer approval only after successful verification.
 
 #### Scenario: Browse while a file is being checked
 - **WHEN** a user requests a preview and selects a row or changes the results filter while verification is running

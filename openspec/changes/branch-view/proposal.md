@@ -24,8 +24,8 @@ Total Commander's Branch View (`Ctrl+B`, and `Ctrl+Shift+B` for selected folders
 
 ## Impact
 
-- `crates/helm-core`: `BranchViewSession` / pane mode reusing ADR-0074 overlay mechanics, `panel.branch_view_toggle`, `panel.branch_view_selected`, `default.toml` bindings, snapshots.
-- `crates/helm-ops`: `TransferRequest` optional `preserve_relative_root` for structured Copy/Move from branch view.
-- `crates/helm-api`: additive `PaneMode::BranchView`, row `relative_path`, and transfer request fields; snapshot updates.
-- `apps/helm-cli`, `apps/helm-desktop`, `apps/helm-tui`: CLI `branch` command/mode, desktop/TUI branch-view chrome, relative-path display, and Copy/Move "Keep relative folder structure" checkbox.
+- `crates/quickthorn-core`: `BranchViewSession` / pane mode reusing ADR-0074 overlay mechanics, `panel.branch_view_toggle`, `panel.branch_view_selected`, `default.toml` bindings, snapshots.
+- `crates/quickthorn-ops`: `TransferRequest` optional `preserve_relative_root` for structured Copy/Move from branch view.
+- `crates/quickthorn-api`: additive `PaneMode::BranchView`, row `relative_path`, and transfer request fields; snapshot updates.
+- `apps/quickthorn-cli`, `apps/quickthorn-desktop`, `apps/quickthorn-tui`: CLI `branch` command/mode, desktop/TUI branch-view chrome, relative-path display, and Copy/Move "Keep relative folder structure" checkbox.
 - Docs: update `docs/tc-migration.md`, `docs/user-guide.md`, and `docs/roadmap.md` (R11).

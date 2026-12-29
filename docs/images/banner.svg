@@ -1,20 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="t" font-family="-apple-system,'Segoe UI',Ubuntu,Roboto,Helvetica,Arial,sans-serif">
-<title id="t">Helm. Fast through folders. Careful with files.</title>
+<title id="t">Quickthorn. Fast through folders. Careful with files.</title>
 <defs>
-<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1830"/><stop offset="1" stop-color="#17376b"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1a15"/><stop offset="1" stop-color="#1d5240"/></linearGradient>
 <clipPath id="c"><rect width="1200" height="300" rx="20"/></clipPath>
+<mask id="m"><rect width="120" height="120" fill="#fff"/><path d="M66.5 66.5C80.5 68.5 92.5 82 102 102C82 92.5 68.5 80.5 66.5 66.5Z" stroke="#000" stroke-width="7" stroke-linejoin="round"/></mask>
 </defs>
 <g clip-path="url(#c)">
 <rect width="1200" height="300" fill="url(#g)"/>
-<g transform="translate(800 -90) scale(15)" opacity=".13">
-<path d="M13 14H19V18H13Z" fill="#55b4ff"/><path d="M6 6H9L12 9H13V25Q13 26 12 26H6Q5 26 5 25V7Q5 6 6 6Z" fill="#55b4ff"/><path d="M20 6H23L26 9H27V25Q27 26 26 26H20Q19 26 19 25V7Q19 6 20 6Z" fill="#d3eeff"/>
+<circle cx="1040" cy="130" r="190" fill="none" stroke="#fbfaf6" stroke-width="60" opacity=".05"/>
+<g transform="translate(58 50) scale(1.7)">
+<circle cx="57" cy="57" r="38" fill="none" stroke="#fbfaf6" stroke-width="12" mask="url(#m)"/>
+<path d="M66.5 66.5C80.5 68.5 92.5 82 102 102C82 92.5 68.5 80.5 66.5 66.5Z" fill="#ff8296"/>
 </g>
-<g transform="translate(70 70) scale(5)">
-<rect x="1" y="1" width="30" height="30" rx="6" fill="#142c54" stroke="#2c5596" stroke-width=".4"/>
-<path d="M13 14H19V18H13Z" fill="#55b4ff"/><path d="M6 6H9L12 9H13V25Q13 26 12 26H6Q5 26 5 25V7Q5 6 6 6Z" fill="#55b4ff"/><path d="M20 6H23L26 9H27V25Q27 26 26 26H20Q19 26 19 25V7Q19 6 20 6Z" fill="#d3eeff"/>
-</g>
-<text x="275" y="142" font-size="84" font-weight="700" letter-spacing="-2" fill="#f2f7ff">Helm</text>
-<text x="278" y="190" font-size="30" font-weight="600" fill="#55b4ff">Fast through folders. Careful with files.</text>
-<text x="278" y="226" font-size="20" fill="#b9cbe6">The two-pane file manager for developers</text>
+<text x="275" y="142" font-size="84" font-weight="600" letter-spacing="-2" fill="#fbfaf6">Quickthorn</text>
+<text x="278" y="190" font-size="30" font-weight="600" fill="#ff9aab">Fast through folders. Careful with files.</text>
+<text x="278" y="226" font-size="20" fill="#c3d6cc">The two-pane file manager for developers</text>
 </g>
 </svg>

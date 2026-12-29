@@ -1,72 +1,72 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 564" width="1200" height="564" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Ubuntu,Roboto,Helvetica,Arial,sans-serif">
 <title id="t">How long common jobs take, in seconds. Shorter is better.</title>
-<desc id="d">Copy 5,000 small files: Helm 1.29 s, FastCopy 3.16 s, Total Commander 5.79 s, TeraCopy 5.89 s, Double Commander 7.42 s, Windows Explorer 31.9 s; Move 5,000 small files to another drive: Helm 1.76 s, FastCopy 5.63 s, TeraCopy 8.54 s, Double Commander 12.4 s, Total Commander 14.9 s, Windows Explorer 67.5 s; Send 2,000 files to the Recycle Bin: Helm 1.52 s, Total Commander 12.9 s, Windows Explorer 17.7 s, Double Commander 103 s; Open a folder with 100,000 files: Helm 0.15 s, Far Manager 1.05 s, dir (cmd) 3.15 s, Total Commander 6.70 s</desc>
-<rect x=".5" y=".5" width="1199" height="563" rx="16" fill="#0f2040" stroke="#24406f"/>
-<text x="60" y="54" font-size="26" font-weight="700" fill="#f2f7ff">Seconds you wait</text>
-<text x="60" y="80" font-size="15" fill="#a9bddb">Shorter is better. Each panel has its own scale.</text>
-<text x="60" y="118" font-size="19" font-weight="600" fill="#f2f7ff">Copy 5,000 small files</text>
-<text x="200" y="153" font-size="15" text-anchor="end" fill="#f2f7ff" font-weight="700">Helm</text>
-<path d="M210 138h8.1q4 0 4 4v12q0 4 -4 4h-8.1z" fill="#55b4ff"/>
-<text x="230.1" y="153" font-size="15" fill="#f2f7ff" font-weight="700">1.29 s</text>
-<text x="200" y="183" font-size="15" text-anchor="end" fill="#a9bddb">FastCopy</text>
-<path d="M210 168h25.7q4 0 4 4v12q0 4 -4 4h-25.7z" fill="#5f7ba6"/>
-<text x="247.7" y="183" font-size="15" fill="#a9bddb">3.16 s</text>
-<text x="200" y="213" font-size="15" text-anchor="end" fill="#a9bddb">Total Commander</text>
-<path d="M210 198h50.4q4 0 4 4v12q0 4 -4 4h-50.4z" fill="#5f7ba6"/>
-<text x="272.4" y="213" font-size="15" fill="#a9bddb">5.79 s</text>
-<text x="200" y="243" font-size="15" text-anchor="end" fill="#a9bddb">TeraCopy</text>
-<path d="M210 228h51.3q4 0 4 4v12q0 4 -4 4h-51.3z" fill="#5f7ba6"/>
-<text x="273.3" y="243" font-size="15" fill="#a9bddb">5.89 s</text>
-<text x="200" y="273" font-size="15" text-anchor="end" fill="#a9bddb">Double Commander</text>
-<path d="M210 258h65.7q4 0 4 4v12q0 4 -4 4h-65.7z" fill="#5f7ba6"/>
-<text x="287.7" y="273" font-size="15" fill="#a9bddb">7.42 s</text>
-<text x="200" y="303" font-size="15" text-anchor="end" fill="#a9bddb">Windows Explorer</text>
-<path d="M210 288h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f7ba6"/>
-<text x="518.0" y="303" font-size="15" fill="#a9bddb">31.9 s</text>
-<text x="640" y="118" font-size="19" font-weight="600" fill="#f2f7ff">Move 5,000 small files to another drive</text>
-<text x="780" y="153" font-size="15" text-anchor="end" fill="#f2f7ff" font-weight="700">Helm</text>
-<path d="M790 138h3.9q3.9124523070360455 0 3.9124523070360455 3.9124523070360455v12.175095385927909q0 3.9124523070360455 -3.9124523070360455 3.9124523070360455h-3.9z" fill="#55b4ff"/>
-<text x="805.8" y="153" font-size="15" fill="#f2f7ff" font-weight="700">1.76 s</text>
-<text x="780" y="183" font-size="15" text-anchor="end" fill="#a9bddb">FastCopy</text>
-<path d="M790 168h21.0q4 0 4 4v12q0 4 -4 4h-21.0z" fill="#5f7ba6"/>
-<text x="823.0" y="183" font-size="15" fill="#a9bddb">5.63 s</text>
-<text x="780" y="213" font-size="15" text-anchor="end" fill="#a9bddb">TeraCopy</text>
-<path d="M790 198h33.9q4 0 4 4v12q0 4 -4 4h-33.9z" fill="#5f7ba6"/>
-<text x="835.9" y="213" font-size="15" fill="#a9bddb">8.54 s</text>
-<text x="780" y="243" font-size="15" text-anchor="end" fill="#a9bddb">Double Commander</text>
-<path d="M790 228h51.3q4 0 4 4v12q0 4 -4 4h-51.3z" fill="#5f7ba6"/>
-<text x="853.3" y="243" font-size="15" fill="#a9bddb">12.4 s</text>
-<text x="780" y="273" font-size="15" text-anchor="end" fill="#a9bddb">Total Commander</text>
-<path d="M790 258h62.1q4 0 4 4v12q0 4 -4 4h-62.1z" fill="#5f7ba6"/>
-<text x="864.1" y="273" font-size="15" fill="#a9bddb">14.9 s</text>
-<text x="780" y="303" font-size="15" text-anchor="end" fill="#a9bddb">Windows Explorer</text>
-<path d="M790 288h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f7ba6"/>
-<text x="1098.0" y="303" font-size="15" fill="#a9bddb">67.5 s</text>
-<text x="60" y="368" font-size="19" font-weight="600" fill="#f2f7ff">Send 2,000 files to the Recycle Bin</text>
-<text x="200" y="403" font-size="15" text-anchor="end" fill="#f2f7ff" font-weight="700">Helm</text>
-<path d="M210 388h2.2q2.2229100178405097 0 2.2229100178405097 2.2229100178405097v15.55417996431898q0 2.2229100178405097 -2.2229100178405097 2.2229100178405097h-2.2z" fill="#55b4ff"/>
-<text x="222.4" y="403" font-size="15" fill="#f2f7ff" font-weight="700">1.52 s</text>
-<text x="200" y="433" font-size="15" text-anchor="end" fill="#a9bddb">Total Commander</text>
-<path d="M210 418h33.7q4 0 4 4v12q0 4 -4 4h-33.7z" fill="#5f7ba6"/>
-<text x="255.7" y="433" font-size="15" fill="#a9bddb">12.9 s</text>
-<text x="200" y="463" font-size="15" text-anchor="end" fill="#a9bddb">Windows Explorer</text>
-<path d="M210 448h47.8q4 0 4 4v12q0 4 -4 4h-47.8z" fill="#5f7ba6"/>
-<text x="269.8" y="463" font-size="15" fill="#a9bddb">17.7 s</text>
-<text x="200" y="493" font-size="15" text-anchor="end" fill="#a9bddb">Double Commander</text>
-<path d="M210 478h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f7ba6"/>
-<text x="518.0" y="493" font-size="15" fill="#a9bddb">103 s</text>
-<text x="640" y="368" font-size="19" font-weight="600" fill="#f2f7ff">Open a folder with 100,000 files</text>
-<text x="780" y="403" font-size="15" text-anchor="end" fill="#f2f7ff" font-weight="700">Helm</text>
-<path d="M790 388h3.5q3.4544558447959135 0 3.4544558447959135 3.4544558447959135v13.091088310408173q0 3.4544558447959135 -3.4544558447959135 3.4544558447959135h-3.5z" fill="#55b4ff"/>
-<text x="804.9" y="403" font-size="15" fill="#f2f7ff" font-weight="700">0.15 s</text>
-<text x="780" y="433" font-size="15" text-anchor="end" fill="#a9bddb">Far Manager</text>
-<path d="M790 418h43.3q4 0 4 4v12q0 4 -4 4h-43.3z" fill="#5f7ba6"/>
-<text x="845.3" y="433" font-size="15" fill="#a9bddb">1.05 s</text>
-<text x="780" y="463" font-size="15" text-anchor="end" fill="#a9bddb">dir (cmd)</text>
-<path d="M790 448h137.1q4 0 4 4v12q0 4 -4 4h-137.1z" fill="#5f7ba6"/>
-<text x="939.1" y="463" font-size="15" fill="#a9bddb">3.15 s</text>
-<text x="780" y="493" font-size="15" text-anchor="end" fill="#a9bddb">Total Commander</text>
-<path d="M790 478h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f7ba6"/>
-<text x="1098.0" y="493" font-size="15" fill="#a9bddb">6.70 s</text>
-<text x="60" y="542" font-size="13" fill="#a9bddb">Middle value of repeated runs on one Windows 10 computer, NVMe drive, antivirus on, December 2026. Windows Explorer was timed through its copy engine.</text>
+<desc id="d">Copy 5,000 small files: Quickthorn 1.29 s, FastCopy 3.16 s, Total Commander 5.79 s, TeraCopy 5.89 s, Double Commander 7.42 s, Windows Explorer 31.9 s; Move 5,000 small files to another drive: Quickthorn 1.76 s, FastCopy 5.63 s, TeraCopy 8.54 s, Double Commander 12.4 s, Total Commander 14.9 s, Windows Explorer 67.5 s; Send 2,000 files to the Recycle Bin: Quickthorn 1.52 s, Total Commander 12.9 s, Windows Explorer 17.7 s, Double Commander 103 s; Open a folder with 100,000 files: Quickthorn 0.15 s, Far Manager 1.05 s, dir (cmd) 3.15 s, Total Commander 6.70 s</desc>
+<rect x=".5" y=".5" width="1199" height="563" rx="16" fill="#10271f" stroke="#24513f"/>
+<text x="60" y="54" font-size="26" font-weight="700" fill="#fbfaf6">Seconds you wait</text>
+<text x="60" y="80" font-size="15" fill="#b5ccc0">Shorter is better. Each panel has its own scale.</text>
+<text x="60" y="118" font-size="19" font-weight="600" fill="#fbfaf6">Copy 5,000 small files</text>
+<text x="200" y="153" font-size="15" text-anchor="end" fill="#fbfaf6" font-weight="700">Quickthorn</text>
+<path d="M210 138h8.1q4 0 4 4v12q0 4 -4 4h-8.1z" fill="#ff8296"/>
+<text x="230.1" y="153" font-size="15" fill="#fbfaf6" font-weight="700">1.29 s</text>
+<text x="200" y="183" font-size="15" text-anchor="end" fill="#b5ccc0">FastCopy</text>
+<path d="M210 168h25.7q4 0 4 4v12q0 4 -4 4h-25.7z" fill="#5f8a78"/>
+<text x="247.7" y="183" font-size="15" fill="#b5ccc0">3.16 s</text>
+<text x="200" y="213" font-size="15" text-anchor="end" fill="#b5ccc0">Total Commander</text>
+<path d="M210 198h50.4q4 0 4 4v12q0 4 -4 4h-50.4z" fill="#5f8a78"/>
+<text x="272.4" y="213" font-size="15" fill="#b5ccc0">5.79 s</text>
+<text x="200" y="243" font-size="15" text-anchor="end" fill="#b5ccc0">TeraCopy</text>
+<path d="M210 228h51.3q4 0 4 4v12q0 4 -4 4h-51.3z" fill="#5f8a78"/>
+<text x="273.3" y="243" font-size="15" fill="#b5ccc0">5.89 s</text>
+<text x="200" y="273" font-size="15" text-anchor="end" fill="#b5ccc0">Double Commander</text>
+<path d="M210 258h65.7q4 0 4 4v12q0 4 -4 4h-65.7z" fill="#5f8a78"/>
+<text x="287.7" y="273" font-size="15" fill="#b5ccc0">7.42 s</text>
+<text x="200" y="303" font-size="15" text-anchor="end" fill="#b5ccc0">Windows Explorer</text>
+<path d="M210 288h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f8a78"/>
+<text x="518.0" y="303" font-size="15" fill="#b5ccc0">31.9 s</text>
+<text x="640" y="118" font-size="19" font-weight="600" fill="#fbfaf6">Move 5,000 small files to another drive</text>
+<text x="780" y="153" font-size="15" text-anchor="end" fill="#fbfaf6" font-weight="700">Quickthorn</text>
+<path d="M790 138h3.9q3.9124523070360455 0 3.9124523070360455 3.9124523070360455v12.175095385927909q0 3.9124523070360455 -3.9124523070360455 3.9124523070360455h-3.9z" fill="#ff8296"/>
+<text x="805.8" y="153" font-size="15" fill="#fbfaf6" font-weight="700">1.76 s</text>
+<text x="780" y="183" font-size="15" text-anchor="end" fill="#b5ccc0">FastCopy</text>
+<path d="M790 168h21.0q4 0 4 4v12q0 4 -4 4h-21.0z" fill="#5f8a78"/>
+<text x="823.0" y="183" font-size="15" fill="#b5ccc0">5.63 s</text>
+<text x="780" y="213" font-size="15" text-anchor="end" fill="#b5ccc0">TeraCopy</text>
+<path d="M790 198h33.9q4 0 4 4v12q0 4 -4 4h-33.9z" fill="#5f8a78"/>
+<text x="835.9" y="213" font-size="15" fill="#b5ccc0">8.54 s</text>
+<text x="780" y="243" font-size="15" text-anchor="end" fill="#b5ccc0">Double Commander</text>
+<path d="M790 228h51.3q4 0 4 4v12q0 4 -4 4h-51.3z" fill="#5f8a78"/>
+<text x="853.3" y="243" font-size="15" fill="#b5ccc0">12.4 s</text>
+<text x="780" y="273" font-size="15" text-anchor="end" fill="#b5ccc0">Total Commander</text>
+<path d="M790 258h62.1q4 0 4 4v12q0 4 -4 4h-62.1z" fill="#5f8a78"/>
+<text x="864.1" y="273" font-size="15" fill="#b5ccc0">14.9 s</text>
+<text x="780" y="303" font-size="15" text-anchor="end" fill="#b5ccc0">Windows Explorer</text>
+<path d="M790 288h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f8a78"/>
+<text x="1098.0" y="303" font-size="15" fill="#b5ccc0">67.5 s</text>
+<text x="60" y="368" font-size="19" font-weight="600" fill="#fbfaf6">Send 2,000 files to the Recycle Bin</text>
+<text x="200" y="403" font-size="15" text-anchor="end" fill="#fbfaf6" font-weight="700">Quickthorn</text>
+<path d="M210 388h2.2q2.2229100178405097 0 2.2229100178405097 2.2229100178405097v15.55417996431898q0 2.2229100178405097 -2.2229100178405097 2.2229100178405097h-2.2z" fill="#ff8296"/>
+<text x="222.4" y="403" font-size="15" fill="#fbfaf6" font-weight="700">1.52 s</text>
+<text x="200" y="433" font-size="15" text-anchor="end" fill="#b5ccc0">Total Commander</text>
+<path d="M210 418h33.7q4 0 4 4v12q0 4 -4 4h-33.7z" fill="#5f8a78"/>
+<text x="255.7" y="433" font-size="15" fill="#b5ccc0">12.9 s</text>
+<text x="200" y="463" font-size="15" text-anchor="end" fill="#b5ccc0">Windows Explorer</text>
+<path d="M210 448h47.8q4 0 4 4v12q0 4 -4 4h-47.8z" fill="#5f8a78"/>
+<text x="269.8" y="463" font-size="15" fill="#b5ccc0">17.7 s</text>
+<text x="200" y="493" font-size="15" text-anchor="end" fill="#b5ccc0">Double Commander</text>
+<path d="M210 478h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f8a78"/>
+<text x="518.0" y="493" font-size="15" fill="#b5ccc0">103 s</text>
+<text x="640" y="368" font-size="19" font-weight="600" fill="#fbfaf6">Open a folder with 100,000 files</text>
+<text x="780" y="403" font-size="15" text-anchor="end" fill="#fbfaf6" font-weight="700">Quickthorn</text>
+<path d="M790 388h3.5q3.4544558447959135 0 3.4544558447959135 3.4544558447959135v13.091088310408173q0 3.4544558447959135 -3.4544558447959135 3.4544558447959135h-3.5z" fill="#ff8296"/>
+<text x="804.9" y="403" font-size="15" fill="#fbfaf6" font-weight="700">0.15 s</text>
+<text x="780" y="433" font-size="15" text-anchor="end" fill="#b5ccc0">Far Manager</text>
+<path d="M790 418h43.3q4 0 4 4v12q0 4 -4 4h-43.3z" fill="#5f8a78"/>
+<text x="845.3" y="433" font-size="15" fill="#b5ccc0">1.05 s</text>
+<text x="780" y="463" font-size="15" text-anchor="end" fill="#b5ccc0">dir (cmd)</text>
+<path d="M790 448h137.1q4 0 4 4v12q0 4 -4 4h-137.1z" fill="#5f8a78"/>
+<text x="939.1" y="463" font-size="15" fill="#b5ccc0">3.15 s</text>
+<text x="780" y="493" font-size="15" text-anchor="end" fill="#b5ccc0">Total Commander</text>
+<path d="M790 478h296.0q4 0 4 4v12q0 4 -4 4h-296.0z" fill="#5f8a78"/>
+<text x="1098.0" y="493" font-size="15" fill="#b5ccc0">6.70 s</text>
+<text x="60" y="542" font-size="13" fill="#b5ccc0">Middle value of repeated runs on one Windows 10 computer, NVMe drive, antivirus on, December 2026. Windows Explorer was timed through its copy engine.</text>
 </svg>

@@ -6,7 +6,7 @@ Learns which local folders a user returns to across sessions and offers them as 
 ## Requirements
 
 ### Requirement: Suggestions persist in a separate bounded store
-Core SHALL persist folder suggestions in a versioned TOML document named `folder-suggestions.toml` in the platform data directory, overridable as a complete file path by `HELM_FOLDER_SUGGESTIONS_FILE` for desktop and TUI and by an explicit store path for helm-cli. The document SHALL contain `version = 1`, an opaque `instance` identifier assigned when the file is created, an integer `epoch`, and zero or more folder records. Each record SHALL contain only a local folder `path` in the lossless local-path encoding used by favorites, a decayed `visits` value greater than 0 and at most 10,000, and a `last_visit` UTC calendar date. The store SHALL NOT hold timestamps finer than a day, a visit sequence, file paths, remote routes or any other activity data.
+Core SHALL persist folder suggestions in a versioned TOML document named `folder-suggestions.toml` in the platform data directory, overridable as a complete file path by `QUICKTHORN_FOLDER_SUGGESTIONS_FILE` for desktop and TUI and by an explicit store path for quickthorn-cli. The document SHALL contain `version = 1`, an opaque `instance` identifier assigned when the file is created, an integer `epoch`, and zero or more folder records. Each record SHALL contain only a local folder `path` in the lossless local-path encoding used by favorites, a decayed `visits` value greater than 0 and at most 10,000, and a `last_visit` UTC calendar date. The store SHALL NOT hold timestamps finer than a day, a visit sequence, file paths, remote routes or any other activity data.
 
 The store SHALL enforce at most 500 records, 4 MiB per file and 4,096 UTF-8 bytes per encoded path. A folder whose encoded path exceeds the path bound SHALL NOT be recorded. A missing file SHALL load as an empty store without creating a file. The suggestions file SHALL be independent of `hotlist.toml`: favorites persistence, favorites migration and backups, and any favorites import or export SHALL NOT read, write or include it.
 
@@ -31,7 +31,7 @@ A visit SHALL be eligible only when all of the following hold:
 - the cached drive snapshot places the folder on a known volume;
 - that volume is not network-kind, unless `navigation.suggest_network_folders` is true;
 - that volume is not classified removable, unless `navigation.suggest_removable_folders` is true;
-- the folder is not in a platform temporary directory, a trash or recycle-bin directory, or Helm's own data directory;
+- the folder is not in a platform temporary directory, a trash or recycle-bin directory, or Quickthorn's own data directory;
 - the folder matches no user exclusion pattern.
 
 A UNC path SHALL be treated as network-kind. Eligibility SHALL be decided from the route, the cached drive snapshot and the exclusion roots computed at workspace open. Recording a visit SHALL NOT perform directory listing, metadata, drive probing or network I/O, and SHALL NOT wait for disk writes. An ineligible visit SHALL leave the suggestions store unchanged; it can still update session recents under their own rules.
@@ -151,7 +151,7 @@ A lock timeout or write failure SHALL keep the prior file intact, keep at most 5
 ### Requirement: Damaged or newer stores never crash or silently lose the original
 A suggestions file that is unreadable, malformed TOML, over the size or count bounds, or that has an invalid field, a duplicate path, a non-finite or out-of-range visit value, or an invalid date SHALL be treated as corrupt. Under the store lock, core SHALL move the corrupt file to a single retained backup named `folder-suggestions.corrupt.toml` beside the target, replacing any older backup. It SHALL then start with an empty store and surface a typed diagnostic naming the reason and the backup path. Browsing and workspace open SHALL continue.
 
-If the backup cannot be created, core SHALL leave the original untouched, keep suggestions inactive for that process (no recording and no writes), and surface the diagnostic. A file declaring a version newer than this build supports SHALL be left untouched, SHALL make suggestions inactive for that process, and SHALL produce a diagnostic stating that a newer Helm wrote it. No suggestion store condition SHALL panic or prevent workspace open.
+If the backup cannot be created, core SHALL leave the original untouched, keep suggestions inactive for that process (no recording and no writes), and surface the diagnostic. A file declaring a version newer than this build supports SHALL be left untouched, SHALL make suggestions inactive for that process, and SHALL produce a diagnostic stating that a newer Quickthorn wrote it. No suggestion store condition SHALL panic or prevent workspace open.
 
 #### Scenario: Garbage file is backed up and replaced by an empty store
 - **WHEN** the suggestions file contains invalid TOML at workspace open
@@ -159,7 +159,7 @@ If the backup cannot be created, core SHALL leave the original untouched, keep s
 
 #### Scenario: Newer version is preserved
 - **WHEN** the file declares `version = 2`
-- **THEN** the file is byte-for-byte unchanged after a session with visits, no records are shown or written, and the diagnostic explains that a newer Helm wrote it
+- **THEN** the file is byte-for-byte unchanged after a session with visits, no records are shown or written, and the diagnostic explains that a newer Quickthorn wrote it
 
 #### Scenario: Backup failure keeps the original
 - **WHEN** a corrupt file cannot be moved to the backup name
@@ -233,12 +233,12 @@ The half-life SHALL be chosen from {7, 14, 30} days using the scripted corpus al
 - **THEN** the evaluator's reported costs change accordingly, without a separate copy of those rules
 
 ### Requirement: The measurement trace is opt-in, local and bounded
-A real-use trace SHALL be recorded only while `HELM_SUGGESTIONS_TRACE` names a file path at process start; no trace SHALL be written otherwise. The trace SHALL contain one line per eligible successful visit: format version, sequence number, UTC day, a per-process session number, navigation origin (`jump`, `adjacent` or `history`), whether the folder was a favorite at that moment, and the folder path. It SHALL contain nothing for ineligible visits. It SHALL stop at 200,000 lines or 64 MiB, whichever comes first, with a final marker line.
+A real-use trace SHALL be recorded only while `QUICKTHORN_SUGGESTIONS_TRACE` names a file path at process start; no trace SHALL be written otherwise. The trace SHALL contain one line per eligible successful visit: format version, sequence number, UTC day, a per-process session number, navigation origin (`jump`, `adjacent` or `history`), whether the folder was a favorite at that moment, and the folder path. It SHALL contain nothing for ineligible visits. It SHALL stop at 200,000 lines or 64 MiB, whichever comes first, with a final marker line.
 
 The product SHALL never read the trace. Only the evaluator SHALL read it, and the evaluator's output SHALL contain aggregate metrics only, never paths. Documentation SHALL state that the trace contains folder paths and must not be committed or shared.
 
 #### Scenario: Trace off by default
-- **WHEN** Helm runs without `HELM_SUGGESTIONS_TRACE`
+- **WHEN** Quickthorn runs without `QUICKTHORN_SUGGESTIONS_TRACE`
 - **THEN** no trace file exists after navigation
 
 #### Scenario: Trace records eligible visits with their origin
@@ -250,9 +250,9 @@ The product SHALL never read the trace. Only the evaluator SHALL read it, and th
 - **THEN** its human and JSON output contain counts and metrics but no folder path or name from the trace
 
 ### Requirement: Suggestions are drivable headless
-`helm-cli` SHALL expose `suggestions list`, `suggestions forget <PATH> [--exclude]`, `suggestions clear` and `suggestions evaluate`, operating through the same core store and typed outcomes as the frontends, against an explicit store path or the default. `list` SHALL print one JSON record per suggestion in rank order with path, visit value, last visit and score for today, plus one status record: effective enabled state, record count, epoch and any diagnostic. It SHALL accept bounded `--offset` and `--len`.
+`quickthorn-cli` SHALL expose `suggestions list`, `suggestions forget <PATH> [--exclude]`, `suggestions clear` and `suggestions evaluate`, operating through the same core store and typed outcomes as the frontends, against an explicit store path or the default. `list` SHALL print one JSON record per suggestion in rank order with path, visit value, last visit and score for today, plus one status record: effective enabled state, record count, epoch and any diagnostic. It SHALL accept bounded `--offset` and `--len`.
 
-`helm-cli settings set` SHALL change every suggestion setting, including the exclusion list given as a JSON array of strings. It SHALL apply the same deletion and purge side effects as other frontends, to the suggestions file named by `--suggestions-store PATH` or the default path. `helm-cli workspace` SHALL accept `--suggestions-store PATH`. Dev-fixture builds SHALL also accept `--today YYYY-MM-DD` so product loops can control days. Failures SHALL exit non-zero with the typed reason.
+`quickthorn-cli settings set` SHALL change every suggestion setting, including the exclusion list given as a JSON array of strings. It SHALL apply the same deletion and purge side effects as other frontends, to the suggestions file named by `--suggestions-store PATH` or the default path. `quickthorn-cli workspace` SHALL accept `--suggestions-store PATH`. Dev-fixture builds SHALL also accept `--today YYYY-MM-DD` so product loops can control days. Failures SHALL exit non-zero with the typed reason.
 
 #### Scenario: Visits become ranked records
 - **WHEN** a workspace with a temporary store visits A, B, A, A, flushes and exits, and `suggestions list` runs against that store

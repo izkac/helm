@@ -1,7 +1,7 @@
 """Fetch the tools to compare with (checked against known hashes) and create the test files. Both steps skip what is there."""
 import hashlib,os,shutil,subprocess,sys,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from helm import DL,R,REPO
+from quickthorn import DL,R,REPO
 Z='C:/Program Files/7-Zip/7z.exe'; W=lambda p:p.replace('/','\\'); GH='https://github.com/'
 TOOLS={   # name: (address, sha256, file that proves it is unpacked)
  'far':(GH+'FarGroup/FarManager/releases/download/ci/v3.0.6770.5088/Far_3.0.6770.5088_x64_20261222_62d8a4d.7z','97300522f34462a9521521008ddd4f9055c3304f75eded0125227e9dd564d0d0','Far.exe'),

@@ -1,0 +1,10 @@
+---
+source: apps/quickthorn-cli/tests/transfer_options_cli.rs
+expression: "serde_json::to_string_pretty(&response).unwrap()"
+---
+{
+  "effective_speed_limit": null,
+  "global_speed_limit": null,
+  "job_id": 1,
+  "job_speed_limit": null
+}

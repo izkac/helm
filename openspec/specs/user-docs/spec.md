@@ -11,7 +11,7 @@ agents). It SHALL include sections that cover: opening the desktop app,
 dual-pane and tab navigation, selection and copy/move/mkdir/delete (including
 trash vs permanent delete), archives as directories, find/view/quick-view/
 multi-rename, remote connections or OS-mounted network locations, and how to
-reach settings / the live keymap reference (`helm-cli keymap list`). It SHALL
+reach settings / the live keymap reference (`quickthorn-cli keymap list`). It SHALL
 note major MVP limitations honestly where they affect daily use (e.g. unsigned
 installers, NAS via OS mount).
 
@@ -23,19 +23,19 @@ installers, NAS via OS mount).
 
 ### Requirement: TC migration one-pager is a chord cheat sheet
 The repository SHALL provide `docs/tc-migration.md` titled or subtitled so a
-Total Commander user recognizes the “hands already know Helm” intent. It SHALL
+Total Commander user recognizes the “hands already know Quickthorn” intent. It SHALL
 present a chord comparison table for the core TC daily set and SHALL call out
 documented deviations from ARCHITECTURE §7.2 (at least Ctrl+F and Ctrl+P).
 
 #### Scenario: Core F-keys appear in the table
 - **WHEN** a TC user opens `docs/tc-migration.md`
 - **THEN** the cheat sheet includes F3–F8 (or equivalent view/edit/copy/move/
-  mkdir/delete) mapped to Helm behavior
+  mkdir/delete) mapped to Quickthorn behavior
 
 ### Requirement: User docs are discoverable from the docs map
 `docs/AGENT-INDEX.md` SHALL list the user guide and TC-migration docs. 
-`docs/running-helm.md` SHALL point readers seeking end-user documentation to
-those files (without rewriting running-helm into a user manual).
+`docs/running-quickthorn.md` SHALL point readers seeking end-user documentation to
+those files (without rewriting running-quickthorn into a user manual).
 
 #### Scenario: Index links resolve
 - **WHEN** a reader consults AGENT-INDEX for user documentation
@@ -71,7 +71,7 @@ and spent states in plain language.
 User and operator docs SHALL describe Linux desktop Connect and open as showing the OS
 (GVfs/GTK) login dialog, not as success of a system file manager, and SHALL
 NOT tell desktop users to run `gio mount` in a terminal to authenticate.
-CLI `--open` MAY still be documented as a terminal prompt. Helm MUST NOT be
+CLI `--open` MAY still be documented as a terminal prompt. Quickthorn MUST NOT be
 described as storing an SMB password.
 
 #### Scenario: User guide names the OS login dialog
@@ -86,23 +86,23 @@ described as storing an SMB password.
 
 #### Scenario: Guide names the visible connection actions
 - **WHEN** an operator reads the Connect to server section
-- **THEN** it documents Connect and open as OS mount/auth, explicit saved SMB rows, share browsing/disconnect, and connect-at-startup without claiming Helm mounted the share itself
+- **THEN** it documents Connect and open as OS mount/auth, explicit saved SMB rows, share browsing/disconnect, and connect-at-startup without claiming Quickthorn mounted the share itself
 
 ### Requirement: User docs explain folder suggestions and their privacy
 The user guide SHALL explain the following about Suggested folders:
 
 - what is learned: local folders only, with a decayed visit count and a last-visit date, and no times, files or visit history;
 - where the file lives on each platform, and its override variable;
-- the built-in exclusions (temp, trash, Helm's data folder, remote and virtual routes, unknown volumes) and the network and removable defaults;
+- the built-in exclusions (temp, trash, Quickthorn's data folder, remote and virtual routes, unknown volumes) and the network and removable defaults;
 - how to write exclusion patterns;
 - how to Forget, Never suggest, Clear all and turn suggestions off, and that turning off deletes the file and its backups;
 - that suggestions are never exported, imported, synced or stored with favorites, and never reorder favorites;
 - that the default depends on the recorded measurement gate.
 
-The guide SHALL state that the opt-in `HELM_SUGGESTIONS_TRACE` measurement trace records folder paths and must not be shared. `docs/running-helm.md` SHALL document the helm-cli suggestions commands, the store flags and the environment variables. The TC migration guide SHALL list Suggested folders as a Helm-specific addition that leaves the hotlist's saved order untouched. The config examples SHALL show every new setting with its default.
+The guide SHALL state that the opt-in `QUICKTHORN_SUGGESTIONS_TRACE` measurement trace records folder paths and must not be shared. `docs/running-quickthorn.md` SHALL document the quickthorn-cli suggestions commands, the store flags and the environment variables. The TC migration guide SHALL list Suggested folders as a Quickthorn-specific addition that leaves the hotlist's saved order untouched. The config examples SHALL show every new setting with its default.
 
 #### Scenario: A privacy question is answerable from the guide
-- **WHEN** a reader asks what Helm stores about visited folders and how to erase it
+- **WHEN** a reader asks what Quickthorn stores about visited folders and how to erase it
 - **THEN** the user guide section answers with the exact fields, file location, exclusions, and the Forget, Clear and turn-off steps
 
 #### Scenario: Examples match the loaders
@@ -110,11 +110,11 @@ The guide SHALL state that the opt-in `HELM_SUGGESTIONS_TRACE` measurement trace
 - **THEN** both succeed and show the documented defaults and schema
 
 ### Requirement: User docs explain favorites import and export
-`docs/tc-migration.md` SHALL include a section that shows a Total Commander user how to import their directory hotlist with a dry run first. The section SHALL explain how submenus flatten to one group level, what happens to accelerators, `%COMMANDER_PATH%`-style variables, second-pane paths and command entries, how `RedirectSection` is handled, which encodings are accepted, and how to undo. `docs/user-guide.md` SHALL cover every import source and both export formats. It SHALL state the platform limits: Explorer Quick Access works on Windows only, cannot tell pinned folders from frequent ones and imports only selected folders. Finder sidebar import is not supported. Export contains paths and host names but no credentials. `docs/running-helm.md` SHALL list the CLI grammar.
+`docs/tc-migration.md` SHALL include a section that shows a Total Commander user how to import their directory hotlist with a dry run first. The section SHALL explain how submenus flatten to one group level, what happens to accelerators, `%COMMANDER_PATH%`-style variables, second-pane paths and command entries, how `RedirectSection` is handled, which encodings are accepted, and how to undo. `docs/user-guide.md` SHALL cover every import source and both export formats. It SHALL state the platform limits: Explorer Quick Access works on Windows only, cannot tell pinned folders from frequent ones and imports only selected folders. Finder sidebar import is not supported. Export contains paths and host names but no credentials. `docs/running-quickthorn.md` SHALL list the CLI grammar.
 
 #### Scenario: TC user finds the import path
 - **WHEN** a Total Commander user reads `docs/tc-migration.md`
-- **THEN** it shows the `helm-cli hotlist import --from tc … --dry-run` command and the desktop Import… route, and explains that hotlist commands are skipped
+- **THEN** it shows the `quickthorn-cli hotlist import --from tc … --dry-run` command and the desktop Import… route, and explains that hotlist commands are skipped
 
 #### Scenario: Platform limits are stated
 - **WHEN** a macOS user looks for Finder sidebar import in the user guide

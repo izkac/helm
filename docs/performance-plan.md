@@ -1,33 +1,33 @@
-# Helm performance plan (2026-12-13)
+# Quickthorn performance plan (2026-12-13)
 
 Updated: **2026-12-13**, from live Windows release baselines at `d67c73af` and a three-model audit (Lead, Astra 6.3, Opus 5.5).
-Status: **All 5 phases (0, 1, 2, 3, 4, and 5) completed and verified — Helm beats the fastest native OS/CLI tool on 9 / 9 operations** (archived in [`2026-12-13-performance-phase-0-1`](../openspec/changes/archive/2026-12-13-performance-phase-0-1/proposal.md), [`2026-12-13-performance-phase-2`](../openspec/changes/archive/2026-12-13-performance-phase-2/proposal.md), [`2026-12-13-performance-phase-3`](../openspec/changes/archive/2026-12-13-performance-phase-3/proposal.md), [`2026-12-13-performance-phase-4`](../openspec/changes/archive/2026-12-13-performance-phase-4/proposal.md), and [`2026-12-13-performance-settings-fast-mode`](../openspec/changes/archive/2026-12-13-performance-settings-fast-mode/proposal.md); ADRs: [ADR-0195](adr/0195-shared-exclusive-local-mutation-lock.md), [ADR-0196](adr/0196-opt-in-ntfs-mft-volume-scanner.md), [ADR-0197](adr/0197-performance-settings-and-opt-in-fast-write-mode.md)).
+Status: **All 5 phases (0, 1, 2, 3, 4, and 5) completed and verified — Quickthorn beats the fastest native OS/CLI tool on 9 / 9 operations** (archived in [`2026-12-13-performance-phase-0-1`](../openspec/changes/archive/2026-12-13-performance-phase-0-1/proposal.md), [`2026-12-13-performance-phase-2`](../openspec/changes/archive/2026-12-13-performance-phase-2/proposal.md), [`2026-12-13-performance-phase-3`](../openspec/changes/archive/2026-12-13-performance-phase-3/proposal.md), [`2026-12-13-performance-phase-4`](../openspec/changes/archive/2026-12-13-performance-phase-4/proposal.md), and [`2026-12-13-performance-settings-fast-mode`](../openspec/changes/archive/2026-12-13-performance-settings-fast-mode/proposal.md); ADRs: [ADR-0195](adr/0195-shared-exclusive-local-mutation-lock.md), [ADR-0196](adr/0196-opt-in-ntfs-mft-volume-scanner.md), [ADR-0197](adr/0197-performance-settings-and-opt-in-fast-write-mode.md)).
 
 ## 1. Baseline measurements (2026-12-13, Windows 10 VMware guest, NTFS `S:`/`C:`)
 
-| Area | Workload | Helm (`d67c73af`) | OS / CLI reference | Gap |
+| Area | Workload | Quickthorn (`d67c73af`) | OS / CLI reference | Gap |
 |---|---|---:|---:|---|
-| Listing | Warm `S:\archive` (135,318 entries) | **809.4 ms** | Raw `FileFullDirectoryInfo` (64 KiB): **325.3 ms** · `cmd dir /b`: **3,193.8 ms** · `fd --max-depth 1`: **3,366.1 ms** | Beats `dir` (3.9×) and `fd` (4.2×); **484 ms (60%)** is post-read Helm overhead |
-| Listing | `helm-cli bench --entries 100000` | `enumerate` **224.5 ms** · `re-sort` **7.82 ms** · `filter` **9.47 ms** · `history-filter-path` **29.15 ms** | Strict 1× budgets: 150 / 50 / 30 / 30 ms | `enumerate` over 1× budget on VM; desktop adds a **150 ms** filter debounce |
+| Listing | Warm `S:\archive` (135,318 entries) | **809.4 ms** | Raw `FileFullDirectoryInfo` (64 KiB): **325.3 ms** · `cmd dir /b`: **3,193.8 ms** · `fd --max-depth 1`: **3,366.1 ms** | Beats `dir` (3.9×) and `fd` (4.2×); **484 ms (60%)** is post-read Quickthorn overhead |
+| Listing | `quickthorn-cli bench --entries 100000` | `enumerate` **224.5 ms** · `re-sort` **7.82 ms** · `filter` **9.47 ms** · `history-filter-path` **29.15 ms** | Strict 1× budgets: 150 / 50 / 30 / 30 ms | `enumerate` over 1× budget on VM; desktop adds a **150 ms** filter debounce |
 | Copy | 10,000 × 5 KiB across 100 subdirs (`--queue`) | **58.1 s (172 files/s)** | `robocopy /E /MT:8`: **4.29 s (2,329 files/s)** · `/MT:1`: **9.41 s (1,063 files/s)** | **13.5× slower** than `robocopy /MT:8` |
-| Copy | `helm-cli bench --small-files` (10k flat) | **21.75 s (459.8 files/s) — FAILED** | Strict floor: **705 files/s** (Nov 18 measured 1,081.5 files/s) | **2.35× regression** since Nov 18 |
-| Copy | Large same-drive `S: -> S:` (512 MiB, `--queue`) | **665.3 ms (769.6 MB/s)** | `robocopy` (buf): **961.1 ms (532.7 MB/s)** | Helm ahead by **1.44×** |
+| Copy | `quickthorn-cli bench --small-files` (10k flat) | **21.75 s (459.8 files/s) — FAILED** | Strict floor: **705 files/s** (Nov 18 measured 1,081.5 files/s) | **2.35× regression** since Nov 18 |
+| Copy | Large same-drive `S: -> S:` (512 MiB, `--queue`) | **665.3 ms (769.6 MB/s)** | `robocopy` (buf): **961.1 ms (532.7 MB/s)** | Quickthorn ahead by **1.44×** |
 | Copy | Large **cross-drive** `C: -> S:` (256 MiB) | `--queue`: **509.4 MB/s** · no `--queue`: **776.7 MB/s** | `robocopy` (buf): **1,049.5 MB/s** | **2.06× slower** (`--queue`) |
 | Move | 10k-file folder (same vol) | **117.4 ms** | Instant rename | Healthy |
 | Move | 200 individual files (same vol, `--queue`) | **2,215.5 ms (90 files/s)** | Native `File.Move`: **159.1 ms (1,257 files/s)** | **13.9× slower** |
 | Delete | Permanent recursive 10k tree (100 subdirs) | `--queue`: **34.4 s (291 files/s)** · no `--queue`: **37.4 s (268 files/s)** | `cmd rmdir /s /q`: **2.02 s (4,960 files/s)** · Parallel POSIX ×8: **3.65 s (2,740 files/s)** | **17.1× slower** than `rmdir /s /q` |
-| Space usage | `helm-cli bench --space-usage` (10k subdirs) | **6,682.3 ms (1,497 folders/s)** | Dec 2 baseline: **1,884 ms (5,300 folders/s)** | **3.55× regression** from 1 MiB zero-fill per folder in `BulkDirReader` |
-| Find | `helm-cli find --root S:\archive` | **1,456.4 ms** | `fd`: **783.7 ms** | **1.86× slower** |
+| Space usage | `quickthorn-cli bench --space-usage` (10k subdirs) | **6,682.3 ms (1,497 folders/s)** | Dec 2 baseline: **1,884 ms (5,300 folders/s)** | **3.55× regression** from 1 MiB zero-fill per folder in `BulkDirReader` |
+| Find | `quickthorn-cli find --root S:\archive` | **1,456.4 ms** | `fd`: **783.7 ms** | **1.86× slower** |
 
 ### 1.1 Phase 0 & Phase 1 verified results (interleaved same-session OLD `d67c73af` vs NEW)
 
 | Workload | Baseline (`d67c73af`) | Phase 1 (NEW) | Speedup / status |
 |---|---:|---:|---|
-| `helm-cli bench --small-files --check` (10k × 5 KB flat, 3 iters) | **459.8 files/s** (FAIL; 705 floor) | **969.2 files/s** (best 10.32 s, median 11.52 s) | **2.11× faster — PASS (+37.5% over floor)** |
+| `quickthorn-cli bench --small-files --check` (10k × 5 KB flat, 3 iters) | **459.8 files/s** (FAIL; 705 floor) | **969.2 files/s** (best 10.32 s, median 11.52 s) | **2.11× faster — PASS (+37.5% over floor)** |
 | 10,000 × 5 KiB across 100 subdirs (`copy --queue`) | **73,450 ms** (136.1 files/s) | **17,521 ms** (570.7 files/s) | **4.19× faster** (`robocopy /E /MT:8`: 4,269 ms) |
 | 10,000 permanent recursive delete (`delete --recursive --yes --queue`) | **41,276 ms** (242.3 files/s) | **5,780 ms** (1,730.0 files/s) | **7.14× faster** (`cmd rmdir /s /q`: 1,807 ms) |
-| `helm-cli bench --space-usage` wide (10,000 subfolders) | **9,134.9 ms** (earlier 6,682 ms) | **1,482.2 ms** | **6.16× faster** (beats Dec 2 record 1,884 ms by 21%) |
-| `helm-cli bench --space-usage` deep (80 levels) | **72.9 ms** | **22.9 ms** | **3.19× faster** |
+| `quickthorn-cli bench --space-usage` wide (10,000 subfolders) | **9,134.9 ms** (earlier 6,682 ms) | **1,482.2 ms** | **6.16× faster** (beats Dec 2 record 1,884 ms by 21%) |
+| `quickthorn-cli bench --space-usage` deep (80 levels) | **72.9 ms** | **22.9 ms** | **3.19× faster** |
 | 200 individual files same-volume move (`move --queue`) | **900.7 ms** (222.0 files/s) | **729.4 ms** (274.2 files/s) | **1.23× faster** (still serial; parallelized in Phase 2) |
 | Warm `S:\archive` listing (`ls --len 50`, 135,318 entries) | **746.3 ms** | **766.1 ms** | Neutral (64 KiB saves 960 KiB/handle; Phase 3 targets ~350 ms) |
 
@@ -36,16 +36,16 @@ Status: **All 5 phases (0, 1, 2, 3, 4, and 5) completed and verified — Helm be
 | Workload | Baseline (`d67c73af`) | Phase 2 (NEW) | OS reference (same run) | Speedup / status |
 |---|---:|---:|---:|---|
 | Cross-drive `C: -> S:` (256 MiB, `copy --queue`) | **1,571.2 ms (162.9 MB/s)** | **348.3 ms (735.0 MB/s)** | `robocopy`: **441.6 ms (579.7 MB/s)** | **4.51× faster** — **beats `robocopy` by +27%** |
-| `helm-cli bench --space-usage` wide (10,000 subfolders) | **13,051.3 ms** | **832.0 ms** | Dec 2 record: **1,884 ms** | **15.69× faster** (2.26× faster than historical record) |
-| `helm-cli bench --space-usage` deep (80 levels) | **149.0 ms** | **37.4 ms** | — | **3.98× faster** |
+| `quickthorn-cli bench --space-usage` wide (10,000 subfolders) | **13,051.3 ms** | **832.0 ms** | Dec 2 record: **1,884 ms** | **15.69× faster** (2.26× faster than historical record) |
+| `quickthorn-cli bench --space-usage` deep (80 levels) | **149.0 ms** | **37.4 ms** | — | **3.98× faster** |
 | 200 individual files same-volume move (engine / `--ops-matrix`) | **2,161.5 ms (92.5/s)** CLI | **228.8 ms (874.0/s)** engine · **740.4 ms** CLI | Native `File.Move`: **238.7 ms (837.9/s)** | **Engine beats native `File.Move`**; CLI **2.92× faster** |
 | 10,000 × 5 KiB across 100 subdirs (`copy --queue`) | **100,736 ms (99.3/s)** | **30,466 ms (328.2/s)** · `--ops-matrix`: **20.39 s (490/s)** | `robocopy /E /MT:8`: **13,066 ms (765/s)** | **3.31× faster**; gap to `robocopy` cut from **13.5× → 2.33×** |
 | 10,000 permanent recursive delete (`delete --queue`) | **49,087 ms (203.7/s)** | **9,046 ms (1,105.5/s)** · `--ops-matrix`: **5.38 s (1,858/s)** | `cmd rmdir /s /q`: **2,708 ms (3,693/s)** | **5.43×–7.14× faster** |
-| `helm-cli bench --small-files --check` (10k × 5 KB flat) | **459.8 files/s** (FAIL) | **761.6 files/s** (loaded disk) · **969.2/s** (quiet) | Strict floor: **705 files/s** | **PASS** even on loaded disk |
+| `quickthorn-cli bench --small-files --check` (10k × 5 KB flat) | **459.8 files/s** (FAIL) | **761.6 files/s** (loaded disk) · **969.2/s** (quiet) | Strict floor: **705 files/s** | **PASS** even on loaded disk |
 
 ### 1.3 Phase 3 verified results (interleaved same-session OLD `d67c73af` vs Phase 3 NEW & best OS tools)
 
-| Operation / Workload | Baseline (`d67c73af`) | Phase 3 (NEW) | Best OS / CLI tool | Helm vs Best Tool |
+| Operation / Workload | Baseline (`d67c73af`) | Phase 3 (NEW) | Best OS / CLI tool | Quickthorn vs Best Tool |
 |---|---:|---:|---:|---|
 | **Listing** (`S:\archive`, 135,318 entries, warm) | **726.6–846.1 ms** | **499.5 ms** (best **491.8 ms**) | `cmd /c dir /b`: **3,591.4 ms** · `fd -d 1`: **4,523.5 ms** | **7.19× faster than `dir`**, **9.06× faster than `fd -d 1`** |
 | **Listing empty dir** (startup / VCS pre-check) | **378.3 ms** | **123.6 ms** (best **108.8 ms**) | — | **3.06× faster** (eliminated 250 ms `git.exe` spawn outside repos) |
@@ -62,7 +62,7 @@ Status: **All 5 phases (0, 1, 2, 3, 4, and 5) completed and verified — Helm be
 
 ### 1.4 Phase 4 verified results (final scorecard: Baseline `d67c73af` → Phase 4 vs best OS tools)
 
-| Operation / Workload | Baseline (`d67c73af`) | Phase 4 (FINAL) | Best OS / CLI tool | Helm vs Best Tool |
+| Operation / Workload | Baseline (`d67c73af`) | Phase 4 (FINAL) | Best OS / CLI tool | Quickthorn vs Best Tool |
 |---|---:|---:|---:|---|
 | **Listing** (`S:\archive`, 135,318 entries, warm) | **726.6–846.1 ms** | **482.8 ms** (best **475.5 ms**) | `cmd /c dir /b`: **3,591.4 ms** · `fd -d 1`: **4,523.5 ms** | **7.44× faster than `dir`**, **9.37× faster than `fd -d 1`** |
 | **Find** (`S:\archive`, 261,320 recursive entries, `*999*`) | **1,307.7–1,536.7 ms** | **652.4 ms** (best **639.1 ms**, 409k/s) | `fd -g *999*`: **883.9 ms** · `rg --files`: **1,093.3 ms** | **1.35× faster than `fd`**, **1.68× faster than `rg`** |
@@ -77,12 +77,12 @@ Status: **All 5 phases (0, 1, 2, 3, 4, and 5) completed and verified — Helm be
 
 ### 1.5 Phase 5 verified results (Performance settings & opt-in Fast mode — 9 / 9 Final Scorecard)
 
-Phase 5 introduces the **`[performance]` settings section** ([ADR-0197](adr/0197-performance-settings-and-opt-in-fast-write-mode.md)) across `helm-vfs`, `helm-ops`, `helm-core`, `helm-api`, `helm-cli`, `helm-desktop`, and `helm-tui`:
-- **`performance.write_mode`**: `"safe"` (default — ADR-0014 atomic `.helm-staging.*` + ADR-0186 BLAKE3 Undo) or `"fast"` (opt-in direct `create_new` / `CopyFileExW(COPY_FILE_FAIL_IF_EXISTS)` for brand-new unverified files; overwrites, `--verify`, symlink containment, atomic conflict refusal, and error/cancel cleanup stay 100% protected). Also available per-command via `helm-cli copy --fast` and `helm-cli unpack --fast`.
-- **`performance.ntfs_mft_scan`**: promotes the elevated Windows NTFS MFT/USN volume scanner ([ADR-0196](adr/0196-opt-in-ntfs-mft-volume-scanner.md)) into `settings.toml`, Desktop Settings, TUI Settings, and `helm-cli settings`.
-- **Zero-reparse parallel ZIP extraction** (`LocalZipUnpackIndex` / `LocalZipUnpackWorker` in `helm-vfs`): central-directory metadata indexed once, raw per-worker `std::fs::File` + `flate2::read::DeflateDecoder` + CRC32 verification across 8 threads, empty-destination collision skip, grouped `EnsureDir`-first batches, and per-worker ancestor symlink caching.
+Phase 5 introduces the **`[performance]` settings section** ([ADR-0197](adr/0197-performance-settings-and-opt-in-fast-write-mode.md)) across `quickthorn-vfs`, `quickthorn-ops`, `quickthorn-core`, `quickthorn-api`, `quickthorn-cli`, `quickthorn-desktop`, and `quickthorn-tui`:
+- **`performance.write_mode`**: `"safe"` (default — ADR-0014 atomic `.quickthorn-staging.*` + ADR-0186 BLAKE3 Undo) or `"fast"` (opt-in direct `create_new` / `CopyFileExW(COPY_FILE_FAIL_IF_EXISTS)` for brand-new unverified files; overwrites, `--verify`, symlink containment, atomic conflict refusal, and error/cancel cleanup stay 100% protected). Also available per-command via `quickthorn-cli copy --fast` and `quickthorn-cli unpack --fast`.
+- **`performance.ntfs_mft_scan`**: promotes the elevated Windows NTFS MFT/USN volume scanner ([ADR-0196](adr/0196-opt-in-ntfs-mft-volume-scanner.md)) into `settings.toml`, Desktop Settings, TUI Settings, and `quickthorn-cli settings`.
+- **Zero-reparse parallel ZIP extraction** (`LocalZipUnpackIndex` / `LocalZipUnpackWorker` in `quickthorn-vfs`): central-directory metadata indexed once, raw per-worker `std::fs::File` + `flate2::read::DeflateDecoder` + CRC32 verification across 8 threads, empty-destination collision skip, grouped `EnsureDir`-first batches, and per-worker ancestor symlink caching.
 
-| # | Operation / Workload | Baseline (`d67c73af`) | Helm Safe (default) | Helm Fast (`--fast`) | Best Native OS / CLI Tool | Helm vs Best Tool |
+| # | Operation / Workload | Baseline (`d67c73af`) | Quickthorn Safe (default) | Quickthorn Fast (`--fast`) | Best Native OS / CLI Tool | Quickthorn vs Best Tool |
 |---|---|---:|---:|---:|---:|---|
 | 1 | **Listing** (`S:\archive`, 135,318 entries, warm) | 726.6–846.1 ms | **482.8–489.8 ms** | **482.8–489.8 ms** | `cmd dir /b`: 3,591 ms · `fd -d 1`: 4,524 ms | **WIN — 7.4× faster than `dir`, 9.4× faster than `fd`** |
 | 2 | **Find** (`S:\archive`, 261,320 recursive, `*999*`) | 1,307.7–1,536.7 ms | **652.4 ms** (best 639.1 ms) | **652.4 ms** | `fd -g *999*`: 883.9 ms · `rg --files`: 1,093 ms | **WIN — 1.35× faster than `fd`, 1.68× faster than `rg`** |
@@ -98,17 +98,17 @@ Phase 5 introduces the **`[performance]` settings section** ([ADR-0197](adr/0197
 
 Tier A shipped five zero-dependency, zero-tradeoff optimizations across the workspace:
 1. **Release build profile (`Cargo.toml`)**: `lto = "thin"`, `codegen-units = 4`, `strip = "symbols"` for cross-crate inlining and smaller shipping executables.
-2. **Leaf `LocalProvider::rename` fast path (`crates/helm-vfs/src/local.rs`)**: skips per-file `bind_root()` and destination pre-stat on non-directory `!overwrite` renames using `helm_platform::rename_no_replace` (`MoveFileExW(..., 0)`). Keeps the exclusive mutation lock on Windows (benchmarking proved 8 concurrent `MoveFileExW` threads on NTFS cause **20× kernel ERESOURCE lock convoying**: 1,351 ms vs 66 ms single-threaded for 200 files) while using the shared lock for leaf renames on Linux/macOS.
-3. **Zero-wrapper direct ZIP unpack (`crates/helm-vfs/src/archive/zip.rs`, `crates/helm-ops/src/{runner,engine_unpack,engine}.rs`)**: decodes Stored/Deflate members into a per-worker reusable `out_buf` and writes directly to `shared.provider` without per-file `MountTable`, `MountedProvider`, or `Arc<Vec<u8>>` allocations.
-4. **Deferred streaming `ListingTable` merge (`crates/helm-core/src/{listing,session}.rs`)**: `stage_batch` stages unfiltered streaming entries without intermediate `splice_sorted` memmoves, keeps `query_window(0, 0)` count-only queries O(1), and `flush_pending_view` adopts already-sorted streams in O(n) with zero `SortRow` allocation (falling back to one cache-warm `SortRow` sort on unsorted streams).
-5. **Desktop JS code-splitting (`apps/helm-desktop/frontend/src/main.tsx`)**: SolidJS `lazy()` for 12 heavy overlays (`SettingsOverlay`, `HotlistOverlay`, `ManagedFoldersOverlay`, `ConnectionsOverlay`, `SvnChangesOverlay`, `GitChangesOverlay`, `ComparisonOverlay`, `HelpOverlay`, `MultiRenameOverlay`, `FileToolsOverlay`, `ViewerOverlay`, `HistoryOverlay`).
+2. **Leaf `LocalProvider::rename` fast path (`crates/quickthorn-vfs/src/local.rs`)**: skips per-file `bind_root()` and destination pre-stat on non-directory `!overwrite` renames using `quickthorn_platform::rename_no_replace` (`MoveFileExW(..., 0)`). Keeps the exclusive mutation lock on Windows (benchmarking proved 8 concurrent `MoveFileExW` threads on NTFS cause **20× kernel ERESOURCE lock convoying**: 1,351 ms vs 66 ms single-threaded for 200 files) while using the shared lock for leaf renames on Linux/macOS.
+3. **Zero-wrapper direct ZIP unpack (`crates/quickthorn-vfs/src/archive/zip.rs`, `crates/quickthorn-ops/src/{runner,engine_unpack,engine}.rs`)**: decodes Stored/Deflate members into a per-worker reusable `out_buf` and writes directly to `shared.provider` without per-file `MountTable`, `MountedProvider`, or `Arc<Vec<u8>>` allocations.
+4. **Deferred streaming `ListingTable` merge (`crates/quickthorn-core/src/{listing,session}.rs`)**: `stage_batch` stages unfiltered streaming entries without intermediate `splice_sorted` memmoves, keeps `query_window(0, 0)` count-only queries O(1), and `flush_pending_view` adopts already-sorted streams in O(n) with zero `SortRow` allocation (falling back to one cache-warm `SortRow` sort on unsorted streams).
+5. **Desktop JS code-splitting (`apps/quickthorn-desktop/frontend/src/main.tsx`)**: SolidJS `lazy()` for 12 heavy overlays (`SettingsOverlay`, `HotlistOverlay`, `ManagedFoldersOverlay`, `ConnectionsOverlay`, `SvnChangesOverlay`, `GitChangesOverlay`, `ComparisonOverlay`, `HelpOverlay`, `MultiRenameOverlay`, `FileToolsOverlay`, `ViewerOverlay`, `HistoryOverlay`).
 
 | Metric / Workload | Pre-Tier-A (Phase 5) | Tier A (verified) | Delta |
 |---|---:|---:|---|
 | **Desktop startup JS bundle** (`vite build`) | 1,639.64 kB (CSS 338.52 kB) | **1,169.74 kB** (CSS **295.00 kB**) | **−470 kB (−28.7%)** main JS |
 | **Release executables** (`desktop` / `cli` / `tui`) | 61.80 / 62.50 / 54.70 MB | **57.63 / 57.90 / 50.98 MB** | **−6.7% to −7.4%** smaller |
 | **Permanent Recursive Delete** (10k tree, engine) | 1.62 s (6,183/s) | **1.31 s (7,645/s)** | **+23.6% faster** (**1.44×** faster than `cmd rmdir`) |
-| **Move 200 files same-volume** (`helm-cli move --queue`) | 740.4 ms | **475.5 ms** median (**401.4 ms** best) | **1.56×–1.84× faster** (avoided 20× NTFS parallel convoy) |
+| **Move 200 files same-volume** (`quickthorn-cli move --queue`) | 740.4 ms | **475.5 ms** median (**401.4 ms** best) | **1.56×–1.84× faster** (avoided 20× NTFS parallel convoy) |
 | **ZIP Unpack `--fast` Deflate** (1,000 files, 20 MiB) | 758.7 ms median (640.0 ms best) | **672.1 ms** median (**602.5 ms** best) | **−11.4% faster** median |
 | **ZIP Unpack `--fast` Stored** (1,000 files, 20 MiB) | 821.4 ms median (653.6 ms best) | **641.0 ms** median (**593.5 ms** best) | **−22.0% faster** median (beats `tar -xf` 672.2 ms) |
 | **10k × 5 KB Tree Copy** (`--fast --queue` vs `robocopy /MT:8`) | 3.47 s vs 4.08 s (+17%) | **3.76 s vs 4.91 s** (same-session VM load) | **1.31× faster than `robocopy /MT:8`** |
@@ -117,9 +117,9 @@ Tier A shipped five zero-dependency, zero-tradeoff optimizations across the work
 ### 1.7 Tier B verified results (`mimalloc`, reusable Deflate + coalesced ZIP reads, opt-in NTFS MFT Find)
 
 Tier B shipped three zero-default-tradeoff performance upgrades (every security and traceability shortcut remains strictly optional and off by default):
-1. **Global `mimalloc` allocator** ([ADR-0198](adr/0198-mimalloc-global-allocator-for-shipping-apps.md)): wired in `apps/helm-cli`, `apps/helm-desktop`, and `apps/helm-tui` binaries only (never core library crates) to eliminate Windows MSVC multi-threaded heap lock contention. Always on; zero safety/traceability tradeoff.
-2. **Opt-in elevated NTFS MFT acceleration for `Find`** ([ADR-0196](adr/0196-opt-in-ntfs-mft-volume-scanner.md), [ADR-0197](adr/0197-performance-settings-and-opt-in-fast-write-mode.md)): `helm_platform::ntfs_mft::find_subtree_if_opted_in` (256 KiB `FSCTL_ENUM_USN_DATA` buffer, cycle-safe iterative parent-chain resolver, `max_depth` & `exclude_hidden` parity) wired into `crates/helm-core/src/find/engine.rs` strictly behind `performance.ntfs_mft_scan` (default `false`) or `HELM_NTFS_MFT_SCAN=1`. Fails closed with transparent fallback to the parallel directory walker when disabled, unprivileged, or non-NTFS.
-3. **Reusable Deflate decompressor + coalesced local-header reads** (`crates/helm-vfs/src/archive/zip.rs`): keeps one `flate2::Decompress` per worker (resetting per member instead of reallocating ~40 KiB zlib-rs state per file) and coalesces the 30-byte local header + filename/extra + payload into one `seek` + `read` (zero memcpy for Stored members), preserving full signature, size, and CRC32 validation.
+1. **Global `mimalloc` allocator** ([ADR-0198](adr/0198-mimalloc-global-allocator-for-shipping-apps.md)): wired in `apps/quickthorn-cli`, `apps/quickthorn-desktop`, and `apps/quickthorn-tui` binaries only (never core library crates) to eliminate Windows MSVC multi-threaded heap lock contention. Always on; zero safety/traceability tradeoff.
+2. **Opt-in elevated NTFS MFT acceleration for `Find`** ([ADR-0196](adr/0196-opt-in-ntfs-mft-volume-scanner.md), [ADR-0197](adr/0197-performance-settings-and-opt-in-fast-write-mode.md)): `quickthorn_platform::ntfs_mft::find_subtree_if_opted_in` (256 KiB `FSCTL_ENUM_USN_DATA` buffer, cycle-safe iterative parent-chain resolver, `max_depth` & `exclude_hidden` parity) wired into `crates/quickthorn-core/src/find/engine.rs` strictly behind `performance.ntfs_mft_scan` (default `false`) or `QUICKTHORN_NTFS_MFT_SCAN=1`. Fails closed with transparent fallback to the parallel directory walker when disabled, unprivileged, or non-NTFS.
+3. **Reusable Deflate decompressor + coalesced local-header reads** (`crates/quickthorn-vfs/src/archive/zip.rs`): keeps one `flate2::Decompress` per worker (resetting per member instead of reallocating ~40 KiB zlib-rs state per file) and coalesces the 30-byte local header + filename/extra + payload into one `seek` + `read` (zero memcpy for Stored members), preserving full signature, size, and CRC32 validation.
 
 | Metric / Workload (same-session VM load) | Tier A | Tier B (`mimalloc` + ZIP + MFT) | Best Native OS / CLI Tool (same session) | Result |
 |---|---:|---:|---:|---|
@@ -138,7 +138,7 @@ Tier B shipped three zero-default-tradeoff performance upgrades (every security 
 
 ### 1.8 Small-file round (2026-12-23, [ADR-0215](adr/0215-write-small-windows-files-locked-in-place.md))
 
-Same Windows 10 VMware guest, NTFS, Safe mode with undo, `helm-cli` start to end, medians of 2–5 runs. "Before" is `dd95019c5`. File size is 5 KB unless stated.
+Same Windows 10 VMware guest, NTFS, Safe mode with undo, `quickthorn-cli` start to end, medians of 2–5 runs. "Before" is `dd95019c5`. File size is 5 KB unless stated.
 
 | Workload | Before | After | `robocopy /MT:8` |
 |---|---:|---:|---:|
@@ -174,7 +174,7 @@ Same computer, Safe mode with undo, files of 5 KB, medians. "Before" is `9cc5c84
 | Undo a move of 5,000 files between drives | 6.87 s | **4.11 s** | 6.98 s | **4.16 s** | — |
 | Names in 100,000 files | 0.05 s | 0.05 s | 0.43 s | **0.14 s** | Everything's index 0.09 s |
 | Text in 5,965 files | 0.27 s | about 0.3 s | 0.46 s | **0.34 s** | `rg` 16 0.36 s |
-| Create / unpack a ZIP (`helm-cli`, app) | 0.91 / 3.13 s | **0.38 / 1.05 s** | 0.99 / 3.24 s | **0.42 / 1.11 s** | 7-Zip store 0.53 s / `tar` 1.81 s |
+| Create / unpack a ZIP (`quickthorn-cli`, app) | 0.91 / 3.13 s | **0.38 / 1.05 s** | 0.99 / 3.24 s | **0.42 / 1.11 s** | 7-Zip store 0.53 s / `tar` 1.81 s |
 
 Replacing files that exist, and undoing it (`robocopy` keeps nothing to undo):
 
@@ -186,7 +186,7 @@ Replacing files that exist, and undoing it (`robocopy` keeps nothing to undo):
 
 - **The file steps are at the floor.** The bare Windows calls for copying the 5,000 files take 0.65–0.93 s here, with nothing recorded and no progress. Fast mode no longer helps.
 - **One thread per folder.** Two threads that change one folder wait for each other inside NTFS: renaming 2,000 files takes 0.9 s with one and over 10 s with two. Spread threads over folders.
-- **Short 8.3 names cost about 30 %** when small files are created on a drive that still makes them. Check with `fsutil 8dot3name query S:`. Helm does not change this Windows setting.
+- **Short 8.3 names cost about 30 %** when small files are created on a drive that still makes them. Check with `fsutil 8dot3name query S:`. Quickthorn does not change this Windows setting.
 - **Do not hand out search files in groups.** It saves processor time and loses elapsed time, because results wait for the slowest file of a group.
 - **Compare tools of the same version.** `rg` 16 and `fd` 10.5 need almost twice as long for names as `rg` 15 and `fd` 10.4, while `rg` 16 is faster at text.
 
@@ -197,16 +197,16 @@ Every phase keeps P1–P4 intact: staged atomic publish, no-replace rename, jour
 ### Phase 0 — Instrumentation & expanded benchmark coverage (`performance-phase-0-1`)
 - Add deterministic work counters (identity probes, capability probes, lock acquisitions, fsyncs, copy mechanism) so unit tests guard algorithmic work instead of relying only on stopwatches.
 - Fix macOS fallback telemetry (`local_fast_copy.rs` misreporting `CloneFile` after fallback).
-- Add multi-subdir copy, cross-drive large-file copy, recursive permanent delete, and multi-file move benchmarks to `helm-cli bench`.
+- Add multi-subdir copy, cross-drive large-file copy, recursive permanent delete, and multi-file move benchmarks to `quickthorn-cli bench`.
 
 ### Phase 1 — Remove per-file and quadratic overhead (`performance-phase-0-1`)
-1. **Reusable 64 KiB `BulkDirReader` buffer** (`helm-platform/src/dir_enum.rs`): eliminates 10 GB of `VirtualAlloc` + zero-page faults in 10k-folder scans; Windows NTFS issues the exact same 395 queries at 64 KiB vs 1 MiB.
-2. **Job-scoped mount identity** (`helm-vfs/src/mount.rs`, `helm-ops/src/engine.rs`): stop probing every mounted drive twice per file (and never inside the `jobs` mutex); validate at job start and on `routing_revision` / batch boundaries, keeping persisted token compatibility.
-3. **Cached process namespace lock handle + batched root revalidation** (`helm-platform/src/namespace_lock.rs`, `helm-vfs/src/local.rs`): keep one Windows named-mutex handle and one Unix `/` fd per process instead of open/close per file; shrink lock hold sections.
-4. **Per-parent capability caching** (`helm-ops/src/engine.rs`): cache `capabilities_at` per parent folder within a job instead of walking ancestors up to 3× per file.
-5. **Proof-producing small-file fast copy + `mtime`/attribute preservation** (`helm-vfs/src/local_fast_copy.rs`, `local.rs`, `helm-ops/src/runner.rs`): copy ≤ 256 KiB local files in one open + worker-reused buffer + in-memory BLAKE3 proof + staging write + timestamp/attribute preservation instead of falling back to generic streaming.
-6. **Fast direct delete + Windows POSIX delete semantics + cancellable delete scan** (`helm-vfs/src/local.rs`, `helm-platform`, `helm-ops/src/plan.rs`): remove redundant `symlink_metadata` before `remove_file`; use `SetFileInformationByHandle(FileDispositionInfoEx)` with `FILE_DISPOSITION_POSIX_SEMANTICS` on Windows; propagate `stop` into `scan_delete`.
-7. **Fix quadratic traps:** hash-mapped watch-patch removals (`helm-core/src/listing.rs`), indexed Linux Trash receipt lookup (`helm-platform/src/trash/move_ops.rs`), reusable Windows STA Trash thread (`trash/windows.rs`), single-pass `expand_move` (`helm-ops/src/plan.rs`), and non-quadratic move expansion.
+1. **Reusable 64 KiB `BulkDirReader` buffer** (`quickthorn-platform/src/dir_enum.rs`): eliminates 10 GB of `VirtualAlloc` + zero-page faults in 10k-folder scans; Windows NTFS issues the exact same 395 queries at 64 KiB vs 1 MiB.
+2. **Job-scoped mount identity** (`quickthorn-vfs/src/mount.rs`, `quickthorn-ops/src/engine.rs`): stop probing every mounted drive twice per file (and never inside the `jobs` mutex); validate at job start and on `routing_revision` / batch boundaries, keeping persisted token compatibility.
+3. **Cached process namespace lock handle + batched root revalidation** (`quickthorn-platform/src/namespace_lock.rs`, `quickthorn-vfs/src/local.rs`): keep one Windows named-mutex handle and one Unix `/` fd per process instead of open/close per file; shrink lock hold sections.
+4. **Per-parent capability caching** (`quickthorn-ops/src/engine.rs`): cache `capabilities_at` per parent folder within a job instead of walking ancestors up to 3× per file.
+5. **Proof-producing small-file fast copy + `mtime`/attribute preservation** (`quickthorn-vfs/src/local_fast_copy.rs`, `local.rs`, `quickthorn-ops/src/runner.rs`): copy ≤ 256 KiB local files in one open + worker-reused buffer + in-memory BLAKE3 proof + staging write + timestamp/attribute preservation instead of falling back to generic streaming.
+6. **Fast direct delete + Windows POSIX delete semantics + cancellable delete scan** (`quickthorn-vfs/src/local.rs`, `quickthorn-platform`, `quickthorn-ops/src/plan.rs`): remove redundant `symlink_metadata` before `remove_file`; use `SetFileInformationByHandle(FileDispositionInfoEx)` with `FILE_DISPOSITION_POSIX_SEMANTICS` on Windows; propagate `stop` into `scan_delete`.
+7. **Fix quadratic traps:** hash-mapped watch-patch removals (`quickthorn-core/src/listing.rs`), indexed Linux Trash receipt lookup (`quickthorn-platform/src/trash/move_ops.rs`), reusable Windows STA Trash thread (`trash/windows.rs`), single-pass `expand_move` (`quickthorn-ops/src/plan.rs`), and non-quadratic move expansion.
 
 ### Phase 2 — Throughput engine & native OS primitives
 1. **Cross-drive local fast copy:** bridge distinct `LocalProvider` mounts in `MountedProvider::fast_copy` using `CopyFileExW`/`CopyFile2`, `copy_file_range`, or `fcopyfile`.
@@ -217,7 +217,7 @@ Every phase keeps P1–P4 intact: staged atomic publish, no-replace rename, jour
 ### Phase 3 — Listing floor, instant UI & archive/find speed
 1. **Listing pipeline:** bypass `list_pool` for metadata-complete Windows bulk reads, implement macOS `getattrlistbulk` and Linux `getdents64`+`statx`, fix `is_staging_name` without `to_string_lossy()`, send entry chunks across `pump_loop`, prepare rows/keys outside the table lock, use adaptive batch merges (512 → 64k), and pack name strings in an arena.
 2. **Desktop & TUI perceived speed:** remove the 150 ms desktop filter debounce (immediate first keystroke + latest-wins coalescing), add a bounded recent-listing LRU cache for instant Back/Parent with background reconcile, stop re-reading `settings.toml` on every navigation, coalesce `ListingUpdated` per tab per frame, use count-only queries while initial load hides rows, add scroll-ahead prefetch, add compound navigate/sort/filter queries, wake TUI on core events instead of 100 ms polling, and show the desktop window before pane restore + code-split heavy overlays.
-3. **ZIP index, Find & Journal startup:** generation-keyed ZIP central-directory index + streaming reads, eliminate `helm-cli find` root double-enumeration and metadata work on name-rejected entries, and compacted journal startup checkpoints.
+3. **ZIP index, Find & Journal startup:** generation-keyed ZIP central-directory index + streaming reads, eliminate `quickthorn-cli find` root double-enumeration and metadata work on name-rejected entries, and compacted journal startup checkpoints.
 
 ### Phase 4 — Architectural extensions (dedicated ADRs)
 1. **Streaming copy-while-scanning:** journal plan chunks durably and start copying finished chunks immediately on 100k–1M+ trees (requires an ADR for incremental totals and conflict timing).

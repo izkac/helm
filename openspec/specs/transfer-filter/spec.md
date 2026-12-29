@@ -71,9 +71,9 @@ When a Move or MoveTo carries an active filter, the engine SHALL NOT rename a se
 - **WHEN** `/src/app` holds `main.rs` and `debug.log`, and a move of `/src/app` runs with `exclude_files = ["*.log"]`
 - **THEN** `/dst/app/main.rs` exists, `/src/app/debug.log` and `/src/app` remain, and the job reports one folder kept because it still holds entries
 
-### Requirement: The filter is drivable from helm-cli
-`helm-cli copy` and `helm-cli move` SHALL accept `--filter <TEXT>` and the typed `--include`, `--exclude-files`, `--exclude-folders` (each `;`-separated) and `--match-case` flags. Combining `--filter` with typed flags SHALL be refused as contradictory. With `--json`, the terminal summary SHALL include the filter counts.
+### Requirement: The filter is drivable from quickthorn-cli
+`quickthorn-cli copy` and `quickthorn-cli move` SHALL accept `--filter <TEXT>` and the typed `--include`, `--exclude-files`, `--exclude-folders` (each `;`-separated) and `--match-case` flags. Combining `--filter` with typed flags SHALL be refused as contradictory. With `--json`, the terminal summary SHALL include the filter counts.
 
 #### Scenario: CLI product loop excludes a folder
-- **WHEN** `helm-cli copy --queue Q --wait --json --filter "| node_modules\\" /proj /dst` runs against a fixture tree
+- **WHEN** `quickthorn-cli copy --queue Q --wait --json --filter "| node_modules\\" /proj /dst` runs against a fixture tree
 - **THEN** `/dst/proj` holds every file outside `node_modules`, no `node_modules` folder exists there, and the JSON summary reports `folders_pruned = 1`

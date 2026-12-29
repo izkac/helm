@@ -4,8 +4,8 @@
 MVP NAS browsing via OS-mounted SMB/NFS as Network Locations (assisted mount; no in-app SMB / no GPL in default build).
 ## Requirements
 ### Requirement: Assisted OS mount is the MVP NAS path
-Helm SHALL treat OS-mounted SMB/NFS (and platform-equivalent network volumes)
-as the Phase 5 Tier 3 MVP way to browse a NAS: users mount with the OS; Helm
+Quickthorn SHALL treat OS-mounted SMB/NFS (and platform-equivalent network volumes)
+as the Phase 5 Tier 3 MVP way to browse a NAS: users mount with the OS; Quickthorn
 enumerates those mounts as Locations with kind **network** and opens them
 through the local VFS provider. The default product build MUST NOT depend on
 libsmbclient or other GPL-linked SMB libraries, and MUST NOT ship an in-app
@@ -21,26 +21,26 @@ viability decision.
 #### Scenario: Linux GVfs SMB share directories are network Locations
 - **WHEN** Linux `/proc/mounts` includes a `fuse.gvfsd-fuse` root and that root
   contains a directory named `smb-share:server=…,share=…`
-- **THEN** Helm lists that share directory as a network Location and MUST NOT
+- **THEN** Quickthorn lists that share directory as a network Location and MUST NOT
   list the GVfs FUSE parent as the matching Location
 
 #### Scenario: Default build stays free of GPL SMB deps
-- **WHEN** Helm is built with default features
+- **WHEN** Quickthorn is built with default features
 - **THEN** the dependency graph does not include libsmbclient bindings or
   other GPL-linked SMB client crates for product code
 
 ### Requirement: Operator can verify network mounts are visible
-`helm-cli` SHALL provide a way to list only network-classified drive entries
+`quickthorn-cli` SHALL provide a way to list only network-classified drive entries
 and optionally fail when none are present, so operators can confirm an
-assisted mount is visible to Helm without opening a full workspace session.
+assisted mount is visible to Quickthorn without opening a full workspace session.
 
 #### Scenario: Filter drives to network kind
-- **WHEN** the operator runs `helm-cli drives --kind network`
+- **WHEN** the operator runs `quickthorn-cli drives --kind network`
 - **THEN** only entries whose volume kind is network are printed (one root
   path per line)
 
 #### Scenario: Require at least one network mount
-- **WHEN** the operator runs `helm-cli drives --kind network --require-network`
+- **WHEN** the operator runs `quickthorn-cli drives --kind network --require-network`
   and the probe returns zero network entries
 - **THEN** the process exits non-zero with an actionable error on stderr
 
@@ -52,12 +52,12 @@ assisted mount is visible to Helm without opening a full workspace session.
 
 ### Requirement: SMB assistance prepares an OS-owned mount handoff
 
-Helm SHALL accept an explicit SMB host and share name and produce a bounded,
+Quickthorn SHALL accept an explicit SMB host and share name and produce a bounded,
 non-secret assistance plan containing the current OS, a canonical
 `smb://host/share` URL, an exact copyable platform command, and a structured
-invoke argv that matches that command. Helm MUST validate the host/share,
+invoke argv that matches that command. Quickthorn MUST validate the host/share,
 encode the share as one URL segment, and MUST NOT request, store, or accept
-SMB credentials. Helm MAY spawn the structured argv or the platform URL
+SMB credentials. Quickthorn MAY spawn the structured argv or the platform URL
 handler as specified by the Open sequence; it MUST NOT parse the copyable
 command string through a shell.
 
@@ -67,7 +67,7 @@ command string through a shell.
 
 #### Scenario: Invalid endpoint is refused before launch
 - **WHEN** the host or share is empty, contains controls, or would escape its URL component
-- **THEN** Helm returns a typed validation error and invokes no opener or mount process
+- **THEN** Quickthorn returns a typed validation error and invokes no opener or mount process
 
 #### Scenario: Plan contains no credential channel
 - **WHEN** an assistance plan crosses the API or CLI boundary
@@ -75,14 +75,14 @@ command string through a shell.
 
 ### Requirement: Headless SMB assistance uses the product planner
 
-`helm-cli` SHALL expose a preview command using the same assistance planner as
+`quickthorn-cli` SHALL expose a preview command using the same assistance planner as
 the desktop. Preview SHALL be the default. An explicit `--open` flag SHALL run
 the Open sequence without a pane using the planner mount argv and inherited
 stdio (so a TTY can prompt), refresh network Locations, and report success
 only when a matching network Location is listed.
 
 #### Scenario: CLI preview is inert and stable
-- **WHEN** the operator runs `helm-cli smb-assist nas.local Public`
+- **WHEN** the operator runs `quickthorn-cli smb-assist nas.local Public`
 - **THEN** stdout contains stable OS, URL, and command lines and no process is launched
 
 #### Scenario: CLI open succeeds only when a Location appears
@@ -102,12 +102,12 @@ Otherwise it SHALL start the platform mount for the rebuilt plan URL with
 the interactive wait bound (five minutes), refresh OS network Locations, and
 open a newly correlated Location only when that captured intent remains valid. On Linux
 desktop, that mount SHALL use GIO `mount_enclosing_volume` with GTK
-`MountOperation` so the session can show the OS credential dialog. Helm
+`MountOperation` so the session can show the OS credential dialog. Quickthorn
 MUST NOT read or store the SMB password. CLI Open SHALL use the planner
 `gio mount` argv with inherited stdio so a terminal can prompt. A matching
 Location after invoke SHALL count as success even if the mount reported
 failure. A typed opener error with no matching Location, or a missing
-Location after a successful mount, SHALL leave the pane unchanged. Helm
+Location after a successful mount, SHALL leave the pane unchanged. Quickthorn
 MUST NOT claim it mounted the share.
 
 #### Scenario: Already-mounted share opens the pane without spawning
@@ -116,7 +116,7 @@ MUST NOT claim it mounted the share.
 
 #### Scenario: Already-mounted GIO or gio result is not a failure
 - **WHEN** GIO or `gio mount` reports that the location is already mounted
-- **THEN** Helm treats that as mount success and opens a matching network Location when listed, including a Linux GVfs `smb-share:` path
+- **THEN** Quickthorn treats that as mount success and opens a matching network Location when listed, including a Linux GVfs `smb-share:` path
 
 #### Scenario: Linux desktop Open shows the OS credential dialog
 - **WHEN** the desktop Open command runs on Linux and a matching Location is not already listed
@@ -138,7 +138,7 @@ Target capture and validation SHALL apply to direct, saved and attempt-based Ope
 
 ### Requirement: Startup remount uses planner argv
 
-When auto-reconnect runs for a saved SMB connection, Helm SHALL run the same
+When auto-reconnect runs for a saved SMB connection, Quickthorn SHALL run the same
 Open sequence as interactive Open (skip spawn when listed; invoke mount argv;
 matching Location wins after a failed child) with the short wait bound
 (~2 seconds), no credentials, no credential dialog, and MUST NOT open a pane.

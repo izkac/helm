@@ -1,13 +1,13 @@
 # vcs-svn-changes Specification
 
 ## Purpose
-Let users inspect and navigate SVN working-copy changes from any Helm client, ask the server for out-of-date paths and lock owners only on request, and control whether Helm may run SVN.
+Let users inspect and navigate SVN working-copy changes from any Quickthorn client, ask the server for out-of-date paths and lock owners only on request, and control whether Quickthorn may run SVN.
 
 ## Requirements
 
 ### Requirement: Inspect SVN working-copy changes
 
-Helm SHALL expose working-copy-wide SVN changes from a nested local folder in a separate read-only view with working-copy root, repository URL and scan state. Each row SHALL keep content and property state as separate fields.
+Quickthorn SHALL expose working-copy-wide SVN changes from a nested local folder in a separate read-only view with working-copy root, repository URL and scan state. Each row SHALL keep content and property state as separate fields.
 
 #### Scenario: Mixed local changes
 
@@ -32,11 +32,11 @@ Helm SHALL expose working-copy-wide SVN changes from a nested local folder in a 
 #### Scenario: Jump
 
 - **WHEN** a user jumps to a changed file that still exists
-- **THEN** Helm reveals it in the owning pane and preserves the other pane
+- **THEN** Quickthorn reveals it in the owning pane and preserves the other pane
 
 ### Requirement: Server status is explicit
 
-Helm SHALL contact the SVN server only when the user requests a server check. Local lock tokens SHALL be shown as local state; the current lock owner SHALL be reported only from a server check, labelled with the time it was taken.
+Quickthorn SHALL contact the SVN server only when the user requests a server check. Local lock tokens SHALL be shown as local state; the current lock owner SHALL be reported only from a server check, labelled with the time it was taken.
 
 #### Scenario: Local scan stays offline
 
@@ -50,12 +50,12 @@ Helm SHALL contact the SVN server only when the user requests a server check. Lo
 
 ### Requirement: SVN has its own enable preference
 
-Helm SHALL persist `vcs.svn` independently of `vcs.git`, default it to disabled, show its control only when `svn` is installed, and check it before any SVN process starts.
+Quickthorn SHALL persist `vcs.svn` independently of `vcs.git`, default it to disabled, show its control only when `svn` is installed, and check it before any SVN process starts.
 
 #### Scenario: Disable during a scan
 
 - **WHEN** SVN is disabled while a scan or server check is running
-- **THEN** Helm cancels the process, discards its results and refuses further SVN actions from every entry point
+- **THEN** Quickthorn cancels the process, discards its results and refuses further SVN actions from every entry point
 
 ### Requirement: Local working-copy badges in ordinary panes
 

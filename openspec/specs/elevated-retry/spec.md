@@ -1,7 +1,7 @@
 # elevated-retry Specification
 
 ## Purpose
-Lets a user explicitly retry eligible access-denied local item failures with administrator rights through the operating system's consent prompt and a one-shot, digest-bound helper process, while Helm itself stays unprivileged.
+Lets a user explicitly retry eligible access-denied local item failures with administrator rights through the operating system's consent prompt and a one-shot, digest-bound helper process, while Quickthorn itself stays unprivileged.
 
 ## Requirements
 
@@ -25,7 +25,7 @@ Every recorded or parked item failure SHALL report an elevation eligibility: `El
 - **THEN** that scan failure reports `Ineligible` with reason `UnsupportedOperation`
 
 ### Requirement: Elevated retry is explicit and previewed before any consent prompt
-Helm SHALL never request elevation automatically. A retry with administrator rights SHALL start only from an explicit request naming one job: either its current parked failure, or a selection of its eligible recorded failures. Before requesting OS consent, Helm SHALL build a manifest of the exact actions (paths, operation, conflict choice, identity fingerprints) and SHALL make it reviewable: frontends show a confirmation listing the actions through a window of at most 128 rows with the total, and a dry run returns the manifest and its digest without launching anything. An apply that carries an expected digest SHALL be refused when the rebuilt review record has a different digest.
+Quickthorn SHALL never request elevation automatically. A retry with administrator rights SHALL start only from an explicit request naming one job: either its current parked failure, or a selection of its eligible recorded failures. Before requesting OS consent, Quickthorn SHALL build a manifest of the exact actions (paths, operation, conflict choice, identity fingerprints) and SHALL make it reviewable: frontends show a confirmation listing the actions through a window of at most 128 rows with the total, and a dry run returns the manifest and its digest without launching anything. An apply that carries an expected digest SHALL be refused when the rebuilt review record has a different digest.
 
 The review digest returned by dry run and supplied as `--expect-digest` is BLAKE3 over one canonical review record. It contains the origin job ID, requesting user and ordered actions with their kinds, absolute paths, exact attribute values, conflict choices and full fingerprints for every source, destination parent and overwrite target (volume, file ID, kind, size, modification time and link count). It excludes the protocol version, elevated job ID, creation time, nonce and deadline. Apply SHALL rebuild that record and compare the review digest before any consent prompt. A mismatch stops the request. The launch manifest SHALL embed that same record unchanged, without another fingerprint pass, and add version, elevated job ID, creation time, fresh nonce and deadline. The helper SHALL check a separate BLAKE3 launch digest over the exact manifest bytes delivered over the channel, including the embedded review record.
 
@@ -42,7 +42,7 @@ The review digest returned by dry run and supplied as `--expect-digest` is BLAKE
 - **THEN** the plan contains two actions and reports the third as ineligible with its reason
 
 ### Requirement: Elevated work runs in a one-shot helper through the OS consent mechanism
-Helm SHALL remain unprivileged. Each elevated request SHALL launch one `helm-elevate` helper process through the OS consent mechanism — Windows UAC through `ShellExecuteEx` with the `runas` verb, Linux polkit through `pkexec` with an action that requires authentication every time — and the helper SHALL exit after processing that one request. Helm SHALL NOT install, start or keep any persistent elevated process, service or cached authorization. One request SHALL carry at most 4,096 actions and at most 1 MiB of manifest; larger selections SHALL be split into consecutive requests, each with its own consent. On macOS, and wherever no interactive session or consent agent exists, elevation SHALL report unavailable with a typed reason.
+Quickthorn SHALL remain unprivileged. Each elevated request SHALL launch one `quickthorn-elevate` helper process through the OS consent mechanism — Windows UAC through `ShellExecuteEx` with the `runas` verb, Linux polkit through `pkexec` with an action that requires authentication every time — and the helper SHALL exit after processing that one request. Quickthorn SHALL NOT install, start or keep any persistent elevated process, service or cached authorization. One request SHALL carry at most 4,096 actions and at most 1 MiB of manifest; larger selections SHALL be split into consecutive requests, each with its own consent. On macOS, and wherever no interactive session or consent agent exists, elevation SHALL report unavailable with a typed reason.
 
 #### Scenario: One request, one prompt, one process
 - **WHEN** a user retries three eligible failures with administrator rights and approves the prompt
@@ -57,7 +57,7 @@ Helm SHALL remain unprivileged. Each elevated request SHALL launch one `helm-ele
 - **THEN** the elevated job ends with consent outcome `ConsentUnavailable` and no file changes
 
 ### Requirement: The helper executes only the digest-bound manifest
-Helm SHALL pass the BLAKE3 digest of the manifest on the helper's command line and SHALL deliver the manifest over an inherited (Linux) or first-instance named-pipe (Windows) channel, never through a file. The helper SHALL refuse to act when the received bytes do not match the digest, the launch deadline has passed, the nonce was already used, the requesting user does not match the manifest (Linux `PKEXEC_UID`; Windows pipe server SID), or on Windows the pipe server is not the Helm process named in its arguments. The helper SHALL perform only the closed action kinds listed in the manifest, in order, with no recursion, wildcards, shell or path expansion, and SHALL write nothing outside the action targets.
+Quickthorn SHALL pass the BLAKE3 digest of the manifest on the helper's command line and SHALL deliver the manifest over an inherited (Linux) or first-instance named-pipe (Windows) channel, never through a file. The helper SHALL refuse to act when the received bytes do not match the digest, the launch deadline has passed, the nonce was already used, the requesting user does not match the manifest (Linux `PKEXEC_UID`; Windows pipe server SID), or on Windows the pipe server is not the Quickthorn process named in its arguments. The helper SHALL perform only the closed action kinds listed in the manifest, in order, with no recursion, wildcards, shell or path expansion, and SHALL write nothing outside the action targets.
 
 #### Scenario: A tampered manifest is refused
 - **WHEN** the manifest bytes received by the helper differ from the digest it was launched with
@@ -69,7 +69,7 @@ Helm SHALL pass the BLAKE3 digest of the manifest on the helper's command line a
 
 #### Scenario: A replayed request is refused
 - **WHEN** a second helper connects with a nonce that was already served
-- **THEN** Helm refuses the connection and no action is performed
+- **THEN** Quickthorn refuses the connection and no action is performed
 
 ### Requirement: The helper refuses changed paths and link redirection
 Before each action the helper SHALL resolve every path from the volume root with no-follow, handle-relative opens, SHALL refuse any symbolic link, junction, mount point or other reparse point anywhere on the path including the leaf (`LinkOnPath`), SHALL re-check the manifest's identity fingerprints on the opened handles (`Changed` on mismatch), and SHALL perform the mutation relative to the verified parent handle. It SHALL create destinations with no-replace semantics and replace only an existing destination whose exact fingerprint is in the manifest and whose original conflict decision was overwrite (`DestinationOccupied` otherwise). It SHALL refuse attribute changes and replacement of regular files with more than one hard link (`MultipleHardLinks`). File copies SHALL be staged in the verified destination parent and published atomically. Before publication a copy SHALL carry the source's modification time and, on Windows, its attributes and named streams when both volumes support them. On Linux it SHALL carry the permission bits without set-user-ID, set-group-ID, sticky, group-write or other-write. A folder created on Linux SHALL get the reviewed permission bits of the folder it copies, or `0755` when it copies none, under the same limits and always with full owner access.
@@ -125,14 +125,14 @@ Each elevated job SHALL be linked to its origin job and its history entry SHALL 
 - **THEN** global undo reports `Unavailable` with a reason saying the change was made with administrator rights
 
 ### Requirement: The helper is used only from an administrator-protected location
-Helm SHALL resolve `helm-elevate` beside its own executable and SHALL report elevation unavailable (`HelperNotProtected`) unless the helper file and every ancestor directory are not writable by the current user or non-administrator groups, and `HelperMissing` when the file is absent. Release builds SHALL have no override; an unprotected helper MAY be allowed only in debug builds compiled with a dedicated development feature.
+Quickthorn SHALL resolve `quickthorn-elevate` beside its own executable and SHALL report elevation unavailable (`HelperNotProtected`) unless the helper file and every ancestor directory are not writable by the current user or non-administrator groups, and `HelperMissing` when the file is absent. Release builds SHALL have no override; an unprotected helper MAY be allowed only in debug builds compiled with a dedicated development feature.
 
 #### Scenario: Portable build cannot elevate
-- **WHEN** Helm runs from a folder the user can write, such as an extracted AppImage or a per-user directory
+- **WHEN** Quickthorn runs from a folder the user can write, such as an extracted AppImage or a per-user directory
 - **THEN** access-denied failures report `Ineligible` with reason `HelperNotProtected`
 
-### Requirement: Elevated retry is drivable from helm-cli with JSON and a dry run
-`helm-cli` SHALL expose `queue retry-elevated <JOB> [--item N...] [--dry-run] [--expect-digest D] [--json] --queue DIR` for a job's eligible recorded failures and `queue resolve-failure <JOB> --decision retry-elevated [--dry-run] [--json]` for its parked failure. JSON output SHALL include eligibility reasons, the manifest window, digest and prompt count for a dry run, and the elevated job id, consent outcome and item outcomes after an apply. The CLI SHALL wait until the elevated job ends and exit non-zero unless every action is `Done`.
+### Requirement: Elevated retry is drivable from quickthorn-cli with JSON and a dry run
+`quickthorn-cli` SHALL expose `queue retry-elevated <JOB> [--item N...] [--dry-run] [--expect-digest D] [--json] --queue DIR` for a job's eligible recorded failures and `queue resolve-failure <JOB> --decision retry-elevated [--dry-run] [--json]` for its parked failure. JSON output SHALL include eligibility reasons, the manifest window, digest and prompt count for a dry run, and the elevated job id, consent outcome and item outcomes after an apply. The CLI SHALL wait until the elevated job ends and exit non-zero unless every action is `Done`.
 
 #### Scenario: Dry run and apply from a script
 - **WHEN** a script runs `queue retry-elevated 7 --dry-run --json`, then `queue retry-elevated 7 --expect-digest <digest> --json`, and the prompt is approved
@@ -143,7 +143,7 @@ Helm SHALL resolve `helm-elevate` beside its own executable and SHALL report ele
 - **THEN** the command reports `ConsentDeclined` in JSON and exits non-zero with no file changed
 
 ### Requirement: Desktop and TUI offer elevated retry only when available
-The desktop and the TUI SHALL show **Retry with administrator rights** on a parked failure card (local key **E**) and in a job's Details → Issues view for eligible finished failures only when the engine reports it available, and SHALL otherwise show the typed reason in plain words. Choosing it SHALL first show Helm's confirmation of the exact actions; confirming SHALL request OS consent. While the prompt is open the elevated job SHALL be shown as waiting for administrator approval, the workspace SHALL stay usable, and the final consent and item outcomes SHALL be shown.
+The desktop and the TUI SHALL show **Retry with administrator rights** on a parked failure card (local key **E**) and in a job's Details → Issues view for eligible finished failures only when the engine reports it available, and SHALL otherwise show the typed reason in plain words. Choosing it SHALL first show Quickthorn's confirmation of the exact actions; confirming SHALL request OS consent. While the prompt is open the elevated job SHALL be shown as waiting for administrator approval, the workspace SHALL stay usable, and the final consent and item outcomes SHALL be shown.
 
 #### Scenario: Unavailable offer shows a reason
 - **WHEN** a parked access-denied failure is ineligible because the helper is not protected

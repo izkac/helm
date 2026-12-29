@@ -6,7 +6,7 @@ Allows users to batch-modify file and directory timestamps, Windows attributes, 
 ## Requirements
 
 ### Requirement: ChangeAttributes mutates only requested fields across capable providers
-Helm SHALL expose `file.change_attributes` backed by `JobRequest::ChangeAttributes` accepting target paths, optional `recursive: bool`, and tri-state attribute patches (`mtime`, `atime`, Windows `read_only`/`hidden`/`archive`, POSIX `mode`). Omitted fields MUST remain unchanged. When a provider does not support a requested attribute (such as POSIX mode on Windows or any attribute write on an archive), the item SHALL fail with a typed `Unsupported` error rather than silently ignoring the request.
+Quickthorn SHALL expose `file.change_attributes` backed by `JobRequest::ChangeAttributes` accepting target paths, optional `recursive: bool`, and tri-state attribute patches (`mtime`, `atime`, Windows `read_only`/`hidden`/`archive`, POSIX `mode`). Omitted fields MUST remain unchanged. When a provider does not support a requested attribute (such as POSIX mode on Windows or any attribute write on an archive), the item SHALL fail with a typed `Unsupported` error rather than silently ignoring the request.
 
 #### Scenario: Updating mtime preserves other attributes
 - **WHEN** `file.change_attributes` sets `mtime = T` on a selected file with all other patch fields omitted

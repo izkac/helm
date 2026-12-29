@@ -6,7 +6,7 @@ TBD - created by archiving change global-file-operation-undo. Update Purpose aft
 ## Requirements
 
 ### Requirement: Undo is one global single-step action
-Helm SHALL maintain a bounded workspace-global LIFO undo stack (capped by `ops.undo_max_steps` and `ops.undo_backup_max_mb`) ordered by submission sequence of completed mutating jobs, plus a companion workspace-global redo stack. Both stacks MUST NOT depend on the active pane, cursor, tab, or frontend. Neither undo nor redo SHALL be available while any mutating job is active, parked, paused, or recovered.
+Quickthorn SHALL maintain a bounded workspace-global LIFO undo stack (capped by `ops.undo_max_steps` and `ops.undo_backup_max_mb`) ordered by submission sequence of completed mutating jobs, plus a companion workspace-global redo stack. Both stacks MUST NOT depend on the active pane, cursor, tab, or frontend. Neither undo nor redo SHALL be available while any mutating job is active, parked, paused, or recovered.
 
 #### Scenario: Focus changes do not change undo ownership
 - **WHEN** a copy from the left pane to the right pane completes, followed by a rename, and focus moves to either pane
@@ -49,14 +49,14 @@ Permanent delete and every other irreversible action SHALL push an explicit unav
 
 #### Scenario: Permanent delete cannot be undone
 - **WHEN** a reversible copy completes, then `file.delete_permanent` completes, and the user invokes `file.undo`
-- **THEN** Helm returns a typed unavailable error stating that permanent delete cannot be undone, submits no reverse job, and does not touch the older copy
+- **THEN** Quickthorn returns a typed unavailable error stating that permanent delete cannot be undone, submits no reverse job, and does not touch the older copy
 
 #### Scenario: Unsupported trash restore is honest
 - **WHEN** trash succeeds but its backend cannot return an exact restore receipt
 - **THEN** the top of the undo stack reports that in-app undo is unavailable while preserving the original trash success
 
 ### Requirement: Undo refuses stale or colliding state
-Before reversing, Helm SHALL check every destructive inverse against its
+Before reversing, Quickthorn SHALL check every destructive inverse against its
 recorded proof and every restore/relocation destination for collision. It
 MUST refuse rather than delete a changed result, replace an occupied original
 path, infer identity from a filename, or offer a force-overwrite path.
@@ -95,7 +95,7 @@ safe inverse. The reverse plan SHALL contain those successful effects only.
 - **THEN** undo reverses only the successful copied item and does not touch the refused source or destination
 
 ### Requirement: Unsupported inverse operations explain recovery concisely
-A completed rename or trash action without safe inverse support SHALL replace Undo with an unavailable barrier and a short actionable reason. On Windows and Linux, trash without an exact receipt SHALL name Helm's Trash view (the Recycle Bin on Windows) as the recovery route. On macOS it SHALL name the Finder Trash. Provider paths and internal proof terminology SHALL NOT be needed to understand the primary reason. The original action SHALL remain successful. No weaker identity proof SHALL be substituted to arm Undo.
+A completed rename or trash action without safe inverse support SHALL replace Undo with an unavailable barrier and a short actionable reason. On Windows and Linux, trash without an exact receipt SHALL name Quickthorn's Trash view (the Recycle Bin on Windows) as the recovery route. On macOS it SHALL name the Finder Trash. Provider paths and internal proof terminology SHALL NOT be needed to understand the primary reason. The original action SHALL remain successful. No weaker identity proof SHALL be substituted to arm Undo.
 
 #### Scenario: Unsupported rename remains successful
 - **WHEN** a rename completes on a provider without guarded relocation support
@@ -103,11 +103,11 @@ A completed rename or trash action without safe inverse support SHALL replace Un
 
 #### Scenario: Windows trash returns an exact receipt when PostDeleteItem identifies the item
 - **WHEN** a Windows trash job recycles one or more items via `IFileOperation` and the Recycle Bin shell item metadata is verified
-- **THEN** Helm returns exact restore receipts, arms global Undo, restores those exact items without overwriting any occupied destination, and detects missing or spent items if restored or purged elsewhere
+- **THEN** Quickthorn returns exact restore receipts, arms global Undo, restores those exact items without overwriting any occupied destination, and detects missing or spent items if restored or purged elsewhere
 
 #### Scenario: Windows trash without a verifiable receipt points to the Trash view
 - **WHEN** a Windows trash job completes without a verifiable exact receipt
-- **THEN** Undo is unavailable, and its reason says to restore the item from Trash in Helm or from the Recycle Bin
+- **THEN** Undo is unavailable, and its reason says to restore the item from Trash in Quickthorn or from the Recycle Bin
 
 ### Requirement: Local undo identity is native and strong on Linux and Windows NTFS
 The local provider SHALL claim strong mutation proofs, undo backups and guarded relocation only where the platform proves object identity from the file system itself: device and inode on Linux, and volume serial number plus file ID read from an open handle on Windows (ADR-0150). Proofs SHALL also cover the platform change time and either content (or a directory's direct child names) or, for a file above 64 KiB, its attributes, size and modification time read while nobody is writing to it (ADR-0218), so a same-size edit or a replacement under the same name is detected. A copy MUST NOT be slowed down or read again to prove it. A Windows relocation token SHALL be the volume serial, file ID and creation time, which survive a same-volume rename and content edits but not a replacement. A Windows volume whose file system is not NTFS, a volume that reports no file ID, a file ID wider than 64 bits or a reparse-point ancestor SHALL report the capabilities unavailable. Size and modification time alone SHALL NOT arm Undo. Any other result the provider cannot prove SHALL leave a short plain reason with no internal path or error text.
@@ -134,7 +134,7 @@ The local provider SHALL claim strong mutation proofs, undo backups and guarded 
 
 #### Scenario: Cross-volume move undo moves files back without overwriting
 - **WHEN** a move crosses volumes (expanding to copy-then-delete with strong destination proofs) and completes cleanly, and the user invokes global undo
-- **THEN** Helm recreates removed source directories, copies each unchanged file back to its vacant original path without overwriting, removes the destination entry guarded by its proof (restoring any overwrite backup), and removes empty destination directories leaf-first; if the destination was edited or the original path is occupied, undo refuses and leaves both sides intact
+- **THEN** Quickthorn recreates removed source directories, copies each unchanged file back to its vacant original path without overwriting, removes the destination entry guarded by its proof (restoring any overwrite backup), and removes empty destination directories leaf-first; if the destination was edited or the original path is occupied, undo refuses and leaves both sides intact
 
 #### Scenario: Unprovable result explains itself without internals
 - **WHEN** a local result is published where no strong proof can be captured
@@ -152,11 +152,11 @@ A completed restore-from-trash, purge-from-trash or empty-trash job SHALL publis
 - **THEN** a typed unavailable error with the restore reason is returned and no reverse job is submitted
 
 #### Scenario: Restoring the receipt's item spends the receipt
-- **WHEN** an item trashed by Helm with an exact receipt is restored from the Trash view, and an older undo entry for that trash is later invoked
+- **WHEN** an item trashed by Quickthorn with an exact receipt is restored from the Trash view, and an older undo entry for that trash is later invoked
 - **THEN** undo refuses as missing or spent and changes nothing
 
 ### Requirement: Redo reverses the most recently undone step safely
-Helm SHALL expose `file.redo` to durably pop the top ready entry from the global redo stack and submit one journaled forward job through the operation engine, enforcing the exact same proof, staleness, and collision checks as `file.undo`. Upon clean completion, the redone action SHALL return to the top of the undo stack. Submitting any new ordinary mutating job SHALL clear the redo stack.
+Quickthorn SHALL expose `file.redo` to durably pop the top ready entry from the global redo stack and submit one journaled forward job through the operation engine, enforcing the exact same proof, staleness, and collision checks as `file.undo`. Upon clean completion, the redone action SHALL return to the top of the undo stack. Submitting any new ordinary mutating job SHALL clear the redo stack.
 
 #### Scenario: Undo followed by redo restores the operation
 - **WHEN** a local rename `a.txt -> b.txt` completes, `file.undo` restores `a.txt`, and `file.redo` runs
@@ -167,7 +167,7 @@ Helm SHALL expose `file.redo` to durably pop the top ready entry from the global
 - **THEN** the redo stack is empty and `file.redo` refuses with a typed unavailable error
 
 ### Requirement: Undo stack enforces step count and backup byte budgets
-Helm SHALL enforce `ops.undo_max_steps` and `ops.undo_backup_max_mb` by evicting the oldest entries from the bottom of the undo stack and reclaiming their journal-owned backup files atomically. If a single job's overwrite backup exceeds `ops.undo_backup_max_mb`, the job SHALL still succeed and push a concise size-limit undo barrier rather than failing the operation or exceeding disk budgets.
+Quickthorn SHALL enforce `ops.undo_max_steps` and `ops.undo_backup_max_mb` by evicting the oldest entries from the bottom of the undo stack and reclaiming their journal-owned backup files atomically. If a single job's overwrite backup exceeds `ops.undo_backup_max_mb`, the job SHALL still succeed and push a concise size-limit undo barrier rather than failing the operation or exceeding disk budgets.
 
 #### Scenario: Oldest undo entries evict cleanly when step cap is exceeded
 - **WHEN** `ops.undo_max_steps = 2` and three reversible `mkdir` jobs complete in order

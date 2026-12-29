@@ -4,8 +4,8 @@ python report.py results.jsonl --before older.jsonl         ... next to older re
 python report.py results.jsonl --page out.html notes.html   write the page; notes.html holds its texts"""
 import json,os,statistics as st,sys
 HERE=os.path.dirname(os.path.abspath(__file__))
-# tool: (label, group); groups: h Helm, w Windows and command-line tools, c other products
-T={'core':('Helm core','h'),'corefast':('Helm core, Fast mode','h'),'desktop':('Helm desktop','h'),'cli':('helm-cli (new process)','h'),'clifast':('helm-cli, Fast mode','h'),
+# tool: (label, group); groups: h Quickthorn, w Windows and command-line tools, c other products
+T={'core':('Quickthorn core','h'),'corefast':('Quickthorn core, Fast mode','h'),'desktop':('Quickthorn desktop','h'),'cli':('quickthorn-cli (new process)','h'),'clifast':('quickthorn-cli, Fast mode','h'),
  'robocopy8':('robocopy, 8 threads','w'),'robocopy1':('robocopy, 1 thread','w'),'robocopyJ':('robocopy, unbuffered','w'),'xcopy':('xcopy','w'),'copycmd':('copy (cmd)','w'),'movecmd':('move (cmd)','w'),
  'rmdir':('rmdir /s /q','w'),'psremove':('PowerShell Remove-Item','w'),'robomir':('robocopy mirror from empty','w'),'dir':('dir (cmd)','w'),'ps':('PowerShell','w'),'fd':('fd','w'),'rg':('ripgrep','w'),'where':('where','w'),'findstr':('findstr','w'),
  '7z':('7-Zip','c'),'7z0':('7-Zip, no compression','c'),'tar':('tar (Windows)','w'),'explorer':('Explorer copy engine','c'),'tc':('Total Commander','c'),'dc':('Double Commander','c'),'fastcopy':('FastCopy','c'),'teracopy':('TeraCopy','c'),'far':('Far Manager','c'),'everything':('Everything (index)','c')}
@@ -16,7 +16,7 @@ O=[('copy-one','Copy one folder','5,000 files of 5 KB in 100 subfolders, same dr
  ('pack','Create a ZIP','2,831 files, 47 MB'),('unpack','Unpack a ZIP','2,831 files, 47 MB')]
 f=lambda s:'–' if s is None else f'{s*1000:.0f} ms' if s<1 else f'{s:.2f} s' if s<10 else f'{s:.1f} s'
 NOTE={('names','everything'):'Searches an index prepared beforehand',('copy-big','tc'):'Freshly started; repeat copies in the same window took 1.8 to 2.0 s'}
-SPEC={('pack','ps'):'PowerShell Compress-Archive',('unpack','ps'):'PowerShell Expand-Archive',('pack','7z'):'7-Zip, compressed (12 MB)',('pack','7z0'):'7-Zip, not compressed (47 MB)',('pack','tar'):'tar, compressed (12 MB)',('pack','tc'):'Total Commander, compressed (12 MB)',('pack','cli'):'helm-cli, compressed (17 MB)',('pack','desktop'):'Helm desktop, compressed (17 MB)',('names','everything'):'Everything (ready index)'}
+SPEC={('pack','ps'):'PowerShell Compress-Archive',('unpack','ps'):'PowerShell Expand-Archive',('pack','7z'):'7-Zip, compressed (12 MB)',('pack','7z0'):'7-Zip, not compressed (47 MB)',('pack','tar'):'tar, compressed (12 MB)',('pack','tc'):'Total Commander, compressed (12 MB)',('pack','cli'):'quickthorn-cli, compressed (17 MB)',('pack','desktop'):'Quickthorn desktop, compressed (17 MB)',('names','everything'):'Everything (ready index)'}
 def read(p):
     D={}
     for l in open(p,encoding='utf8'):

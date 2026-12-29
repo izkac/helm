@@ -1,14 +1,14 @@
-# Helm user guide
+# Quickthorn user guide
 
-End-user guide for the Helm desktop file manager. For building from source,
-CLI scripting, and agent/developer workflows, see [running-helm.md](running-helm.md).
+End-user guide for the Quickthorn desktop file manager. For building from source,
+CLI scripting, and agent/developer workflows, see [running-quickthorn.md](running-quickthorn.md).
 Total Commander users: start with [tc-migration.md](tc-migration.md).
 To run a command from a file pane, try the [Windows command line walkthrough](#try-the-command-line-on-windows).
 
 ## Install / open
 
 **From an installer** (when you have a release build): install the AppImage/deb,
-MSI, or macOS app from a GitHub Release, then launch Helm. Installers are
+MSI, or macOS app from a GitHub Release, then launch Quickthorn. Installers are
 **unsigned**, so Windows and macOS warn before the first launch; see
 [packaging.md](packaging.md) for what to expect. In 0.9.0 the Windows version is
 ready to use; the Linux and macOS versions are previews.
@@ -16,18 +16,18 @@ ready to use; the Linux and macOS versions are previews.
 **From source** (developers):
 
 ```bash
-cd apps/helm-desktop/frontend && npm ci && npm run build && cd ../../..
-cargo run --release -p helm-desktop -- /path/you/want
+cd apps/quickthorn-desktop/frontend && npm ci && npm run build && cd ../../..
+cargo run --release -p quickthorn-desktop -- /path/you/want
 ```
 
 Omit the path to open on the current working directory. You get dual panes over
 real directories and an operation queue for file jobs.
 
-There is also a terminal UI (`helm-tui`) for ssh sessions. In it a person can use dual panes, jobs, dialogs, Find, the viewer, quick view, locations, connections, Settings, Help, and Commands. Commands is the palette: `Ctrl+P` opens it in the default preset, the title is `Commands`, and the query line is `Search:`. Find keeps Escape as cancel. Desktop Escape still hides Find. Settings is `Ctrl+,` where the terminal reports that chord, and always reachable from Commands (`ui.settings_open`). Themes are System, Dark, Daylight (`light`), and Night Helm (`night-helm`). Help is F1, and Unassigned sits directly after Panel. Directory names show one trailing `/`; the size column can still say `<DIR>`. Favorites: `Ctrl+D` opens the picker, and the manager is a separate screen. Quick view paints one Close word (`Ctrl+Q Close`). This guide focuses on the desktop app.
+There is also a terminal UI (`quickthorn-tui`) for ssh sessions. In it a person can use dual panes, jobs, dialogs, Find, the viewer, quick view, locations, connections, Settings, Help, and Commands. Commands is the palette: `Ctrl+P` opens it in the default preset, the title is `Commands`, and the query line is `Search:`. Find keeps Escape as cancel. Desktop Escape still hides Find. Settings is `Ctrl+,` where the terminal reports that chord, and always reachable from Commands (`ui.settings_open`). Themes are System, Dark, Daylight (`light`), and Night Quickthorn (`night-quickthorn`). Help is F1, and Unassigned sits directly after Panel. Directory names show one trailing `/`; the size column can still say `<DIR>`. Favorites: `Ctrl+D` opens the picker, and the manager is a separate screen. Quick view paints one Close word (`Ctrl+Q Close`). This guide focuses on the desktop app.
 
 ## Navigation
 
-Helm is dual-pane. **Tab** switches the active pane. **Enter** runs
+Quickthorn is dual-pane. **Tab** switches the active pane. **Enter** runs
 `file.activate` on the current row: directories, synthetic `..` parents, and
 allowlisted archives navigate once; a platform-runnable file launches; an
 ordinary local file opens with its association (`file.open_system` is
@@ -58,7 +58,7 @@ drive root. The TUI shows it as `↑ ..`.
 
 Press **Shift+F2** (Compare Directories) to replace the marks in both panes
 with regular files found only in that pane or newer than their matching file
-in the other pane. Helm compares the loaded rows using each pane's filters and
+in the other pane. Quickthorn compares the loaded rows using each pane's filters and
 hidden-file setting. Equal or unknown modification times leave matching files
 unmarked. The comparison keeps both cursors and the active pane in place and
 uses only the metadata already loaded in the two listings.
@@ -69,7 +69,7 @@ permission and a supported shebang or binary is launched with that exact path as
 argv0 and the containing directory as cwd. macOS application bundles (`.app`)
 and Windows runnables (`.exe`, `.com`, `.bat`, `.cmd`, `.msi`) use their native
 launch route; those adapters are compile- and unit-tested, not natively run on
-this Linux host. Helm does not execute Windows scripts on POSIX, does not invent
+this Linux host. Quickthorn does not execute Windows scripts on POSIX, does not invent
 a shell for an empty shebang, and does not concatenate a command string. Success
 means the OS accepted the handoff, not that a window appeared.
 
@@ -80,7 +80,7 @@ the cursor in the other pane. **Alt+F1** / **Alt+F2** open the locations / drive
 menu for the left / right pane. Each tab keeps the sort order you choose as you navigate between
 folders. **Ctrl+R** refreshes the active pane and keeps its current sort order.
 Changes made by other programs appear on their own. On Windows drives inside WSL
-(`/mnt/c`) that can take a few seconds, because Helm has to look for them there.
+(`/mnt/c`) that can take a few seconds, because Quickthorn has to look for them there.
 **Ctrl+D** opens Favorites & folders (Total Commander's directory hotlist).
 Search saved places, recent folders, open
 tabs and saved servers, or enter a folder path. On a saved favorite, **F2** renames it and
@@ -110,7 +110,7 @@ identity so core can refuse a stale listing. Tab labels
 are native controls: click a background label to activate its opaque tab, or use
 its separately named close button to close it without activating it first.
 
-Right-click a file row to open its command menu; Helm first makes that exact row
+Right-click a file row to open its command menu; Quickthorn first makes that exact row
 the cursor, so actions such as View and Rename target what you clicked. With a
 file list focused, **Shift+F10** or the **Menu** key opens the same menu for the
 current cursor. On Windows, choose **Windows Explorer Menu…** inside either the
@@ -119,8 +119,8 @@ open the native Windows Explorer shell menu (TortoiseGit, TortoiseSVN, 7-Zip,
 etc.) in an isolated helper process. Prefer Explorer on plain right-click (like
 Total Commander)? Set **Settings → General → Right-click menu** (`ui.context_menu`)
 to **Windows Explorer menu** — plain right-click then opens Explorer with quick
-Helm actions at the top (falling back to Helm's menu for archive/remote items),
-while **Shift+Right-click** and **Ctrl+Shift+F10** open Helm's menu. Labels and shortcut hints come from the
+Quickthorn actions at the top (falling back to Quickthorn's menu for archive/remote items),
+while **Shift+Right-click** and **Ctrl+Shift+F10** open Quickthorn's menu. Labels and shortcut hints come from the
 live command registry, so a binding changed in Settings appears the next time
 the menu opens. Use Arrow keys, **Home**, **End**, **Enter** / **Space**, and
 **Escape**; keyboard dismissal returns focus to the originating file list.
@@ -133,7 +133,7 @@ status bar, or blank space below the rows. Use this menu to paste, create a
 folder or file, add a favorite, refresh, sort or inspect the current folder.
 Opening it does not change your marks, and none of its actions
 use the marked files. If the pane shows another folder or tab by the time you
-choose an action, Helm refuses and asks you to open the menu again. An action
+choose an action, Quickthorn refuses and asks you to open the menu again. An action
 that cannot run right now (for example Paste while another clipboard action is
 still finishing) is shown disabled with the reason.
 
@@ -159,8 +159,8 @@ Nothing is decided when the button is drawn.
 and **Find files** is a toolbar button. That matters if you hide the bottom
 shortcut bar: those stay reachable, because they are not in the bar you
 hid. The Settings popover opens Open Settings and Keyboard Help, then four
-named themes (Daylight, Night Helm, System, Dark), each with a one-line description
-(Night Helm is the navy reference theme; Dark is the original neutral graphite one),
+named themes (Daylight, Night Quickthorn, System, Dark), each with a one-line description
+(Night Quickthorn is the navy reference theme; Dark is the original neutral graphite one),
 and More appearance settings. `Ctrl+,` opens Settings directly.
 Cycle Theme remains available from the command palette; it is no longer a row
 in this menu. Every toolbar action is an existing command taking its existing
@@ -204,7 +204,7 @@ focus to the entrance; **Tab** closes and continues the focus order. An outside
 press closes without clicking through. Menu keys do not run workspace commands.
 
 In the full picker, type a name, alias, group or part of a path. Letters typed
-in order with gaps also match: `prjhlm` finds `Projects\helm`. Such loose
+in order with gaps also match: `prjqck` finds `Projects\quickthorn`. Such loose
 matches always appear after exact, prefix and substring matches, and those
 whose letters start words come first. Typing in the **All** list also finds
 saved SFTP and SMB servers by nickname, host or share; they are labelled
@@ -258,7 +258,7 @@ to remote servers.
 | Double Commander | UTF-8 XML containing `DirectoryHotList/HotDir`: normally `doublecmd.xml` in 1.1, or `localconfig.xml` in 1.2. `Name` and `Path` are required; `Target` supplies a pair's second side. Menu/accelerator rules match TC. `cm_` commands are skipped and sort attributes are dropped with a note. DTDs and external entities are refused. |
 | Explorer Quick Access | Windows only; no source file. The explicit preview reads filesystem folders from Quick Access. Windows exposes no documented pinned/frequent distinction, so every row says pin state is unknown and starts unchecked. Select only folders you want; nothing imports without a selection. |
 | GTK bookmarks | A UTF-8 bookmarks file, normally `$XDG_CONFIG_HOME/gtk-3.0/bookmarks` (also GTK 4), with legacy `~/.gtk-bookmarks` as another explicitly selectable source. Each line contains a URI and optional label. `file://` paths decode percent escapes once; `sftp://` and `smb://` need saved connections. Virtual and other schemes are unsupported. |
-| Helm portable favorites | A separately exported `helm-favorites` version 1 TOML document. It preserves order, groups, aliases, quick-key slots, pairs, view presets, Dynamic targets and safe repair information. The current personal `hotlist.toml` store is not this sharing format. |
+| Quickthorn portable favorites | A separately exported `quickthorn-favorites` version 1 TOML document. It preserves order, groups, aliases, quick-key slots, pairs, view presets, Dynamic targets and safe repair information. The current personal `hotlist.toml` store is not this sharing format. |
 
 Finder sidebar import is unsupported: its `.sfl2`/`.sfl3` archive is undocumented
 and the `LSSharedFileList` API is deprecated. Windows UNC imports are also
@@ -287,7 +287,7 @@ Undo receipts do not survive process exit; Ctrl+Z remains file-job Undo.
 Choose **Manage favorites → Export…**, a format and destination, then
 **Export favorites**. An existing file needs **Replace file** confirmation;
 **Keep existing file** leaves it alone. Favorites stores and their backups are
-forbidden destinations. Writes are atomic. **Helm portable favorites** is the
+forbidden destinations. Writes are atomic. **Quickthorn portable favorites** is the
 sharing format above: machine-local favorite, group and connection IDs,
 revisions, usage history and keymap bindings are omitted. **GTK bookmarks** writes
 only representable literal single-folder targets; groups, aliases, quick keys,
@@ -299,17 +299,17 @@ but no credentials. Credential-bearing legacy rows are redacted into repair
 entries in portable output or omitted from GTK, rather than sharing their secrets.
 Review the file before sharing if folder or server names are private.
 
-The terminal has no import/export wizard. Use [the CLI](running-helm.md#favorites-import-and-export)
-against the same favorites path (`--store` there, `HELM_HOTLIST_FILE` in TUI),
+The terminal has no import/export wizard. Use [the CLI](running-quickthorn.md#favorites-import-and-export)
+against the same favorites path (`--store` there, `QUICKTHORN_HOTLIST_FILE` in TUI),
 then **Ctrl+R** in **Manage Favorites**. Native acceptance for this change covers
 Windows 10 build 19045 desktop and TUI. Foreign Linux DC/GTK writer fixtures
-verify input bytes, not Linux Helm execution. Linux/macOS Helm, Windows 11 and
+verify input bytes, not Linux Quickthorn execution. Linux/macOS Quickthorn, Windows 11 and
 release performance are not verified by that evidence.
 
 #### Dynamic favorites
 
 In **Manage favorites**, choose **Dynamic** as the target type to save a
-template such as `{documents}/Reports/{yyyy}/{mm}`. Helm works out its folder
+template such as `{documents}/Reports/{yyyy}/{mm}`. Quickthorn works out its folder
 when you open it. **Folder** targets and **Add current folder** always save a
 literal path: braces, `%`, `$` and `@` in those paths keep their ordinary meaning.
 Either side of a pair can be dynamic, and a favorite's shortcuts use the same
@@ -337,7 +337,7 @@ then the year folder. Templates do not expand `@alias`; alias paths can refer
 to a dynamic favorite and append their own literal sub-path.
 
 **Date and user folders.** All date tokens in one resolution use one snapshot
-of the local date and time zone on the machine running Helm's core, including
+of the local date and time zone on the machine running Quickthorn's core, including
 for remote favorites. Crossing midnight cannot mix dates. An unavailable local
 date is an error, with no UTC fallback.
 
@@ -378,7 +378,7 @@ The editor also offers Show target for these templates. In the terminal manager,
 switches Convert/Literal while editing it. **Copy template** becomes
 **Copy path** when a resolved path is displayed.
 
-If fresh resolution differs from the displayed destination, Helm shows the new
+If fresh resolution differs from the displayed destination, Quickthorn shows the new
 target and keeps the picker open; review it and activate again. Errors preserve
 the query, selection and panes. Moving selection, closing or cancelling pending
 work retires that request, so a late reply cannot open a folder or replace newer
@@ -420,7 +420,7 @@ known-folder/environment/repository bases, environment-supplied suffixes,
 newest results and remote targets cannot be created this way. The New folder
 prompt shows the complete plan; Cancel creates nothing. Confirmation belongs to
 that captured favorite, destination and pane, and cannot be carried by a shortcut.
-Helm creates one segment at a time as ordinary New folder jobs, starting each
+Quickthorn creates one segment at a time as ordinary New folder jobs, starting each
 after the previous succeeds. It opens the captured destination only after all
 succeed and the capture is still current. Failure, cancellation or a stale pane
 stops the chain and reports created segments; it does not silently roll them back.
@@ -441,15 +441,15 @@ newest and missing-folder creation are unavailable.
 **Storage and rollback.** Any dynamic target, including a pair side, requires
 favorites schema **v4**. Removing the last one publishes the lowest version the
 remaining content needs: v3 for pairs/presets, otherwise v2. Before raising an
-existing vN file, Helm preserves `hotlist.toml.vN.bak`; an existing regular backup
+existing vN file, Quickthorn preserves `hotlist.toml.vN.bak`; an existing regular backup
 is kept, and backup failure aborts the save. A new store needs no backup. Resolved
 paths, preview facts and environment values are never saved. Older readers refuse
 unsupported versions without rewriting or substituting an empty store. To return
 to an older build, remove unsupported content in the current build first, or close
-Helm, preserve the current file separately and restore a supported backup (losing
+Quickthorn, preserve the current file separately and restore a supported backup (losing
 later edits). Changing just the version number is invalid. See the checked
-[store example](../crates/helm-core/hotlist.toml.example) and
-[CLI loop](running-helm.md#dynamic-favorite-cli-loop).
+[store example](../crates/quickthorn-core/hotlist.toml.example) and
+[CLI loop](running-quickthorn.md#dynamic-favorite-cli-loop).
 
 #### Alias paths
 
@@ -481,7 +481,7 @@ folders while retaining the alias prefix and exact native filename identity.
 It does not offer live remote child completion. Typing an alias never connects
 or navigates; explicit Open can connect a saved remote through the usual flow.
 All picker destination modes, including Switch to an existing matching tab,
-are available. If the alias changes before Open, Helm shows the current target
+are available. If the alias changes before Open, Quickthorn shows the current target
 and waits for another deliberate action. An unrelated store edit does not block
 an unchanged destination.
 
@@ -519,7 +519,7 @@ asks you to reload and compare before saving over the new revision.
 
 **Quick key** and **Keyboard shortcut** are separate. A Quick key is a fixed
 slot inside Favorites menus/pickers (desktop picker: Alt+1…9; terminal picker:
-Ctrl+1…9). A Keyboard shortcut, such as **Alt+Shift+H → Helm**, opens that saved
+Ctrl+1…9). A Keyboard shortcut, such as **Alt+Shift+H → Quickthorn**, opens that saved
 favorite in the active workspace pane. In Manage favorites, save the favorite
 first, then choose **Add shortcut**, press one chord, review the preview and
 choose **Confirm shortcut**. Escape cancels capture. The preview names desktop
@@ -534,7 +534,7 @@ with a missing-favorite error instead of falling through or opening the picker.
 Undo restores the same favorite ID and reconnects those chords. Open Favorites
 to repair or reassign a target; a store failure is shown as unavailable rather
 than missing. Keyboard Help and Keymap search include bound favorite labels and
-their missing/unavailable state. See [CLI binding and recovery instructions](running-helm.md#favorite-shortcuts).
+their missing/unavailable state. See [CLI binding and recovery instructions](running-quickthorn.md#favorite-shortcuts).
 
 The terminal quick menu uses the same core rows and slot assignments, with its
 own menu presentation and saved-folder header marker. Meta chords cannot be
@@ -544,25 +544,25 @@ macOS has no runtime verification. Linux host interception depends on the
 desktop/window manager.
 
 A remote favorite refers to a saved connection and a folder within it. For an
-unsaved remote, Helm asks you to **Save connection** first. If saving the
+unsaved remote, Quickthorn asks you to **Save connection** first. If saving the
 favorite then fails, retry that step without creating another connection.
 Sign-in and host-key decisions use the existing connection dialog. Forgotten
 connections and older unresolved routes stay visible for **Repair favorite…**.
 An accepted connection can still have a later listing error in the pane.
 
 Recent folders are bounded to 200 successful visits and are kept on this
-device across restarts in `recent-folders.toml`, next to Helm's other data
+device across restarts in `recent-folders.toml`, next to Quickthorn's other data
 files. Only local folders on fixed drives are kept, following the same rules as
 suggested folders: network and removable drives only when their **Include**
 switches are on, and never folders matching **Excluded folders**. Remote and
-archive folders stay in the list until Helm closes. Several Helm windows share
+archive folders stay in the list until Quickthorn closes. Several Quickthorn windows share
 one list. **Clear recent folders** deletes the saved list and leaves favorites,
 learned folders and tab history. Turning **Keep recent folders** off in
-**Settings → General** (desktop) or with `helm-cli settings set` deletes the
+**Settings → General** (desktop) or with `quickthorn-cli settings set` deletes the
 saved list and, when folder suggestions are on, the learned-folders file too;
 favorites and tab history stay. Both name any file they could not delete. A
 damaged file is moved aside to `recent-folders.corrupt.toml` and browsing
-continues with an empty list; a file written by a newer Helm is left alone and
+continues with an empty list; a file written by a newer Quickthorn is left alone and
 not saved over. The desktop lists both under **Recent folders** in Config
 diagnostics. An unreadable favorite store
 keeps the last valid cache and disables writes until **Reload favorites** succeeds.
@@ -570,10 +570,10 @@ See [Favorites storage](favorites-store.md) for migration, limits and rollback.
 
 On desktop, hold a file drag over the toolbar's **Favorites** control for
 **600 ms**, then move onto an available favorite and release. This opens a
-transfer confirmation for that directory. A Helm drag requests Move when Shift
+transfer confirmation for that directory. A Quickthorn drag requests Move when Shift
 is held without Ctrl; Ctrl wins and requests Copy. An external drag always
 requests Copy, including with Shift. The OS handoff never deletes sources;
-Helm performs the job only after confirmation. Unavailable remote favorites
+Quickthorn performs the job only after confirmation. Unavailable remote favorites
 show their reason and never connect automatically.
 
 Dropping exactly one folder on the Favorites control offers **Save folder as
@@ -584,7 +584,7 @@ the ordinary Save connection flow when needed.
 Windows physical drag is verified; macOS remains unverified.
 
 The window's own titlebar, minimise, maximise and close remain the ones your
-operating system draws. Helm does not paint its own.
+operating system draws. Quickthorn does not paint its own.
 
 #### Suggested folders
 
@@ -601,23 +601,23 @@ folders. Favorites keep their saved order and are never duplicated as
 suggestions. Suggestions are never exported, imported or synced, and are never
 stored with favorites.
 
-For each of at most 500 folders, Helm stores only its path, a fading visit count
+For each of at most 500 folders, Quickthorn stores only its path, a fading visit count
 and its last-visit UTC date. The count has a seven-day half-life. There are no
 times of day, files or visit log in this store. Highlights, failed opens and
 cancelled navigation do not count as visits.
 
-The file is `folder-suggestions.toml` in Helm's data folder:
+The file is `folder-suggestions.toml` in Quickthorn's data folder:
 
 | Platform | Default file |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\helm\folder-suggestions.toml` |
-| Linux | `$XDG_DATA_HOME/helm/folder-suggestions.toml`, or `~/.local/share/helm/folder-suggestions.toml` when unset |
-| macOS | `~/Library/Application Support/helm/folder-suggestions.toml` |
+| Windows | `%LOCALAPPDATA%\quickthorn\folder-suggestions.toml` |
+| Linux | `$XDG_DATA_HOME/quickthorn/folder-suggestions.toml`, or `~/.local/share/quickthorn/folder-suggestions.toml` when unset |
+| macOS | `~/Library/Application Support/quickthorn/folder-suggestions.toml` |
 
-`HELM_FOLDER_SUGGESTIONS_FILE` overrides the complete file path. Relative
+`QUICKTHORN_FOLDER_SUGGESTIONS_FILE` overrides the complete file path. Relative
 overrides resolve from the process working directory.
 
-Helm never learns temporary folders, recycle bin or trash folders, its own data
+Quickthorn never learns temporary folders, recycle bin or trash folders, its own data
 folder, archive contents, remote or virtual locations, or folders whose volume
 it cannot identify. Network volumes and removable drives are excluded by
 default; **Include network folders** (`navigation.suggest_network_folders`) and
@@ -659,22 +659,22 @@ meaning and never forgets a suggestion.
 
 Turning suggestions off, or turning off recent-folder recording, deletes the
 suggestions file, its corrupt backup and its temporary files. If deletion fails,
-Helm stops learning and reports the remaining paths; it retries deletion at the
+Quickthorn stops learning and reports the remaining paths; it retries deletion at the
 next start. Turning suggestions back on starts empty. Turn them off **before
-downgrading Helm**: older versions leave the suggestions file unused on disk.
+downgrading Quickthorn**: older versions leave the suggestions file unused on disk.
 
-`HELM_SUGGESTIONS_TRACE` is a separate, opt-in developer measurement trace. Set
-it to a local JSONL file path before starting Helm only if you want to record
+`QUICKTHORN_SUGGESTIONS_TRACE` is a separate, opt-in developer measurement trace. Set
+it to a local JSONL file path before starting Quickthorn only if you want to record
 eligible visits for measurement. **It contains folder paths: never commit or
 share it.** It stops at 200,000 lines or 64 MiB. Unset the variable to stop
 tracing and delete the trace yourself when finished; turning suggestions off
 deletes the suggestions store, not this separate trace. See the
-[CLI reference](running-helm.md#durable-folder-suggestions).
+[CLI reference](running-quickthorn.md#durable-folder-suggestions).
 
 ### Favorite health and moved folders
 
 Favorites show **recorded observations**, not a live availability check. A last
-success means Helm successfully listed that favorite on that local calendar day;
+success means Quickthorn successfully listed that favorite on that local calendar day;
 a last failure keeps its day and cause. Both can remain visible. The latest
 outcome decides whether a prior failure still needs attention, including when
 failure and recovery happen on the same day. No history means **not yet
@@ -688,7 +688,7 @@ a success after a failure can update it again. Recording runs in the background,
 so a just-completed open may appear before its observation does.
 
 `favorites.record_health` defaults to `true`. Use
-`helm-cli settings set favorites.record_health false` to clear recorded health
+`quickthorn-cli settings set favorites.record_health false` to clear recorded health
 and stop collecting it. Turning it back on starts with empty health. Folder
 identity is independent: disabling health keeps identity and eligible future
 identity captures. A failure to clear state is reported; the disabled setting
@@ -697,10 +697,10 @@ still prevents health recording after restart.
 For a supported literal local folder, saving or successfully opening the favorite
 records a machine-local identity. The saved **path remains authoritative**.
 Identity is only a hint after you explicitly open that favorite and its path is
-missing; Helm never silently changes the path. Templates, pairs, Project places,
+missing; Quickthorn never silently changes the path. Templates, pairs, Project places,
 remote connections and virtual/archive folders do not acquire this local identity.
 
-If Helm finds the same folder at a new path, the picker offers **Moved to… —
+If Quickthorn finds the same folder at a new path, the picker offers **Moved to… —
 update favorite?**. Nothing has changed yet. Review the candidate, then choose:
 
 - **Update and open** saves the new target with the usual revision check and
@@ -747,7 +747,7 @@ identity keys, not a visit log or file contents. No raw identity keys appear in
 picker/API observations. A missing sidecar starts empty; corruption is preserved
 with a diagnostic, and a newer unsupported version is left untouched. Favorites
 and navigation remain usable. See the [state format and recovery contract](favorite-state.md)
-and [CLI loop](running-helm.md#favorite-relocation-cli-loop).
+and [CLI loop](running-quickthorn.md#favorite-relocation-cli-loop).
 
 ### Favorite places: pairs, group tabs and view presets
 
@@ -766,7 +766,7 @@ disabled with the reason and nothing is saved.
 
 - **Open** adds a new tab in each pane at that side's folder. Your existing tabs,
   cursors and marks are untouched. If a pane already has a tab at that folder,
-  Helm switches to it instead of adding another, so opening the same pair twice
+  Quickthorn switches to it instead of adding another, so opening the same pair twice
   does not pile up tabs.
 - **Open in current tabs** navigates both panes' active tabs instead, with Back
   history, and creates no tab.
@@ -787,7 +787,7 @@ disabled with the reason and nothing is saved.
 names how many folders it will open and in which pane. The group's folders open
 as tabs in the pane that opened the picker, in saved order, and the first one
 becomes active. A folder already open in that pane is reused. A group opens at
-most 16 tabs: with more, Helm asks first and, on confirmation, opens the first
+most 16 tabs: with more, Quickthorn asks first and, on confirmation, opens the first
 16 and reports how many were not opened. A missing or unreachable folder is
 skipped and named, never left as an empty tab, and the rest still open. Pairs
 inside a group are skipped and counted, because a pair needs both panes.
@@ -809,22 +809,22 @@ activation created, returns tabs it navigated through their own history, and
 reactivates each pane's previous tab. It leaves alone, and says so, any tab you
 have since navigated, and it keeps a pane's last tab. It does not touch your
 favorites, files or marks in other tabs, and it is separate from **Ctrl+Z**. It
-remembers only the most recent activation, and only until Helm closes.
+remembers only the most recent activation, and only until Quickthorn closes.
 
 The desktop picker and **Manage favorites** show pairs, groups and presets.
 In the terminal, the same actions use plain keys inside the picker and manager;
-see the [key table](running-helm.md#favorite-places-pairs-presets-group-tabs-and-undo-open).
-Without dynamic targets, Helm stores a favorites file as version 2 unless it
+see the [key table](running-quickthorn.md#favorite-places-pairs-presets-group-tabs-and-undo-open).
+Without dynamic targets, Quickthorn stores a favorites file as version 2 unless it
 holds a pair or a preset; then it writes version 3 and keeps a copy of the earlier
-file as `hotlist.toml.v2.bak`. An older Helm cannot read version 3. To go back,
+file as `hotlist.toml.v2.bak`. An older Quickthorn cannot read version 3. To go back,
 remove every pair and preset first, or restore that backup and lose later
 edits; see [Favorites storage](favorites-store.md#pairs-and-view-presets-version-3).
 [Dynamic favorites](#dynamic-favorites) require version 4 and its rollback rules.
 
 ### Project places
 
-A repository can share folder shortcuts in `.helm/places.toml`. After a
-successful folder change, tab switch or session restore, Helm looks for the
+A repository can share folder shortcuts in `.quickthorn/places.toml`. After a
+successful folder change, tab switch or session restore, Quickthorn looks for the
 nearest such file in the current local folder and its ancestors. The nearest
 file wins: nested projects do not merge, and an invalid inner file does not
 fall back to an outer one. Discovery applies only to Local/System folders,
@@ -849,7 +849,7 @@ Project rows offer the four ordinary Open modes: current pane, new tab,
 other pane and a new tab in the other pane. **Copy path** copies the resolved
 path. **Add to favorites** saves an independent absolute logical target in
 your personal store, initially using the project label. If that target is
-already saved, Helm reveals the existing favorite unchanged. A combined
+already saved, Quickthorn reveals the existing favorite unchanged. A combined
 favorite/project row keeps your favorite's identity, label, shortcuts and
 activation behavior, with a Project badge. Project files supply no Quick keys,
 key bindings or view presets.
@@ -863,7 +863,7 @@ query available with an error beside the row.
 
 #### Authoring and sharing
 
-Create `.helm/places.toml` in the folder you want to use as the project root.
+Create `.quickthorn/places.toml` in the folder you want to use as the project root.
 For example:
 
 ```toml
@@ -888,14 +888,14 @@ group = "Build"
 sharing it:
 
 ```bash
-helm-cli project-places check .helm/places.toml
+quickthorn-cli project-places check .quickthorn/places.toml
 ```
 
-Review the diff and commit `.helm/places.toml` with Git to share it with the
+Review the diff and commit `.quickthorn/places.toml` with Git to share it with the
 team. Targets use the checkout's own root, so teammates do not need the same
 absolute path. **Show Project Places File** navigates the pane that invoked
-it to `.helm` and focuses `places.toml`, including when the file is invalid.
-From there, use the existing **F4** external editor. Helm's project commands
+it to `.quickthorn` and focuses `places.toml`, including when the file is invalid.
+From there, use the existing **F4** external editor. Quickthorn's project commands
 never create, edit or delete the shared file; Add to favorites writes only
 your personal favorites store.
 
@@ -929,18 +929,18 @@ A valid target may name a folder that does not exist yet; it stays listed,
 and opening it reports the missing folder without moving either pane.
 Symbolic links and junctions below the project root are refused when opening
 a place. The root may have been reached through a link you chose yourself.
-Discovery refuses a linked `.helm` directory or linked/special `places.toml`
+Discovery refuses a linked `.quickthorn` directory or linked/special `places.toml`
 file. Project places only navigate and cannot run commands; there is no
 per-folder trust prompt.
 
 #### Disabling project places
 
-In Settings, search for `project`, `places` or `.helm` to find the navigation
+In Settings, search for `project`, `places` or `.quickthorn` to find the navigation
 toggle. `navigation.project_places` defaults to `true`; turning it off takes
 effect immediately, persists, clears the session cache, stops automatic
 discovery and hides the Project section. Turning it back on discovers the
 current folders again. Explicit CLI `project-places list` and `check` still
-work on paths you name. See [CLI usage](running-helm.md#project-places).
+work on paths you name. See [CLI usage](running-quickthorn.md#project-places).
 
 ### Shortcut bar (desktop)
 
@@ -960,13 +960,13 @@ there.
 The visible separator between the panes can be dragged, but clamps the left pane
 to **25–75%** so neither pane collapses. With the separator focused, **Left** and
 **Right** resize it, **Home** and **End** choose the bounds, and **Enter** resets
-to 50%. Helm saves the final value when a pointer or keyboard resize completes
+to 50%. Quickthorn saves the final value when a pointer or keyboard resize completes
 and restores it on restart before drawing the pane grid. If saving fails, the
 live layout remains usable and the status area shows the actionable settings
 error rather than claiming success.
 
 These mouse, tab-control, and splitter interactions describe the desktop; the
-TUI reuses Helm's core selection, navigation, tab, and keymap behavior but does
+TUI reuses Quickthorn's core selection, navigation, tab, and keymap behavior but does
 not provide pointer chrome or a graphical splitter.
 
 Terminal panes adapt columns to their own width: Name/Ext/Size/Modified at 56
@@ -987,10 +987,10 @@ not a file Properties command. **Ctrl+F**
 edits the captured pane's live filter; **Enter** keeps the last applied filter,
 while **Escape** clears it through core.
 
-`HELM_KEYMAP_FILE` replaces the complete user keymap TOML path in the terminal
+`QUICKTHORN_KEYMAP_FILE` replaces the complete user keymap TOML path in the terminal
 and desktop; a missing file means no overrides. Relative paths use the process
 working directory. The shared `[[binding]]` and `[[unbind]]` schema and an
-environment example are in `apps/helm-tui/.env.example`. A malformed or unreadable
+environment example are in `apps/quickthorn-tui/.env.example`. A malformed or unreadable
 file is reported with its path while browsing remains available; resetting all
 overrides can repair a malformed document.
 
@@ -1017,8 +1017,8 @@ line drawings and **Offset** adds depth with angled, layered edges. Both
 include matching toolbar icons and show the letters PDF even in small file
 rows. Choose either directly without importing a pack. **Prism** adds shaded
 color, **Solid** uses monochrome silhouettes, and **System** uses your
-computer's file associations and Helm's original toolbar symbols. If Windows
-has no icon for a type, Helm uses one registered by an installed program, such
+computer's file associations and Quickthorn's original toolbar symbols. If Windows
+has no icon for a type, Quickthorn uses one registered by an installed program, such
 as Calibre for EPUB. The matching Outline icon shows while a system icon loads
 or if there is none.
 Use the sample to compare your choices. Select **Apply icons** to update both
@@ -1028,7 +1028,7 @@ Outline** switches both to Outline when applied and keeps your imported pack.
 - **Folder color** overrides all ordinary folders. Select **Use set color**
   to restore the chosen style.
 - **Keep native application icons** is on by default. Supported local apps
-  and shortcuts can show their own icons in the file list. Helm skips this
+  and shortcuts can show their own icons in the file list. Quickthorn skips this
   lookup on remote, network, archive and offline cloud entries. Turn it off
   to use the chosen set consistently. Ordinary file types come from names
   and entry kinds without reading file contents.
@@ -1048,7 +1048,7 @@ Outline** switches both to Outline when applied and keeps your imported pack.
   pack. **Remove pack** followed by **Apply icons** deletes that copy.
 
 In **Settings → Appearance**, the principal theme tiles show **Daylight** for
-the `light` theme and **Night Helm** for `night-helm`, with **System**
+the `light` theme and **Night Quickthorn** for `night-quickthorn`, with **System**
 following the OS preference. **Dark** is under **More themes** and opens
 automatically when it is already selected. Sidebar search finds settings
 across the five sections. A live sample shows the current theme, density, and
@@ -1061,7 +1061,7 @@ apply live and persist independently of each other.
 default), and Large (20px). It applies live and persists independently of row
 density; icons are clamped inside the row, so Large does not make Compact rows
 taller. The same setting is available through
-`helm-cli settings set ui.icon_size large`.
+`quickthorn-cli settings set ui.icon_size large`.
 
 ### Folder tree
 
@@ -1071,11 +1071,11 @@ while keeping your place in the file panes.
 | Key | What it does |
 |---|---|
 | **Ctrl+Shift+F8** | Cycles the saved panel layout from **Off** (default) to **One tree for both panes**, then **A tree beside each pane**, then **Off**. A shared tree follows the active pane. A per-pane tree follows its own pane. |
-| **Ctrl+F8** | Shows a tree in place of the active tab's file list. Press again to return to the same folder, cursor and selection. Helm keeps Find results or Branch View open if either is already on that tab. |
+| **Ctrl+F8** | Shows a tree in place of the active tab's file list. Press again to return to the same folder, cursor and selection. Quickthorn keeps Find results or Branch View open if either is already on that tab. |
 | **Alt+F10** | Focuses the tree for the active pane. With the panel layout off, this opens a temporary tree unless the tab already shows its own tree. The temporary tree closes when you open a folder from it or return focus to a pane. |
 
 On desktop, **Settings → Appearance → Folder tree** also changes the saved
-layout. Only the panel layout is saved across restarts. In the terminal, Helm
+layout. Only the panel layout is saved across restarts. In the terminal, Quickthorn
 draws panel trees when each file pane can keep at least 40 columns. At narrower
 widths, use **Ctrl+F8**, or use **Alt+F10** to show the focused tree in place of
 the active list until focus returns. Use the **Commands** palette if your
@@ -1090,7 +1090,7 @@ terminal intercepts a chord.
 | **Esc / Tab** | Returns to the file list from a tree panel. An active in-pane tree keeps keyboard focus, so Esc or Tab switches to the other pane. |
 
 On desktop, click a chevron to expand or collapse a branch, or click a folder
-name to open it. Helm refuses file operations while the tree has focus. Open
+name to open it. Quickthorn refuses file operations while the tree has focus. Open
 the folder in a file pane to copy, rename or delete it.
 
 The tree starts at the root of a Network or Remote Location that covers the
@@ -1098,20 +1098,20 @@ current folder, or at the root of the enclosing mount. On Windows, a local
 tree starts at the drive. The Network browser lists connections. Open a shared
 folder there to see its tree.
 
-To reveal the pane's current folder, Helm reads the root and any strict
+To reveal the pane's current folder, Quickthorn reads the root and any strict
 ancestors it has yet to load. The current folder starts collapsed and reading
 its subfolders waits for expansion, except when the current folder is the root
 itself. Expanding or reloading a node reads one level of that folder, scanning
-its entries to find subfolders. With every tree closed, Helm does no tree work.
+its entries to find subfolders. With every tree closed, Quickthorn does no tree work.
 
 The tree has no OS watchers of its own. It updates from pane listings and
-Helm's completed file jobs. A change made outside Helm can leave a branch stale
+Quickthorn's completed file jobs. A change made outside Quickthorn can leave a branch stale
 when no pane lists that folder. Select the affected folder in the tree and
 press **Ctrl+R** to refresh it.
 
 The tree keeps up to **10,000 subfolders per folder**. If you see **N more
 subfolders**, use **Open in pane** on desktop or **Enter** in the terminal to
-browse the full listing. Helm keeps up to
+browse the full listing. Quickthorn keeps up to
 **100,000 tree nodes per workspace** and may discard collapsed branches to stay
 within that limit. It reloads them when you expand them again. A frontend reads
 up to **256 visible rows** per request.
@@ -1218,14 +1218,14 @@ Use `wait-usage` before reading the completed scan.
 ## Command Dock
 
 The Command Dock shows the active pane’s folder below the desktop activity row.
-Each tab keeps its own unfinished line while Helm is open. Click the command field
+Each tab keeps its own unfinished line while Quickthorn is open. Click the command field
 or press **Ctrl+backtick** (`` Ctrl+` ``) to focus it. Typing in the file list
 still drives filename quick search with the default settings.
 
 ### Try the command line on Windows
 
 Open a local folder in either pane and click the command field at the bottom of
-Helm. The path beside the field shows where your command will run. These
+Quickthorn. The path beside the field shows where your command will run. These
 examples work with both PowerShell and Command Prompt.
 
 1. **List the folder.** Type `dir` and press **Enter**. Open **Output** to
@@ -1238,7 +1238,7 @@ examples work with both PowerShell and Command Prompt.
    line in the editor and save it before running the command.
 3. **Insert a filename without typing it.** Click the file in the list,
    focus the command field, type `type` followed by a space, and press
-   **Ctrl+Enter**. Helm inserts the selected name with the quotes your shell
+   **Ctrl+Enter**. Quickthorn inserts the selected name with the quotes your shell
    needs. Press **Enter** to read it.
 4. **Recall and edit a command.** Press **Alt+F8**, highlight the earlier
    `dir` command, and press **Enter** to put it back in the field. Change it
@@ -1287,20 +1287,20 @@ and archive panes you can still insert a name.
   pane has no local OS folder, so use a local Location to run the line.
   If the chip says **Shell unavailable**, check the shell setting and environment.
 
-Helm asks for confirmation when a shell line matches a fixed list of patterns,
+Quickthorn asks for confirmation when a shell line matches a fixed list of patterns,
 including recursive deletes, format commands and `git reset --hard`. The warning
 shows the matched pattern and the full command, including its target. The dock
 shows **Enter to confirm** or **Shift+Enter to confirm**.
 Repeat the same shortcut to proceed. Editing the line or leaving the dock
 cancels confirmation.
 The prompt is a usability aid that only checks those patterns. Review commands
-before running them. Shell commands run outside Helm Undo.
+before running them. Shell commands run outside Quickthorn Undo.
 
 ### Output and interactive commands
 
 Each captured run gets a fresh non-interactive shell with standard input closed.
 It keeps the folder where you submitted it, even if you keep browsing. When the
-run ends, Helm refreshes the originating tab if it still shows that folder.
+run ends, Quickthorn refreshes the originating tab if it still shows that folder.
 
 The desktop **Output** drawer shows the run folder, exit status, standard output
 and standard error. Use **Run** to switch between retained runs, **Copy** to copy
@@ -1311,24 +1311,24 @@ files, **Output** shows the result and opens the run when you choose it. A
 successful run with no output shows a brief status in the dock. New lines
 stay in view until you scroll back to read earlier output.
 
-Helm keeps up to **5 runs** per workspace. If all five are running, wait for
+Quickthorn keeps up to **5 runs** per workspace. If all five are running, wait for
 one to finish or use **Stop** before starting another. Each run keeps its newest
 **1,000 lines** up to **64 KiB**. The drawer shows **Earlier output was dropped**
-when that limit is reached. Closing Helm ends capture. Running processes can
-outlive Helm, including GUI programs launched from the dock.
+when that limit is reached. Closing Quickthorn ends capture. Running processes can
+outlive Quickthorn, including GUI programs launched from the dock.
 
 Click a local pane, then click **F9 Terminal** on the bottom bar or press **F9**.
 The new terminal starts in the folder shown by that pane. On Windows,
 the default is Command Prompt (`cmd.exe`). To choose another program, open
 **Settings → Tools → External terminal**. Use **Browse** to pick and save the
 executable, or type its name or path and choose **Save terminal**. Clearing and saving the field uses
-`HELM_TERMINAL` if set, then the platform default. **Shell** controls the
+`QUICKTHORN_TERMINAL` if set, then the platform default. **Shell** controls the
 language used for Command Dock lines.
 
 Use **Shift+Enter** for programs that need input. It applies the same local
 folder and confirmation checks, then hands off to the selected terminal.
 If that terminal can open the folder
-but cannot accept a command, Helm reports **The terminal opened without the
+but cannot accept a command, Quickthorn reports **The terminal opened without the
 command.** The line stays in the dock so you can paste it into the terminal.
 The drawer’s **Open in terminal** opens a terminal in the run folder when
 that folder is active. To run the line there again, submit it from the dock.
@@ -1337,17 +1337,17 @@ that folder is active. To run the line there again, submit it from the dock.
 
 Use a **leading space** before a shell line to leave it out of saved history.
 Other submitted shell lines are saved locally in `cmdline_history.json` beside
-`settings.toml`. Helm keeps up to 500 distinct lines with the last folder,
+`settings.toml`. Quickthorn keeps up to 500 distinct lines with the last folder,
 run time, use count and exit code when available.
 
 Open command history to see commands from this folder first, then
 commands from other folders by recency. Choosing a row fills the draft. Use
 **Forget** on a row or choose **Clear Command History** from **Commands**.
 
-If Helm says **Command history is unreadable**, history opens empty. The next
-successfully saved command starts a new history. If Helm says **Command history
+If Quickthorn says **Command history is unreadable**, history opens empty. The next
+successfully saved command starts a new history. If Quickthorn says **Command history
 is available for this session**, check access to the history file.
-Reopen **History** to retry saving. Helm merges pending records and available
+Reopen **History** to retry saving. Quickthorn merges pending records and available
 exit codes into the file without rerunning anything. If **Forget** or **Clear
 Command History** fails, the entries stay visible so you can retry.
 Closing the window before recovery can lose history still held only in memory.
@@ -1362,13 +1362,13 @@ its result. In
 **Settings → Tools**, enter one executable name or path in the **Shell** field and
 choose **Save shell**. An empty field shows **Automatic**.
 
-Shell resolution uses `[tools] shell` in `settings.toml`, then `HELM_SHELL`
+Shell resolution uses `[tools] shell` in `settings.toml`, then `QUICKTHORN_SHELL`
 from the process environment. Empty values fall through. Windows checks
-`pwsh.exe`, then `powershell.exe`, then `cmd.exe`. On other platforms Helm
+`pwsh.exe`, then `powershell.exe`, then `cmd.exe`. On other platforms Quickthorn
 uses `$SHELL` or `/bin/sh`. If the configured shell cannot start, check the
-setting and `HELM_SHELL`. See the [settings example](../crates/helm-core/settings.toml.example).
+setting and `QUICKTHORN_SHELL`. See the [settings example](../crates/quickthorn-core/settings.toml.example).
 
-In `helm-tui`, **Ctrl+O** from the pane focuses the dock above the footer.
+In `quickthorn-tui`, **Ctrl+O** from the pane focuses the dock above the footer.
 In a six-row terminal, the field appears on focus so the idle pane keeps its browsing space.
 Use **Tab** to cycle completions or **Alt+F8** to open command history.
 **Enter** in history recalls the highlighted line. **Enter** in the dock
@@ -1381,11 +1381,11 @@ latest retained output, focus the dock and press **F3** with an empty draft.
 **Shift+Enter**, where the terminal reports it separately, or **Run Command
 in External Terminal** from **Commands** runs interactively in the current
 terminal. On an ordinary nonzero exit, the shell output stays visible until
-you press **Enter**. Interrupting with **Ctrl+C** returns to Helm automatically.
+you press **Enter**. Interrupting with **Ctrl+C** returns to Quickthorn automatically.
 Use **Commands** for insert actions if your terminal cannot send their shortcuts.
 
-For scripts, use `helm-cli run [--path DIR] [--yes] [--terminal] -- <line>`.
-Pass the line as one argument to Helm, preserving any leading space. The
+For scripts, use `quickthorn-cli run [--path DIR] [--yes] [--terminal] -- <line>`.
+Pass the line as one argument to Quickthorn, preserving any leading space. The
 default folder is the current directory. Captured runs stream to the CLI’s
 standard output and standard error and return the command’s exit code. A
 navigation line prints the resulting path. Use `--yes` for destructive
@@ -1393,17 +1393,17 @@ confirmation or `--terminal` to hand the command to the configured external
 terminal without capture.
 
 For example, open PowerShell in a folder containing `sample notes.txt` and
-run the following with `helm-cli` on your PATH. The first command lists the
+run the following with `quickthorn-cli` on your PATH. The first command lists the
 text files in that folder. The second prints its parent folder’s path.
 
 ```powershell
-helm-cli run --path . -- 'dir *.txt'
-helm-cli run --path . -- 'cd ..'
+quickthorn-cli run --path . -- 'dir *.txt'
+quickthorn-cli run --path . -- 'cd ..'
 ```
 
 ## File operations
 
-### When Helm is not allowed to change a file
+### When Quickthorn is not allowed to change a file
 
 If a local file operation stops with **Access denied**, choose **Retry with
 administrator rights** on the failure card (**E**) or in the job’s issues.
@@ -1412,11 +1412,11 @@ offer off in Settings → General → **Offer to retry with administrator rights
 
 1. Review the exact file names and actions. If a move already copied the file,
    the only remaining step may be to remove the source. Check every page.
-   Helm excludes remote files, links, unsupported operations and steps where
+   Quickthorn excludes remote files, links, unsupported operations and steps where
    it cannot tell what changed. A locked file may need the other app to close it.
-2. Confirm in Helm, then approve the Windows UAC or Linux polkit prompt for
+2. Confirm in Quickthorn, then approve the Windows UAC or Linux polkit prompt for
    this request. A large selection can require several prompts. The rest of
-   Helm stays usable. Declining leaves that request’s files alone. If you
+   Quickthorn stays usable. Declining leaves that request’s files alone. If you
    cancel while the prompt is open, the helper exits without starting work.
 
 Look in the linked job for the result of each action. **Done** means it
@@ -1425,7 +1425,7 @@ on Windows the mark of a file downloaded from the internet. On
 Linux only the owner can write to a file or folder made this way.
 **Changed** means the file or folder no longer matches the review.
 **Still denied** means even the administrator could not make the change.
-Helm won’t take ownership or change permissions to get around that refusal.
+Quickthorn won’t take ownership or change permissions to get around that refusal.
 Check both paths after **Unknown**, which can follow an interruption.
 A finished job keeps its original errors. A paused question returns if its
 retry fails. Changes made with administrator rights cannot be undone, and
@@ -1434,10 +1434,10 @@ Undo cannot step past those changes.
 Use the installed Windows MSI or Debian package. If UAC is turned off or
 [Windows policy allows elevation without prompting](https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/user-account-control-behavior-of-the-elevation-prompt-for-administrators-in-admin-approval-mode),
 Windows may approve an administrator’s request without another prompt.
-Helm still asks you to review the actions first. An unsigned build can show
+Quickthorn still asks you to review the actions first. An unsigned build can show
 an unknown publisher. Decline if you cannot verify the installed helper.
 
-Linux needs a running authentication agent. If another process can swap a name in a folder, Helm refuses to remove,
+Linux needs a running authentication agent. If another process can swap a name in a folder, Quickthorn refuses to remove,
 rename or replace it. Checking after deletion could be too late. You can
 still create a new folder or copy to a new name where the filesystem supports
 safe publication. Portable builds, AppImage and macOS have no elevated retry.
@@ -1472,23 +1472,23 @@ recall this session's recent patterns.
 
 ### External editing with F4
 
-Press **F4** on a file to open it in your external editor. Helm checks the
+Press **F4** on a file to open it in your external editor. Quickthorn checks the
 file-extension rules and default editor in **Settings → Tools**, then tries
 `VISUAL`, `EDITOR`, or the platform default (Windows `notepad.exe`, macOS
 `open -e`, Linux `xdg-open`).
 
 Local files open directly. For a writable SFTP file or a file inside a writable
-ZIP (`.zip`), TAR (`.tar`), or gzip-compressed TAR (`.tar.gz` / `.tgz`), Helm
+ZIP (`.zip`), TAR (`.tar`), or gzip-compressed TAR (`.tar.gz` / `.tgz`), Quickthorn
 opens a private temporary copy for that edit session. Press **F4** again on
-the same file to reopen that copy. Helm notices content changes when you save,
+the same file to reopen that copy. Quickthorn notices content changes when you save,
 even if the editor replaces the file on save. You do not need to close the editor.
 
 - **Ask before uploading** (`tools.remote_edit_sync_mode = "prompt"`, the
   default): review the saved changes before uploading or re-packing. Saving a
   member can rewrite the archive, so this also avoids re-packing on each autosave.
-- **Upload automatically when unchanged** (`"auto"`): Helm writes back
+- **Upload automatically when unchanged** (`"auto"`): Quickthorn writes back
   automatically if the original still matches the last downloaded or uploaded
-  contents. In either mode, if Helm detects a change to the original, it leaves
+  contents. In either mode, if Quickthorn detects a change to the original, it leaves
   it untouched and keeps your local copy. Overwriting a detected conflict
   requires your approval.
 
@@ -1497,10 +1497,10 @@ On desktop, click the edit-session count in the status bar to open
 save-back. For a conflict, review the original and the local copy before
 choosing **Overwrite remote**. **Keep local copy** dismisses the dialog
 without writing back or closing the session. In the terminal, the **Edit**
-indicator shows the session state. Helm opens a prompt when an edit needs
+indicator shows the session state. Quickthorn opens a prompt when an edit needs
 attention and the terminal is ready; press **Alt+E** to open it again.
 
-In the same `helm-cli workspace` session that runs `exec file.edit`, use these
+In the same `quickthorn-cli workspace` session that runs `exec file.edit`, use these
 directives (replace `<id>` with the session ID):
 
 | Directive | Action |
@@ -1510,11 +1510,11 @@ directives (replace `<id>` with the session ID):
 | `edit-session-discard <id>` | Discard local edits without writing them back |
 | `edit-session-close <id> [--force]` | Close the session and delete the copy; `--force` also allows deleting unsynced edits |
 
-At startup, Helm removes unchanged copies left by previous runs and shows
+At startup, Quickthorn removes unchanged copies left by previous runs and shows
 unsynced copies as recovered sessions. It does not upload them automatically.
 Reconnect to the original to review and save back the recovered edit. If the
 original is unavailable, use the local copy path shown in desktop **Edit
-Sessions** or `helm-cli workspace`'s `edit-sessions` list to copy the file to a
+Sessions** or `quickthorn-cli workspace`'s `edit-sessions` list to copy the file to a
 normal folder before discarding or closing the recovered session.
 
 The default size limit is 64 MiB per file, both when opening it and when saving
@@ -1536,7 +1536,7 @@ a folder. For example, `*.rs *.toml | *.bak target\ node_modules/` copies only
 Rust and TOML files, skips backups, and never enters `target` or
 `node_modules`.
 - Patterns match file and folder **names**, not paths. They use the same `*`
-  and `?` wildcards as Find. Matching ignores case unless `helm-cli` gets
+  and `?` wildcards as Find. Matching ignores case unless `quickthorn-cli` gets
   `--match-case`.
 - The dialog shows how it read the filter as you type. A mistake, such as a
   second `|`, is named under the field and blocks confirmation.
@@ -1548,16 +1548,16 @@ Rust and TOML files, skips backups, and never enters `target` or
   Folders that still hold excluded files stay where they are, and they stay
   marked, or stay on the clipboard after a Cut.
 
-**Verify.** With **Verify** on, Helm hashes each file as it copies it, reads the
+**Verify.** With **Verify** on, Quickthorn hashes each file as it copies it, reads the
 written copy back, and publishes it only if both hashes (SHA-256) match.
 - If a check fails, the existing destination file is left untouched. The
   failure appears in Issues as a read-back mismatch or an unreadable copy. A
   verified Move deletes its source only after the copy is verified.
-- Verified files are always copied by Helm itself, never by a system fast path
-  such as a reflink, so the check covers the bytes Helm wrote.
+- Verified files are always copied by Quickthorn itself, never by a system fast path
+  such as a reflink, so the check covers the bytes Quickthorn wrote.
 - Copies take about twice as long.
 - On a local disk, the read-back may come from the system's memory cache, so
-  it proves Helm wrote the right bytes, not that the disk stored them. Over
+  it proves Quickthorn wrote the right bytes, not that the disk stored them. Over
   SFTP, the read-back downloads the copy again, and the dialog says so.
 - Verify is unavailable, with the reason shown, where the destination cannot
   read a copy back. Archives are an example.
@@ -1577,9 +1577,9 @@ second), or `off`. The allowed range is 64 KB/s to 100 GB/s.
   run up to one 64 MiB segment ahead of the limit. Files started after that
   follow the limit closely.
 
-The same options are available from the command line as `helm-cli copy` and
-`move` flags (`--filter`, `--verify`, `--speed-limit`) and with `helm-cli jobs
-speed-limit`. See [Running Helm](running-helm.md).
+The same options are available from the command line as `quickthorn-cli copy` and
+`move` flags (`--filter`, `--verify`, `--speed-limit`) and with `quickthorn-cli jobs
+speed-limit`. See [Running Quickthorn](running-quickthorn.md).
 
 ### Folder space usage
 
@@ -1589,7 +1589,7 @@ Press **Alt+Shift+Enter** (or open **Tools ▾ → Calculate All Directory Sizes
 - **Reading the Size column and footer.** Both while scanning and after completion, each row shows its state honestly: `queued`, a spinner with bytes counted so far (`…` + bytes in the terminal), `≥` for an incomplete folder (permission error or cancelled scan), `excluded`, and `~` for a stale total. Proportional share bars appear on `done`, `stale`, and `incomplete` rows once the current folder finishes with non-zero bytes (omitted while the folder total is still scanning or zero; approximate bars on `stale` or `incomplete` totals use warning accent styling; drawn in every desktop Size cell and in the terminal when the pane is wide enough). The pane footer reports progress, live counted bytes, and run state — showing a volume-root byte estimate (`n / m folders · X GB / ~Y GB (~Z%)`) and progress bar while scanning a drive root, `n / m folders · X GB · scanning` inside subfolders, `n / m folders · X GB · scanned hh:mm` in local time when finished, and `n / m folders · ≥ X GB · cancelled` after cancellation (narrow 80-column dual-pane terminals use a compact form such as `n/m · hh:mm`, marking an unretained tree with `!` rather than `detail not retained`).
 - **Drilling down and sorting.** Opening any subfolder inside the scanned tree shows its retained sizes and share bars immediately without walking again. Sorting by Size orders `done`, `stale`, and `incomplete` folders by their scanned or counted totals and keeps `queued`, `scanning`, `excluded`, and uncomputed folders last (ascending by name) in both sort directions.
 - **Rescanning and replacing.** Pressing **Alt+Shift+Enter** inside a subfolder whose detail is retained rescans only that subtree in place and propagates the exact byte delta to its ancestors. Starting a scan elsewhere keeps the other pane's Space usage view running, even if both panes initially shared a tree. You can also start a fresh scan in a folder whose detail was dropped at the record limit.
-- **Clearing.** Open **Tools ▾ → Clear Directory Sizes** (or run **Clear Directory Sizes**, `select.clear_dir_sizes`, from **Commands**) to stop and discard the scan shown in the active pane. If both panes share that tree, both lose its results. Other scans continue. Outside a scanned tree, the command clears the active pane's own scan. Closing Helm discards all scans.
+- **Clearing.** Open **Tools ▾ → Clear Directory Sizes** (or run **Clear Directory Sizes**, `select.clear_dir_sizes`, from **Commands**) to stop and discard the scan shown in the active pane. If both panes share that tree, both lose its results. Other scans continue. Outside a scanned tree, the command clears the active pane's own scan. Closing Quickthorn discards all scans.
 - **Limits.** Space usage works on local disks only — remote connections and archives refuse with a typed error. Live staleness tracking observes open local tabs only (no recursive filesystem watcher), so external edits inside closed subfolders are not marked stale until you rescan. Symlinks, Windows junctions/mount points, directories on other volumes, and Unix directories whose filesystem does not report a comparable device identity (for example filesystems without birth time) are marked `excluded` and never double-counted. Retained per-folder detail is capped at 1 000 000 directory records per scan; deeper subtrees still roll into ancestor totals and report `detail not retained` in the desktop and wide terminal footer (or `!` on narrow terminals). Scan results live in memory only and are not saved across restarts.
 
 On desktop and TUI, Copy and Move first show an editable full destination path,
@@ -1602,15 +1602,15 @@ the dialog does not create them. A refusal leaves the path editable with its
 reason. Some directory transfers between providers are refused when their
 storage identities cannot be compared safely.
 
-Use an absolute Helm path, or on Windows a drive-rooted path such as
+Use an absolute Quickthorn path, or on Windows a drive-rooted path such as
 `C:\Work\report-copy.txt` or a network folder (below). Relative paths, `~`, remote URI spellings such as
 `sftp://host/folder` are not accepted in this field; environment variables are
 not expanded. Use the path of an already mounted location. Directory symlink destinations are refused rather than followed.
 
 On Windows you can type a network folder such as `\\server\share\folder`,
-even when it is not open in Helm. Capital letters do not matter. Helm uses the
+even when it is not open in Quickthorn. Capital letters do not matter. Quickthorn uses the
 sign-in Windows already has for that server. If the server refuses it or does not
-answer, Helm waits half a minute before it asks again.
+answer, Quickthorn waits half a minute before it asks again.
 
 ### Favorites in the destination field
 
@@ -1696,7 +1696,7 @@ selected. Paste queues the transfer into the directory active when Paste was
 invoked. Text fields retain their usual text shortcuts. Native handoffs require
 OS-accessible paths; copy archive members or unsupported remote files locally first.
 
-Marks stay while a transfer runs. When Copy finishes, Helm clears the marks of
+Marks stay while a transfer runs. When Copy finishes, Quickthorn clears the marks of
 successfully copied sources if you have not changed the selection or source
 view. Failed, skipped and unfinished sources stay marked when their listing
 identities remain valid. Review the queue before retrying a partial job.
@@ -1704,7 +1704,7 @@ identities remain valid. Review the queue before retrying a partial job.
 After Copy clears marks, **Restore Previous Selection** in the pane's context
 menu or command palette selects the surviving copied sources again. It changes
 no files and creates no job. Navigation or a full refresh makes that saved
-selection unavailable; Helm does not guess that a replacement with the same
+selection unavailable; Quickthorn does not guess that a replacement with the same
 name is the original file.
 
 Move and Delete keep the current row on a nearby surviving item; Rename follows
@@ -1717,9 +1717,9 @@ can invalidate this continuity, and an empty folder has no current file.
 Cut does not remove anything until a pasted move runs. Once accepted, that Cut
 belongs to its queue job: repeating Paste does not start a second move. For a
 failed, cancelled or partial move, review the queue and explicitly Cut any
-remaining files again. Helm clears only its own unchanged clipboard offer after
+remaining files again. Quickthorn clears only its own unchanged clipboard offer after
 a complete move without skips or failures. It leaves other applications' offers
-and newer clipboard contents alone. macOS exports file URLs for copying; Helm's
+and newer clipboard contents alone. macOS exports file URLs for copying; Quickthorn's
 Cut marker does not promise that Finder will paste them as a move. macOS retains
 the consumed offer even after success to avoid clearing a replacement between
 separate ownership and clear calls. The Linux clipboard is verified against a
@@ -1736,35 +1736,35 @@ right-click menu and the command palette (**Ctrl+P**); none has a default chord.
 
 **Properties** asks your operating system to show its own Properties window for
 the chosen files — the window your usual file manager shows, with its tabs,
-permissions and sharing controls. Helm only asks: it does not own that window,
+permissions and sharing controls. Quickthorn only asks: it does not own that window,
 so where it opens, what it contains and when it closes are the system's business.
-Ask for several files and you may get several windows, which is why Helm stops at
+Ask for several files and you may get several windows, which is why Quickthorn stops at
 **32 items** in one request.
 
-Helm does tell your desktop that *you* asked for it, by passing the activation
+Quickthorn does tell your desktop that *you* asked for it, by passing the activation
 token desktops use to decide whether a new window may come to the front. That is
-what lets the Properties window open in front of Helm instead of behind it. The
+what lets the Properties window open in front of Quickthorn instead of behind it. The
 final say is still your desktop's: if its rules or your settings say otherwise,
-the window may open unfocused, and Helm does not fight it.
+the window may open unfocused, and Quickthorn does not fight it.
 
-Helm's own Properties dialog opens instead whenever the system one cannot be
+Quickthorn's own Properties dialog opens instead whenever the system one cannot be
 used, and the reason is printed at the top of it rather than left for you to
 guess. The usual reasons are an entry with no path on disk (an archive member or
-a remote file Helm has not downloaded), more than 32 items chosen, or a machine
+a remote file Quickthorn has not downloaded), more than 32 items chosen, or a machine
 with no Properties route to ask at all. It is **all or nothing**: one archive
-member sends the whole selection to Helm's dialog, and nothing is quietly
+member sends the whole selection to Quickthorn's dialog, and nothing is quietly
 dropped or split off to make the system window apply to the rest.
 
-Helm's own dialog shows what the system actually answered for the chosen files:
+Quickthorn's own dialog shows what the system actually answered for the chosen files:
 a field it could not answer reads **Unavailable** rather than `0` or 1970, and
 directory sizes are never calculated.
 
-Only the Linux route has been run against a real desktop, where Helm hands the
+Only the Linux route has been run against a real desktop, where Quickthorn hands the
 files to whichever file manager answers on the session bus. The Windows and
 macOS routes compile and are covered by tests, but neither has been run on its
 own operating system yet. On macOS the first Properties after installing may
-raise the system's Automation prompt asking whether Helm may control Finder; an
-unanswered prompt counts as "not available" and Helm's own dialog opens instead.
+raise the system's Automation prompt asking whether Quickthorn may control Finder; an
+unanswered prompt counts as "not available" and Quickthorn's own dialog opens instead.
 
 Open With lists installed applications for those
 files and launches the one you pick with their exact paths; you can also type the
@@ -1774,7 +1774,7 @@ is one executable path, never a shell command line — it is passed as a single
 argument, so spaces and quotes in it are not split. Both capture
 their files when the dialog opens — changing the selection or navigating
 afterwards does not change what they act on. Copy Path writes each file's
-OS-accessible location — or its Helm path when the provider has none — and Copy
+OS-accessible location — or its Quickthorn path when the provider has none — and Copy
 Names the exact filenames, one per line. Both write plain text, so neither needs
 a native file handoff.
 
@@ -1835,17 +1835,17 @@ either occupant. The ordinary **Apply to all remaining in this job** applies
 only to later collisions in that job.
 
 **Overwrite older** applies only to regular-file copy/move collisions with known
-modification times. Helm rereads both sides for each collision and replaces only
+modification times. Quickthorn rereads both sides for each collision and replaces only
 a strictly older destination. Equal or newer destinations are skipped; unknown
 times or unsupported types never authorize replacement. **Skip all** is an
 explicit shortcut for Skip with apply-to-all. **Leave as error** keeps the
 destination and reports this item as failed. In the TUI, **U** or **5** chooses
 Overwrite older when the current question supports it.
 
-For an item failure, Helm shows its reason and source/destination, with these
+For an item failure, Quickthorn shows its reason and source/destination, with these
 choices when available:
 
-- **Retry this item** repeats only the failed work when Helm can prove it will
+- **Retry this item** repeats only the failed work when Quickthorn can prove it will
   not repeat a partial effect. An unavailable Retry has a reason instead of a
   button. A Move whose copy landed but source removal failed cannot be retried
   this way.
@@ -1858,17 +1858,17 @@ choices when available:
   Abort does not roll them back.
 
 If a displayed question has changed before an answer arrives, the answer is
-refused. Review the current question before choosing again; Helm does not
+refused. Review the current question before choosing again; Quickthorn does not
 silently apply the old answer to a newer item.
 
-For scripts, `helm-cli queue resolve-named` and `helm-cli queue resolve-failure`
-provide these answers; see the [queue command reference](running-helm.md#the-operation-queue).
+For scripts, `quickthorn-cli queue resolve-named` and `quickthorn-cli queue resolve-failure`
+provide these answers; see the [queue command reference](running-quickthorn.md#the-operation-queue).
 
 These limits are fixed product bounds, not Settings:
 
 - Queue and file-outcome windows are at most **128** rows. A larger request is
   refused (`WindowLenExceeded`). A length of zero is a valid count-only read.
-- Helm keeps at most **1,024** file-outcome rows per job and **8,192**
+- Quickthorn keeps at most **1,024** file-outcome rows per job and **8,192**
   engine-wide, dropping the oldest. The file currently transferring is never
   dropped while it runs. An evicted row is **expired**, not Waiting or Copied.
 - **Elapsed** time is how long this process has been executing the job,
@@ -1880,7 +1880,7 @@ These limits are fixed product bounds, not Settings:
   unreviewed. Acknowledgement does not clear failures, delete history, or
   resolve a conflict. After a restart, recovered issues may show as unreviewed
   again.
-- Each file-outcome row’s bytes come from the engine. Helm does not invent a
+- Each file-outcome row’s bytes come from the engine. Quickthorn does not invent a
   row’s size from the current item.
 
 Pause, resume, recovered resume, cancel, conflict decisions, recovery, and
@@ -1891,7 +1891,7 @@ change an already-accepted copy’s source or destination.
 
 **History** in the Queue drawer lists finished work, newest first, under day
 headings: **Today**, **Yesterday**, the weekday for the rest of the past week,
-then the date. Jobs from older Helm versions that have no finish time appear
+then the date. Jobs from older Quickthorn versions that have no finish time appear
 last, under **Time unknown**. Each row says what happened ("Copied 214 files"),
 where from and where to, how it ended, and when.
 
@@ -1907,7 +1907,7 @@ where from and where to, how it ended, and when.
   case. **Escape** clears the text first; a second Escape closes the drawer.
 
 The strip also shows how many matching jobs are loaded out of how many there
-are. Filters last until Helm closes. When nothing matches, the list says so
+are. Filters last until Quickthorn closes. When nothing matches, the list says so
 ("No problems in History") and offers **Clear filters**.
 
 **Retry failed files.** A row whose files failed shows **Retry N** and the
@@ -1924,17 +1924,17 @@ again, the new job does. You can retry the same job again later.
   verify, speed-limit or filter options: it runs without Verify, without a
   per-job speed limit and without a file filter. The speed limit for all
   transfers still applies.
-- Helm records at most 1,000 failed files per job. When more failed, Retry
+- Quickthorn records at most 1,000 failed files per job. When more failed, Retry
   covers those 1,000 and says so.
 - Retry is unavailable, with the reason in the button's tooltip, for jobs from an older
-  Helm that did not record which files failed, and for packing an archive,
+  Quickthorn that did not record which files failed, and for packing an archive,
   splitting, combining and Undo.
 
 **Show source** and **Show destination** open the folder in a pane with the
 cursor on the file. The source opens in the active pane, the destination in
-the other one. The selection stays as it was. If the file is gone, Helm opens
+the other one. The selection stays as it was. If the file is gone, Quickthorn opens
 the nearest folder that still exists and says which file is missing. If the
-drive or connection is not available, Helm says so and leaves the panes alone.
+drive or connection is not available, Quickthorn says so and leaves the panes alone.
 
 **Details** opens the job's dialog. **Remove from history** removes that row
 only. Point at a row, or move to it with the keyboard, to see these buttons.
@@ -1953,7 +1953,7 @@ Keys while a History row has focus:
 
 These keys act only in the drawer; they never reach the panes.
 
-In `helm-tui`, open Jobs (**F2**) and press **Tab** for History. **f** cycles
+In `quickthorn-tui`, open Jobs (**F2**) and press **Tab** for History. **f** cycles
 the status filter, **t** the operation, and **/** edits the path filter
 (**Enter** applies it, **Escape** clears it). The title line shows the filter and
 the counts. On the selected row, **R** retries the failed files, **S** shows the
@@ -1968,25 +1968,25 @@ settings:
 - **Keep at most** — when History holds more finished jobs than this, the
   oldest are removed. The default is 1,000; the range is 10 to 100,000.
 
-When a new value would remove finished jobs, Helm first asks "Remove N entries
+When a new value would remove finished jobs, Quickthorn first asks "Remove N entries
 from History? This cannot be undone." A change that removes nothing, such as
 ticking **Forever**, saves at once. Removal happens as soon as you confirm. Unfinished work and the Undo step are never removed. From a script, use
-`helm-cli settings set history.keep_days` or `history.keep_jobs`, with
+`quickthorn-cli settings set history.keep_days` or `history.keep_jobs`, with
 `--dry-run` to see the count first; see
-[Running Helm](running-helm.md#settings-fields-phase-7-slice-7-i--corecli).
+[Running Quickthorn](running-quickthorn.md#settings-fields-phase-7-slice-7-i--corecli).
 
-**Going back to an older Helm.** This version stores failed files and retry
+**Going back to an older Quickthorn.** This version stores failed files and retry
 links in a newer queue file format (12). Once it has recorded a job with failed
-files or a retry, an older Helm build refuses to open that queue rather than
-misread it. Jobs that failed under an older Helm keep a disabled Retry whose
+files or a retry, an older Quickthorn build refuses to open that queue rather than
+misread it. Jobs that failed under an older Quickthorn keep a disabled Retry whose
 tooltip says **Failure details weren't recorded for this job**.
 
 ### Change attributes
 
-Open **Change Attributes** from **Commands** (`Ctrl+P` → `file.change_attributes`) on desktop or in `helm-tui`, or run `helm-cli attributes` (alias `chmod-attr`).
+Open **Change Attributes** from **Commands** (`Ctrl+P` → `file.change_attributes`) on desktop or in `quickthorn-tui`, or run `quickthorn-cli attributes` (alias `chmod-attr`).
 
 - **Tri-state patch semantics.** Every field starts **Unchanged** and is omitted from the request unless you explicitly set or clear it. Only the fields you modify are applied; untouched timestamps, flags, and permissions stay as they are.
-- **Timestamps.** In the desktop and TUI dialogs, choose **Set to current time** (`set_now`), enter explicit **mtime** and/or **atime** values (UTC ISO-8601 such as `2026-01-15T12:30:00`, `2026-01-15T12:30:00Z`, `2026-01-15T14:30:00+02:00`, or Unix epoch seconds), or copy the modification time from another entry (`reference_path`). In `helm-cli attributes`, pass `--mtime <epoch|now>`, `--atime <epoch|now>`, or `--reference <path>`.
+- **Timestamps.** In the desktop and TUI dialogs, choose **Set to current time** (`set_now`), enter explicit **mtime** and/or **atime** values (UTC ISO-8601 such as `2026-01-15T12:30:00`, `2026-01-15T12:30:00Z`, `2026-01-15T14:30:00+02:00`, or Unix epoch seconds), or copy the modification time from another entry (`reference_path`). In `quickthorn-cli attributes`, pass `--mtime <epoch|now>`, `--atime <epoch|now>`, or `--reference <path>`.
 - **Recursive traversal.** Enabling **Recurse into subdirectories** traverses selected real directories while never following symbolic links.
 - **Provider capabilities.** Both desktop and TUI query `Query::LocationCapabilities` for the active location and disable unsupported controls with an explanation instead of silently ignoring them:
   - Local Windows supports timestamps (`set_mtime`) and Windows file attributes (`read_only`, `hidden`, `archive`).
@@ -1997,18 +1997,18 @@ Open **Change Attributes** from **Commands** (`Ctrl+P` → `file.change_attribut
 
 ### Split file
 
-Open **Split File** from **Commands** (`Ctrl+P` → `file.split`) on desktop or in `helm-tui`, or run `helm-cli split`.
+Open **Split File** from **Commands** (`Ctrl+P` → `file.split`) on desktop or in `quickthorn-tui`, or run `quickthorn-cli split`.
 
-- **Numbered parts and bounds.** Helm splits a single regular file into contiguous fixed-size parts named `<name>.001`, `<name>.002`, …, `<name>.999`, `<name>.1000`, … in the chosen destination directory (defaulting to the inactive pane). The minimum part size is **64 KiB** (65,536 bytes), and Helm enforces a **10,000-part** safety cap before writing.
+- **Numbered parts and bounds.** Quickthorn splits a single regular file into contiguous fixed-size parts named `<name>.001`, `<name>.002`, …, `<name>.999`, `<name>.1000`, … in the chosen destination directory (defaulting to the inactive pane). The minimum part size is **64 KiB** (65,536 bytes), and Quickthorn enforces a **10,000-part** safety cap before writing.
 - **Integrity manifests.** Optionally write a companion **`.crc`** manifest (`filename=`, `size=`, `crc32=`, compatible with Total Commander) or **`.sha256`** manifest (`<64-hex> *<basename>`), or choose **None**.
 - **Conflicts and undo.** Existing part or manifest files follow the queue's conflict policy instead of silently clobbering data. Undoing a completed split (`Ctrl+Z`) removes the created part files (and companion manifest) when safe while preserving the original source file untouched.
 
 ### Combine files
 
-Open **Combine Files** from **Commands** (`Ctrl+P` → `file.combine`) on desktop or in `helm-tui`, or run `helm-cli combine`.
+Open **Combine Files** from **Commands** (`Ctrl+P` → `file.combine`) on desktop or in `quickthorn-tui`, or run `quickthorn-cli combine`.
 
 - **Auto-discovery or explicit list.** Focus a `.001` starter part to auto-discover contiguous parts (`.001`, `.002`, …, `.999`, `.1000`, …) in numeric order, or select multiple parts / pass explicit part paths. Leaving the destination blank lets core derive `<other_pane>/<derived_stem>` from the starter or selected parts.
-- **Atomic publish, manifest verification, and undo.** Helm streams parts into a staged temporary file and verifies any companion `.crc` or `.sha256` manifest **by default** before atomically publishing the final file. Pass `--no-verify` in `helm-cli` (or uncheck **Verify companion .crc / .sha256 manifest** in the dialog) to opt out. If verification fails or a part is corrupted, the job fails before publishing and leaves any existing destination file untouched. Undoing a completed combine (`Ctrl+Z`) removes the published destination file (or restores the kept backup if an overwrite occurred) when the provider can prove the inverse is safe.
+- **Atomic publish, manifest verification, and undo.** Quickthorn streams parts into a staged temporary file and verifies any companion `.crc` or `.sha256` manifest **by default** before atomically publishing the final file. Pass `--no-verify` in `quickthorn-cli` (or uncheck **Verify companion .crc / .sha256 manifest** in the dialog) to opt out. If verification fails or a part is corrupted, the job fails before publishing and leaves any existing destination file untouched. Undoing a completed combine (`Ctrl+Z`) removes the published destination file (or restores the kept backup if an overwrite occurred) when the provider can prove the inverse is safe.
 
 ### Global undo
 
@@ -2023,7 +2023,7 @@ A step that cannot run is listed with its reason. An unavailable desktop
 shortcut shows that same explanation without submitting a command. Text fields
 retain their ordinary editing Undo.
 
-Undo is workspace-global, not pane-owned. Helm keeps a list of your recent
+Undo is workspace-global, not pane-owned. Quickthorn keeps a list of your recent
 file jobs, newest first, in the order you started them, even if you switch
 panes, tabs, or frontends in between. Each **Ctrl+Z** undoes the newest step
 still on the list, so pressing it three times undoes your last three file jobs,
@@ -2032,29 +2032,29 @@ barriers below). Undo waits while any file job is active and runs each reversal 
 an ordinary queue job with progress and errors.
 
 The list keeps the last 20 steps by default. Two settings under `[ops]` set its
-size: `ops.undo_max_steps` (1 to 1000, default 20) is how many steps Helm keeps,
-and `ops.undo_backup_max_mb` (default 512 MiB) is how much disk space Helm may
+size: `ops.undo_max_steps` (1 to 1000, default 20) is how many steps Quickthorn keeps,
+and `ops.undo_backup_max_mb` (default 512 MiB) is how much disk space Quickthorn may
 use for copies of files that an operation replaced. When either limit is
-reached, Helm drops the oldest steps; they can no longer be undone. An
+reached, Quickthorn drops the oldest steps; they can no longer be undone. An
 operation whose replaced files alone are larger than the space limit still
 completes, but it cannot be undone. On the desktop, change both under
 **Settings → General → History** (**Undo steps to keep** and **Disk space for
 undo backups**); see [Undo history size](agent-settings-guide.md#undo-history-size)
-for `helm-cli`.
+for `quickthorn-cli`.
 
-Helm can undo successful **copy, move, rename, multi-rename, create-empty-file,
+Quickthorn can undo successful **copy, move, rename, multi-rename, create-empty-file,
 make-directory (`mkdir`), pack, split, and combine** effects when the provider can prove the inverse is
 safe. Trash is undoable only when the OS/backend returns an exact restorable
-receipt. An overwrite can restore the exact previous entry from Helm's private
+receipt. An overwrite can restore the exact previous entry from Quickthorn's private
 journal-owned backup.
 
-Helm refuses instead of guessing. The control reports **Empty** when nothing
+Quickthorn refuses instead of guessing. The control reports **Empty** when nothing
 remains, **Busy** while file work is active, and **Unavailable** for an
 unsupported provider/trash inverse or an irreversible action. Other common
 reasons are: a copied or packed output changed; a move's original path is
 occupied; the provider cannot prove the result; or Trash cannot restore the exact item.
 Permanent delete and trash that fell back to provider delete are never
-recoverable in Helm. They stay on the undo list as a **barrier**: Undo stops
+recoverable in Quickthorn. They stay on the undo list as a **barrier**: Undo stops
 there and says why, and never skips past it to undo an older step. A managed
 folder cleanup step (applying or restoring it from **Managed Folders**) can be
 undone only while it is the latest step. Once a newer file job lands above it,
@@ -2062,23 +2062,23 @@ it becomes a barrier too; apply or restore it again from Managed Folders
 instead. A refusal preserves the current files and does not offer a
 force-overwrite path.
 
-From a script, `helm-cli undo --queue DIR` undoes one step and
-`helm-cli redo --queue DIR` redoes one; both wait for the job and exit non-zero
-with the reason when they refuse. `helm-cli undo --list --queue DIR` shows both
+From a script, `quickthorn-cli undo --queue DIR` undoes one step and
+`quickthorn-cli redo --queue DIR` redoes one; both wait for the job and exit non-zero
+with the reason when they refuse. `quickthorn-cli undo --list --queue DIR` shows both
 lists, newest first: each step's operation, its job number, and either
 `ready` or why it cannot run. Add `--json` for the same list as JSON.
 
 On local Windows NTFS volumes, Copy, Move (within one volume or across NTFS
 volumes), Rename, Multi-rename, New folder, New file, and normal Delete to the
-Recycle Bin can all be undone with **Ctrl+Z**: Helm recognises each file by its
+Recycle Bin can all be undone with **Ctrl+Z**: Quickthorn recognises each file by its
 volume and file ID (ADR-0150) or exact Recycle Bin receipt, and keeps multi-step
 chains (such as Copy → Delete to Recycle Bin → Undo → Undo) working as long as
 you have not edited the file in between. Undo stays unavailable on volumes
 without file IDs (FAT/exFAT, network shares) or when the OS cannot return an
 exact Recycle Bin receipt; in that fallback, fixed-volume Recycle Bin items can
-still be browsed and restored from Helm's **Trash** view below. The disabled
+still be browsed and restored from Quickthorn's **Trash** view below. The disabled
 Undo control explains these limits; successful rename or trash remains
-successful, and Helm does not substitute weaker safety checks.
+successful, and Quickthorn does not substitute weaker safety checks.
 
 ### Redo
 
@@ -2090,10 +2090,10 @@ list: after you undo a rename and then create a folder, Redo has nothing to do.
 Inside a text field, **Ctrl+Y** and **Ctrl+Shift+Z** stay the field's own redo,
 just as **Ctrl+Z** stays its own undo.
 
-Helm can redo only what it can do again without a saved copy of removed files:
+Quickthorn can redo only what it can do again without a saved copy of removed files:
 **move, rename, multi-rename, and make-directory**. Undoing a copy, new file,
 pack, split, or combine deletes what that job created, and undoing an overwrite
-or a trash puts the old files back; Helm keeps no copy to redo those, so Redo
+or a trash puts the old files back; Quickthorn keeps no copy to redo those, so Redo
 says why it is unavailable instead. Run the original command again in that case.
 
 ### Browsing and restoring Trash
@@ -2135,7 +2135,7 @@ items are not removed blindly.
   checked** and never walked; restoring across file systems is refused (choose a
   destination on the same volume with **F6**).
 - **macOS:** macOS does not expose a supported programmatic restore API for
-  Finder Trash. Opening Trash in Helm explains this limit and offers **Open
+  Finder Trash. Opening Trash in Quickthorn explains this limit and offers **Open
   Trash in Finder** (**o** in the terminal).
 
 ## Archives
@@ -2156,7 +2156,7 @@ Press **Enter** or **Ctrl+PgDn** to browse an archive like a folder.
   for how to save it back.
 - **Unpack (Alt+F9).** Select one or more archives or place the cursor on one.
   The destination starts at the other pane's folder. On the desktop, expand
-  **Extraction options** to change how Helm unpacks files. Enable **Extract
+  **Extraction options** to change how Quickthorn unpacks files. Enable **Extract
   each archive into its own subfolder** to extract `reports.tar.gz` into
   `reports/`. Keep **Preserve archive paths** on to retain the archive's
   folders, or turn it off to
@@ -2165,49 +2165,49 @@ Press **Enter** or **Ctrl+PgDn** to browse an archive like a folder.
   Press **Enter** to start. Existing destination files go through the queue's
   conflict prompt.
 - **Test Archive (Alt+Shift+F9).** Select archives or place the cursor on one.
-  Helm verifies archive data and checksums without extracting files. The
+  Quickthorn verifies archive data and checksums without extracting files. The
   result shows how many members passed and why any checks failed, including
   corruption, encryption, or an unreadable or unsupported archive. In the
   terminal, use **F2**, **History**, and **Details (d)** to reopen a result.
 - **Pack (Alt+F5).** Select files or folders and choose a format from the
-  Pack column above. Helm creates the archive in the other pane. On the
+  Pack column above. Quickthorn creates the archive in the other pane. On the
   desktop, leave all items unticked to pack the active row. Check **Save as**
   for the full output path. If the archive exists, press **Enter** to continue
-  and Helm will ask before replacing it. Choose **Suggest another name** to
+  and Quickthorn will ask before replacing it. Choose **Suggest another name** to
   keep both archives. To encrypt the files
   in a ZIP, select **Protect with a password** and enter the password twice
   before choosing **Create archive**. The ZIP uses AES-256 and its file names stay visible.
-  Use Helm or 7-Zip to extract it. Windows Explorer's built-in ZIP support
-  cannot open AES-encrypted ZIP files. Helm currently creates plain 7z archives.
+  Use Quickthorn or 7-Zip to extract it. Windows Explorer's built-in ZIP support
+  cannot open AES-encrypted ZIP files. Quickthorn currently creates plain 7z archives.
 
 ```sh
-helm-cli unpack reports.zip photos.7z --dest output --each-subdir --filter '*.pdf'
-helm-cli archive-test reports.zip photos.7z --json
+quickthorn-cli unpack reports.zip photos.7z --dest output --each-subdir --filter '*.pdf'
+quickthorn-cli archive-test reports.zip photos.7z --json
 ```
 
-Create the destination directory before running `helm-cli unpack`. Pass
+Create the destination directory before running `quickthorn-cli unpack`. Pass
 `--flat` to discard the archive's folder structure. CLI unpack reports
 conflicts as failures by default. Use `--on-conflict` to choose another policy.
-See the [CLI archive examples](running-helm.md#archive-passwords-on-the-command-line)
+See the [CLI archive examples](running-quickthorn.md#archive-passwords-on-the-command-line)
 for password input.
 
 ### Large TAR archives and disc images
 
-On first open, Helm reads through a TAR archive once to build its member
+On first open, Quickthorn reads through a TAR archive once to build its member
 index. Large compressed archives may take a while and show **Indexing
 archive…** with progress. Navigate away or close the tab to cancel indexing
-when no other tab or operation is waiting for it. Helm keeps the index while
+when no other tab or operation is waiting for it. Quickthorn keeps the index while
 the archive is mounted. It refuses to open a partial index if the archive
 exceeds 1,000,000 members or 256 MiB of index data. XZ also has a separate
 128 MiB decoder memory limit.
 
 Reading a file late in a compressed TAR can require decompressing everything
-up to that file. Helm reuses its position when it can read forward. Use
+up to that file. Quickthorn reuses its position when it can read forward. Use
 **Unpack** for bulk extraction.
 
-Helm shows the ISO 9660 tree and uses Joliet names when available. It ignores
+Quickthorn shows the ISO 9660 tree and uses Joliet names when available. It ignores
 Rock Ridge extensions and cannot browse UDF-only images. If an image contains
-both ISO 9660 and UDF, Helm shows a notice and lists the ISO 9660 files.
+both ISO 9660 and UDF, Quickthorn shows a notice and lists the ISO 9660 files.
 To extract files, enter the image and copy them out with **F5**. A directory
 is limited to 65,536 records. For images over 128 MiB on a server or inside
 another archive, copy the image to a local folder and open it there.
@@ -2215,26 +2215,26 @@ another archive, copy the image to a local folder and open it there.
 ### Password-protected archives
 
 ZIP files and 7z archives with plain headers let you see file names before
-entering a password. Helm asks when you open or copy encrypted contents.
+entering a password. Quickthorn asks when you open or copy encrypted contents.
 A 7z archive with encrypted headers asks as soon as you try to enter it.
-Helm reads ZIP files encrypted with ZipCrypto or WinZip AES and 7z archives
+Quickthorn reads ZIP files encrypted with ZipCrypto or WinZip AES and 7z archives
 encrypted with AES-256. A non-ASCII ZipCrypto password from an older tool
 may be rejected if that tool used a legacy code page.
 
-The password prompt masks what you type and stays open if Helm rejects the
+The password prompt masks what you type and stays open if Quickthorn rejects the
 password. When a job is waiting to read an archive, **Skip encrypted files**
-skips the files that need this password. If the names are encrypted too, Helm
+skips the files that need this password. If the names are encrypted too, Quickthorn
 skips the whole archive. **Cancel** stops the waiting operation.
-Restarting Helm clears passwords, so a resumed job may ask again.
+Restarting Quickthorn clears passwords, so a resumed job may ask again.
 
 Under **Settings → Archives → Remember archive passwords**, **While the
 archive is open** keeps the password until the last tab leaves the archive
-and all jobs using it finish. **Until Helm closes** also remembers it when
+and all jobs using it finish. **Until Quickthorn closes** also remembers it when
 you reopen the archive in the same session. Switching back to the default
 immediately clears unused passwords. Use **Forget Archive Passwords** in
 **Commands** to clear the remembered passwords at any time.
 
-Helm keeps archive passwords in memory and never saves them to disk or the
+Quickthorn keeps archive passwords in memory and never saves them to disk or the
 OS keychain. The operating system can still capture program memory in swap
 or a crash dump.
 
@@ -2257,7 +2257,7 @@ Open **Commands** with **Ctrl+P** on desktop or in the terminal.
   and modified time. Each folder header reports its own scan count. Select
   either side of a row to see the full relative path and what would change.
   Use the middle column to choose **Copy right**, **Copy left**, **Skip** or
-  **Automatic** to restore Helm's proposal. Check the warning before replacing
+  **Automatic** to restore Quickthorn's proposal. Check the warning before replacing
   a newer file.
 - Choose **Two-way sync** or **Mirror left to right**. Mirroring can overwrite
   newer files on the right and delete right-only entries. Set **Compare by**
@@ -2268,18 +2268,18 @@ Open **Commands** with **Ctrl+P** on desktop or in the terminal.
   Select **Compare** after changing settings. This starts a new comparison
   and clears row overrides.
 - One or both folders can be on a network share. Often those changes
-  cannot be undone, so check the review first. Some servers and USB sticks give Helm no way
-  to notice that a file was replaced after your review; Helm then says so and
+  cannot be undone, so check the review first. Some servers and USB sticks give Quickthorn no way
+  to notice that a file was replaced after your review; Quickthorn then says so and
   does not synchronize.
 - **All**, **Different** and **Issues** cover the whole comparison. Scroll
   continuously or focus the results and use the arrow keys, Page Up, Page Down,
-  Home and End. The counts update as Helm compares the folders. In the terminal,
+  Home and End. The counts update as Quickthorn compares the folders. In the terminal,
   press **f** to cycle filters.
 - The default scan continues past 125,000 entries. Memory use grows with the
   number of files and folders scanned. If a scan stops at an explicit limit
   or a path or depth safety boundary, open a smaller folder and compare again.
   A file wildcard filters results after scanning.
-- Select **Preview plan**. Helm counts the proposed actions, then checks paths
+- Select **Preview plan**. Quickthorn counts the proposed actions, then checks paths
   and file contents even if you compared by size and date. Large plans can take
   time. You can browse results while the progress bar advances or choose **Stop**
   to cancel the preview. Neither action changes your files.
@@ -2307,7 +2307,7 @@ to cancel active comparison work.
   Earlier results keep their original location until you run a new search.
   You can also search both panes, selected folders, or a **custom list**
   of up to 16 folders. Use **Add folder** to start a list, then browse,
-  type another path, or add either pane's folder. Helm flags overlapping
+  type another path, or add either pane's folder. Quickthorn flags overlapping
   folders and searches each one once. **File type**
   accepts several groups at once. **Show in pane** feeds every match the
   search collected into the active pane, not only the rows listed in the
@@ -2319,7 +2319,7 @@ to cancel active comparison work.
   The footer shows elapsed time and keeps the final duration when you
   reopen a search. For **Containing text**, the count above the results
   tracks files processed, including files skipped during reading. The
-  number found so far can grow as Helm visits more folders. The estimate
+  number found so far can grow as Quickthorn visits more folders. The estimate
   covers only known files and can change with file size or disk speed.
   Once all folders have been listed, the bar shows the overall percentage.
   Name searches count visited entries or index candidates as they arrive.
@@ -2348,15 +2348,15 @@ to cancel active comparison work.
   - *Content matching* (applies when **Containing text** is set) — **Contain
     the text**, **Do not contain the text** or **Match a regular expression**,
     with **Match case** and **Whole words**. "Do not contain" lists a file only
-    after Helm has read all of it as text without finding the words; files it
+    after Quickthorn has read all of it as text without finding the words; files it
     could not read that way (binary, not UTF-8, unreadable, over 1 GiB) are
     skipped and counted, never listed as matches. So are files that OneDrive,
-    iCloud Drive or Dropbox keeps online only: Helm does not download them to
+    iCloud Drive or Dropbox keeps online only: Quickthorn does not download them to
     search in them. Archives kept online only are not searched either.
   - *Entries* — **Files**, **Directories** or **All**, hidden entries included
     or left out, and **Search archives** (off by default) with **Max archive
     depth** (`1`–`8`, default `2`). When enabled (or via
-    `helm-cli find --search-archives [--max-archive-depth N]`), Helm inspects
+    `quickthorn-cli find --search-archives [--max-archive-depth N]`), Quickthorn inspects
     ZIP, 7z, TAR and compressed TAR archives, plus RAR in builds with `unrar`,
     for name, metadata and content matches without mounting them during the search.
     Search reads XZ-, Zstandard- and bzip2-compressed TAR files at the top level.
@@ -2377,7 +2377,7 @@ to cancel active comparison work.
     count as a gap in coverage.
   - *Git ignore rules* — turn on **Skip Git-ignored entries** to skip ignored
     files and whole ignored folders. The option starts off and requires Git
-    installed and `[vcs] git = true` in Helm's settings. Files already tracked
+    installed and `[vcs] git = true` in Quickthorn's settings. Files already tracked
     by Git stay searchable. Coverage counts each skipped file or folder once,
     without counting a skipped folder's contents. Find still searches roots
     outside local Git worktrees and shows a notice where the rules did not apply.
@@ -2389,8 +2389,8 @@ to cancel active comparison work.
 
   **Edit** or **F4** opens the highlighted hit in your external editor. To jump
   to the match, choose the editor executable in **Settings → Tools** and set
-  `tools.editor_line_args` via `helm-cli settings` (see
-  [External editor in `running-helm.md`](running-helm.md#external-editor-phase-6-slice-6d--clicore)
+  `tools.editor_line_args` via `quickthorn-cli settings` (see
+  [External editor in `running-quickthorn.md`](running-quickthorn.md#external-editor-phase-6-slice-6d--clicore)
   to preview with `--dry-run`, save, or clear with `null`), or alternatively set
   `editor_line_args` under `[tools]` in `settings.toml`. Use one of these forms
   for the editor you chose.
@@ -2401,7 +2401,7 @@ to cancel active comparison work.
   | Notepad++ (`notepad++`) | `["-n{line}", "-c{column}", "{path}"]` |
   | Vim or Neovim (`vim` or `nvim`) | `["+{line}", "{path}"]` |
 
-  Each array item is one argument. Helm fills in the file path, line and column
+  Each array item is one argument. Quickthorn fills in the file path, line and column
   when it launches the editor. Leave the setting unset (or clear it to `null`)
   to open the file normally.
 
@@ -2504,7 +2504,7 @@ to cancel active comparison work.
     or junction are not recognised and are searched separately.
   - "Hidden" means what the folder's own listing marks hidden (the Windows
     hidden attribute; a leading dot on macOS, Linux and SFTP). A place that
-    cannot say is treated as not hidden; Helm cannot report "unknown".
+    cannot say is treated as not hidden; Quickthorn cannot report "unknown".
   - **Between dates…** uses the computer's local time zone only; other zones
     are not offered.
   - Content search reads at most the first 1 GiB of a file and skips files
@@ -2534,8 +2534,8 @@ to cancel active comparison work.
   A file kept online only (OneDrive, iCloud Drive, Dropbox) is not downloaded
   just because the cursor is on it. Press **F3** to download and view it.
   Thumbnails and image columns stay empty for such files. Linux does not mark
-  them, so Helm cannot tell them apart there.
-  **Ctrl+Shift+Q** or the expand icon fills the Helm window with the current
+  them, so Quickthorn cannot tell them apart there.
+  **Ctrl+Shift+Q** or the expand icon fills the Quickthorn window with the current
   preview. **Left Alt+Enter** expands it directly from the file list if that
   shortcut is unassigned. **Alt+Enter** toggles its size in the preview.
   **Esc** returns to the split with the same file and mode. An active search
@@ -2590,19 +2590,19 @@ each candidate’s depth even if the index returns deeper paths. On Windows,
 **Current drive** fills in the active drive as a custom search location.
 
 - On **Windows**, run Everything 1.4.1 or a later 1.4 release and wait for its
-  database to load. Helm can confirm coverage for indexed NTFS drives.
+  database to load. Quickthorn can confirm coverage for indexed NTFS drives.
   Everything can omit excluded files and folders, and its **Match Diacritics**
   setting can affect matches for accented names.
 - On **macOS**, Spotlight uses the built-in `mdfind` tool and needs indexing
   enabled for the volume. It can omit hidden files, system locations and
   folders excluded in Spotlight Privacy.
 - On **Linux**, install `plocate` or `mlocate` and have a readable database
-  built by `updatedb`. Helm looks for `plocate` first. The `PRUNE*` settings
+  built by `updatedb`. Quickthorn looks for `plocate` first. The `PRUNE*` settings
   in `/etc/updatedb.conf` can exclude paths, folder names and file systems.
 
 Find shows the source, how fresh it is and what it may have missed. Everything
 and Spotlight show **live**. Locate shows when its database was last updated.
-Helm checks each hit against the current files and search criteria. The index
+Quickthorn checks each hit against the current files and search criteria. The index
 can still miss new, renamed or excluded entries. Choose **Search folders
 instead** to run the same search directly. In the terminal, focus **Search
 method** and press **Space** to cycle **Folders**, **Index when possible** and
@@ -2616,8 +2616,8 @@ Scripts can check availability and coverage for a folder and require the index
 for a single search.
 
 ```sh
-helm-cli find index-status --root . --json
-helm-cli find --root . --name "*.log" --index require --json
+quickthorn-cli find index-status --root . --json
+quickthorn-cli find --root . --name "*.log" --index require --json
 ```
 
 With `--index require`, Find returns an error if it cannot start an index
@@ -2642,7 +2642,7 @@ resizing it, and it works the same in either pane.
   or one that already exists, is refused **with the draft still on screen** and
   an inline error, so the text is never lost.
 - A rename that collides only when the job reaches the queue asks through the
-  normal conflict card; Helm never overwrites implicitly.
+  normal conflict card; Quickthorn never overwrites implicitly.
 - After a successful rename the current row follows the item into its new
   sorted position, and **Ctrl+Z** undoes the rename like any other file job.
 - Clicking another row, scrolling the edited row out of view, or switching pane
@@ -2653,7 +2653,7 @@ resizing it, and it works the same in either pane.
 
 **Ctrl+M** opens a batch preview for the marked files, or for the file under
 the cursor if nothing is marked. Check **Old name**, **New name**, and
-**Status** before applying. Helm submits the changes as one job, which can be
+**Status** before applying. Quickthorn submits the changes as one job, which can be
 undone with **Ctrl+Z** after it completes.
 
 - Use `[N]` for the name without its extension, `[E]` for the extension, and
@@ -2702,9 +2702,9 @@ The `presets list`, `presets load NAME`, and `presets delete NAME` commands
 manage the same preset store as the interactive tools.
 
 ```text
-helm-cli multi-rename presets save numbered --mask '[N]_[C].[E]'
-helm-cli multi-rename --preset numbered photo.jpg picture.jpg
-helm-cli multi-rename --names-file names.txt photo.jpg picture.jpg
+quickthorn-cli multi-rename presets save numbered --mask '[N]_[C].[E]'
+quickthorn-cli multi-rename --preset numbered photo.jpg picture.jpg
+quickthorn-cli multi-rename --names-file names.txt photo.jpg picture.jpg
 ```
 
 ## Connections and network locations
@@ -2729,21 +2729,21 @@ If a server exposes an endpoint with more than one mount instance (for example a
 per-session and a system-wide mount of the same share), Enter opens a bounded
 **mount choice** dialog naming each candidate's root and label instead of picking
 one — only the chosen mount is opened or disconnected; siblings are untouched.
-Protocols Helm cannot browse or connect directly (NFS, AFP, …) show their
+Protocols Quickthorn cannot browse or connect directly (NFS, AFP, …) show their
 own capability reason and a **Copy address** action, never a **Connect** button
 that would silently fail.
 
 Choose **Connect…** to set up a location in the invoking pane. Paste a path
 in **Server or shared folder**. A Windows share path selects SMB, and a
 server URL selects its protocol. With a bare name, choose **Windows shares**
-or **SFTP**, or select another connection type. Helm waits for your choice.
+or **SFTP**, or select another connection type. Quickthorn waits for your choice.
 
 Use `ftps://files.example.org` for explicit TLS on port 21. Choose implicit
 TLS for servers that require it, usually on port 990. Copied implicit TLS
 addresses start with `ftps-implicit://`. For WebDAV, paste
 `https://cloud.example.org/remote.php/dav/files/alice/` or use `davs://`.
 Choose the bearer option if your server expects a token instead of a password.
-Enter secrets only in the sign-in prompt. Helm verifies certificates and
+Enter secrets only in the sign-in prompt. Quickthorn verifies certificates and
 stops on failure. Selecting `ftp://`, `dav://` or `http://` sends both
 credentials and files in clear text. Check the **Unencrypted** warning before
 connecting. A saved shortcut keeps the protocol and folder. Remembering the
@@ -2783,21 +2783,21 @@ share connects independently: opening Public
 cannot reuse Storage on the same server. Back returns from the Server route to
 the Network route.
 
-Helm matches the complete server and share from OS mount metadata. Friendly labels,
+Quickthorn matches the complete server and share from OS mount metadata. Friendly labels,
 local mount-folder names, and similar hostnames do not prove a match. A mount with
 unknown endpoint metadata remains openable as a Location, but cannot satisfy an explicit
 SMB connection request. Readable addresses such as `smb://nas.local/Team Files` are
 separate from display names and the escaped URL used by the OS.
 
 SMB credentials and mounts belong to the OS. On Linux desktop, connection can show the
-GTK/GVfs login dialog; `helm-cli smb-assist --open` can prompt in its terminal.
+GTK/GVfs login dialog; `quickthorn-cli smb-assist --open` can prompt in its terminal.
 **Connection details** let you copy the command without running it. Success requires
-the exact share to appear as a network Location before Helm opens it. Failure leaves
+the exact share to appear as a network Location before Quickthorn opens it. Failure leaves
 the pane in place. Startup remount uses a short silent OS request without a login dialog.
 
 **Disconnect** acts only on the selected eligible mount and keeps its saved shortcut.
 Forgetting a shortcut is separate from disconnecting. Busy, denied, timed-out, or changed
-mounts show an error instead of claiming success; Helm never forces an unmount. If a
+mounts show an error instead of claiming success; Quickthorn never forces an unmount. If a
 queued job is using the mount, Disconnect refuses and links to that queue item instead
 of interrupting the transfer.
 
@@ -2811,8 +2811,8 @@ Live connections, files and system sign-in stay in place.
 
 **While a connection runs.** You see the real stage (verifying the server,
 waiting for system sign-in, locating the mount…), never a fake percentage.
-**Cancel** stops work Helm can stop; **Stop waiting** is for an OS sign-in window
-Helm cannot close — it abandons your open request, says the system window may
+**Cancel** stops work Quickthorn can stop; **Stop waiting** is for an OS sign-in window
+Quickthorn cannot close — it abandons your open request, says the system window may
 remain open, and a mount that arrives later appears in Locations without
 hijacking a tab you have since moved or closed. Outcomes are reported separately:
 **Connected but not saved** lets you **Retry save** (which does no network work)
@@ -2849,12 +2849,12 @@ Connect.
 
 An SFTP pane chip uses the saved nickname, or `user@host[:port]` for a direct
 connection. Network and SFTP chips use a remote accent. Desktop discovery repeats one
-bounded DNS-SD + IPv4 local-link WS-Discovery probe; `helm-cli discover` performs one
-probe and exits. `helm-cli smb-assist HOST SHARE` prints the same validated plan without
+bounded DNS-SD + IPv4 local-link WS-Discovery probe; `quickthorn-cli discover` performs one
+probe and exits. `quickthorn-cli smb-assist HOST SHARE` prints the same validated plan without
 launching anything; `--open` runs the Open sequence and succeeds only when a matching
 network Location is listed (otherwise it exits non-zero with the typed reason). A known
 remote tab that cannot open stays **Unavailable** on that destination. It does not
-become a local folder at the same path, and Helm never invents listing rows — an empty
+become a local folder at the same path, and Quickthorn never invents listing rows — an empty
 last-loaded cache is a valid empty pane. Local invalid paths and a corrupt session file
 still open on the usual safe local root. Local and catalogue tabs become usable without
 waiting for remotes. Opted-in reconnects run in the background through the attempt
@@ -2920,20 +2920,20 @@ showing an empty list that looks like "you have no shortcuts".
 The **live keymap reference** is generated from whatever map is in effect:
 
 ```bash
-helm-cli keymap list
-helm-cli keymap list --query copy
+quickthorn-cli keymap list
+quickthorn-cli keymap list --query copy
 ```
 
-Presets include Helm’s default TC-friendly map and a vanilla-TC overlay. Bindings
+Presets include Quickthorn’s default TC-friendly map and a vanilla-TC overlay. Bindings
 are data — rebind anything you need.
 
 Settings → Tools stores **Open created file in editor** (default for Shift+F4,
 scriptable as `tools.open_created_file_in_editor`), **F3 Wrap**, and **Quick
 View Wrap** separately. The wrap values are scriptable as `viewer.wrap_f3` and
-`viewer.wrap_quick_view` through `helm-cli settings set`.
+`viewer.wrap_quick_view` through `quickthorn-cli settings set`.
 
 Under **Remote and archive editing (F4)**, **Save changes to remote files and
-archives** controls whether Helm asks before saving back.
+archives** controls whether Quickthorn asks before saving back.
 **External edit size limit (MB)** uses 1,048,576 bytes per MB. See the
 [CLI settings guide](agent-settings-guide.md#remote-and-archive-edits) for the
 corresponding keys.
@@ -2941,7 +2941,7 @@ corresponding keys.
 ### File colours
 
 Use rules to spot archives, large files or recent changes by their name colour.
-Helm tries rules from top to bottom. The first enabled rule that matches wins.
+Quickthorn tries rules from top to bottom. The first enabled rule that matches wins.
 All conditions on a rule must hold. Within the name condition, any whole-name
 pattern or extension can match. For example, `*.tar.gz` matches a full name
 and `zip` matches the last extension. Both ignore letter case. A rule with
@@ -2996,7 +2996,7 @@ for that entry type. Rules affect the name and extension text. A hidden file
 shown in the pane can still look dim even when a rule colours it. The parent
 entry (`..`) keeps its usual colour.
 
-If `file-colors.toml` is broken, Helm reports the problem and browsing continues
+If `file-colors.toml` is broken, Quickthorn reports the problem and browsing continues
 without rules. Open **File colours** in terminal Settings for the file path and
 error. After fixing the file, press **Ctrl+R** there to reload it. To replace it
 with a new set of rules, press **R** to allow replacement, then save your draft
@@ -3006,11 +3006,11 @@ for checking a rules file or previewing a folder.
 ### Version control
 
 Turn on **Git integration** or **SVN integration** in **Settings → Version control**.
-In terminal Settings, press **Ctrl+G** for Git or **Alt+G** for SVN. If Helm
-shows **Not installed**, install the provider's command-line client and restart Helm.
+In terminal Settings, press **Ctrl+G** for Git or **Alt+G** for SVN. If Quickthorn
+shows **Not installed**, install the provider's command-line client and restart Quickthorn.
 For TortoiseSVN, select **command line client tools** in its installer.
-Scripts and agents can use `helm-cli settings set vcs.git true` or
-`helm-cli settings set vcs.svn true`.
+Scripts and agents can use `quickthorn-cli settings set vcs.git true` or
+`quickthorn-cli settings set vcs.svn true`.
 
 From a project folder, choose **Git Changes** or **SVN Changes** under
 **Tools → Version control**. In the terminal workspace, press **Ctrl+G** for Git
@@ -3045,13 +3045,13 @@ amber `M` for modified, violet for rename or copy, red `D` for deleted,
 red `!` for a conflict, and muted `I` for ignored. A muted `+N` counts
 changed descendants of a folder. An entirely untracked folder has its own `N` badge. The pane header shows the branch and scan state. Stale markers may
 be out of date. Turn on **Dim ignored files** in the Git settings to mute
-ignored entries, or run `helm-cli settings set vcs.git_dim_ignored true`.
+ignored entries, or run `quickthorn-cli settings set vcs.git_dim_ignored true`.
 
 #### Git diffs, file history and blame
 
-With Git integration on, Helm shows what changed in a file without leaving the
+With Git integration on, Quickthorn shows what changed in a file without leaving the
 file manager. It reads the committed and staged versions from Git and compares
-them in Helm's own comparison view; it never changes your files or the index.
+them in Quickthorn's own comparison view; it never changes your files or the index.
 
 - **Diff a change.** In **Git Changes**, press **F3** to compare a row's unstaged
   change (index → on disk), or **Shift+F3** for its staged change (HEAD → index).
@@ -3076,7 +3076,7 @@ them in Helm's own comparison view; it never changes your files or the index.
   closes it. Blame runs only when you ask for it.
 - **Browse a Git revision.** Run **Git: Open Revision** from **Commands** inside
   a local Git worktree to pick a branch, tag, recent commit, or type any Git
-  revision (such as `HEAD~3` or a commit SHA). Helm opens that revision
+  revision (such as `HEAD~3` or a commit SHA). Quickthorn opens that revision
   read-only in the opposite pane, landing on the same relative folder if it exists
   at that commit (or the repository root otherwise). The pane header shows the
   requested ref, short commit SHA, and a **Read-only** indicator. Opening a
@@ -3096,11 +3096,11 @@ them in Helm's own comparison view; it never changes your files or the index.
   on desktop). From any ordinary local repository pane, select files and run
   **Git: Stage Files** (`git.stage`) or **Git: Unstage Files** (`git.unstage`)
   from **Commands** (`Ctrl+P`). When a file has both staged and unstaged edits,
-  Helm asks for confirmation before staging, names the affected files, warns that
+  Quickthorn asks for confirmation before staging, names the affected files, warns that
   staging replaces the staged version, and reminds you that Git index changes are
-  not part of Helm's file undo. Declining leaves the index untouched. Git errors
+  not part of Quickthorn's file undo. Declining leaves the index untouched. Git errors
   such as a held `index.lock` or merge conflict are shown verbatim without
-  retrying or removing lock files. Helm does not discard edits, commit, stage
+  retrying or removing lock files. Quickthorn does not discard edits, commit, stage
   partial hunks, or run network Git operations here.
 - **Open a sibling worktree.** Run **Git: Open Sibling Worktree**
   (`git.open_worktree`) from **Commands** (`Ctrl+P`) inside a local Git
@@ -3114,17 +3114,17 @@ them in Helm's own comparison view; it never changes your files or the index.
   These commands do not ship with default global shortcuts yet and can be bound
   in `keymap.toml`.
 
-With Git integration off, Helm refuses these commands (the desktop greys them
+With Git integration off, Quickthorn refuses these commands (the desktop greys them
 out in **Commands**) and does not run Git.
 
 #### Quick VCS actions (TortoiseGit / TortoiseSVN)
 
-Inside a local Git worktree or SVN working copy on Windows with **TortoiseGit** or **TortoiseSVN** installed, Helm shows a flat section of quick actions directly in the row and folder context menus (no nested submenu):
+Inside a local Git worktree or SVN working copy on Windows with **TortoiseGit** or **TortoiseSVN** installed, Quickthorn shows a flat section of quick actions directly in the row and folder context menus (no nested submenu):
 
 - **Git:** `Commit…`, `Pull…`, `Push…`, `Show Log…`, and (when targeting a single file) `Diff…`.
 - **SVN:** `Commit…`, `Update…`, `Show Log…`, and (when targeting a single file) `Diff…`.
 
-Additional actions (`Revert…`, `Fetch…`, `Add…`, `Lock…`, `Unlock…`) are available in **Commands** (`Ctrl+P`) and can be bound to custom shortcuts in `keymap.toml` (none carry default shortcuts). Quick VCS actions work even if `git.exe` or `svn.exe` CLI scanning is disabled or not installed. Toggle them in **Settings → Version control → Quick VCS actions** (terminal Settings: **Alt+V**), or run `helm-cli settings set vcs.quick_actions false` / `helm-cli vcs run <git|svn> <action> [paths...] --dry-run --json`. Returning focus to Helm after an external VCS action refreshes Git/SVN pane status automatically when CLI integration is enabled.
+Additional actions (`Revert…`, `Fetch…`, `Add…`, `Lock…`, `Unlock…`) are available in **Commands** (`Ctrl+P`) and can be bound to custom shortcuts in `keymap.toml` (none carry default shortcuts). Quick VCS actions work even if `git.exe` or `svn.exe` CLI scanning is disabled or not installed. Toggle them in **Settings → Version control → Quick VCS actions** (terminal Settings: **Alt+V**), or run `quickthorn-cli settings set vcs.quick_actions false` / `quickthorn-cli vcs run <git|svn> <action> [paths...] --dry-run --json`. Returning focus to Quickthorn after an external VCS action refreshes Git/SVN pane status automatically when CLI integration is enabled.
 
 ## Developer Storage
 
@@ -3145,9 +3145,9 @@ Space readings stay available while the folder scan continues.
 **Organize new files from supported tools** directs future writes to one
 developer folder. Review each path. Existing files stay where they are.
 Restart programs after a cache change. For separate Cargo build folders and
-private test temp folders, start commands through `helm-cli managed protect run`
+private test temp folders, start commands through `quickthorn-cli managed protect run`
 with `--tool`. Other launchers can keep writing to their own paths.
-Helm leaves shell profiles and Windows TEMP and TMP alone.
+Quickthorn leaves shell profiles and Windows TEMP and TMP alone.
 
 Scheduled checks run at startup and every five minutes. **Repair schedule**
 is available when the task needs attention. Automatic removal requires a
@@ -3155,18 +3155,18 @@ separate confirmation and applies to verified disposable output only.
 Expired supervised temporary files and approved idle Cargo intermediates
 can be removed permanently. Manual mode skips scheduling.
 
-**View activity → Review files** shows where data lives and why Helm keeps it. **Free space now**
+**View activity → Review files** shows where data lives and why Quickthorn keeps it. **Free space now**
 previews a page of eligible files. Check the paths before confirming.
-If the drive is under pressure, Helm stops between folders once it reaches
+If the drive is under pressure, Quickthorn stops between folders once it reaches
 the recovery goal. A new review shows what remains.
 Permanent removal has no undo. The estimate describes logical file sizes.
 The result shows the actual increase in free space, which can differ while
 other programs are writing. A pending size is unknown.
 
-If a drive stays below its goal, inspect the largest protected items. Helm
+If a drive stays below its goal, inspect the largest protected items. Quickthorn
 leaves dependencies, worktrees, shared temp, final binaries, unverified
 tool caches, virtual disks and unknown files alone. A build started through
-`managed protect run` can be held before launch. Helm reserves the full
+`managed protect run` can be held before launch. Quickthorn reserves the full
 requested growth until the job ends, even as the job writes data. This can
 hold a second build early. A check already in progress does not block a job
 that fits. Other programs can still fill the drive between checks. **Turn off** revokes cleanup and keeps existing
@@ -3196,23 +3196,23 @@ moves it to quarantine. It still uses disk space until it is deleted.
 Earlier managed locations, schedules, hooks and cache settings still apply.
 Open **Previous settings** under **Developer Storage** to inspect them, review
 missing locations, stop the old daily job or retire individual integrations.
-Use `helm-cli managed config` for legacy policy edits. The **Managed Folders**
+Use `quickthorn-cli managed config` for legacy policy edits. The **Managed Folders**
 command still provides access to pinned and quarantined data. Turning off
 drive checks leaves the separate daily job and cache mappings unchanged.
 
 To bring existing build caches, test reports, or scratch folders under
 management without hunting for them by hand, open **Managed Folders → Scan &
-Move** (or run `helm-cli managed scan` and `helm-cli managed intake`). Helm
+Move** (or run `quickthorn-cli managed scan` and `quickthorn-cli managed intake`). Quickthorn
 scans the folders you choose (skipping `.git`, links, already-managed folders,
 and `never_touch` names), shows measured sizes and a recommended action for
 each folder (**Move**, **Move + link**, **Watch in place**, or **Skip**), and
-only moves what you confirm. Every relocation runs through Helm's operation
-queue so **Undo** (`Ctrl+Z` or `helm-cli undo --queue`) can put moved folders
+only moves what you confirm. Every relocation runs through Quickthorn's operation
+queue so **Undo** (`Ctrl+Z` or `quickthorn-cli undo --queue`) can put moved folders
 and links back.
 
 From the CLI, you can also enroll a single-purpose watch location with
 `managed config add-root ID --path PATH --mode observe`, or use `allocate` if
-you want Helm to create folders there. Use `--dry-run --json` to preview any
+you want Quickthorn to create folders there. Use `--dry-run --json` to preview any
 change.
 
 `managed new scratch --why "Parser repro"` creates a folder with a note that
@@ -3221,36 +3221,36 @@ direct child, its size or pending size, and what the folder note says. Existing
 folders have no keep date until a tool writes a note or you explicitly adopt
 them with `managed adopt PATH --kind scratch`. Use `managed pin PATH` to keep a
 folder forever, and `managed unpin PATH` to release the user pin. The report
-does not move or delete files. See [running Helm](running-helm.md#managed-folders).
+does not move or delete files. See [running Quickthorn](running-quickthorn.md#managed-folders).
 
 The **Tools** menu includes a direct **Managed Folders** entry and shows a
 cached badge when folders are ready to review, without scanning disk when the
-menu opens. Use `helm-cli managed plan` to preview cleanup. Helm shows which
+menu opens. Use `quickthorn-cli managed plan` to preview cleanup. Quickthorn shows which
 folders could be set aside, why it would keep others, and which it can only
 report on. The preview leaves all managed folders untouched. Save it with
 `--out FILE` outside the managed locations. The plan expires after an hour.
 
 | What you want to do | Command and result |
 | --- | --- |
-| Scan existing project folders for caches and reports | `helm-cli managed scan PATH --out PLAN.json --json` lists candidates with sizes and recommended actions without changing disk. |
-| Move or watch reviewed scan candidates | `helm-cli managed intake PLAN.json --json` relocates confirmed folders (with a junction/symlink for `move_and_link`) through the operation queue so Undo can reverse them. |
-| Check, repair or remove tool wiring for agents and outside terminals | `helm-cli managed wiring status` shows each item and what a newly started program sees; `wiring repair --dry-run` shows each item's state now and after; drop `--dry-run` to apply (`--system-temp on` also sets `TEMP`/`TMP`); `wiring remove` gives back the previous values. |
-| Install or remove one shell hook | `helm-cli managed shell-hook install --shell powershell --dry-run --json` previews the marker block (`powershell`, `pwsh`, `bash`, `zsh`, `fish`); drop `--dry-run` to install, or use `remove` to restore the original profile file. |
-| Set aside folders in a reviewed plan | `helm-cli managed apply FILE --json` rechecks each folder, explains skips, and moves eligible folders into the same location's quarantine. The report includes the receipt and queue paths. |
-| Get a specific folder back | `helm-cli managed restore RECEIPT_PATH` returns the folder to its original path. If that path is occupied, the folder stays in quarantine. |
-| Undo the latest eligible completed queue operation | `helm-cli undo --queue QUEUE_PATH` uses the queue path from the apply or intake report. |
-| Preview what can be purged | `helm-cli managed purge --root ID --json` lists eligible folders. Set their keep period with `helm-cli managed config set root.ID.quarantine_days DAYS`. The default `unset` disables purge. `0` allows immediate eligibility. |
+| Scan existing project folders for caches and reports | `quickthorn-cli managed scan PATH --out PLAN.json --json` lists candidates with sizes and recommended actions without changing disk. |
+| Move or watch reviewed scan candidates | `quickthorn-cli managed intake PLAN.json --json` relocates confirmed folders (with a junction/symlink for `move_and_link`) through the operation queue so Undo can reverse them. |
+| Check, repair or remove tool wiring for agents and outside terminals | `quickthorn-cli managed wiring status` shows each item and what a newly started program sees; `wiring repair --dry-run` shows each item's state now and after; drop `--dry-run` to apply (`--system-temp on` also sets `TEMP`/`TMP`); `wiring remove` gives back the previous values. |
+| Install or remove one shell hook | `quickthorn-cli managed shell-hook install --shell powershell --dry-run --json` previews the marker block (`powershell`, `pwsh`, `bash`, `zsh`, `fish`); drop `--dry-run` to install, or use `remove` to restore the original profile file. |
+| Set aside folders in a reviewed plan | `quickthorn-cli managed apply FILE --json` rechecks each folder, explains skips, and moves eligible folders into the same location's quarantine. The report includes the receipt and queue paths. |
+| Get a specific folder back | `quickthorn-cli managed restore RECEIPT_PATH` returns the folder to its original path. If that path is occupied, the folder stays in quarantine. |
+| Undo the latest eligible completed queue operation | `quickthorn-cli undo --queue QUEUE_PATH` uses the queue path from the apply or intake report. |
+| Preview what can be purged | `quickthorn-cli managed purge --root ID --json` lists eligible folders. Set their keep period with `quickthorn-cli managed config set root.ID.quarantine_days DAYS`. The default `unset` disables purge. `0` allows immediate eligibility. |
 | Clear eligible folders | Add `--yes` to the purge command for permanent deletion, or `--trash` to send them to the system trash. |
-| Reconcile an interrupted apply | `helm-cli managed recover --json` reports where each recovered folder ended up. `managed report --json` lets you inspect pending entries first. |
+| Reconcile an interrupted apply | `quickthorn-cli managed recover --json` reports where each recovered folder ended up. `managed report --json` lets you inspect pending entries first. |
 
 Moving a folder into quarantine or the system trash frees zero bytes. After a
 permanent purge, the report adds up the logical sizes of regular files removed.
 The change in available disk space can differ for sparse files and hard links.
-See the [managed-folder walkthrough](running-helm.md#managed-folders).
+See the [managed-folder walkthrough](running-quickthorn.md#managed-folders).
 
-Use a [managed tool session](running-helm.md#start-a-tool-session-and-shell-hooks) to give
+Use a [managed tool session](running-quickthorn.md#start-a-tool-session-and-shell-hooks) to give
 each shell or agent its own temporary folder. Enable profiles for tools
-whose cache paths you want Helm to supply, or turn on **Auto-configure tools**
+whose cache paths you want Quickthorn to supply, or turn on **Auto-configure tools**
 when adding a unified location. For Cargo, each worktree gets its own build
 folder. When a manual session ends, use `managed close` to record the end time
 in its folder note.
@@ -3261,7 +3261,7 @@ in its folder note.
 - Session restore brings back panes, tabs, cursor, and view options. Local and catalogue
   tabs become usable without waiting for remotes. Up to 1,000 selected names per
   tab are restored; larger live selections save no marks and remain intact while
-  Helm is open. A known remote tab that cannot open
+  Quickthorn is open. A known remote tab that cannot open
   stays Unavailable on that destination (empty cache is valid; never invented rows).
   Local invalid paths and a corrupt store still use the safe local root. Missing
   credentials offer **Sign in**, not a `nickname=` log line. Native N13 retry-banner,
@@ -3293,7 +3293,7 @@ overwritten.
 
 - A **symbolic link** stores a path. An absolute path continues to point to
   the same place when the link moves. A relative path travels with a tree
-  whose layout stays the same. Helm computes it from the displayed folders
+  whose layout stays the same. Quickthorn computes it from the displayed folders
   without resolving intermediate links. Check the preview before submitting.
 - A **hard link** gives a regular file another name on the same volume.
   Edits to the file are visible through both names. Replacing a name with
@@ -3311,9 +3311,9 @@ on SFTP, remove the link manually.
 ## User commands and pinned toolbar actions
 
 Define reusable external tools and cross-platform Git/SVN presets in
-`commands.toml` inside your Helm user config directory (see
-`crates/helm-core/commands.toml.example`). Helm never loads `commands.toml`
-from repository or project folders (`.helm/`).
+`commands.toml` inside your Quickthorn user config directory (see
+`crates/quickthorn-core/commands.toml.example`). Quickthorn never loads `commands.toml`
+from repository or project folders (`.quickthorn/`).
 
 - Manage commands in **Settings → Tools → User commands** — add built-in Git,
   SVN, or editor presets, edit arguments one per line, toggle confirmation
@@ -3328,11 +3328,11 @@ from repository or project folders (`.helm/`).
   safely for your configured shell and hands off to your terminal.
 - Run saved commands from `Ctrl+P` (desktop and TUI), keybindings in
   `keymap.toml` (`user_command.run` with `args = { id = "<id>" }`), pinned
-  toolbar buttons, or headlessly with `helm-cli user-commands list|validate|run
+  toolbar buttons, or headlessly with `quickthorn-cli user-commands list|validate|run
   <id> [--dry-run] [--confirm] [--json]`.
 
 ## Which version do I have?
 
 The version stands at the bottom left of **Settings**. In a terminal, use
-`helm-cli --version` or `helm-tui --version`. Please name it when you
-[report a problem](https://github.com/izkac/helm/issues).
+`quickthorn-cli --version` or `quickthorn-tui --version`. Please name it when you
+[report a problem](https://github.com/izkac/quickthorn/issues).

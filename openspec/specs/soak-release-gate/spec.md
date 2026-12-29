@@ -23,7 +23,7 @@ new work.
 
 ### Requirement: Release rule consumes the soak exit code
 `docs/soak.md` SHALL record the release rule: a release tag requires a green
-`helm-cli soak all --profile full --check` run on reference hardware, evidenced by
+`quickthorn-cli soak all --profile full --check` run on reference hardware, evidenced by
 its JSONL report recorded in that document's calibration section. The rule SHALL be
 stated as a **human process gate** before cutting the tag. Packaging / release
 CI (`release.yml`) SHALL NOT be required to re-run or mechanically enforce

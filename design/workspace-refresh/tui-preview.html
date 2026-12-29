@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Helm — terminal workspace studies</title>
+<title>Quickthorn — terminal workspace studies</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 28px; background: #e9edf0; color: #182631; font: 15px/1.5 system-ui,sans-serif; }
@@ -21,7 +21,7 @@
   @media(max-width:700px) { body { padding: 16px; } #terminal { font-size: 13px; line-height: 19px; padding: 10px; } }
 </style>
 <main>
-  <h1>Helm, in the terminal</h1>
+  <h1>Quickthorn, in the terminal</h1>
   <p>Proposed workspace refresh. Files lead; focus and selection stay separate. These cell-based studies use illustrative data, not a live filesystem.</p>
   <nav aria-label="Design preview controls">
     <label>Screen <select id="screen">
@@ -30,7 +30,7 @@
       <option value="viewer">T05 Quick view</option><option value="network">T06 Network &amp; connections</option>
       <option value="settings">T07 Settings</option><option value="help">T08 Keyboard Help</option>
     </select></label>
-    <label>Theme <select id="theme"><option value="night">Night Helm</option><option value="light">Daylight</option><option value="ansi">ANSI fallback</option><option value="mono">Without color</option></select></label>
+    <label>Theme <select id="theme"><option value="night">Night Quickthorn</option><option value="light">Daylight</option><option value="ansi">ANSI fallback</option><option value="mono">Without color</option></select></label>
     <label>Workspace size <select id="size"><option value="120">120 × 36</option><option value="80">80 × 24</option><option value="60">60 × 20</option></select></label>
     <label>Find page <select id="find-page"><option>Basic</option><option>Advanced</option><option>Saved</option><option>Recent</option><option>Preview</option><option>Skips</option></select></label>
   </nav>
@@ -56,9 +56,9 @@ function cut(text,len) { return text.length>len ? text.slice(0,len-2)+'..' : tex
 function title(text,hint='Esc Back to files') { band(0);put(2,0,text,'brass','chrome');put(width-hint.length-2,0,hint,'muted','chrome');rule(2); }
 function actions(text) {band(height-1);put(2,height-1,cut(text,width-4),'blue','chrome');}
 const names=['..','apps/','crates/','design/','docs/','openspec/','scripts/','Cargo.lock','Cargo.toml','CHANGELOG.md','LICENSE','README.md','architecture.pdf','benchmarks.csv','preview.png','release-notes.md','settings.toml'];
-const backup=['..','helm-2026-09-01/','helm-2026-09-03/','helm-2026-09-05/','backup-manifest.json','helm-source.tar.zst','notes.txt','settings.toml','verification.log'];
+const backup=['..','quickthorn-2026-09-01/','quickthorn-2026-09-03/','quickthorn-2026-09-05/','backup-manifest.json','quickthorn-source.tar.zst','notes.txt','settings.toml','verification.log'];
 function pane(x,w,right=false) {
-  const active=!right, rows=right?backup:names, path=right?'Archive SSD / Backups / Helm':'Home / Projects / Helm';
+  const active=!right, rows=right?backup:names, path=right?'Archive SSD / Backups / Quickthorn':'Home / Projects / Quickthorn';
   band(0,'chrome',x,w);put(x+1,0,cut(right?'[Backup]  Documents':'[Projects]  Downloads',w-2),'text','chrome');
   put(x+1,1,cut((active?'L active':'R')+'  '+path,w-2),active?'brass':'muted');
   band(2,'chrome',x,w);put(x+3,2,'Name ^','muted','chrome');
@@ -99,9 +99,9 @@ function study(screen) {
  if(screen==='dialog') {
    workspace(); const x=22,w=76;for(let y=8;y<=26;y++)band(y,'chrome',x,w);
    put(x+2,9,'File already exists','brass','chrome');put(x+2,11,'Copy README.md to Backup?','text','chrome');
-   put(x+2,13,'Source       Home / Projects / Helm / README.md','muted','chrome');
+   put(x+2,13,'Source       Home / Projects / Quickthorn / README.md','muted','chrome');
    put(x+15,14,'12 KB    06 Sep 2026 11:15','text','chrome');
-   put(x+2,16,'Destination  Archive SSD / Backups / Helm / README.md','muted','chrome');
+   put(x+2,16,'Destination  Archive SSD / Backups / Quickthorn / README.md','muted','chrome');
    put(x+15,17,'10 KB    01 Sep 2026 08:14','text','chrome');
    put(x+2,19,'Replacing overwrites the destination file.','text','chrome');
    put(x+2,21,'> [Cancel]   [o Replace]   [s Skip]   [r Rename]   [f Fail]','brass','chrome');
@@ -110,7 +110,7 @@ function study(screen) {
  if(screen==='viewer') {
    workspace();for(let y=0;y<height-2;y++)band(y,'base',60,60);
    band(0,'chrome',60,60);put(62,0,'Quick view  README.md','brass','chrome');put(62,1,'Text | UTF-8 | 12 KB','muted');rule(2,60,60);
-   ['# Helm','','A keyboard-first, dual-pane file manager.','','## Development','','cargo test -p helm-core','cargo run -p helm-tui -- .','','## Principles','','Headless core. Bounded listing windows.','Shared commands across every frontend.'].forEach((s,i)=>{put(62,i+4,String(i+1).padStart(2),'muted');put(67,i+4,s,s.startsWith('#')?'blue':'text');});
+   ['# Quickthorn','','A keyboard-first, dual-pane file manager.','','## Development','','cargo test -p quickthorn-core','cargo run -p quickthorn-tui -- .','','## Principles','','Headless core. Bounded listing windows.','Shared commands across every frontend.'].forEach((s,i)=>{put(62,i+4,String(i+1).padStart(2),'muted');put(67,i+4,s,s.startsWith('#')?'blue':'text');});
    put(62,height-4,'Lines 1-13 | PgUp/PgDn scroll preview','muted');put(62,height-3,'Ctrl+Q Close preview','blue');return;
  }
  const titles={jobs:'Jobs',find:'Find files',network:'Network & connections',settings:'Settings',help:'Keyboard Help'};
@@ -121,7 +121,7 @@ function study(screen) {
    put(4,9,'[============------] 66%','blue');put(2,12,'  Copy photos to Archive SSD       Waiting','text');put(4,13,'File already exists: IMG_0412.jpg','brass');put(2,16,'  Move release build               Paused');
    for(let y=4;y<height-3;y++)put(56,y,'│','line');
    put(60,4,'Copy to Backup','brass');put(60,6,'Overall     164 KB / 248 KB   66%');put(60,7,'[==================----------]','blue');
-   put(60,10,'Current file  benchmarks.csv');put(60,11,'22 KB / 106 KB','muted');put(60,14,'From  Home / Projects / Helm','muted');put(60,16,'To    Archive SSD / Backups / Helm','muted');
+   put(60,10,'Current file  benchmarks.csv');put(60,11,'22 KB / 106 KB','muted');put(60,14,'From  Home / Projects / Quickthorn','muted');put(60,16,'To    Archive SSD / Backups / Quickthorn','muted');
    put(60,19,'Rate: measuring   Time left: calculating','muted');put(60,22,'Files  1 of 2 complete');put(60,24,'Done     architecture.pdf');put(60,25,'Copying  benchmarks.csv','blue');
    actions('Up/Down Select   Tab Active/History   p Pause   c Cancel...   Enter Details   Esc Files');
  } else if(screen==='find') {
@@ -132,16 +132,16 @@ function study(screen) {
        Advanced:['> Scope: Custom','  Name mode: Regex | target: RelativePath | case: true','  Content: Regex | case: true | whole word: true','  Kind: Files | Documents: pdf;doc;txt;md;... (shared table)','  Minimum/maximum bytes (inclusive): 5 / 2048','  Modified: Calendar range | 2026-01-01 through 2026-12-31','  Timezone: local (core resolves calendar boundaries)','  Hidden: Exclude | depth: 1 (0 means root entries)','  Exclude files: *.bak | folders: node_modules;target','  Root 1: /work | local','  Root 2: /@sftp/build/deep | saved identity | Unavailable','  Invalid field retains text and reveals its owning row','  Insert/Delete root | at most 16 independent roots'],
        Saved:['> Save/new name: Rust sources','  Rust sources | CurrentPane | *.rs','  Build logs | Custom | *.log','  Enter in name saves; Tab switches to saved list','  Enter in list loads draft without replacing results','  s Save | o explicit Overwrite | r Rename | d Delete','  Duplicate name, failed write and future schema retain data','  Results retained: session, hit, filter, sort and scroll'],
        Recent:['Recording: false (r toggles; disabling clears)','> *.rs | CurrentPane | name wildcard','  *.log | Custom | content contains warning','  Enter Load draft | c Clear | last 10 submitted criteria','  Recording is opt-in; explicit saves can include content','  Loading never implicitly starts a filesystem walk'],
-       Preview:['/work/apps/helm-tui/src/app.rs','Changed since search; current file','Scanned 262144 bytes | incomplete scan','  line 40 byte 1830: preceding context','* line 41 byte 1871: let needle = query.content;','  line 42 byte 1903: following context','  At most seven lines, 512 bytes/line, 16 spans/line','  Unsupported/unreadable retains its actual reason','  b Back preserves result position | r Refresh'],
+       Preview:['/work/apps/quickthorn-tui/src/app.rs','Changed since search; current file','Scanned 262144 bytes | incomplete scan','  line 40 byte 1830: preceding context','* line 41 byte 1871: let needle = query.content;','  line 42 byte 1903: following context','  At most seven lines, 512 bytes/line, 16 spans/line','  Unsupported/unreadable retains its actual reason','  b Back preserves result position | r Refresh'],
        Skips:['Skipped 12003 | retained 10000 | more not retained true','Binary | /work/sample.bin','Unreadable | /work/private.txt | access denied','RootFailed | /missing | folder unavailable','ListingFailed | /work/restricted | partial descendants','Complete eligible coverage differs from a settled worker','PgUp/PgDn reads visible bounded reasons, at most 200']
      };
      studies[page].forEach((line,i)=>put(2,4+i*2,line,i===0?'brass':'text'));
      actions('Ctrl+Enter Start | Ctrl+T Stop (running) | Alt+0 Reset | Alt+Left/Right pages | Esc Cancel');
      return;
    }
-   put(2,4,'Name     [*.rs                                  ]','brass');put(2,6,'Content  [                                      ]');put(2,8,'Root     [Home / Projects / Helm                ]');put(65,8,'[Enter Find]','blue');rule(10);
+   put(2,4,'Name     [*.rs                                  ]','brass');put(2,6,'Content  [                                      ]');put(2,8,'Root     [Home / Projects / Quickthorn                ]');put(65,8,'[Enter Find]','blue');rule(10);
    put(2,12,'Found 24 files | Complete','muted');put(3,14,'Name                         Path                                                   Size','muted');
-   ['app.rs','layout.rs','theme.rs','queue.rs','viewer.rs','search.rs'].forEach((s,i)=>{if(!i)band(16+i,'select');put(2,16+i,(i?'  ':'> ')+s.padEnd(29)+'apps/helm-tui/src/'.padEnd(55)+'12 KB',i?'text':'selected',i?'base':'select');});
+   ['app.rs','layout.rs','theme.rs','queue.rs','viewer.rs','search.rs'].forEach((s,i)=>{if(!i)band(16+i,'select');put(2,16+i,(i?'  ':'> ')+s.padEnd(29)+'apps/quickthorn-tui/src/'.padEnd(55)+'12 KB',i?'text':'selected',i?'base':'select');});
    actions('Tab Fields/Results/Filter | Enter Jump | f Feed collected | s/S Sort | Alt+Left/Right pages | Esc Cancel');
  } else if(screen==='network') {
    put(2,4,'Locations                 Network / Servers','brass');put(2,7,'  Home');put(2,9,'  Archive SSD');put(2,11,'> Network','blue');put(2,14,'  Saved connections');
@@ -150,8 +150,8 @@ function study(screen) {
    actions('Up/Down Select   Enter Open   Tab Section   Ctrl+P Commands   Esc Files');
  } else if(screen==='settings') {
    put(2,4,'Search settings [                    ]','muted');put(2,7,'> Appearance','brass');put(2,10,'  Keymap');put(2,13,'  Tools');put(2,16,'  General');
-   put(29,5,'Appearance','brass');put(29,8,'Theme');put(29,10,'( ) System   ( ) Dark   ( ) Daylight   (*) Night Helm');put(29,12,'System uses your terminal colors.','muted');
-   put(29,16,'Terminal preview','muted');band(18,'chrome',29,78);put(31,18,'L active  Projects / Helm','brass','chrome');put(31,20,'>  README.md                                    12 KB','brass');band(21,'select',29,78);put(31,21,' * architecture.pdf                            142 KB','selected','select');
+   put(29,5,'Appearance','brass');put(29,8,'Theme');put(29,10,'( ) System   ( ) Dark   ( ) Daylight   (*) Night Quickthorn');put(29,12,'System uses your terminal colors.','muted');
+   put(29,16,'Terminal preview','muted');band(18,'chrome',29,78);put(31,18,'L active  Projects / Quickthorn','brass','chrome');put(31,20,'>  README.md                                    12 KB','brass');band(21,'select',29,78);put(31,21,' * architecture.pdf                            142 KB','selected','select');
    put(29,25,'Density and icon size apply to desktop only.','muted');put(29,28,'Saved','blue');actions('Tab Section/Fields   Arrows Choose   Space Select   Esc Done');
  } else if(screen==='help') {
    put(2,4,'Search [copy                          ]','brass');put(2,7,'> All commands');put(2,10,'  File operations');put(2,13,'  Navigation');put(2,16,'  View & find');put(2,19,'  Workspace');put(2,23,'[ ] Unassigned only','muted');

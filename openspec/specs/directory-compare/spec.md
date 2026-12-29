@@ -6,7 +6,7 @@ Compares the active and inactive pane listings in place (`Shift+F2`) by marking 
 ## Requirements
 
 ### Requirement: Shift+F2 marks unique and newer entries in both panes
-Helm SHALL expose `panel.compare_dirs` to compare the loaded entries of the left and right panes by basename. In each pane, Helm SHALL select regular files that are absent from the opposite pane or have a strictly newer known modification time than the matching file in the opposite pane. Entries with unknown timestamps on either side SHALL NOT be assumed newer. `..` SHALL never be selected. Comparison MUST NOT perform blocking filesystem reads or mutate files.
+Quickthorn SHALL expose `panel.compare_dirs` to compare the loaded entries of the left and right panes by basename. In each pane, Quickthorn SHALL select regular files that are absent from the opposite pane or have a strictly newer known modification time than the matching file in the opposite pane. Entries with unknown timestamps on either side SHALL NOT be assumed newer. `..` SHALL never be selected. Comparison MUST NOT perform blocking filesystem reads or mutate files.
 
 #### Scenario: Unique and newer files are marked in their respective panes
 - **WHEN** the left pane has `only-left.txt`, `shared.txt` (mtime 200), and `same.txt` (mtime 100), and the right pane has `only-right.txt`, `shared.txt` (mtime 100), and `same.txt` (mtime 100), and `panel.compare_dirs` runs
@@ -28,4 +28,4 @@ When both panes list entries from the same content-identity source, such as two 
 #### Scenario: Revision against disk
 
 - **WHEN** one pane shows a revision and the other a local folder
-- **THEN** only entries unique to one side are marked and Helm reports that content comparison needs Directory Sync
+- **THEN** only entries unique to one side are marked and Quickthorn reports that content comparison needs Directory Sync

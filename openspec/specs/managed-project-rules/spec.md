@@ -7,7 +7,7 @@ Apply project-specific retention and exclusion rules to managed folders and moni
 
 ### Requirement: Projects can only add protection
 
-A project's `.helm/managed.toml` SHALL be able to label folders inside the project with a kind, recommend profiles, lengthen retention and add `never_touch` patterns. It SHALL NOT enroll roots, shorten retention, authorise any action, set environment variables or name programs. Any disallowed or unknown key SHALL reject the whole file with diagnostics.
+A project's `.quickthorn/managed.toml` SHALL be able to label folders inside the project with a kind, recommend profiles, lengthen retention and add `never_touch` patterns. It SHALL NOT enroll roots, shorten retention, authorise any action, set environment variables or name programs. Any disallowed or unknown key SHALL reject the whole file with diagnostics.
 
 #### Scenario: Shorter retention requested
 
@@ -38,4 +38,4 @@ Developer Storage SHALL apply the same confined, protection-only project rules w
 
 #### Scenario: Untrusted repository
 - **WHEN** project rules request permission to delete another folder or run a command
-- **THEN** Helm rejects the rules and performs neither action
+- **THEN** Quickthorn rejects the rules and performs neither action

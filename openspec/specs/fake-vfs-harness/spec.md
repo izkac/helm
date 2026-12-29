@@ -6,7 +6,7 @@ TBD - created by archiving change phase-0-bedrock. Update Purpose after archive.
 ## Requirements
 
 ### Requirement: FakeVfs from builder and TOML
-`helm-testkit` SHALL provide `FakeVfs` constructible via a declarative builder and a TOML fixture loader, implementing at least `list`, `metadata`, and `capabilities`, with entry names stored as `VfsName`s so fixtures can include non-UTF-8 names (builder API) on every host OS.
+`quickthorn-testkit` SHALL provide `FakeVfs` constructible via a declarative builder and a TOML fixture loader, implementing at least `list`, `metadata`, and `capabilities`, with entry names stored as `VfsName`s so fixtures can include non-UTF-8 names (builder API) on every host OS.
 
 #### Scenario: Fixture lists children
 - **WHEN** a TOML fixture defines a directory with named children
@@ -41,7 +41,7 @@ The original single-hook form (a typed error on `list`, always) is superseded: i
 - **THEN** the engine applies one coalesced patch batch
 
 ### Requirement: Hostile-filename fixture library
-`helm-testkit` SHALL ship a hostile-filename fixture set — unicode normalization pairs, emoji, newlines, trailing dots/spaces, reserved Windows names, case-collision pairs, non-UTF-8 bytes — each entry flagged with per-OS applicability, usable against both `FakeVfs` and real temp directories.
+`quickthorn-testkit` SHALL ship a hostile-filename fixture set — unicode normalization pairs, emoji, newlines, trailing dots/spaces, reserved Windows names, case-collision pairs, non-UTF-8 bytes — each entry flagged with per-OS applicability, usable against both `FakeVfs` and real temp directories.
 
 #### Scenario: Fixture applicability respected
 - **WHEN** the hostile suite runs on an OS where a fixture name cannot exist
@@ -75,7 +75,7 @@ Without this, the operation engine could only be tested against a real disk — 
 - **THEN** it is findable independently of the filesystem model and the fixture loader
 
 ### Requirement: Stress forest generator
-`helm-testkit` SHALL provide a stress forest generator materializing a nested
+`quickthorn-testkit` SHALL provide a stress forest generator materializing a nested
 directory tree from a spec (total entry count, depth, fanout, seeded size
 distribution mixing mostly-small files with occasional multi-megabyte ones),
 deterministic for a given seed. The existing flat generator
@@ -91,7 +91,7 @@ comparable.
 - **THEN** the materialized tree contains exactly N entries nested no deeper than D with directory fanout bounded by F
 
 ### Requirement: Process memory probe
-`helm-testkit` SHALL provide a process RSS probe usable from soak scenarios:
+`quickthorn-testkit` SHALL provide a process RSS probe usable from soak scenarios:
 reading `/proc/self/status` on Linux and the platform equivalents on macOS and
 Windows, returning a typed unavailable error where no mechanism exists rather than
 a fabricated value.
@@ -123,7 +123,7 @@ FakeVfs SHALL implement staged read-back for its in-memory writes, advertised by
 - **THEN** listing reports `a.txt` as known read-only with unknown system and executable flags, and `b.txt` with all three unknown
 
 ### Requirement: The testkit seeds fake trash inventories
-`helm-testkit` SHALL provide a `TrashFixture` that builds `FakeTrash` inventories from a builder or a TOML fixture. A fixture SHALL be able to contain:
+`quickthorn-testkit` SHALL provide a `TrashFixture` that builds `FakeTrash` inventories from a builder or a TOML fixture. A fixture SHALL be able to contain:
 - items with or without an original location and a deletion time;
 - items "deleted by another app", which have no receipt;
 - twins that share an original path;
@@ -142,7 +142,7 @@ Fixture names and original paths SHALL be able to use the hostile-filename set. 
 - **THEN** both inventories have identical keys, order and deletion times
 
 ### Requirement: A scripted fake elevation port
-`helm-testkit` SHALL provide a `FakeElevationPort` implementing the `helm-platform` elevation port. Tests SHALL be able to script its availability (available or any typed unavailable reason) and, per request, its consent outcome (approve, decline, consent unavailable, launch failure, helper refusal) and per-action behavior (perform, report a typed refusal, stop after N actions to simulate a crash). An approved request SHALL perform its actions on a privileged view of `FakeVfs` that ignores scripted access-denied faults but still enforces existence, fingerprints, links and no-replace rules, and SHALL record every manifest it received with its digest so tests can assert exactly what was requested. Consent latency and launch deadlines SHALL follow the stepped test clock.
+`quickthorn-testkit` SHALL provide a `FakeElevationPort` implementing the `quickthorn-platform` elevation port. Tests SHALL be able to script its availability (available or any typed unavailable reason) and, per request, its consent outcome (approve, decline, consent unavailable, launch failure, helper refusal) and per-action behavior (perform, report a typed refusal, stop after N actions to simulate a crash). An approved request SHALL perform its actions on a privileged view of `FakeVfs` that ignores scripted access-denied faults but still enforces existence, fingerprints, links and no-replace rules, and SHALL record every manifest it received with its digest so tests can assert exactly what was requested. Consent latency and launch deadlines SHALL follow the stepped test clock.
 
 #### Scenario: Approved fake retry bypasses only the access fault
 - **WHEN** `FakeVfs` scripts access denied for writes into `/protected`, a copy into it fails, and the fake port approves the elevated retry

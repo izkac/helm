@@ -1,4 +1,4 @@
-# Helm workspace refresh — concept record
+# Quickthorn workspace refresh — concept record
 
 ## Overview
 
@@ -47,7 +47,7 @@ Match the reference's rectangular panes, gently rounded compact controls, corner
   the results toolbar filters and sorts collected matches above an optional text
   preview, retaining the keyboard cursor when its hit remains visible. Narrow
   Search layouts switch between Criteria and Results.
-  This is a proposal and fixture-based preview only; Helm product implementation
+  This is a proposal and fixture-based preview only; Quickthorn product implementation
   remains pending.
 - **Settings menu and Keyboard Help (proposed September 8):**
   [SETTINGS-HELP.md](SETTINGS-HELP.md) extends this visual language with an

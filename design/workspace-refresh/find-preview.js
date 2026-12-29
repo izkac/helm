@@ -2,20 +2,20 @@
 const $ = s => document.querySelector(s);
 const fixtureRoot = '/home/alex/temp';
 const fixtures = [
-  ['logo.svg', 'assets', 2048, '2026-09-08', '<svg aria-label="Helm logo">\n  <title>Helm identity</title>\n</svg>'],
-  ['logo-mono.svg', 'assets', 1434, '2026-09-07', '<svg aria-label="Helm monochrome logo"/>'],
-  ['logo-dark.svg', 'assets/night', 2048, '2026-09-06', '<svg aria-label="Helm night logo"/>'],
-  ['LOGO_README.md', 'docs', 3072, '2026-09-09', '# Brand assets\nUse the Helm logo on light backgrounds.\nKeep the clear space around the mark.'],
+  ['logo.svg', 'assets', 2048, '2026-09-08', '<svg aria-label="Quickthorn logo">\n  <title>Quickthorn identity</title>\n</svg>'],
+  ['logo-mono.svg', 'assets', 1434, '2026-09-07', '<svg aria-label="Quickthorn monochrome logo"/>'],
+  ['logo-dark.svg', 'assets/night', 2048, '2026-09-06', '<svg aria-label="Quickthorn night logo"/>'],
+  ['LOGO_README.md', 'docs', 3072, '2026-09-09', '# Brand assets\nUse the Quickthorn logo on light backgrounds.\nKeep the clear space around the mark.'],
   ['logo-old.svg', 'archive', 5120, '2025-09-12', '<svg aria-label="Previous identity"/>'],
   ['logo.svg.bak', 'assets', 1024, '2025-09-12', 'Previous logo backup'],
   ['logo-cache.svg', 'node_modules/icons', 8192, '2026-09-08', '<svg aria-label="Cached logo"/>'],
   ['.logo-draft.svg', '.', 2048, '2026-09-08', '<svg aria-label="Draft logo"/>'],
-  ['notes.txt', 'docs', 10240, '2026-08-01', 'Review the Helm logo before release.'],
-  ['main.rs', 'src', 1200, '2026-09-09', 'fn main() { println!("Helm"); }'],
+  ['notes.txt', 'docs', 10240, '2026-08-01', 'Review the Quickthorn logo before release.'],
+  ['main.rs', 'src', 1200, '2026-09-09', 'fn main() { println!("Quickthorn"); }'],
   ['brand.psd', 'assets', 20000000, '2026-09-01', null],
   ['logos', '.', 0, '2026-09-01', null, true],
 ].map((r, id) => ({id, name:r[0], parent:r[1], size:r[2], date:r[3], text:r[4], dir:!!r[5], root:fixtureRoot}));
-fixtures.push({id:12,name:'logo-export.svg',parent:'Brand',size:4096,date:'2026-09-08',text:'<svg aria-label="Helm export"/>',dir:false,root:'/media/Archive/Backup'});
+fixtures.push({id:12,name:'logo-export.svg',parent:'Brand',size:4096,date:'2026-09-08',text:'<svg aria-label="Quickthorn export"/>',dir:false,root:'/media/Archive/Backup'});
 const fieldIds = ['pattern','name-mode','name-target','name-case','content','content-rule','content-case','whole-words','scope','root','file-type','exclude-files','exclude-folders','hidden-files','size-min','size-max','modified','date-from','date-to','depth'];
 const typeExtensions = {images:['svg','png','jpg','jpeg','webp','gif','psd'],documents:['txt','md','pdf','docx','odt'],audio:['mp3','wav','flac'],video:['mp4','mkv','mov'],archives:['zip','tar','gz','7z'],code:['rs','ts','tsx','js','py','c','h']};
 let state='results', kept='results', selected=null, hits=[], visible=[], submitted=null, previewOpen=false;
@@ -93,5 +93,5 @@ $('#jump').onclick=jump;$('#feed').onclick=()=>{kept=state;change('pane');$('#cl
 function hide(){kept=state;change('hidden');$('#background-text').textContent=kept==='running'?'Searching in the background · '+hits.length+' matches':'Search kept. Reopen to inspect results.';$('#reopen').focus();}
 $('#close-dialog').onclick=hide;$('#reopen').onclick=()=>{change(kept);$('.main-tabs [aria-selected=true]').focus();};$('#background-stop').onclick=()=>{kept='stopped';$('#background-text').textContent='Search stopped · partial matches kept';render();};$('#discard').onclick=()=>{if(confirm('Discard this search? Its results will be removed from every fed pane. Saved searches are kept.')){hits=[];submitted=null;change('ready');setTab('criteria');}};
 document.addEventListener('keydown',e=>{if($('#dialog').classList.contains('hidden'))return;if(e.key==='Escape'){e.preventDefault();if(previewOpen&&activePage==='search'){previewOpen=false;renderResults();$('#preview').focus();}else hide();}if(e.key==='F3'&&e.target.closest('#result-table')){e.preventDefault();previewOpen=true;renderResults();}});
-$('#scenario').onchange=()=>{const next=$('#scenario').value;applyDraft(defaults);showError(null);$('#save-name').value='';$('#saved-feedback').textContent='Demo searches live only until this page reloads. Loading never starts a search.';$('#advanced-panel').scrollTop=0;$('#saved').scrollTop=0;previewOpen=next==='content';$('#refine').value='';$('#sort').value='found';if(next==='excluded'){applyDraft(saved.get('Brand assets')||defaults);}if(next==='locations'){$('#scope').value='both';$('#scope').onchange();}if(next==='content'||next==='partial'){$('#pattern').value='';$('#content').value='Helm';}if(next==='remote'){$('#root').value='Studio NAS / Design / Brand';$('#scope').value='custom';}submitted=next==='ready'?null:readDraft();hits=['ready','empty','error'].includes(next)?[]:searchFixtures(next==='remote'?defaults:submitted);if(next==='remote')hits=hits.map(f=>({...f,root:submitted.root}));selected=hits[0]?.id??null;change(next);setTab(['ready','advanced','saved','excluded','locations'].includes(next)?'criteria':'results');$('.criteria-fields').scrollTop=0;if(['advanced','excluded'].includes(next))setPage('advanced');if(next==='saved')setPage('saved');$('#note').textContent='Synthetic study. All matching, saved searches and previews use the fixtures in this page; production implementation is pending.';};
+$('#scenario').onchange=()=>{const next=$('#scenario').value;applyDraft(defaults);showError(null);$('#save-name').value='';$('#saved-feedback').textContent='Demo searches live only until this page reloads. Loading never starts a search.';$('#advanced-panel').scrollTop=0;$('#saved').scrollTop=0;previewOpen=next==='content';$('#refine').value='';$('#sort').value='found';if(next==='excluded'){applyDraft(saved.get('Brand assets')||defaults);}if(next==='locations'){$('#scope').value='both';$('#scope').onchange();}if(next==='content'||next==='partial'){$('#pattern').value='';$('#content').value='Quickthorn';}if(next==='remote'){$('#root').value='Studio NAS / Design / Brand';$('#scope').value='custom';}submitted=next==='ready'?null:readDraft();hits=['ready','empty','error'].includes(next)?[]:searchFixtures(next==='remote'?defaults:submitted);if(next==='remote')hits=hits.map(f=>({...f,root:submitted.root}));selected=hits[0]?.id??null;change(next);setTab(['ready','advanced','saved','excluded','locations'].includes(next)?'criteria':'results');$('.criteria-fields').scrollTop=0;if(['advanced','excluded'].includes(next))setPage('advanced');if(next==='saved')setPage('saved');$('#note').textContent='Synthetic study. All matching, saved searches and previews use the fixtures in this page; production implementation is pending.';};
 submitted=readDraft();hits=searchFixtures(submitted);refreshSaved();render();setPage('search');

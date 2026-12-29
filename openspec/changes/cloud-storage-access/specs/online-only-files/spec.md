@@ -76,8 +76,8 @@ When an entry became online-only after it was listed, an implicit read SHALL sti
 - **WHEN** a `FakeVfs` entry is listed as ordinary, then becomes online-only before Quick View reads it
 - **THEN** Quick View reports the online-only skip and the fake records no content bytes read
 
-### Requirement: helm-cli exposes availability and the policy
-`helm-cli` SHALL report each row's availability in `--json` listing output. It SHALL report online-only skips with their reason in find, compare and checksum output. It SHALL accept `--download` on view for the explicit confirmation.
+### Requirement: quickthorn-cli exposes availability and the policy
+`quickthorn-cli` SHALL report each row's availability in `--json` listing output. It SHALL report online-only skips with their reason in find, compare and checksum output. It SHALL accept `--download` on view for the explicit confirmation.
 
 #### Scenario: CLI product loop with fake placeholders
 - **WHEN** the CLI e2e lists a fixture folder with an online-only file, runs a content find over it and then views it with and without `--download`

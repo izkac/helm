@@ -2,7 +2,7 @@
 
 ## Purpose
 Define headless file search over typed folder roots, including criteria,
-streaming results, session lifetime and safe result actions shared by Helm's
+streaming results, session lifetime and safe result actions shared by Quickthorn's
 frontends.
 
 ## Requirements
@@ -106,11 +106,11 @@ The system SHALL support jumping from a result to the hit's location in the acti
 - **WHEN** feed-to-listbox runs with no live find session
 - **THEN** it fails with `NoFindSession`
 
-### Requirement: helm-cli drives find end-to-end
-`helm-cli` SHALL expose a find product path (dedicated `find` subcommand and/or workspace `exec find.start`) that runs against a real or FakeVfs-backed workspace and prints or queries domain results. The `find` subcommand SHALL expose flags for every engine filter (`--match-case`, `--regex`, `--whole-words`, `--target`, `--min-size`, `--max-size`, `--modified-within-days`, `--max-depth`, `--index off|auto|require`), omitting them from the wire args when unused, and SHALL print the scanned count and each root's source in its summary. `helm-cli find index-status --json` SHALL print the name-index probe and per-root coverage. Under the dev-fixtures feature, `--name-index-fixture <json>` SHALL inject a `FakeNameIndex`. A fixture-backed e2e MUST prove name and content search plus at least one of cancel, jump, or feed-to-listbox, and MUST drive at least regex, size, depth, and match-case filters through the real binary. A fixture-backed e2e MUST also prove an index-answered search, an `auto` fallback with its reason, a `require` failure, and the dropping of a stale index entry through the real binary.
+### Requirement: quickthorn-cli drives find end-to-end
+`quickthorn-cli` SHALL expose a find product path (dedicated `find` subcommand and/or workspace `exec find.start`) that runs against a real or FakeVfs-backed workspace and prints or queries domain results. The `find` subcommand SHALL expose flags for every engine filter (`--match-case`, `--regex`, `--whole-words`, `--target`, `--min-size`, `--max-size`, `--modified-within-days`, `--max-depth`, `--index off|auto|require`), omitting them from the wire args when unused, and SHALL print the scanned count and each root's source in its summary. `quickthorn-cli find index-status --json` SHALL print the name-index probe and per-root coverage. Under the dev-fixtures feature, `--name-index-fixture <json>` SHALL inject a `FakeNameIndex`. A fixture-backed e2e MUST prove name and content search plus at least one of cancel, jump, or feed-to-listbox, and MUST drive at least regex, size, depth, and match-case filters through the real binary. A fixture-backed e2e MUST also prove an index-answered search, an `auto` fallback with its reason, a `require` failure, and the dropping of a stale index entry through the real binary.
 
 #### Scenario: CLI name find
-- **WHEN** `helm-cli find` (or workspace exec) runs with a name pattern against a fixture tree
+- **WHEN** `quickthorn-cli find` (or workspace exec) runs with a name pattern against a fixture tree
 - **THEN** the expected hit path appears in the domain output / window query
 
 #### Scenario: CLI content find
@@ -118,15 +118,15 @@ The system SHALL support jumping from a result to the hit's location in the acti
 - **THEN** that file is reported as a hit
 
 #### Scenario: CLI regex find
-- **WHEN** `helm-cli find --regex --name 'report-\d+\.log'` runs against a fixture tree
+- **WHEN** `quickthorn-cli find --regex --name 'report-\d+\.log'` runs against a fixture tree
 - **THEN** only regex-matching paths are reported as hits
 
 #### Scenario: CLI index find with a stale entry
-- **WHEN** `helm-cli find --index require --name '*.log' --json` runs with a name-index fixture that lists one file missing from the fixture tree
+- **WHEN** `quickthorn-cli find --index require --name '*.log' --json` runs with a name-index fixture that lists one file missing from the fixture tree
 - **THEN** the JSON reports source `index` for the root, the existing matches as hits, and a stale-entry count of 1
 
 #### Scenario: CLI index status
-- **WHEN** `helm-cli find index-status --json` runs with an unavailable name-index fixture
+- **WHEN** `quickthorn-cli find index-status --json` runs with an unavailable name-index fixture
 - **THEN** the JSON reports the backend as unavailable with its typed reason and fix sentence
 
 ### Requirement: Find filters by type, size, date, and depth

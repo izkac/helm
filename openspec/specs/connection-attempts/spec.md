@@ -73,7 +73,7 @@ Attempt results SHALL separately report connection, target folder open, shortcut
 - **THEN** connection remains usable and remembered-password status is false with a separate actionable reason
 
 ### Requirement: Attempts preserve provider trust and secret boundaries
-SFTP SHALL validate server identity before using credentials, distinguish unknown from changed keys and preserve changed-key refusal. Keychain password storage SHALL require explicit consent and successful authentication. SMB SHALL delegate authentication to the OS without Helm password arguments. Snapshots, diagnostics, structured stores and logs MUST be secret-free; secret drafts SHALL clear on dismissal and never be accepted inside endpoint URLs.
+SFTP SHALL validate server identity before using credentials, distinguish unknown from changed keys and preserve changed-key refusal. Keychain password storage SHALL require explicit consent and successful authentication. SMB SHALL delegate authentication to the OS without Quickthorn password arguments. Snapshots, diagnostics, structured stores and logs MUST be secret-free; secret drafts SHALL clear on dismissal and never be accepted inside endpoint URLs.
 
 #### Scenario: Unknown server
 - **WHEN** an explicit SFTP attempt presents an unknown key

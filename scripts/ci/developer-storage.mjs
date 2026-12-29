@@ -1,21 +1,21 @@
-// Run against helm-cli on PATH. Only the private fixture is enrolled.
+// Run against quickthorn-cli on PATH. Only the private fixture is enrolled.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync, readdirSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const base = mkdtempSync(join(tmpdir(), "helm-protection-"));
+const base = mkdtempSync(join(tmpdir(), "quickthorn-protection-"));
 const config = join(base, "private");
 const projects = join(base, "projects");
-const run = (...args) => JSON.parse(execFileSync("helm-cli", [
+const run = (...args) => JSON.parse(execFileSync("quickthorn-cli", [
   "managed", "--config-dir", config, "--json", "protect", ...args,
 ], { encoding: "utf8" }));
 try {
   mkdirSync(projects);
   const home=join(base,"developer");
   mkdirSync(home);
-  process.env.HELM_WIRING_SANDBOX=join(base,"wiring");
+  process.env.QUICKTHORN_WIRING_SANDBOX=join(base,"wiring");
   const configure = ["configure", "--manual", "--watch", projects, "--keep-free", "15G"];
   const preview = run(...configure, "--dry-run");
   assert.equal(preview.drives[0].reserve, 15 * 2 ** 30);
@@ -48,7 +48,7 @@ try {
   const dest=run(...request,projects,"--dry-run").CARGO_TARGET_DIR;
   assert.notEqual(dest,run(...request,pkg,"--dry-run").CARGO_TARGET_DIR);
   assert.equal(existsSync(dest),false);
-  const child=JSON.parse(execFileSync("helm-cli",["managed","--config-dir",config,"--json","protect",...request,projects,"--",process.execPath,"-e","console.log(JSON.stringify(process.env.CARGO_TARGET_DIR))"],{encoding:"utf8"}));
+  const child=JSON.parse(execFileSync("quickthorn-cli",["managed","--config-dir",config,"--json","protect",...request,projects,"--",process.execPath,"-e","console.log(JSON.stringify(process.env.CARGO_TARGET_DIR))"],{encoding:"utf8"}));
   assert.equal(child,dest);
   assert.ok(existsSync(dest));
   assert.equal(run("status").drives[0].reserved,0);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Helm · Network locations prototype</title>
+<title>Quickthorn · Network locations prototype</title>
 <!-- Design study. ?variant=browse|quick|manage|first. All data and actions are simulated in memory. -->
 <style>
 *{box-sizing:border-box}
@@ -320,8 +320,8 @@ function signIn(){
   const target=screen==='unlock'?machine:active;
   const windows=screen==='unlock'||target.path.startsWith(slash);
   return '<div class="sheet"><h1>'+ (windows?'Continue with Windows':'Sign in to '+esc(target.name))+'</h1><p>'+esc(target.path||target.host)+'</p>'+
-    (windows?notice('Windows manages access','In Helm, Windows would ask for an account if needed. This example uses a simulated approval.'):
-      notice('Demo account','Helm would check the server identity before sign-in. This prototype never asks for a real password.')+
+    (windows?notice('Windows manages access','In Quickthorn, Windows would ask for an account if needed. This example uses a simulated approval.'):
+      notice('Demo account','Quickthorn would check the server identity before sign-in. This prototype never asks for a real password.')+
       '<label class="control" for="account">Sign in as</label><select id="account"><option>Work account</option><option>Test account</option></select>'+
       '<label class="check"><input type="checkbox" id="remember">Remember sign-in on this device</label><p>Separate from saving a shortcut in Locations.</p>')+
     '<div class="buttons">'+btn('back','Cancel','secondary')+btn('approve',windows?'Simulate approval':'Simulate sign-in','primary')+'</div></div>';
@@ -336,7 +336,7 @@ function manager(){
     '<div class="buttons">'+btn('open:'+s.id,connected?'Open':s.state==='bad'?'Retry':'Connect','primary')+btn('edit','Edit location','secondary','edit')+'</div>'+
     (s.state==='bad'?notice('Server did not respond','Check your VPN or edit the server address. The shortcut is still saved.','error'):'')+
     '<div class="rule eyebrow">Sign-in</div><p class="info" style="margin-top:5px">'+(windows?'Managed by Windows'+(s.drive?' · Mapped drive '+s.drive:''):s.remember?'Remembered on this device':connected?'Signed in for this session':'Ask when connecting')+'</p>'+
-    '<label class="check"><input id="startup" type="checkbox" '+(s.start?'checked':'')+'>Connect when Helm starts</label>'+
+    '<label class="check"><input id="startup" type="checkbox" '+(s.start?'checked':'')+'>Connect when Quickthorn starts</label>'+
     '<div class="rule">'+(connected?(windows&&!s.drive?'<p class="info">Windows manages this connection. There is no mapped drive to disconnect.</p>':btn('disconnect','Disconnect'+(s.drive?' '+s.drive:''),'link')+'<p class="info">Ends this connection and keeps your shortcut.</p>'):'')+'</div>'+
     '<div class="rule">'+btn('forget','Forget shortcut…','link dangerlink')+'<p class="info">Removes it from Locations. Files stay on the server.</p></div></div></div>';
 }
@@ -346,7 +346,7 @@ function editor(){
     '<label for="name" class="control">Name in Locations</label><input id="name" class="edit" maxlength="70" value="'+esc(s.name)+'">'+
     '<label class="control" for="path">Address</label><input class="edit" id="path" value="'+esc(s.path)+'" '+(s.state==='live'||screen==='save'?'readonly':'')+'>'+
     (s.state==='live'?'<p class="muted">The address is fixed while connected.</p>':'')+
-    '<label class="check"><input id="startupEdit" type="checkbox" '+(s.start?'checked':'')+'>Connect when Helm starts</label><p id="validation" role="alert"></p>'+
+    '<label class="check"><input id="startupEdit" type="checkbox" '+(s.start?'checked':'')+'>Connect when Quickthorn starts</label><p id="validation" role="alert"></p>'+
     '<div class="buttons">'+btn('back','Cancel','secondary')+btn('commit','Save','primary')+'</div></div>';
 }
 function files(s){

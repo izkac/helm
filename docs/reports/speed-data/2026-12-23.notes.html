@@ -1,18 +1,18 @@
 <!--INTRO-->
-<p><b>Compared with Explorer, Total Commander, Double Commander and Far, Helm was the fastest or level with the fastest in every job</b>, usually by a wide margin: 17× faster than Total Commander at copying 2,000 marked files, and 27× faster at opening a folder with 100,000 files. Against the best specialised command-line tools it is a closer race. Helm desktop beats them at copying a folder, opening huge folders and searching inside files, and is level with robocopy for many marked files and for one big file. It is behind when many folders are marked, and at ZIP files, permanent delete, moving on the same drive and finding names.</p>
+<p><b>Compared with Explorer, Total Commander, Double Commander and Far, Quickthorn was the fastest or level with the fastest in every job</b>, usually by a wide margin: 17× faster than Total Commander at copying 2,000 marked files, and 27× faster at opening a folder with 100,000 files. Against the best specialised command-line tools it is a closer race. Quickthorn desktop beats them at copying a folder, opening huge folders and searching inside files, and is level with robocopy for many marked files and for one big file. It is behind when many folders are marked, and at ZIP files, permanent delete, moving on the same drive and finding names.</p>
 <p class="dim">Measured on 23 December 2026 on one Windows 10 computer. Every time is the middle value of at least three runs, unless noted.</p>
 <!--AFTER-->
-<p class="dim">“About equal” means within 10%. No other product is shown for undo: most of the tools have none, and Explorer's could not be tested safely. For ZIP files, the fastest other product is 7-Zip with compression switched off, because Helm does not compress either.</p>
+<p class="dim">“About equal” means within 10%. No other product is shown for undo: most of the tools have none, and Explorer's could not be tested safely. For ZIP files, the fastest other product is 7-Zip with compression switched off, because Quickthorn does not compress either.</p>
 <!--FINDINGS-->
-<h3>Where Helm is strong</h3><ul>
-<li><b>Many marked files.</b> Copying 2,000 marked files takes Helm 0.9 s. Total Commander needs 14.9 s and Explorer 17.0 s, because both lose about 7 to 8 ms on every marked file.</li>
+<h3>Where Quickthorn is strong</h3><ul>
+<li><b>Many marked files.</b> Copying 2,000 marked files takes Quickthorn 0.9 s. Total Commander needs 14.9 s and Explorer 17.0 s, because both lose about 7 to 8 ms on every marked file.</li>
 <li><b>Recycle Bin.</b> 2,000 files take 1.7 s in the desktop app. Total Commander needs 12.9 s, Explorer 15.8 s, Far 84 s and Double Commander 101 s.</li>
 <li><b>Huge folders.</b> 100,000 files are on screen in 0.24 s. Far needs 1.0 s, Windows <code>dir</code> 3.1 s and Total Commander 6.6 s.</li>
 <li><b>Searching inside files.</b> The desktop app takes 0.46 s, against 0.93 s for ripgrep and 2.3 s for Total Commander.</li>
 <li><b>Safety costs almost nothing when copying.</b> Safe mode, which allows undo, is as fast as Fast mode.</li></ul>
 <h3>What to improve, most useful first</h3><ol>
-<li><b>Many marked folders cut the speed in half.</b> The same 5,000 files copy in 1.4 s as one folder, but in 3.4 s as 100 marked folders. Moving to another drive goes from 2.8 s to 5.9 s. Robocopy shows no such difference. With one folder, Helm is faster than robocopy at copying and level with it at moving.</li>
-<li><b>ZIP files are not compressed.</b> Helm turned 47 MB of source code into a 47 MB ZIP. The others made 12 MB, and 7-Zip needed only 1.15 s for it. This is how Helm's ZIP writer is built, not a measuring error.</li>
+<li><b>Many marked folders cut the speed in half.</b> The same 5,000 files copy in 1.4 s as one folder, but in 3.4 s as 100 marked folders. Moving to another drive goes from 2.8 s to 5.9 s. Robocopy shows no such difference. With one folder, Quickthorn is faster than robocopy at copying and level with it at moving.</li>
+<li><b>ZIP files are not compressed.</b> Quickthorn turned 47 MB of source code into a 47 MB ZIP. The others made 12 MB, and 7-Zip needed only 1.15 s for it. This is how Quickthorn's ZIP writer is built, not a measuring error.</li>
 <li><b>Unpacking in safe mode takes twice as long as tar</b>: 3.2 s against 1.7 s. Fast mode needs 1.6 s, so the time goes into the safety steps.</li>
 <li><b>Name search shows its result late.</b> The core finds the files in 0.05 s, but the desktop app shows them after 0.43 s. While a search runs, the window looks for results only every 0.25 s.</li>
 <li><b>Deleting for good and moving on the same drive</b> are about 25% behind the plain Windows commands <code>rmdir</code> and <code>move</code>. Those commands show no progress, and a <code>move</code> cannot be undone.</li></ol>
@@ -21,16 +21,16 @@
 <!--TRUST-->
 <p>The measuring script was checked separately, and several of its own mistakes were found, fixed and measured again before this page was made.</p><ul>
 <li><b>Complete copies.</b> In 24 check runs of copying and moving, every file matched its original byte for byte.</li>
-<li><b>Honest times.</b> A second program watched the disk. For Helm, robocopy and rmdir its times agree with the ones here within 0.2 s. FastCopy, TeraCopy and Total Commander spend a further 1 to 2 s on starting and closing, and that is included here because a user waits for it too.</li>
+<li><b>Honest times.</b> A second program watched the disk. For Quickthorn, robocopy and rmdir its times agree with the ones here within 0.2 s. FastCopy, TeraCopy and Total Commander spend a further 1 to 2 s on starting and closing, and that is included here because a user waits for it too.</li>
 <li><b>Explorer really is this slow here.</b> The numbers come from the Windows copy function behind Explorer. In a real Explorer window the same 5,000 files took 26 s, against 30 s in these charts.</li>
-<li><b>Two random stalls.</b> One Helm copy took 17.5 s instead of about 3.3 s, and one robocopy move took 53.6 s instead of 2.8 s. Neither happened again. The Helm one came up in a check run, so it is not in the charts; the robocopy one is, and the middle value is not affected by it.</li>
+<li><b>Two random stalls.</b> One Quickthorn copy took 17.5 s instead of about 3.3 s, and one robocopy move took 53.6 s instead of 2.8 s. Neither happened again. The Quickthorn one came up in a check run, so it is not in the charts; the robocopy one is, and the middle value is not affected by it.</li>
 <li><b>Same search results.</b> All tools found the same 281 names, or 280 where a tool lists only files. PowerShell and <code>dir</code> also match hidden short names, so they return a few more.</li></ul>
 <!--HOW-->
 <ul>
 <li><b>{runs} timed runs.</b> Each file job started from a fresh set of files, tools ran in random order, and each run waited until the computer was quiet. The result was checked on disk before a time counted.</li>
 <li><b>Computer:</b> Windows 10 (19045) in a VMware virtual machine, 8 processor cores, 24 GB memory, NVMe disk, NTFS, antivirus on. Another computer will give other numbers, and Explorer in particular may do better there.</li>
-<li><b>Helm:</b> version 9cc5c841d, release build. “Core” is one open session without a window. <code>helm-cli</code> includes starting the program each time.</li>
+<li><b>Quickthorn:</b> version 9cc5c841d, release build. “Core” is one open session without a window. <code>quickthorn-cli</code> includes starting the program each time.</li>
 <li><b>Other tools:</b> Total Commander 11.58.1 (trial), Double Commander 1.2.12, Far Manager 3.0.6770, FastCopy 5.12.1, TeraCopy 4.0.5, 7-Zip 25.01, Everything 1.4.1, ripgrep 15.0, fd 10.4, and the tools that come with Windows. All used their standard settings.</li>
-<li><b>File managers:</b> Total Commander, Double Commander and Far were started fresh for each run, while Helm desktop stayed open. That matters most for the 1 GB copy, where Total Commander took 1.8 to 2.0 s on repeat copies instead of 2.8 s.</li>
+<li><b>File managers:</b> Total Commander, Double Commander and Far were started fresh for each run, while Quickthorn desktop stayed open. That matters most for the 1 GB copy, where Total Commander took 1.8 to 2.0 s on repeat copies instead of 2.8 s.</li>
 <li><b>Fewer than three runs:</b> Far with the Recycle Bin (one run, because it takes so long) and Total Commander copying one folder (two runs).</li>
 <li><b>Not measured:</b> opening the huge folder in Explorer and Double Commander, searching in Double Commander, and network drives.</li></ul>

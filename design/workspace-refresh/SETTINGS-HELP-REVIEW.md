@@ -12,7 +12,7 @@ corrections and subsequently verified each as resolved:
 | K02 moved the selected category | Panes stays fourth; fixed order is specified | Resolved |
 | S05 did not show a narrow window | Regenerated a 4:3 window with reduced toolbar and full popover | Resolved |
 | K06/K08 focused disabled search | Disabled styling; focus on enabled Done/Reload | Resolved |
-| S03 confused pending with saved theme | Current Daylight and Pending Night Helm are distinct | Resolved |
+| S03 confused pending with saved theme | Current Daylight and Pending Night Quickthorn are distinct | Resolved |
 
 The primary agent also removed an invented shortcut and corrected the Theme
 heading in S07. Exact corrections and original/final outputs are retained in

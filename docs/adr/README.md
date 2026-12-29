@@ -2,6 +2,8 @@
 
 Canonical index of ADRs for this project. See [decisions.md](../decisions.md) for the full convention (when to write, template, cross-links with OpenSpec).
 
+The product was called **Helm** until version 0.9.1. ADRs up to 0222 keep that name.
+
 | #    | Title | Status | Date |
 | ---- | ----- | ------ | ---- |
 | 0001 | Prove Phase 0 with a tracer-bullet vertical slice | Accepted | 2026-07-23 |
@@ -226,3 +228,4 @@ Canonical index of ADRs for this project. See [decisions.md](../decisions.md) fo
 | [0220](0220-windows-file-icons-by-default.md) | Start new Windows profiles with the system's file icons | Accepted | 2026-12-26 |
 | [0221](0221-no-static-linux-tui-download.md) | No separate static Linux download of helm-tui | Accepted | 2026-12-27 |
 | [0222](0222-sftp-sends-ahead-and-keeps-unconfirmed-bytes.md) | SFTP sends ahead and keeps what is not confirmed yet | Accepted | 2026-12-28 |
+| [0223](0223-new-name-takes-over-stored-data-once.md) | The new product name takes over stored data once | Accepted | 2026-12-29 |

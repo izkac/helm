@@ -1,0 +1,18 @@
+[package]
+name = "quickthorn-vcs"
+version = "0.1.0"
+license.workspace = true
+edition = "2021"
+autotests = false  # tests/*.rs are modules of tests/integration.rs (see AGENTS.md, "Tests")
+
+[lints]
+workspace = true
+
+[dependencies]
+quickthorn-platform = { path = "../quickthorn-platform" }
+quickthorn-vfs = { path = "../quickthorn-vfs" }
+quick-xml = { workspace = true }
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

@@ -1,12 +1,12 @@
-# Packaging Helm Desktop
+# Packaging Quickthorn Desktop
 
-How to build installers for `helm-desktop` locally, what the release workflow
+How to build installers for `quickthorn-desktop` locally, what the release workflow
 produces, and how signing secrets fit in. Driving the app itself is covered in
-[running-helm.md](running-helm.md); the soak release gate is in
+[running-quickthorn.md](running-quickthorn.md); the soak release gate is in
 [soak.md](soak.md).
 
 Related: [`.github/workflows/release.yml`](../.github/workflows/release.yml),
-[`apps/helm-desktop/tauri.conf.json`](../apps/helm-desktop/tauri.conf.json).
+[`apps/quickthorn-desktop/tauri.conf.json`](../apps/quickthorn-desktop/tauri.conf.json).
 
 ## Local build
 
@@ -14,13 +14,13 @@ Local builds are for testing only. **Publish only files built by the release
 workflow**: programs built on your own computer contain its user folder path,
 including your user name, in error messages from Rust and C libraries.
 
-Work from `apps/helm-desktop` (Tauri config root). Tauri starts
+Work from `apps/quickthorn-desktop` (Tauri config root). Tauri starts
 `beforeBuildCommand` in the folder that holds `package.json`
-(`apps/helm-desktop/frontend`), whichever folder you call it from.
+(`apps/quickthorn-desktop/frontend`), whichever folder you call it from.
 
 ### Prerequisites
 
-- Rust toolchain that can build the workspace (`cargo build -p helm-desktop`).
+- Rust toolchain that can build the workspace (`cargo build -p quickthorn-desktop`).
 - Node.js + npm for the SolidJS frontend.
 - Platform bundler deps:
   - **Linux:** WebKitGTK 4.1 (same stack as desktop CI), `patchelf` on `PATH`
@@ -32,7 +32,7 @@ Work from `apps/helm-desktop` (Tauri config root). Tauri starts
 ### Commands
 
 ```bash
-cd apps/helm-desktop
+cd apps/quickthorn-desktop
 
 # Frontend (or rely on beforeBuildCommand during tauri build)
 npm --prefix frontend ci
@@ -60,11 +60,11 @@ cargo tauri build
 
 ## App icon
 
-The selected app icon is **Split H** (2026-09-08). Its editable source is
-[`design/identity/app-icon.svg`](../design/identity/app-icon.svg).
-The small-size refinement (2026-09-12) uses a 32-unit pixel grid, flat navy,
-bright blue and ice fills, and whole-pixel straight edges at 32px. Keep these
-edges aligned when editing; gradients and fractional edges soften the taskbar mark.
+The app icon is the **Thorn Q** (2026-12-29): a ring with a short thorn for the
+tail of the Q. Its editable source is
+[`design/identity/app-icon.svg`](../design/identity/app-icon.svg). Icons of 32
+pixels and less come from `app-icon-small.svg` beside it, with a heavier ring and
+thorn, because thin parts vanish at that size.
 Tauri's `bundle.icon` list supplies the default window icon and the Linux,
 Windows, and macOS bundle/installer icons. The release workflow uses that same
 configuration; it has no separate installer artwork override.
@@ -75,19 +75,14 @@ builds without installing a launcher, and lets the desktop choose a matching siz
 On X11, verify a running window with
 `python3 scripts/check-taskbar-icon.py WINDOW_ID` (find its ID with `xwininfo`).
 
-Regenerate all platform assets from the repository root (Node/npm and
-`rsvg-convert` required):
+Regenerate all platform assets (needs the Tauri CLI and Python with Pillow):
 
 ```bash
-npm exec --yes --package=@tauri-apps/cli@2.11.4 -- tauri icon \
-  design/identity/app-icon.svg --output apps/helm-desktop/icons
-rsvg-convert --width 1024 --height 1024 \
-  --output apps/helm-desktop/icons/app-icon-1024.png design/identity/app-icon.svg
-cp design/identity/app-icon.svg apps/helm-desktop/frontend/public/helm.svg
+python scripts/build-icons.py
 ```
 
 This also refreshes the checked-in Windows Store, Android, and iOS variants.
-`frontend/index.html` references `public/helm.svg` as its favicon; Vite copies it
+`frontend/index.html` references `public/quickthorn.svg` as its favicon; Vite copies it
 into the frontend build. Historical design comparisons and spike assets are not
 shipping icon sources.
 
@@ -98,11 +93,11 @@ workspace `target/` at the repo root:
 
 | Kind | Relative path under `target/` |
 | ---- | ----------------------------- |
-| Binary | `release/helm-desktop` |
-| Debian | `release/bundle/deb/Helm_<version>_amd64.deb` |
-| AppImage | `release/bundle/appimage/Helm_<version>_amd64.AppImage` |
+| Binary | `release/quickthorn-desktop` |
+| Debian | `release/bundle/deb/Quickthorn_<version>_amd64.deb` |
+| AppImage | `release/bundle/appimage/Quickthorn_<version>_amd64.AppImage` |
 | Windows MSI | `release/bundle/msi/…` (Windows hosts / CI) |
-| macOS app | `release/bundle/macos/Helm.app` (macOS hosts / CI) |
+| macOS app | `release/bundle/macos/Quickthorn.app` (macOS hosts / CI) |
 | macOS dmg | `release/bundle/dmg/…` (macOS hosts / CI) |
 
 `bundle.targets` includes `appimage`, `deb`, `msi`, `app`, `dmg`. A given host
@@ -111,7 +106,7 @@ same layout lives under that directory instead of workspace `target/`.
 
 ## Administrator retry
 
-Release builds include `helm-elevate`, `helm-cli` and `helm-tui` beside the
+Release builds include `quickthorn-elevate`, `quickthorn-cli` and `quickthorn-tui` beside the
 desktop executable. Build those binaries in release mode without development
 fixtures before bundling. The release workflow supplies `package-msi.json`
 on Windows and `package-deb.json` on Linux. A desktop-only developer build
@@ -121,9 +116,9 @@ does not exercise the installed helper.
   `ALLUSERS=1` and the component directory for each executable. Verify the
   installed files and parent directory deny writes to ordinary users.
 - The Debian package installs the executables in `/usr/bin` as root, mode
-  0755, and `org.helm.elevated-retry.policy` in
+  0755, and `org.quickthorn.elevated-retry.policy` in
   `/usr/share/polkit-1/actions` as root, mode 0644. The action binds
-  `/usr/bin/helm-elevate` to `auth_admin` for every request. No cached
+  `/usr/bin/quickthorn-elevate` to `auth_admin` for every request. No cached
   authorization or persistent service is used. Inspect the package with
   `dpkg-deb --contents` and test with an interactive polkit agent.
 
@@ -204,15 +199,15 @@ Do not treat a green packaging workflow as proof that soak passed.
 ## winget
 
 `node scripts/winget-manifest.mjs <version> <folder>` writes the three manifest files
-for a **published** release. Copy them to `manifests/i/izkac/Helm/<version>/` in a fork of
+for a **published** release. Copy them to `manifests/i/izkac/Quickthorn/<version>/` in a fork of
 [winget-pkgs](https://github.com/microsoft/winget-pkgs), check them with
 `winget validate --manifest <folder>` and `winget install --manifest <folder>`, and open
 one pull request per version. The publisher in `tauri.conf.json` must stay: a different
-"Helm" by "Helm" is in winget, and winget matches installed programs by name and publisher.
+"Quickthorn" by "Quickthorn" is in winget, and winget matches installed programs by name and publisher.
 
 ## Licenses and source code
 
-Helm uses the [GNU GPL version 3 only](../LICENSE). Before publishing binaries,
+Quickthorn uses the [GNU GPL version 3 only](../LICENSE). Before publishing binaries,
 include the license and applicable third-party notices. Alongside the downloads,
 provide free access to the complete corresponding source for that exact build,
 including build scripts and any changes to dependencies. Verify the source
@@ -220,15 +215,15 @@ from a clean checkout. See [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.
 
 Keep the optional `unrar` feature off in distributed builds. The native UnRAR
 code bundled by `unrar_sys` has restrictions beyond the Rust wrapper's
-license. Helm grants no linking exception for it. See [ADR-0031](adr/0031-rar-behind-default-off-unrar-feature.md).
+license. Quickthorn grants no linking exception for it. See [ADR-0031](adr/0031-rar-behind-default-off-unrar-feature.md).
 
 ## Third-party notices
 
-[`THIRD-PARTY-NOTICES.txt`](../apps/helm-desktop/resources/THIRD-PARTY-NOTICES.txt)
-holds the licence texts of every Rust and JavaScript library Helm ships.
+[`THIRD-PARTY-NOTICES.txt`](../apps/quickthorn-desktop/resources/THIRD-PARTY-NOTICES.txt)
+holds the licence texts of every Rust and JavaScript library Quickthorn ships.
 Desktop bundles include it as a Tauri resource.
 
-`helm-tui` ships inside the Windows and Debian installers. There is no separate
+`quickthorn-tui` ships inside the Windows and Debian installers. There is no separate
 single-file Linux download
 ([ADR-0221](adr/0221-no-static-linux-tui-download.md)).
 
@@ -236,7 +231,7 @@ Rewrite it after every dependency change, and commit it with that change:
 
 ```sh
 cargo fetch --locked
-npm --prefix apps/helm-desktop/frontend ci
+npm --prefix apps/quickthorn-desktop/frontend ci
 node scripts/third-party-notices.mjs
 ```
 
@@ -246,4 +241,4 @@ stops when the file is out of date.
 
 The `openspec-*` agent skills in this repository come from OpenSpec (MIT). Their
 licence text is in [`scripts/licences/openspec.txt`](../scripts/licences/openspec.txt).
-They are not part of any Helm download.
+They are not part of any Quickthorn download.

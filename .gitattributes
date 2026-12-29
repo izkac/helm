@@ -5,12 +5,12 @@
 
 # Frontend source-text tests read .ts/.css/.md (and docs/) and match on "\n".
 # CRLF checkouts under Windows autocrlf break them.
-apps/helm-desktop/frontend/** text=auto eol=lf
+apps/quickthorn-desktop/frontend/** text=auto eol=lf
 docs/** text=auto eol=lf
 
 # Shell scripts run under bash on every CI OS, Windows included; CRLF breaks them.
 *.sh text eol=lf
 
 # Compared byte for byte by scripts/third-party-notices.mjs on every system.
-apps/helm-desktop/resources/THIRD-PARTY-NOTICES.txt text eol=lf
+apps/quickthorn-desktop/resources/THIRD-PARTY-NOTICES.txt text eol=lf
 scripts/licences/*.txt text eol=lf

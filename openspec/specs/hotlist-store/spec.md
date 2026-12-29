@@ -224,14 +224,14 @@ The checked store example SHALL include local date, known-folder, environment, n
 - **THEN** it succeeds and yields each documented dynamic record with its canonical template
 
 ### Requirement: Favorite state lives in a machine-local sidecar
-The core SHALL keep recorded favorite identity and health in a versioned TOML sidecar beside the resolved favorites store, named after the store's file stem with a `-state.toml` suffix (default `data_dir()/hotlist-state.toml`; a `HELM_HOTLIST_FILE` of `/x/fav.toml` uses `/x/fav-state.toml`). Records SHALL be keyed by stable favorite ID. Each record SHALL hold an optional identity bound to a digest of the favorite target it was captured for, an optional typed identity-unsupported reason, and optional health: last success day, last failure day, last failure cause, and which outcome was latest. A missing sidecar SHALL load as empty state without creating a file. Writing the sidecar SHALL NOT modify the favorites store file or change its revision. Favorite export, import, and any sharing of favorites SHALL exclude the sidecar. The core crate SHALL ship a checked example and a schema description for the sidecar.
+The core SHALL keep recorded favorite identity and health in a versioned TOML sidecar beside the resolved favorites store, named after the store's file stem with a `-state.toml` suffix (default `data_dir()/hotlist-state.toml`; a `QUICKTHORN_HOTLIST_FILE` of `/x/fav.toml` uses `/x/fav-state.toml`). Records SHALL be keyed by stable favorite ID. Each record SHALL hold an optional identity bound to a digest of the favorite target it was captured for, an optional typed identity-unsupported reason, and optional health: last success day, last failure day, last failure cause, and which outcome was latest. A missing sidecar SHALL load as empty state without creating a file. Writing the sidecar SHALL NOT modify the favorites store file or change its revision. Favorite export, import, and any sharing of favorites SHALL exclude the sidecar. The core crate SHALL ship a checked example and a schema description for the sidecar.
 
 #### Scenario: Recording state leaves the favorites store untouched
 - **WHEN** an outcome or identity is recorded while a manager draft holds the current store revision
 - **THEN** the favorites store bytes and revision are unchanged and saving that draft raises no conflict
 
 #### Scenario: Custom store path keeps its own sidecar
-- **WHEN** `HELM_HOTLIST_FILE` names a different favorites file
+- **WHEN** `QUICKTHORN_HOTLIST_FILE` names a different favorites file
 - **THEN** state is read from and written to the sidecar beside that file, not to the default data-directory sidecar
 
 #### Scenario: Missing sidecar is fresh state

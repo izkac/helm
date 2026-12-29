@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: API represents cloud remotes and online-only availability
-`helm-api` SHALL add these additive shapes, guarded by the API schema snapshot:
+`quickthorn-api` SHALL add these additive shapes, guarded by the API schema snapshot:
 - **Rows:** `availability` (`ordinary`, `online_only`, `always_kept`) on listing row snapshots.
 - **Kinds:** `ProviderKind::Cloud`, and `ConnectionKind::Rclone` with its non-secret `remote` and `remote_root` fields.
 - **Cloud queries:** a cloud status query (enabled, program found, version, minimum version, configuration path, locked), a remotes query (name and optional type), and a per-Location cloud capability matrix query.
@@ -11,7 +11,7 @@
 None of these shapes SHALL carry a secret value.
 
 #### Scenario: API snapshot covers cloud and availability shapes
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive enums, fields, queries and refusal shapes match the committed snapshot
 
 #### Scenario: Older clients ignore new fields

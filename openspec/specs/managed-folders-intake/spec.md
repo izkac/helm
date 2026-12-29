@@ -1,17 +1,17 @@
 # managed-folders-intake Specification
 
 ## Purpose
-Let users run a bounded discovery scan over chosen folders or drives to find existing build outputs, tool caches, test artifacts, worktrees, and scratch directories, review their sizes and proposed actions, and relocate confirmed folders into a managed root through Helm's undoable Operations queue.
+Let users run a bounded discovery scan over chosen folders or drives to find existing build outputs, tool caches, test artifacts, worktrees, and scratch directories, review their sizes and proposed actions, and relocate confirmed folders into a managed root through Quickthorn's undoable Operations queue.
 
 ## Requirements
 
 ### Requirement: Bounded discovery scan finds candidate folders
 
-Helm SHALL provide an on-demand, cancellable scan over user-selected local folders that identifies candidate directories matching configured tool profiles or known temporary/cache/artifact patterns without modifying any files. Each candidate SHALL report its path, detected kind, matching tool (if any), measured or pending logical size, and recommended action (`move`, `move_and_link`, or `watch_in_place`).
+Quickthorn SHALL provide an on-demand, cancellable scan over user-selected local folders that identifies candidate directories matching configured tool profiles or known temporary/cache/artifact patterns without modifying any files. Each candidate SHALL report its path, detected kind, matching tool (if any), measured or pending logical size, and recommended action (`move`, `move_and_link`, or `watch_in_place`).
 
 #### Scenario: Scan finds build outputs and test artifacts
 
-- **WHEN** the user runs `helm-cli managed scan <workspace-dir> --json` on a directory containing a Rust `target/` folder and a `playwright-report/` folder
+- **WHEN** the user runs `quickthorn-cli managed scan <workspace-dir> --json` on a directory containing a Rust `target/` folder and a `playwright-report/` folder
 - **THEN** the scan returns both candidates with their sizes, detected kinds (`cache` and `evidence`), and proposed actions without changing any file on disk
 
 #### Scenario: Scan skips already managed roots and protected patterns
@@ -26,22 +26,22 @@ Helm SHALL provide an on-demand, cancellable scan over user-selected local folde
 
 ### Requirement: Confirmed intake executes as undoable queue jobs
 
-Helm SHALL relocate or adopt only the specific candidates the user confirms from a reviewed scan plan. Confirmed `move` and `move_and_link` actions SHALL run through Helm's shared Operations queue (`helm-ops`), write a valid `.helm-lease.json` into each relocated folder, and support global Undo (`file.undo`). `move_and_link` SHALL leave a directory junction (Windows) or symlink (POSIX) at the original path when the tool expects the original location and no active redirect replaces it.
+Quickthorn SHALL relocate or adopt only the specific candidates the user confirms from a reviewed scan plan. Confirmed `move` and `move_and_link` actions SHALL run through Quickthorn's shared Operations queue (`quickthorn-ops`), write a valid `.quickthorn-lease.json` into each relocated folder, and support global Undo (`file.undo`). `move_and_link` SHALL leave a directory junction (Windows) or symlink (POSIX) at the original path when the tool expects the original location and no active redirect replaces it.
 
 #### Scenario: Move and undo a discovered artifact folder
 
 - **WHEN** the user confirms moving a discovered `playwright-report/` folder into their managed root
-- **THEN** Helm queues a move job, places the folder under the managed root's `evidence/` subfolder with a valid lease, and running Undo restores the folder to its original path and removes the lease
+- **THEN** Quickthorn queues a move job, places the folder under the managed root's `evidence/` subfolder with a valid lease, and running Undo restores the folder to its original path and removes the lease
 
 #### Scenario: Move with link keeps builds working
 
 - **WHEN** the user confirms `move_and_link` on a repo's `target/` folder when no `CARGO_TARGET_DIR` redirect is active
-- **THEN** Helm moves the folder into the managed root's `cache/` subfolder, creates a directory junction or symlink at the original `target/` path, and refuses if files are open or locked
+- **THEN** Quickthorn moves the folder into the managed root's `cache/` subfolder, creates a directory junction or symlink at the original `target/` path, and refuses if files are open or locked
 
 #### Scenario: Watch in place adopts without moving
 
 - **WHEN** the user confirms `watch_in_place` for a candidate folder
-- **THEN** Helm leaves the folder at its original path and records an explicit observation entry without moving or deleting files
+- **THEN** Quickthorn leaves the folder at its original path and records an explicit observation entry without moving or deleting files
 
 ### Requirement: Discover existing output without relocation
 
@@ -53,7 +53,7 @@ Developer Storage SHALL inspect approved locations in place, including existing 
 
 #### Scenario: Additional storage
 - **WHEN** a selected location contains installed dependencies or known Docker or WSL storage
-- **THEN** Helm shows review-only entries and any available size without entering a virtual filesystem or executing a prune
+- **THEN** Quickthorn shows review-only entries and any available size without entering a virtual filesystem or executing a prune
 
 ### Requirement: Incomplete totals stay visible
 
@@ -65,7 +65,7 @@ Both intake and protection scans SHALL distinguish known logical bytes, pending 
 
 #### Scenario: Mixed sizes
 - **WHEN** a measured folder has a hard-linked alias and a separate folder is pending
-- **THEN** Helm exposes the pending count and does not promise duplicate recoverable bytes
+- **THEN** Quickthorn exposes the pending count and does not promise duplicate recoverable bytes
 
 ### Requirement: Resume bounded inventory across runs
 
@@ -78,13 +78,13 @@ Developer Storage SHALL persist inventory progress locally across worker exits a
 
 #### Scenario: Busy or unreachable subtree
 - **WHEN** one subtree changes repeatedly or stays inaccessible while others are stable
-- **THEN** Helm shows affected paths and reasons, limits retries and continues work elsewhere
+- **THEN** Quickthorn shows affected paths and reasons, limits retries and continues work elsewhere
 - **AND** subsequent healthy checks reuse current results without a full walk
 
 #### Scenario: Removed scope and replaced candidate
 - **WHEN** a folder is removed from monitoring or a candidate is replaced between inventory and recovery
-- **THEN** Helm drops obsolete work and requires fresh scope, identity and eligibility checks before deletion
+- **THEN** Quickthorn drops obsolete work and requires fresh scope, identity and eligibility checks before deletion
 
 #### Scenario: Recovery from a damaged inventory
 - **WHEN** saved progress is unreadable or cancellation interrupts a slice
-- **THEN** Helm resumes from valid state or rebuilds affected inventory in bounded steps without losing settings, replaying deletion or blocking drive checks
+- **THEN** Quickthorn resumes from valid state or rebuilds affected inventory in bounded steps without losing settings, replaying deletion or blocking drive checks

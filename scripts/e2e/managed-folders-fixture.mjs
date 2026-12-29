@@ -6,7 +6,7 @@ import { basename, dirname, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 
 const runFile = promisify(execFile);
-const prefix = "helm-managed-folders-";
+const prefix = "quickthorn-managed-folders-";
 const created = "2000-01-01T00:00:00Z";
 export const keepDays = 2;
 export const keepUntil = new Date(Date.parse(created) + keepDays * 86_400_000);
@@ -46,7 +46,7 @@ export async function managedFixture(cli) {
     const start = join(isolation, "panes");
     const root = join(isolation, "test-runs");
     const profile = join(isolation, "profile");
-    const config = join(profile, "helm");
+    const config = join(profile, "quickthorn");
     const configFiles = [join(config, "managed.toml"), join(config, "managed.local.toml")];
     const startMarker = "panes-ready.txt";
     await Promise.all([mkdir(start), mkdir(root), mkdir(join(config, "queue"), { recursive: true })]);
@@ -56,8 +56,8 @@ export async function managedFixture(cli) {
       const path = join(root, name);
       await mkdir(path);
       await writeFile(join(path, marker), payload);
-      const note = JSON.stringify({ schema: "helm.lease/v1", kind: "tmp", created, producer: "native-acceptance", path: await realpath(path) });
-      await writeFile(join(path, ".helm-lease.json"), note);
+      const note = JSON.stringify({ schema: "quickthorn.lease/v1", kind: "tmp", created, producer: "native-acceptance", path: await realpath(path) });
+      await writeFile(join(path, ".quickthorn-lease.json"), note);
       return { name, path, marker, payload, bytes: Buffer.byteLength(payload) + Buffer.byteLength(note) };
     }
 
@@ -68,18 +68,18 @@ export async function managedFixture(cli) {
     const env = {
       ...process.env,
       LOCALAPPDATA: profile,
-      HELM_SETTINGS_FILE: settings,
-      HELM_KEYMAP_FILE: join(isolation, "keymap.toml"),
-      HELM_SESSION_FILE: join(isolation, "session.toml"),
-      HELM_QUEUE_DIR: join(config, "queue"),
-      HELM_HOTLIST_FILE: join(isolation, "hotlist.toml"),
-      HELM_CONNECTIONS_FILE: join(isolation, "connections.toml"),
-      HELM_SAVED_SEARCHES_FILE: join(isolation, "saved-searches.json"),
-      HELM_FOLDER_SUGGESTIONS_FILE: join(isolation, "folder-suggestions.toml"),
-      HELM_SFTP_KNOWN_HOSTS: join(isolation, "known-hosts"),
+      QUICKTHORN_SETTINGS_FILE: settings,
+      QUICKTHORN_KEYMAP_FILE: join(isolation, "keymap.toml"),
+      QUICKTHORN_SESSION_FILE: join(isolation, "session.toml"),
+      QUICKTHORN_QUEUE_DIR: join(config, "queue"),
+      QUICKTHORN_HOTLIST_FILE: join(isolation, "hotlist.toml"),
+      QUICKTHORN_CONNECTIONS_FILE: join(isolation, "connections.toml"),
+      QUICKTHORN_SAVED_SEARCHES_FILE: join(isolation, "saved-searches.json"),
+      QUICKTHORN_FOLDER_SUGGESTIONS_FILE: join(isolation, "folder-suggestions.toml"),
+      QUICKTHORN_SFTP_KNOWN_HOSTS: join(isolation, "known-hosts"),
       WEBVIEW2_USER_DATA_FOLDER: join(isolation, "webview"),
     };
-    for (const key of ["HELM_UI_AUTORUN", "HELM_E2E_PANE_CAPACITY_GATE", "HELM_E2E_LIST_STALL_PATH"]) delete env[key];
+    for (const key of ["QUICKTHORN_UI_AUTORUN", "QUICKTHORN_E2E_PANE_CAPACITY_GATE", "QUICKTHORN_E2E_LIST_STALL_PATH"]) delete env[key];
 
     async function readManaged(...args) {
       const { stdout } = await runFile(cli, ["managed", "--json", "--config-dir", config, ...args], { env, windowsHide: true, timeout: 15_000 });
@@ -88,14 +88,14 @@ export async function managedFixture(cli) {
 
     async function noConfigYet() {
       assert.deepEqual(await Promise.all(configFiles.map(exists)), [false, false], "Preview must leave both config files absent");
-      assert.equal(await exists(join(root, ".helm-quarantine")), false, "Preview must not prepare a quarantine directory");
+      assert.equal(await exists(join(root, ".quickthorn-quarantine")), false, "Preview must not prepare a quarantine directory");
     }
 
     async function originalFiles() {
       for (const { path, marker, payload } of [move, keep]) {
         assert.equal(await readFile(join(path, marker), "utf8"), payload);
       }
-      const entries = (await readdir(root)).filter(name => name !== ".helm-quarantine").sort();
+      const entries = (await readdir(root)).filter(name => name !== ".quickthorn-quarantine").sort();
       assert.deepEqual(entries, [move.name, keep.name]);
     }
 
@@ -124,7 +124,7 @@ export async function managedFixture(cli) {
     }
 
     async function quarantineReceipt() {
-      const quarantine = join(root, ".helm-quarantine");
+      const quarantine = join(root, ".quickthorn-quarantine");
       if (!(await exists(quarantine))) return;
       const files = [];
       for (const entry of await readdir(quarantine, { withFileTypes: true })) {

@@ -1,12 +1,12 @@
 # open-terminal Specification
 
 ## Purpose
-Define how Helm chooses an external terminal and opens it in the active pane's local working directory.
+Define how Quickthorn chooses an external terminal and opens it in the active pane's local working directory.
 
 ## Requirements
 
 ### Requirement: Open terminal in the active pane directory
-Helm SHALL provide a command `shell.open_terminal` that spawns a platform
+Quickthorn SHALL provide a command `shell.open_terminal` that spawns a platform
 terminal or shell with its working directory set to the active pane's current
 directory when that directory has a local OS path via `VfsProvider::to_os_path`.
 The spawn MUST NOT wait for the terminal process to exit.
@@ -24,7 +24,7 @@ The spawn MUST NOT wait for the terminal process to exit.
   directing the operator to use a local Location
 
 ### Requirement: Terminal program resolution
-Helm SHALL resolve the external terminal using a non-empty saved `tools.terminal` executable, then `HELM_TERMINAL`, then the platform default. Windows SHALL default to `cmd.exe` in a new console. Desktop Settings SHALL allow typing or browsing for an executable and clearing it to restore automatic selection. The next external launch SHALL use the saved value. The dock shell remains independently configurable.
+Quickthorn SHALL resolve the external terminal using a non-empty saved `tools.terminal` executable, then `QUICKTHORN_TERMINAL`, then the platform default. Windows SHALL default to `cmd.exe` in a new console. Desktop Settings SHALL allow typing or browsing for an executable and clearing it to restore automatic selection. The next external launch SHALL use the saved value. The dock shell remains independently configurable.
 
 #### Scenario: Command Prompt on Windows
 - **WHEN** a Windows user presses F9 in a local pane with no override
@@ -38,16 +38,16 @@ Helm SHALL resolve the external terminal using a non-empty saved `tools.terminal
 - **WHEN** two panes show different local folders and the user clicks a pane followed by the F9 Terminal button
 - **THEN** the new terminal starts in that pane's current folder, including after switching to the other pane
 
-#### Scenario: HELM_TERMINAL overrides the default
+#### Scenario: QUICKTHORN_TERMINAL overrides the default
 - **WHEN** the saved terminal is empty or absent
-- **THEN** a non-empty `HELM_TERMINAL` takes precedence over the platform default
+- **THEN** a non-empty `QUICKTHORN_TERMINAL` takes precedence over the platform default
 
 #### Scenario: Missing terminal configuration is typed
 - **WHEN** neither a preference, environment override nor platform default is available
-- **THEN** the command fails with a typed not-configured error naming `HELM_TERMINAL`
+- **THEN** the command fails with a typed not-configured error naming `QUICKTHORN_TERMINAL`
 
 ### Requirement: Injectable terminal launcher port
-`helm-platform` SHALL expose an injectable `TerminalLauncher` port used by
+`quickthorn-platform` SHALL expose an injectable `TerminalLauncher` port used by
 `shell.open_terminal`, with a production OS implementation and a Fake that
 records `(program, cwd)` launches for tests without spawning a real terminal.
 

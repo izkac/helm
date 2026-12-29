@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Managed Folders · Helm design preview</title>
+<title>Managed Folders · Quickthorn design preview</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0}
 main{width:min(1060px,100%);margin:auto}
-.helm{
+.quickthorn{
   --base:#0d1924;--chrome:#111f2c;--panel:#152535;--field:#0b1620;
   --line:#2a3c4d;--faint:#203141;--ink:#f0f5fb;--dim:#b3c4d5;--quiet:#9eb3c7;
   --blue:#87c4ff;--hover:#1e3347;--selected:#204569;--gold:#edc071;--mint:#87d8bb;
@@ -16,7 +16,7 @@ main{width:min(1060px,100%);margin:auto}
   border-radius:11px;overflow:hidden;font:14px/1.45 "Segoe UI",system-ui,sans-serif;
   font-variant-numeric:tabular-nums;position:relative;
 }
-.helm *{scrollbar-color:#40566a var(--base);scrollbar-width:thin}
+.quickthorn *{scrollbar-color:#40566a var(--base);scrollbar-width:thin}
 ::selection{background:#386694;color:var(--ink)}
 button,input{font:inherit;color:inherit;min-width:0}
 button,.flex,header,nav,footer,.tools,.search,.actions,.name,.number,.measure,.summary{
@@ -122,7 +122,7 @@ footer small{display:block;color:var(--dim);font-size:12px}
 .item{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px;border-top:1px solid var(--line)}
 .sheet .actions{justify-content:end}
 @media(max-width:900px){
-  .helm{font-size:13px}
+  .quickthorn{font-size:13px}
   .workspace{grid-template-columns:minmax(0,1fr) 36%}
   header,nav,footer,.tools,.grid,.summary{padding-inline:13px}
   nav{gap:20px}
@@ -196,7 +196,7 @@ button:disabled,button:disabled:hover{opacity:.42;cursor:default;background:none
 </head>
 <body>
 <main>
-<section class="helm" aria-label="Managed Folders design preview" id="app">
+<section class="quickthorn" aria-label="Managed Folders design preview" id="app">
 <div id="screen">
 <header>
   <span data-icon="folders"></span><h1>Managed Folders</h1>
@@ -261,30 +261,30 @@ function add(group,name,mb,days,kind,tool,from=''){
     path:root+kind+'\\'+name})
 }
 ;[
-  ['helm-release',4820,21,'build','Cargo'],
+  ['quickthorn-release',4820,21,'build','Cargo'],
   ['webview-tests',3240,15,'test-output','Playwright'],
   ['desktop-debug',2160,18,'build','Cargo'],
-  ['installer-staging',1430,32,'scratch','helm-cli'],
-  ['preview-renders',940,12,'scratch','helm-cli'],
+  ['installer-staging',1430,32,'scratch','quickthorn-cli'],
+  ['preview-renders',940,12,'scratch','quickthorn-cli'],
   ['test-recordings',720,25,'evidence','Playwright'],
-  ['archive-extract',485,10,'temp','Helm'],
+  ['archive-extract',485,10,'temp','Quickthorn'],
   ['coverage-report',310,23,'test-output','Cargo'],
-  ['benchmark-run',250,14,'scratch','helm-cli'],
+  ['benchmark-run',250,14,'scratch','quickthorn-cli'],
   ['frontend-dist',180,16,'build','Vite'],
-  ['import-preview',130,19,'scratch','Helm'],
-  ['index-check',93,11,'temp','Helm'],
+  ['import-preview',130,19,'scratch','Quickthorn'],
+  ['index-check',93,11,'temp','Quickthorn'],
   ['icon-tests',71,22,'test-output','Cargo'],
   ['lint-output',45,30,'temp','Cargo'],
-  ['diff-export',32,28,'temp','Helm'],
-  ['parser-repro',14,26,'scratch','helm-cli']
+  ['diff-export',32,28,'temp','Quickthorn'],
+  ['parser-repro',14,26,'scratch','quickthorn-cli']
 ].forEach(row=>add(0,...row))
 for(let i=0;i<159;i++){
-  const tool=['Cargo','Playwright','Helm','Vite'][i%4]
+  const tool=['Cargo','Playwright','Quickthorn','Vite'][i%4]
   add(1,['build','test-run','preview','dist'][i%4]+'-'+String(159-i).padStart(3,'0'),2010-12*i,i%7+1,'temp',tool)
 }
 add(2,'migration-backup',670,24,'scratch','Unknown')
 ;[
-  ['pnpm-store',3640,8,'helm-cli','S:\\.pnpm-store'],
+  ['pnpm-store',3640,8,'quickthorn-cli','S:\\.pnpm-store'],
   ['cargo',2410,6,'Cargo'],['playwright',1540,7,'Playwright'],
   ['npm',914,5,'npm'],['gradle',645,13,'Gradle'],['go-build',438,2,'Go'],
   ['yarn',221,9,'Yarn'],['nuget',182,5,'NuGet'],['uv',126,3,'uv'],
@@ -354,11 +354,11 @@ function select(f){
   const y=row.getBoundingClientRect().top-list.getBoundingClientRect().top
   if(y<0) list.scrollTop+=y
   if(y+row.offsetHeight>list.clientHeight) list.scrollTop+=y+row.offsetHeight-list.clientHeight
-  const reason=f.pinned?['shield','keep','Kept by you','Helm will skip this folder in cleanup plans until you release it.']:
+  const reason=f.pinned?['shield','keep','Kept by you','Quickthorn will skip this folder in cleanup plans until you release it.']:
     [
-      ['clock','info','Ready to set aside','The keep period has ended. Helm will check again before moving this folder to quarantine.'],
-      ['shield','keep','Still active','This tool still needs the folder. Helm will skip it during cleanup.'],
-      ['warn','warn','Missing folder note','Helm can’t verify when this folder expires. Check its contents before managing it.'],
+      ['clock','info','Ready to set aside','The keep period has ended. Quickthorn will check again before moving this folder to quarantine.'],
+      ['shield','keep','Still active','This tool still needs the folder. Quickthorn will skip it during cleanup.'],
+      ['warn','warn','Missing folder note','Quickthorn can’t verify when this folder expires. Check its contents before managing it.'],
       [],
       ['shield','keep','Kept automatically','Cache folders stay in place regardless of age. Cleanup skips this folder.']
     ][group]
@@ -405,7 +405,7 @@ function action(key){
       break
     }
     case 'confirm':
-      show('Preview complete','In Helm, this would recheck each folder and move eligible ones to quarantine. This mockup hasn’t changed any files.')
+      show('Preview complete','In Quickthorn, this would recheck each folder and move eligible ones to quarantine. This mockup hasn’t changed any files.')
       break
     case 'pin':
       f.pinned=!f.pinned
@@ -422,14 +422,14 @@ function action(key){
         list.focus({preventScroll:true})
       }else $('[data-action=pin]').focus({preventScroll:true})
       break
-    case 'open':show('Open folder','Helm would open this path in the active pane.<br><br>'+f.path);break
+    case 'open':show('Open folder','Quickthorn would open this path in the active pane.<br><br>'+f.path);break
     case 'refresh':
       all(4).forEach(item=>{if(item.mb===null)item.mb=item.name==='pip'?74:630})
       draw()
       show('Folder sizes refreshed','The sample scan now includes the sizes of pip and sccache. No disk scan ran.')
       break
-    case 'scan':show('Scan &amp; Move','In Helm, choose where to look for build outputs, caches and temporary folders. Review the suggested moves before confirming.');break
-    case 'quarantine':show('Quarantine','No folders have been set aside in this preview. In Helm you can restore quarantined folders here.');break
+    case 'scan':show('Scan &amp; Move','In Quickthorn, choose where to look for build outputs, caches and temporary folders. Review the suggested moves before confirming.');break
+    case 'quarantine':show('Quarantine','No folders have been set aside in this preview. In Quickthorn you can restore quarantined folders here.');break
     case 'operations':show('Operations','No operations are running in this preview.');break
     case 'close':$('#screen').hidden=true;$('#reopen').hidden=false;$('#reopen button').focus({preventScroll:true});break
     case 'reopen':$('#screen').hidden=false;$('#reopen').hidden=true;break

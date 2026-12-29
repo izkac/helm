@@ -10,7 +10,7 @@ rebinding never requires a code change and the shipped map stays snapshot-guarde
 
 ### Requirement: User keybinding overrides persist in their own file
 
-Helm SHALL persist user keybinding overrides in a TOML file named
+Quickthorn SHALL persist user keybinding overrides in a TOML file named
 `keymap.toml` at the platform data directory (the same root `settings.toml`
 and `connections.toml` use), in the same `[[binding]]` format the shipped
 keymap uses. Overrides SHALL be stored as overrides, never as a flattened copy
@@ -74,7 +74,7 @@ Loading a malformed `keymap.toml` SHALL fail with a typed, actionable error
 naming the offending binding — an unparseable chord, or a binding to a command
 id that is not registered — rather than being silently ignored or silently
 dropping the offending entry. Bindings that are silently discarded read to the
-user as Helm forgetting their configuration.
+user as Quickthorn forgetting their configuration.
 
 #### Scenario: Unparseable chord is rejected
 
@@ -156,8 +156,8 @@ stays unbound across a restart rather than reverting to the shipped binding.
 
 ### Requirement: A keymap preset is selectable and persisted
 
-The system SHALL ship two selectable presets: `helm-default`, the shipped
-Total Commander-compatible map including Helm's documented deviations, and
+The system SHALL ship two selectable presets: `quickthorn-default`, the shipped
+Total Commander-compatible map including Quickthorn's documented deviations, and
 `vanilla-tc`, which restores the deviated chords to their Total Commander
 meanings. The selection SHALL persist in the settings store and apply on the
 next load.
@@ -166,14 +166,14 @@ Presets SHALL be data files layered like any other layer, not code branches.
 
 #### Scenario: The default preset changes nothing
 
-- **WHEN** the preset is `helm-default`
+- **WHEN** the preset is `quickthorn-default`
 - **THEN** every chord resolves exactly as the shipped default map resolves it
 
 #### Scenario: The vanilla preset restores the deviated chords
 
 - **WHEN** the preset is `vanilla-tc`
-- **THEN** the chords Helm documents as deviations resolve to their Total
-  Commander commands instead of Helm's
+- **THEN** the chords Quickthorn documents as deviations resolve to their Total
+  Commander commands instead of Quickthorn's
 
 #### Scenario: The selection persists
 
@@ -188,7 +188,7 @@ Presets SHALL be data files layered like any other layer, not code branches.
 
 ### Requirement: Keymap customization is drivable headless
 
-Every keymap capability above SHALL be reachable through `helm-cli` without a
+Every keymap capability above SHALL be reachable through `quickthorn-cli` without a
 running desktop shell: listing every command with its live chords, rebinding,
 unbinding, resetting, and selecting a preset. The listing SHALL be generated
 from the keymap actually in effect, so it cannot drift from the bindings it
@@ -196,19 +196,19 @@ documents.
 
 #### Scenario: The CLI lists commands with their live bindings
 
-- **WHEN** `helm-cli` lists the keymap after a chord has been rebound
+- **WHEN** `quickthorn-cli` lists the keymap after a chord has been rebound
 - **THEN** the listing shows the rebound chord against its command, not the
   shipped default
 
 #### Scenario: The CLI drives the full override lifecycle
 
-- **WHEN** `helm-cli` rebinds a chord, resolves it, resets it, and resolves it
+- **WHEN** `quickthorn-cli` rebinds a chord, resolves it, resets it, and resolves it
   again
 - **THEN** the first resolution yields the rebound command and the second
   yields the shipped default's command
 
 ### Requirement: Terminal consumes and recomposes its resolved keymap store
-The terminal SHALL resolve `HELM_KEYMAP_FILE` or the platform-default user keymap
+The terminal SHALL resolve `QUICKTHORN_KEYMAP_FILE` or the platform-default user keymap
 once, compose from that shared store and attach it for mutations. It SHALL
 compose successful rebind, unbind, reset and preset edits into the running
 resolver and Commands/hints without requiring a restart. An explicit malformed
@@ -216,7 +216,7 @@ or unreadable file SHALL report its path and diagnostic rather than consume an
 ambient store; a resolvable malformed store SHALL remain resettable.
 
 #### Scenario: Isolated startup reads its configured override
-- **WHEN** the terminal starts with a distinctive binding in `HELM_KEYMAP_FILE`
+- **WHEN** the terminal starts with a distinctive binding in `QUICKTHORN_KEYMAP_FILE`
 - **THEN** the actual chord resolver and pane action follow that binding
 
 #### Scenario: Explicit mask and reset affect the running process
@@ -224,7 +224,7 @@ ambient store; a resolvable malformed store SHALL remain resettable.
 - **THEN** the mask removes the entry binding and hint, and reset restores them without restarting
 
 ### Requirement: CLI keymap reads can select terminal composition
-`helm-cli keymap resolve`, `keymap list` and `keymap set` SHALL accept an optional
+`quickthorn-cli keymap resolve`, `keymap list` and `keymap set` SHALL accept an optional
 `--terminal` selector that includes the terminal variant before shared user overrides.
 Existing flags, default non-terminal composition and output formats SHALL remain
 compatible. Set/unset/reset SHALL continue to mutate only the isolated override
@@ -257,8 +257,8 @@ API SHALL remain unchanged; frontend code SHALL NOT invent displaced IDs.
 The rebinding command SHALL accept optional arguments. Without arguments it SHALL behave exactly as before. With arguments, it SHALL accept them only for commands whose catalog metadata marks those arguments binding-safe, validate them against that shape, and persist the binding with its arguments in the user overrides file, where they survive restart and compose above every shipped layer. For `hotlist.go`, the favorite ID SHALL name a favorite in the loaded store at rebind time; an unknown ID or an unavailable store SHALL be refused with a typed error and no override written. A favorite binding's initial chord SHALL include Ctrl, Alt or Meta, or be a function key; subsequent strokes SHALL retain the existing sequence grammar after that safe prefix. Unmodified printable characters, and editing or navigation keys, SHALL be refused as the initial chord with a typed invalid-chord error. Unbinding and resetting SHALL treat argument-bearing bindings like any other chord.
 
 #### Scenario: Favorite binding persists across restart
-- **WHEN** `Alt+Shift+H` is bound to `hotlist.go` with favorite `Helm`'s ID and the application restarts
-- **THEN** the chord resolves to `hotlist.go` with that ID, and pressing it opens `Helm` in the active pane's active tab
+- **WHEN** `Alt+Shift+H` is bound to `hotlist.go` with favorite `Quickthorn`'s ID and the application restarts
+- **THEN** the chord resolves to `hotlist.go` with that ID, and pressing it opens `Quickthorn` in the active pane's active tab
 
 #### Scenario: Unknown favorite is refused at rebind time
 - **WHEN** a favorite binding names an ID that is not in the loaded store
@@ -303,10 +303,10 @@ Before committing a favorite binding, core SHALL provide a read-only preview tha
 - **THEN** the preview warns that inside the picker `Alt+2` opens B, while elsewhere it opens A
 
 ### Requirement: Argument-bearing bindings are listed and drivable headless
-helm-cli SHALL be able to rebind with arguments, preview a favorite binding's conflicts, and list every binding with its arguments and resolved target. A favorite binding SHALL list with its label and ID, or with its missing or unavailable state. The listing SHALL be generated from the keymap in effect. A rebind that displaces another argument-bearing binding SHALL report the displaced command together with its arguments.
+quickthorn-cli SHALL be able to rebind with arguments, preview a favorite binding's conflicts, and list every binding with its arguments and resolved target. A favorite binding SHALL list with its label and ID, or with its missing or unavailable state. The listing SHALL be generated from the keymap in effect. A rebind that displaces another argument-bearing binding SHALL report the displaced command together with its arguments.
 
 #### Scenario: CLI drives a favorite binding lifecycle
-- **WHEN** helm-cli sets a favorite binding, lists the keymap, removes the favorite, lists again and resets the chord
+- **WHEN** quickthorn-cli sets a favorite binding, lists the keymap, removes the favorite, lists again and resets the chord
 - **THEN** the first listing shows the chord against `hotlist.go` with the favorite's label, the second marks it missing, and after the reset the chord resolves to its lower-layer binding or to nothing
 
 #### Scenario: Displaced favorite binding is identified

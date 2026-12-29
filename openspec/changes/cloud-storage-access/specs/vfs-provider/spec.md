@@ -16,7 +16,7 @@
 - **THEN** listing and metadata calls report `OnlineOnly` for that entry
 
 ### Requirement: Provider identity resolves with the serving mount
-`helm_vfs::ProviderKind` SHALL be `#[non_exhaustive]` with `Unknown`, `Local`, `Sftp`, `Archive`, `Virtual`, and `Cloud`. `VfsProvider::kind()` SHALL have a source-compatible `Unknown` default; production Local/SFTP/archive/rclone providers and Fake SHALL override it, with Fake reporting `Virtual` and the rclone provider reporting `Cloud`. MountTable SHALL resolve kind with the same longest segment-prefix rule used to resolve the serving provider.
+`quickthorn_vfs::ProviderKind` SHALL be `#[non_exhaustive]` with `Unknown`, `Local`, `Sftp`, `Archive`, `Virtual`, and `Cloud`. `VfsProvider::kind()` SHALL have a source-compatible `Unknown` default; production Local/SFTP/archive/rclone providers and Fake SHALL override it, with Fake reporting `Virtual` and the rclone provider reporting `Cloud`. MountTable SHALL resolve kind with the same longest segment-prefix rule used to resolve the serving provider.
 
 #### Scenario: Longest mount determines provider kind
 - **WHEN** overlapping mounts cover a logical path

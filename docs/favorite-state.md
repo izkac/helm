@@ -1,17 +1,17 @@
 # Machine-local favorite state
 
 The sidecar beside the resolved favorites file is `<stem>-state.toml`. For
-example, `HELM_HOTLIST_FILE=/x/fav.toml` selects `/x/fav-state.toml`.
+example, `QUICKTHORN_HOTLIST_FILE=/x/fav.toml` selects `/x/fav-state.toml`.
 Its native filename is retained without converting it through display text.
 Missing state is empty and reading it creates no file, directory or lock.
 Favorites schemas 2–4, their bytes, metadata revision and Undo are independent.
 Do not export, import or share the sidecar with favorites.
 
-See [the checked example](../crates/helm-core/hotlist-state.toml.example) and
-[the v1 value-model schema](../crates/helm-core/hotlist-state.schema.json).
+See [the checked example](../crates/quickthorn-core/hotlist-state.toml.example) and
+[the v1 value-model schema](../crates/quickthorn-core/hotlist-state.schema.json).
 The health-only example uses the Projects ID from
-[the favorites example](../crates/helm-core/hotlist.toml.example).
-[The settings example](../crates/helm-core/settings.toml.example) enables
+[the favorites example](../crates/quickthorn-core/hotlist.toml.example).
+[The settings example](../crates/quickthorn-core/settings.toml.example) enables
 `favorites.record_health`. All three are checked together through their real
 loaders. The sample date is illustrative; identities and target digests must
 be captured on the local machine rather than copied from an example.
@@ -25,7 +25,7 @@ The v1 header is `version = 1`, `health_epoch` (0 through i64::MAX), and
 optional health, and an optional capture group: `target`, `captured_order`,
 and exactly one of `identity` or `identity_unsupported`.
 
-Identity keys use `helm_platform::folder_identity`'s validated bounded serde.
+Identity keys use `quickthorn_platform::folder_identity`'s validated bounded serde.
 Windows volume/object keys have 8/16 bytes; macOS has 16/8; Linux has 8/8.
 All keys are lowercase hex. macOS/Linux require `guard_seconds` and
 `guard_nanos` (0 through 999,999,999); Windows forbids both.
@@ -160,8 +160,8 @@ capture admission behind that load. It records no health event with an unknown
 epoch; a newer-version latch still prevents physical capture and publication.
 
 Settings schema 1 and the typed settings API carry `[favorites] record_health`,
-defaulting to true for absent sections and fields. `helm-cli settings set
-favorites.record_health false` resolves `HELM_HOTLIST_FILE` as a native path
+defaulting to true for absent sections and fields. `quickthorn-cli settings set
+favorites.record_health false` resolves `QUICKTHORN_HOTLIST_FILE` as a native path
 and clears that store's sibling sidecar. Disable immediately hides local health
 and invalidates health permissions while preserving capture ownership. It saves
 false before attempting the serialized durable clear. A failed clear reports a
@@ -184,7 +184,7 @@ bounded resolution; `hotlist.relocate` performs fresh verification before Update
 or Open once. Update uses the normal revision-checked edit and Undo. Open once
 does not record favorite health or identity. See the
 [user flow and support limits](user-guide.md#favorite-health-and-moved-folders)
-and [same-process CLI loop](running-helm.md#favorite-relocation-cli-loop).
+and [same-process CLI loop](running-quickthorn.md#favorite-relocation-cli-loop).
 
 The executed CLI loops
 cover Windows NTFS and Linux ext4 with fresh-process persistence checks. Desktop

@@ -1,0 +1,5 @@
+---
+source: apps/quickthorn-cli/src/find_index_cli_tests.rs
+expression: summary
+---
+index (plocate, as of 1730000000000 ms since Unix epoch, stale entries: 2, candidate limit reached). Network mounts were excluded (index_limit_reached)

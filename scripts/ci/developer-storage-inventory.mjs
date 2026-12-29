@@ -1,4 +1,4 @@
-// Run on a disposable local volume with helm-cli on PATH. The large flat
+// Run on a disposable local volume with quickthorn-cli on PATH. The large flat
 // directory deliberately exceeds the old single-check limit.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -6,14 +6,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const base = mkdtempSync(join(tmpdir(), "helm-storage-pages-"));
+const base = mkdtempSync(join(tmpdir(), "quickthorn-storage-pages-"));
 const config = join(base, "private");
 const large = join(base, "large");
 const small = join(base, "small");
 const count = 500001;
-const run = (...args) => JSON.parse(execFileSync("helm-cli", [
+const run = (...args) => JSON.parse(execFileSync("quickthorn-cli", [
   "managed", "--config-dir", config, "--json", "protect", ...args,
-], { encoding: "utf8", env: { ...process.env, HELM_WIRING_SANDBOX: join(base, "wiring") } }));
+], { encoding: "utf8", env: { ...process.env, QUICKTHORN_WIRING_SANDBOX: join(base, "wiring") } }));
 try {
   mkdirSync(large);
   mkdirSync(small);

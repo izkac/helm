@@ -6,7 +6,7 @@ TBD - created by archiving change themed-file-icons. Update Purpose after archiv
 ## Requirements
 
 ### Requirement: Themed icons resolve from a name-derived type, never from the file
-Helm SHALL resolve ordinary file icons from a content type derived from the
+Quickthorn SHALL resolve ordinary file icons from a content type derived from the
 **filename alone**, behind an injectable platform service. For ordinary file
 types (all entries outside the bounded self-iconized allowlist), resolution
 MUST NOT open, read, stat, or otherwise access the file it depicts, and MUST
@@ -45,7 +45,7 @@ registers for the extension: the extension's own class, then the programs in its
 resources from local drives only. Absence of a themed icon SHALL be ordinary operation and MUST NOT be
 surfaced to the user as an error. When the platform's shell returns only its
 generic unassociated-file placeholder icon and no program registers one, the
-service SHALL report explicit absence so callers fall back to Helm's bundled
+service SHALL report explicit absence so callers fall back to Quickthorn's bundled
 category artwork instead of showing a blank generic sheet.
 
 #### Scenario: No usable icon theme
@@ -63,7 +63,7 @@ category artwork instead of showing a blank generic sheet.
   extension whose shell lookup produces only the system's generic
   unassociated-document icon
 - **THEN** the service reports explicit absence rather than returning the blank
-  generic sheet, and the caller falls back to Helm's bundled artwork silently
+  generic sheet, and the caller falls back to Quickthorn's bundled artwork silently
 
 #### Scenario: The default app is gone but another program registers an icon
 - **WHEN** the shell answers `.epub` with the blank page because the chosen default app is no longer installed, and Calibre is in the extension's "open with" list with an icon
@@ -102,7 +102,7 @@ size does not degrade into an upscaled bitmap.
   images from being resolved
 
 ### Requirement: Bounded local-only per-file embedded icon resolution for self-iconized entries
-Helm SHALL provide an injectable per-file embedded icon service exclusively for
+Quickthorn SHALL provide an injectable per-file embedded icon service exclusively for
 an explicit allowlist of self-iconized entry types whose artwork is carried by
 the entry itself: `.exe`, `.lnk`, `.ico`, `.cur`, `.ani`, and `.scr` files on
 Windows; `.app` bundles and `.icns` files on macOS; and `.desktop` files on

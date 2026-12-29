@@ -1,12 +1,12 @@
 # remote-connect Specification
 
 ## Purpose
-Define how Helm authenticates and mounts remote locations, reports connection attempts and restores saved remote tabs across sessions.
+Define how Quickthorn authenticates and mounts remote locations, reports connection attempts and restores saved remote tabs across sessions.
 
 ## Requirements
 
 ### Requirement: Connect mounts an SFTP Location
-Helm SHALL support connecting to an SFTP endpoint (host, port, user, auth material,
+Quickthorn SHALL support connecting to an SFTP endpoint (host, port, user, auth material,
 optional remote start path) such that a `Location` is registered and an `SftpProvider`
 is mounted on the workspace `MountTable` at that Location’s root. Disconnect MUST
 unmount and remove or mark the Location inactive without affecting other mounts.
@@ -24,7 +24,7 @@ unmount and remove or mark the Location inactive without affecting other mounts.
 - **THEN** subsequent resolve/open of that root fails or no longer uses the SFTP mount
 
 ### Requirement: Headless product loop without internet
-CI and `helm-cli` MUST prove connect→open→list against a **fixture** SFTP server
+CI and `quickthorn-cli` MUST prove connect→open→list against a **fixture** SFTP server
 (embedded or local test helper), not a public host.
 
 #### Scenario: CLI e2e against fixture
@@ -32,7 +32,7 @@ CI and `helm-cli` MUST prove connect→open→list against a **fixture** SFTP se
 - **THEN** remote fixture marker files appear in the pane listing and the run exits successfully
 
 ### Requirement: Shared connection handle with reconnect-with-backoff
-Helm SHALL own a reusable SFTP connection handle (used by `SftpProvider`) that
+Quickthorn SHALL own a reusable SFTP connection handle (used by `SftpProvider`) that
 performs reconnect-with-backoff and re-authentication when the underlying SSH
 session is classified as disconnected. Ordinary remote status errors (not found,
 permission, already exists) MUST NOT trigger reconnect. Exhausting the backoff schedule MUST surface a typed I/O (or equivalent) failure to the caller. The existing handle SHALL remain the sole owner of retry scheduling and expose bounded observations containing attempt ID, generation, retry stage and next retry when known. Stop retrying SHALL address that attempt, cancel its pending retry, including a connect that is already running, and settle affected waiters with typed outcomes. A connect or reconnect to a server that stops answering MUST fail after a bounded time instead of waiting forever. UI and job observers MUST NOT start competing retry loops. Ordinary job Cancel remains job-scoped; stopping a shared connection retry SHALL disclose all affected jobs.
@@ -74,9 +74,9 @@ connection handle reconnects.
 ### Requirement: Connect resolves password from keychain
 `locations.connect` SHALL resolve the SFTP password in this order: (1) a
 non-empty password supplied in connect arguments (including values merged from
-`helm-cli` flags/env for fixtures), (2) a lookup in the credential store for
-account `username@host:port` under service `helm.sftp`, (3) a typed credential
-missing failure. Helm MUST NOT read passwords from Helm-owned config files.
+`quickthorn-cli` flags/env for fixtures), (2) a lookup in the credential store for
+account `username@host:port` under service `quickthorn.sftp`, (3) a typed credential
+missing failure. Quickthorn MUST NOT read passwords from Quickthorn-owned config files.
 
 #### Scenario: Explicit password wins
 - **WHEN** connect is invoked with an explicit password and a different password
@@ -95,7 +95,7 @@ missing failure. Helm MUST NOT read passwords from Helm-owned config files.
 - **THEN** connect fails with a typed credential-missing error without hanging
 
 ### Requirement: Optional store password after successful connect
-Helm SHALL write the password used for a successful authentication into the
+Quickthorn SHALL write the password used for a successful authentication into the
 credential store when connect arguments request `store_password` (or the
 equivalent CLI/env flag). A failed connect MUST NOT store the password.
 
@@ -144,14 +144,14 @@ session.
   same rules as a `locations.connect` mount
 
 ### Requirement: Connect carries one sign-in method
-`connections.attempt.begin` and `locations.connect` SHALL accept `auth` (`password`, `key` or `agent`; default `password`) and `key_file`. `auth = key` without `key_file` MUST be refused before any network work. With `auth = key` the secret argument is the key's passphrase, resolved in this order: an explicit value, the credential store entry for that key file, no passphrase. When the key is encrypted and no passphrase is available, Helm SHALL first verify that the host answers and its key is trusted, and only then report that credentials are required. `auth = agent` SHALL never read or ask for a secret. Begins that differ in method or key file MUST NOT share one worker.
+`connections.attempt.begin` and `locations.connect` SHALL accept `auth` (`password`, `key` or `agent`; default `password`) and `key_file`. `auth = key` without `key_file` MUST be refused before any network work. With `auth = key` the secret argument is the key's passphrase, resolved in this order: an explicit value, the credential store entry for that key file, no passphrase. When the key is encrypted and no passphrase is available, Quickthorn SHALL first verify that the host answers and its key is trusted, and only then report that credentials are required. `auth = agent` SHALL never read or ask for a secret. Begins that differ in method or key file MUST NOT share one worker.
 
 #### Scenario: Key file connect through the product entry point
-- **WHEN** `helm-cli` connects with `auth = key` and an accepted key file
+- **WHEN** `quickthorn-cli` connects with `auth = key` and an accepted key file
 - **THEN** the SFTP location is listed and its folder can be read
 
 #### Scenario: Agent connect through the product entry point
-- **WHEN** `helm-cli` connects with `auth = agent` while an agent holding an accepted key is reachable
+- **WHEN** `quickthorn-cli` connects with `auth = agent` while an agent holding an accepted key is reachable
 - **THEN** the SFTP location is listed and its folder can be read
 
 #### Scenario: Wrong host is reported before the passphrase is asked for
@@ -160,11 +160,11 @@ session.
 
 #### Scenario: Passphrase is stored only on consent
 - **WHEN** a key connect succeeds with an explicit passphrase and storage consent
-- **THEN** the credential store holds the passphrase for that key file and no Helm-owned file contains it
+- **THEN** the credential store holds the passphrase for that key file and no Quickthorn-owned file contains it
 
 ### Requirement: Remote connect supports FTP/FTPS and WebDAV through bounded attempts
 `connections.attempt.begin` and `locations.connect` SHALL accept `ftp`, `ftps`, and `webdav` connections using the existing bounded, cancellable attempt lifecycle, coalescing keys, credential-resolution order (explicit → keychain → typed `CredentialsRequired`), and local-first reconnect-on-open behavior (`ADR-0114` / `ADR-0115`).
 
 #### Scenario: Headless CLI connects and lists an FTPS and WebDAV location
-- **WHEN** `helm-cli` connects to the embedded FTPS or WebDAV fixture and lists its root
-- **THEN** the remote location mounts cleanly and `helm-cli` returns the expected directory entries
+- **WHEN** `quickthorn-cli` connects to the embedded FTPS or WebDAV fixture and lists its root
+- **THEN** the remote location mounts cleanly and `quickthorn-cli` returns the expected directory entries

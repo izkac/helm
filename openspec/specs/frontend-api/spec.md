@@ -1,7 +1,7 @@
 # frontend-api Specification
 
 ## Purpose
-Define the typed command, query, event and error contracts between Helm core
+Define the typed command, query, event and error contracts between Quickthorn core
 and its frontends, including bounded data windows, serialization and deliberate
 compatibility updates.
 
@@ -95,14 +95,14 @@ The public API surface MUST be guarded by a committed JSON Schema snapshot test.
 - **THEN** the schema snapshot test fails
 
 ### Requirement: v1 snapshot bump is explicit
-The `helm-api` schema snapshot SHALL be updated in this same change to the v1 shapes (per the regression contract); the snapshot test MUST pass against the committed snapshot.
+The `quickthorn-api` schema snapshot SHALL be updated in this same change to the v1 shapes (per the regression contract); the snapshot test MUST pass against the committed snapshot.
 
 #### Scenario: Snapshot matches v1
 - **WHEN** the schema snapshot test runs after this change
 - **THEN** it passes, and any later unreviewed shape change fails it
 
 ### Requirement: Errors are representable on the wire
-`helm-api` SHALL define a serde- and schema-derived `ApiError` conveying what failed, which path or target it concerned, why it failed, and what the user can do next. Core error types MUST be convertible into it, so no failure reaches a frontend as an opaque string. Hotlist store syntax, unsupported-version, and I/O/no-store failures SHALL have distinct error kinds so a shell can explain whether the file must be fixed, upgraded, or made writable.
+`quickthorn-api` SHALL define a serde- and schema-derived `ApiError` conveying what failed, which path or target it concerned, why it failed, and what the user can do next. Core error types MUST be convertible into it, so no failure reaches a frontend as an opaque string. Hotlist store syntax, unsupported-version, and I/O/no-store failures SHALL have distinct error kinds so a shell can explain whether the file must be fixed, upgraded, or made writable.
 
 #### Scenario: Core error converts to a wire error
 - **WHEN** a command fails with a typed core error
@@ -132,7 +132,7 @@ The API SHALL expose `Query::ResolveChord { sequence }`, resolving a chord seque
 - **THEN** the result is `ChordResolution::Unbound` and the dispatch itself succeeds
 
 ### Requirement: v2 snapshot bump is explicit
-The `helm-api` schema snapshot SHALL be updated in this same change to the v2 shapes (tab addressing, `Execute`, `ApiError`, new queries, tagged events, `Row.selected`, `WindowResult.cursor_index`, `WindowResult.complete`, `Commands.query`, `CommandInfo.bindings`, `ResolveChord`/`ChordResolution`, `ApiErrorKind::NoWorkspace`) per the regression contract; the snapshot test MUST pass against the committed snapshot.
+The `quickthorn-api` schema snapshot SHALL be updated in this same change to the v2 shapes (tab addressing, `Execute`, `ApiError`, new queries, tagged events, `Row.selected`, `WindowResult.cursor_index`, `WindowResult.complete`, `Commands.query`, `CommandInfo.bindings`, `ResolveChord`/`ChordResolution`, `ApiErrorKind::NoWorkspace`) per the regression contract; the snapshot test MUST pass against the committed snapshot.
 
 #### Scenario: Snapshot matches v2
 - **WHEN** the schema snapshot test runs after this change
@@ -156,7 +156,7 @@ This now has a second, in-process consumer that could tempt a shortcut. A deskto
 - **THEN** it carries plain data only, with no same-process handle or callback, and the snapshot guard records it like any other addition
 
 ### Requirement: The wire carries a job surface
-`Command` SHALL carry job submission and control — submit an operation, pause, resume, resume a recovered job, cancel, and resolve a conflict. `Command::ResumeRecovered` SHALL carry an opaque job identifier and MUST be the shared route used by frontends and `helm-cli queue recover --resume`; neither consumer may require a direct engine call. `Query` SHALL carry job inspection — the queue's jobs, one job's state, and a bounded window over one job's recorded failures. `Event` SHALL carry a job variant.
+`Command` SHALL carry job submission and control — submit an operation, pause, resume, resume a recovered job, cancel, and resolve a conflict. `Command::ResumeRecovered` SHALL carry an opaque job identifier and MUST be the shared route used by frontends and `quickthorn-cli queue recover --resume`; neither consumer may require a direct engine call. `Query` SHALL carry job inspection — the queue's jobs, one job's state, and a bounded window over one job's recorded failures. `Event` SHALL carry a job variant.
 
 Every addition SHALL be plain serialisable data, and job identifiers SHALL be opaque, exactly as tab identifiers are (ADR-0010): a caller names a job, never holds one.
 
@@ -199,7 +199,7 @@ This is the hardest case the transport-neutrality rule has faced: a prompt is na
 - **THEN** no command or query returns a value whose meaning depends on the caller being in the same process
 
 ### Requirement: v3 snapshot bump is explicit
-The `helm-api` schema snapshot SHALL be updated in this same change to the v3 shapes — job identity, job submission and control commands, conflict resolution, job and job-error queries, and the job event — per the regression contract; the snapshot test MUST pass against the committed snapshot.
+The `quickthorn-api` schema snapshot SHALL be updated in this same change to the v3 shapes — job identity, job submission and control commands, conflict resolution, job and job-error queries, and the job event — per the regression contract; the snapshot test MUST pass against the committed snapshot.
 
 #### Scenario: Snapshot matches v3
 - **WHEN** the schema snapshot test runs after this change
@@ -210,7 +210,7 @@ The `helm-api` schema snapshot SHALL be updated in this same change to the v3 sh
 - **THEN** they include the job surface, and the frontend build fails if the snapshot and the frontend disagree
 
 ### Requirement: The recovered-resume API addition is snapshot-guarded
-The `helm-api` JSON Schema snapshot SHALL include `Command::ResumeRecovered`, and generated desktop frontend types SHALL be refreshed from that snapshot in the same change. Any unreviewed difference between the Rust API, committed schema, and generated frontend types MUST fail their existing gates.
+The `quickthorn-api` JSON Schema snapshot SHALL include `Command::ResumeRecovered`, and generated desktop frontend types SHALL be refreshed from that snapshot in the same change. Any unreviewed difference between the Rust API, committed schema, and generated frontend types MUST fail their existing gates.
 
 #### Scenario: Recovered resume appears in every contract
 - **WHEN** the API snapshot and generated desktop command type are inspected
@@ -314,7 +314,7 @@ new snapshot-guarded variant.
 #### Scenario: Invalid theme value rejected
 
 - **WHEN** `UpdateSettings` arrives with a theme outside
-  `system | dark | light | night-helm`
+  `system | dark | light | night-quickthorn`
 - **THEN** the command fails with a typed error and the stored settings are
   unchanged
 
@@ -485,7 +485,7 @@ SHALL collapse into the generic VFS error kind.
 - **THEN** the error kind identifies the mismatch distinctly so no frontend can render it as an acceptable prompt
 
 ### Requirement: Pane chrome crosses the wire as bounded typed data
-The API SHALL expose `Query::PaneChrome { tab }` and matching `QueryResult::PaneChrome(PaneChromeSnapshot)` with typed breadcrumbs, API provider identity, sort/direction, optional committed filter, and optional atomic capacity for the mounted location serving the pane path, but no listing total or rows. When capacity is present it SHALL contain both raw total bytes and raw available bytes; partial capacity SHALL NOT be representable. Core SHALL obtain the pair from the same longest cached typed-Location match used to refine provider identity and SHALL NOT refresh locations or probe storage while answering PaneChrome. Unknown tabs and absent workspaces SHALL return typed errors. Exhaustive consumers in helm-cli, helm-tui, the desktop bridge, and generated TypeScript SHALL be updated.
+The API SHALL expose `Query::PaneChrome { tab }` and matching `QueryResult::PaneChrome(PaneChromeSnapshot)` with typed breadcrumbs, API provider identity, sort/direction, optional committed filter, and optional atomic capacity for the mounted location serving the pane path, but no listing total or rows. When capacity is present it SHALL contain both raw total bytes and raw available bytes; partial capacity SHALL NOT be representable. Core SHALL obtain the pair from the same longest cached typed-Location match used to refine provider identity and SHALL NOT refresh locations or probe storage while answering PaneChrome. Unknown tabs and absent workspaces SHALL return typed errors. Exhaustive consumers in quickthorn-cli, quickthorn-tui, the desktop bridge, and generated TypeScript SHALL be updated.
 
 #### Scenario: Valid pane chrome includes mounted capacity
 - **WHEN** a transport queries a valid tab nested beneath two matching cached typed locations with known capacity
@@ -500,7 +500,7 @@ The API SHALL expose `Query::PaneChrome { tab }` and matching `QueryResult::Pane
 - **THEN** the API returns the typed unknown-tab error and no other tab's state
 
 ### Requirement: Provider identity has a stable wire mirror
-`helm_api::ProviderKind` SHALL be the deliberately exhaustive, schema-versioned transport enum `Unknown`, `System`, `Local`, `Network`, `Sftp`, `Archive`, and `Virtual`, with existing serde spellings snapshot-guarded. Core SHALL explicitly convert every `helm_vfs::ProviderKind` and own stable fallback labels; System/Network SHALL arise only by longest typed Location refinement after VFS Local. API Unknown means an existing unclassified provider, not acceptance of arbitrary future JSON variants.
+`quickthorn_api::ProviderKind` SHALL be the deliberately exhaustive, schema-versioned transport enum `Unknown`, `System`, `Local`, `Network`, `Sftp`, `Archive`, and `Virtual`, with existing serde spellings snapshot-guarded. Core SHALL explicitly convert every `quickthorn_vfs::ProviderKind` and own stable fallback labels; System/Network SHALL arise only by longest typed Location refinement after VFS Local. API Unknown means an existing unclassified provider, not acceptance of arbitrary future JSON variants.
 
 #### Scenario: Every provider conversion and spelling is stable
 - **WHEN** tests cover all VFS/API variants, Local refinements, and fallback labels
@@ -1164,8 +1164,8 @@ A source set above the existing handoff bounds SHALL be refused with a typed lim
 - **THEN** a typed limit error is returned and no job is created
 
 ### Requirement: A dropped folder can be added as a favorite
-The favorite Add action SHALL accept exactly one explicitly dropped folder location, either a Helm row or an external OS path. It SHALL confirm that the location is a folder before saving:
-- For a Helm row, the check SHALL use the row's listed kind, with no I/O.
+The favorite Add action SHALL accept exactly one explicitly dropped folder location, either a Quickthorn row or an external OS path. It SHALL confirm that the location is a folder before saving:
+- For a Quickthorn row, the check SHALL use the row's listed kind, with no I/O.
 - For an external path, the check SHALL use one metadata read performed off the workspace critical path.
 
 After the check, the ordinary favorite Add semantics SHALL apply:
@@ -1216,7 +1216,7 @@ The API SHALL expose the quick-menu view for an explicitly captured pane/tab. It
 Pane chrome observations SHALL include an optional saved-folder field for the active tab: none, saved (first matching favorite ID, label, optional group name, count of further matches), or unavailable. The field SHALL be additive and absent-means-none for older readers. Changes to favorites or navigation SHALL be observable through the existing pane invalidation events without per-query store reads.
 
 #### Scenario: CLI observes the saved state
-- **WHEN** helm-cli navigates the left pane to a saved folder and queries its pane chrome
+- **WHEN** quickthorn-cli navigates the left pane to a saved folder and queries its pane chrome
 - **THEN** the record carries the favorite's ID and label, and navigating elsewhere yields none
 
 ### Requirement: Rebinding and command listings carry binding arguments
@@ -1229,8 +1229,8 @@ Pane chrome observations SHALL include an optional saved-folder field for the ac
 - **THEN** it deserializes and behaves exactly as before this change
 
 #### Scenario: Listing distinguishes the picker chord from favorite chords
-- **WHEN** `Ctrl+D` opens the picker and `Alt+Shift+1` is bound to favorite `Helm`
-- **THEN** the `hotlist.go` entry lists both chords, with no arguments for `Ctrl+D` and `Helm`'s ID and label for `Alt+Shift+1`
+- **WHEN** `Ctrl+D` opens the picker and `Alt+Shift+1` is bound to favorite `Quickthorn`
+- **THEN** the `hotlist.go` entry lists both chords, with no arguments for `Ctrl+D` and `Quickthorn`'s ID and label for `Alt+Shift+1`
 
 #### Scenario: Preview never writes
 - **WHEN** a binding preview is requested for an occupied chord
@@ -1282,7 +1282,7 @@ Adding record kinds, presets, activation outcomes and Undo open SHALL follow the
 - **THEN** each presents or prints the pair's two sides without panicking and without treating either side as the record's only target
 
 ### Requirement: Alias path outcomes are typed observations
-The API SHALL expose alias-path classification and resolution inside 8b's folder query and pick-only results. A result SHALL carry the stored alias spelling, the favorite ID, the display form of the rest, the typed destination, the display form of the destination, directory intent and the store revision. The API SHALL expose bounded alias completion windows with a more flag, and these typed errors: unknown alias (entered name, at most 5 suggestions with IDs, literal-name hint); alias unavailable (cause); invalid alias path (reason: empty, too long, forbidden character, escapes target, or unsupported separator); target needs repair (favorite ID and cause); not a folder destination (favorite ID); stale resolution (expected and current revision). Frontends SHALL submit entry text and render core's classification. They SHALL NOT decide for themselves whether text is an alias path. Public values SHALL contain no credentials. These observations SHALL require a live workspace, except the read-only resolution used by `helm-cli` one-shot commands. Without a workspace they SHALL return typed `NoWorkspace`.
+The API SHALL expose alias-path classification and resolution inside 8b's folder query and pick-only results. A result SHALL carry the stored alias spelling, the favorite ID, the display form of the rest, the typed destination, the display form of the destination, directory intent and the store revision. The API SHALL expose bounded alias completion windows with a more flag, and these typed errors: unknown alias (entered name, at most 5 suggestions with IDs, literal-name hint); alias unavailable (cause); invalid alias path (reason: empty, too long, forbidden character, escapes target, or unsupported separator); target needs repair (favorite ID and cause); not a folder destination (favorite ID); stale resolution (expected and current revision). Frontends SHALL submit entry text and render core's classification. They SHALL NOT decide for themselves whether text is an alias path. Public values SHALL contain no credentials. These observations SHALL require a live workspace, except the read-only resolution used by `quickthorn-cli` one-shot commands. Without a workspace they SHALL return typed `NoWorkspace`.
 
 #### Scenario: Frontends agree because core classifies
 - **WHEN** the desktop and the TUI submit the same entry text `@proj/src` against the same store revision
@@ -1394,8 +1394,8 @@ The API SHALL expose a resolve query for a saved favorite ID or an unsaved draft
 Typed errors SHALL cover invalid template, undefined variable, empty variable, unavailable known folder, invalid resolved path, no match, too many entries, no repository, unsupported location, no current folder, local-only token, needs resolution, cancelled, and missing folder with its creation plan. Draft results SHALL also report the canonical form after native-input conversion and any variables that are undefined on this machine. A superseded request SHALL be reported as cancelled and SHALL never be merged into a newer result. The query SHALL require a live workspace and SHALL return typed `NoWorkspace` otherwise. Folder search and favorites paging observations SHALL carry dynamic records as their template and class without any resolved path.
 
 #### Scenario: Draft preview reports canonical form
-- **WHEN** a frontend resolves the draft `%APPDATA%\Helm\{yyyy}` on Windows with default conversion
-- **THEN** the result carries `{env:APPDATA}\Helm\{yyyy}`, the no-I/O class and the resolved path, and the store is unchanged
+- **WHEN** a frontend resolves the draft `%APPDATA%\Quickthorn\{yyyy}` on Windows with default conversion
+- **THEN** the result carries `{env:APPDATA}\Quickthorn\{yyyy}`, the no-I/O class and the resolved path, and the store is unchanged
 
 #### Scenario: File-system class without permission is not resolved
 - **WHEN** a `{repo}` favorite is resolved without the file-system flag
@@ -1471,7 +1471,7 @@ Activation results SHALL add typed variants for each outcome: relocation offered
 - **THEN** the result is the stale-offer variant and neither the store nor any pane changes
 
 ### Requirement: Favorites import and export use typed, bounded API contracts
-The API SHALL accept an import preview request with a source kind (Total Commander, Double Commander, Explorer Quick Access, GTK bookmarks or Helm favorites file), a file path where the source needs one, an encoding choice and at most 32 variable overrides. The request SHALL be accepted without blocking the workspace. It SHALL return a preview identity that reads as pending, ready or failed. Preview observations SHALL be paged windows of candidates, 50 by default and 200 at most, with an optional status filter. Each observation SHALL report counts by status, the source digest, the store revision, the options used and whether the store limits are exceeded. A workspace SHALL hold at most one pending import preview. Starting a new preview or cancelling SHALL discard the previous one, and a discarded identity SHALL return a typed stale-preview error. Apply SHALL name the preview identity and expected store revision, plus explicit candidate selections or exclusions. It SHALL return the created favorite and group IDs, the new revision and Undo availability. Otherwise it SHALL return a distinct typed error for stale preview, revision conflict, limit exceeded, nothing selected, no store or store load failure. Export SHALL accept a format (Helm favorites file or GTK bookmarks), a destination path and an overwrite confirmation. It SHALL return counts written and dropped, or a typed destination-exists, forbidden-destination or I/O error. No import or export value SHALL contain credentials. All of these calls SHALL require a live workspace and SHALL otherwise return typed `NoWorkspace`. Wire changes SHALL update the schema snapshots, generated desktop types, CLI output and exhaustive TUI consumers together.
+The API SHALL accept an import preview request with a source kind (Total Commander, Double Commander, Explorer Quick Access, GTK bookmarks or Quickthorn favorites file), a file path where the source needs one, an encoding choice and at most 32 variable overrides. The request SHALL be accepted without blocking the workspace. It SHALL return a preview identity that reads as pending, ready or failed. Preview observations SHALL be paged windows of candidates, 50 by default and 200 at most, with an optional status filter. Each observation SHALL report counts by status, the source digest, the store revision, the options used and whether the store limits are exceeded. A workspace SHALL hold at most one pending import preview. Starting a new preview or cancelling SHALL discard the previous one, and a discarded identity SHALL return a typed stale-preview error. Apply SHALL name the preview identity and expected store revision, plus explicit candidate selections or exclusions. It SHALL return the created favorite and group IDs, the new revision and Undo availability. Otherwise it SHALL return a distinct typed error for stale preview, revision conflict, limit exceeded, nothing selected, no store or store load failure. Export SHALL accept a format (Quickthorn favorites file or GTK bookmarks), a destination path and an overwrite confirmation. It SHALL return counts written and dropped, or a typed destination-exists, forbidden-destination or I/O error. No import or export value SHALL contain credentials. All of these calls SHALL require a live workspace and SHALL otherwise return typed `NoWorkspace`. Wire changes SHALL update the schema snapshots, generated desktop types, CLI output and exhaustive TUI consumers together.
 
 Ambiguous candidates SHALL expose their matching-connection count in candidate observations. The complete matching connection IDs SHALL be available through a separate preview-bound `FavoritesImportConnectionMatches` query, paged 50 by default and 200 at most. Candidate pages SHALL NOT duplicate complete ambiguity ID sets into every row. The matching query SHALL read only the cached ready preview, preserve deterministic ID order, reject discarded identities with the typed stale-preview result, and use the same live-workspace and invalid-limit rules. Source-wide reports SHALL contain at most 10,000 items; repeated numeric removal observations SHALL be aggregated while preserving their full totals in `note_counts`. If other source reports still exceed the response bound, preview SHALL fail with a typed limit error and no partial ready observation.
 
@@ -1536,14 +1536,14 @@ The shared frontend API SHALL expose OverwriteOlder as a conflict policy and dec
 - **THEN** its source identity matches that session's bounded listing window
 
 ### Requirement: API exposes bounded diff and directory-sync queries and commands
-`helm-api` SHALL expose additive commands (`panel.compare_dirs`, `compare.files`, `sync.start`, `sync.cancel`, `sync.set_action`, `sync.preview`, `sync.apply`), bounded queries (`Query::DiffWindow`, `Query::SyncWindow`), and progress/completion events, guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose additive commands (`panel.compare_dirs`, `compare.files`, `sync.start`, `sync.cancel`, `sync.set_action`, `sync.preview`, `sync.apply`), bounded queries (`Query::DiffWindow`, `Query::SyncWindow`), and progress/completion events, guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers compare, diff, and sync contracts
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the bounded diff and sync query/command types match the committed snapshot
 
 ### Requirement: API exposes viewer regex search and bounded rich-preview snapshots
-`helm-api` SHALL expose additive `regex` search parameters on viewer search
+`quickthorn-api` SHALL expose additive `regex` search parameters on viewer search
 commands, additive syntax span kinds (`key`, `type`, and `operator` alongside
 `keyword`, `comment`, `string`, and `number`), and bounded response types for
 Markdown blocks, CSV/TSV table windows, PDF page previews/navigation, structured
@@ -1557,17 +1557,17 @@ desktop bindings.
   match the committed snapshot
 
 ### Requirement: API carries create-and-open flag and setting
-`helm-api` SHALL expose optional `open_in_editor` on `file.create` arguments and `open_created_file_in_editor` on `ToolsSettingsSnapshot` and `Command::UpdateSettings`, maintaining backward compatibility for callers omitting these fields.
+`quickthorn-api` SHALL expose optional `open_in_editor` on `file.create` arguments and `open_created_file_in_editor` on `ToolsSettingsSnapshot` and `Command::UpdateSettings`, maintaining backward compatibility for callers omitting these fields.
 
 #### Scenario: Schema snapshot reflects additive ergonomics fields
-- **WHEN** `helm-api` contract snapshot tests run
+- **WHEN** `quickthorn-api` contract snapshot tests run
 - **THEN** the updated `ToolsSettingsSnapshot` and `UpdateSettings` shapes match the committed snapshot
 
 ### Requirement: API carries archive-search criteria and archive coverage counters
-`helm-api` SHALL expose additive `search_archives` and `max_archive_depth` fields on `FindCriteriaSnapshot` / `find.start` arguments, plus archive inspection and skipped-archive counters on `FindProgress` / `FindCoverage`, guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose additive `search_archives` and `max_archive_depth` fields on `FindCriteriaSnapshot` / `find.start` arguments, plus archive inspection and skipped-archive counters on `FindProgress` / `FindCoverage`, guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers archive-search Find fields
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the updated Find criteria and coverage shapes match the committed snapshot
 
 ### Requirement: Space-usage events are invalidation-shaped
@@ -1582,21 +1582,21 @@ The frontend API SHALL expose `Event::SpaceUsageChanged { generation }` when the
 - **THEN** the window reports the final usage state
 
 ### Requirement: API exposes ChangeAttributes, SplitFile, and CombineFiles commands
-`helm-api` SHALL expose additive `ChangeAttributesArgs`, `SplitFileArgs`, `CombineFilesArgs`, and provider attribute-capability flags in `LocationCapabilities`, guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose additive `ChangeAttributesArgs`, `SplitFileArgs`, `CombineFilesArgs`, and provider attribute-capability flags in `LocationCapabilities`, guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers attributes and split/combine commands
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive command and capability shapes match the committed snapshot
 
 ### Requirement: API exposes multi-rename presets and external-editor override commands
-`helm-api` SHALL expose `Query::MultiRenamePresets`, `MultiRenamePresetSnapshot`, preset save/load/delete commands, `file.multi_rename.edit_names_begin` / `edit_names_import`, and optional `explicit_names` override support on preview/apply, guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose `Query::MultiRenamePresets`, `MultiRenamePresetSnapshot`, preset save/load/delete commands, `file.multi_rename.edit_names_begin` / `edit_names_import`, and optional `explicit_names` override support on preview/apply, guarded by the API schema snapshot.
 
 #### Scenario: API snapshot reflects multi-rename presets and override fields
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive multi-rename preset and override shapes match the committed snapshot
 
 ### Requirement: The wire carries the command dock surface
-`helm-api` SHALL carry, transport-neutrally, the dock's commands:
+`quickthorn-api` SHALL carry, transport-neutrally, the dock's commands:
 submit a line for a pane (with an optional destructive confirmation), submit a
 line to the external terminal, stop a run, forget a history entry, and clear
 history. It SHALL also carry these queries: dock state for a pane (prompt folder
@@ -1629,7 +1629,7 @@ re-query the runs list or output window to catch up.
 - **THEN** a run-updated event is emitted after the exit, and a runs query issued after it reports the exit code
 
 ### Requirement: The command dock API addition is snapshot-guarded
-The `helm-api` JSON Schema snapshot SHALL include the dock commands, queries,
+The `quickthorn-api` JSON Schema snapshot SHALL include the dock commands, queries,
 outcomes, errors and event. The generated desktop frontend types SHALL be
 refreshed from that snapshot in the same change. Any unreviewed difference
 between the Rust API, the committed schema and the generated frontend types MUST
@@ -1640,10 +1640,10 @@ fail their existing gates.
 - **THEN** both contain the dock submit command, run-updated event and output window query with the same shapes
 
 ### Requirement: Index-assisted find crosses the API as bounded typed data
-`helm-api` SHALL add the following, each additive and defaulted so that older payloads read as `off`/walk: an optional `index` field (`FindIndexMode`: `off`, `auto`, `require`) on find criteria and drafts; a per-root `FindSource` (`walk`, or `index` with backend id, freshness, at most 16 omission notes, stale-entry count and limit flag) and a typed fallback reason on `FindQueryInfo` roots and `FindStatus`; a complete-from-index outcome distinct from a complete folder search; `Query::FindIndexStatus { roots, refresh }` returning the probe and per-root coverage for at most 16 roots; and a typed `IndexUnavailable { root, reason }` error. The schema snapshot SHALL be updated deliberately in the same change, and CLI, desktop and TUI consumers SHALL be updated together.
+`quickthorn-api` SHALL add the following, each additive and defaulted so that older payloads read as `off`/walk: an optional `index` field (`FindIndexMode`: `off`, `auto`, `require`) on find criteria and drafts; a per-root `FindSource` (`walk`, or `index` with backend id, freshness, at most 16 omission notes, stale-entry count and limit flag) and a typed fallback reason on `FindQueryInfo` roots and `FindStatus`; a complete-from-index outcome distinct from a complete folder search; `Query::FindIndexStatus { roots, refresh }` returning the probe and per-root coverage for at most 16 roots; and a typed `IndexUnavailable { root, reason }` error. The schema snapshot SHALL be updated deliberately in the same change, and CLI, desktop and TUI consumers SHALL be updated together.
 
 #### Scenario: Snapshot covers the index shapes
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the new criterion, source, outcome, query and error shapes match the committed snapshot
 
 #### Scenario: Older criteria payload defaults to off
@@ -1651,7 +1651,7 @@ fail their existing gates.
 - **THEN** the field resolves from the setting at submission and the recorded query reports the resolved mode
 
 ### Requirement: Folder tree windows cross the API as bounded typed data
-`helm-api` SHALL expose `Query::FolderTree { view, offset, len }`, where `view` is `Shared`, `Side(left|right)` or `Tab(tab_id)`, returning a window of at most 256 visible rows. Each row SHALL carry an opaque node id, name, path, depth, kind (`folder`, `archive`, `link`), hidden flag, state (`not_loaded`, `loading` with phase, `expanded`, `collapsed`, `no_subfolders`, `truncated` with omitted count, `failed` with a typed error, `unavailable` with a typed reason), whether it is the followed folder, and whether it holds the tree cursor. The result SHALL also carry the total visible rows, generation, root label and route, followed pane or tab, cursor index, focused flag, pending load count, and a typed `no_folder_tree` state when the followed route is not a folder route. Tree commands SHALL accept a view and a node id or `path`. `Event::FolderTreeChanged { view, generation }` SHALL be invalidation-shaped. All additions SHALL be additive and guarded by the schema snapshot.
+`quickthorn-api` SHALL expose `Query::FolderTree { view, offset, len }`, where `view` is `Shared`, `Side(left|right)` or `Tab(tab_id)`, returning a window of at most 256 visible rows. Each row SHALL carry an opaque node id, name, path, depth, kind (`folder`, `archive`, `link`), hidden flag, state (`not_loaded`, `loading` with phase, `expanded`, `collapsed`, `no_subfolders`, `truncated` with omitted count, `failed` with a typed error, `unavailable` with a typed reason), whether it is the followed folder, and whether it holds the tree cursor. The result SHALL also carry the total visible rows, generation, root label and route, followed pane or tab, cursor index, focused flag, pending load count, and a typed `no_folder_tree` state when the followed route is not a folder route. Tree commands SHALL accept a view and a node id or `path`. `Event::FolderTreeChanged { view, generation }` SHALL be invalidation-shaped. All additions SHALL be additive and guarded by the schema snapshot.
 
 #### Scenario: Tree window respects its bound
 - **WHEN** a consumer requests `FolderTree` with `len = 1000`
@@ -1662,7 +1662,7 @@ fail their existing gates.
 - **THEN** the bus emits `FolderTreeChanged` with the view and new generation and no row data, and the consumer re-queries its window
 
 #### Scenario: Snapshot covers the tree contract
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the `FolderTree` query, result, row, view, node state and event shapes match the committed snapshot
 
 ### Requirement: Transfer options and speed-limit control cross the wire as bounded typed data
@@ -1720,7 +1720,7 @@ The API SHALL expose `Query::FileColorRules`, which returns the ordered rules, t
 - **THEN** `FileColorsChanged` is emitted with the new revision and carries no rows or rules
 
 ### Requirement: Trash routes and inventory windows cross the API as bounded typed data
-`helm-api` SHALL add `PaneRoute::Trash` and a trash inventory window query. The query SHALL accept pane, tab, offset, length, sort and filter. It SHALL default to 64 rows, allow at most 256, answer length 0 with a count only, and reject oversized requests with a typed error. A window SHALL carry the following:
+`quickthorn-api` SHALL add `PaneRoute::Trash` and a trash inventory window query. The query SHALL accept pane, tab, offset, length, sort and filter. It SHALL default to 64 rows, allow at most 256, answer length 0 with a count only, and reject oversized requests with a typed error. A window SHALL carry the following:
 - the inventory generation and the total count;
 - the `truncated` flag and the total number seen;
 - the per-source statuses;
@@ -1730,7 +1730,7 @@ The API SHALL expose `Query::FileColorRules`, which returns the ordered rules, t
 Native name arrays and payload paths SHALL NOT cross the API. File-window queries against a Trash route SHALL return the typed not-file-route result. Events SHALL remain invalidation-shaped.
 
 #### Scenario: Schema snapshot covers Trash
-- **WHEN** the `helm-api` schema snapshot tests run
+- **WHEN** the `quickthorn-api` schema snapshot tests run
 - **THEN** the updated `PaneRoute`, trash window query and row shapes match the committed snapshot
 
 #### Scenario: File window on Trash is refused
@@ -1787,7 +1787,7 @@ Each job row on the wire SHALL carry, in addition to its existing fields, its op
 - **THEN** job 412's row names 411 as the job it retries and job 411's row names 412 as its newest retry
 
 ### Requirement: Retry and reveal are plain-data commands
-The API SHALL expose a `RetryFailed { job, dry_run }` command returning the new job id and the covered and total item counts, or the dry-run item list, or a typed refusal (not finished, not in History, nothing to retry, details unavailable, unsupported operation). The command registry SHALL expose `queue.retry_failed { job }` and `queue.reveal { job, which: source | destination, pane? }`. For `source`, reveal SHALL open the parent folder of the job's first source with the cursor on that item. For `destination`, reveal SHALL open the folder the operation wrote into with the cursor on the first source's counterpart there (for a rename, the new name in its folder). By default `source` uses the active pane and `destination` the other pane. Reveal SHALL leave the selection unchanged. When the item no longer exists, reveal SHALL open the nearest existing ancestor folder and report that the item is missing. When the location is unavailable, reveal SHALL fail with a typed error naming it and change no pane. Both commands SHALL appear in the Commands palette and be drivable from `helm-cli`.
+The API SHALL expose a `RetryFailed { job, dry_run }` command returning the new job id and the covered and total item counts, or the dry-run item list, or a typed refusal (not finished, not in History, nothing to retry, details unavailable, unsupported operation). The command registry SHALL expose `queue.retry_failed { job }` and `queue.reveal { job, which: source | destination, pane? }`. For `source`, reveal SHALL open the parent folder of the job's first source with the cursor on that item. For `destination`, reveal SHALL open the folder the operation wrote into with the cursor on the first source's counterpart there (for a rename, the new name in its folder). By default `source` uses the active pane and `destination` the other pane. Reveal SHALL leave the selection unchanged. When the item no longer exists, reveal SHALL open the nearest existing ancestor folder and report that the item is missing. When the location is unavailable, reveal SHALL fail with a typed error naming it and change no pane. Both commands SHALL appear in the Commands palette and be drivable from `quickthorn-cli`.
 
 #### Scenario: Reveal the source of a copy
 - **WHEN** `queue.reveal` is invoked for a finished copy of `C:\Pictures\Lisbon\IMG_1.jpg` with `which = source` while the left pane is active
@@ -1806,23 +1806,23 @@ The API SHALL expose a `RetryFailed { job, dry_run }` command returning the new 
 - **THEN** it returns the nothing-to-retry refusal and no job is submitted
 
 ### Requirement: API exposes redo command and bounded undo/redo stack summaries
-`helm-api` SHALL expose `file.redo`, redo availability/reason fields, bounded undo/redo stack summary lists on `UndoStatusSnapshot`, and additive `OpsSettingsSnapshot` fields (`undo_max_steps`, `undo_backup_max_mb`), guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose `file.redo`, redo availability/reason fields, bounded undo/redo stack summary lists on `UndoStatusSnapshot`, and additive `OpsSettingsSnapshot` fields (`undo_max_steps`, `undo_backup_max_mb`), guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers multi-step undo and redo contracts
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** `UndoStatusSnapshot` and `OpsSettingsSnapshot` match the committed snapshot
 
 ### Requirement: API exposes unpack and archive-test commands and bounded reports
-`helm-api` SHALL expose `file.unpack` arguments (`dest`, `each_to_separate_subdir`, `preserve_paths`, `filter`, `conflict_policy`), `file.archive_test`, and a bounded verification result payload on completed `TestArchive` jobs, guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose `file.unpack` arguments (`dest`, `each_to_separate_subdir`, `preserve_paths`, `filter`, `conflict_policy`), `file.archive_test`, and a bounded verification result payload on completed `TestArchive` jobs, guarded by the API schema snapshot.
 
 `Command::SubmitJob` SHALL accept `JobSubmission::Unpack` and `JobSubmission::TestArchive` with explicit source paths. Unpack submissions SHALL also carry the destination and extraction options, with `preserve_paths` defaulting to `true` when omitted. Both unpack entry points SHALL validate the full batch before queueing work.
 
 #### Scenario: API snapshot includes unpack and archive-test contracts
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive unpack and archive-test shapes match the committed snapshot
 
 ### Requirement: API exposes archive password, index, and format contracts
-`helm-api` SHALL expose, additively and guarded by the API schema snapshot:
+`quickthorn-api` SHALL expose, additively and guarded by the API schema snapshot:
 - `ApiErrorKind` variants `ArchivePasswordRequired { archive, scope, method }`, `ArchivePasswordRejected { archive }`, `ArchiveEncryptionUnsupported { method }`, `ArchiveIndexLimit { limit }`, and `ArchiveNeedsLocalFile { size, cap }`;
 - registered commands `archive.unlock` (arguments `archive`, write-only `password`) and `archive.forget_passwords` (no arguments, palette-visible, no default key binding);
 - a `Query::ArchiveIndexStatus { archive }` result of `Building { compressed_read, compressed_total, members }`, `Ready { members, udf_present }`, `Failed { kind }`, or `NotIndexed`;
@@ -1832,7 +1832,7 @@ The API SHALL expose a `RetryFailed { job, dry_run }` command returning the new 
 Write-only password fields SHALL deserialize but MUST NOT appear in any serialized response, event, or snapshot output. Generated desktop types SHALL stay aligned with the schema.
 
 #### Scenario: Snapshot includes archive contracts and no password output
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive archive shapes match the committed snapshot and no response or event schema contains a password field
 
 #### Scenario: Index status reports progress
@@ -1840,10 +1840,10 @@ Write-only password fields SHALL deserialize but MUST NOT appear in any serializ
 - **THEN** the result is `Building` with `compressed_read` not greater than `compressed_total`, and after the build it is `Ready` with the member count
 
 ### Requirement: API exposes create link, link options and link capabilities
-`helm-api` SHALL expose additive `CreateLinkArgs` (`kind`, optional `target_form`, optional `name`, optional conflict policy), the `LinkOptions` query and its per-kind result, the `create_symlink`/`create_hardlink`/`create_junction` flags in `LocationCapabilities`, the typed link refusal reasons, and a link-removal undo descriptor. The API schema snapshot SHALL guard these. Every exhaustive consumer (desktop generated types, TUI, CLI) SHALL be updated in the same change.
+`quickthorn-api` SHALL expose additive `CreateLinkArgs` (`kind`, optional `target_form`, optional `name`, optional conflict policy), the `LinkOptions` query and its per-kind result, the `create_symlink`/`create_hardlink`/`create_junction` flags in `LocationCapabilities`, the typed link refusal reasons, and a link-removal undo descriptor. The API schema snapshot SHALL guard these. Every exhaustive consumer (desktop generated types, TUI, CLI) SHALL be updated in the same change.
 
 #### Scenario: API snapshot covers link creation
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive create-link arguments, link-options query, capability flags and refusal reasons match the committed snapshot
 
 #### Scenario: Older clients ignore the additions
@@ -1851,10 +1851,10 @@ Write-only password fields SHALL deserialize but MUST NOT appear in any serializ
 - **THEN** decoding succeeds and its existing fields keep their values
 
 ### Requirement: API exposes active edit sessions and sync/discard/close commands
-`helm-api` SHALL expose `Query::EditSessions`, `EditSessionSnapshot` (session id, source route/path, temp path, state, dirty/conflict flags, last error), `edit_session.sync` / `edit_session.discard` / `edit_session.close` commands, and additive `ToolsSettingsSnapshot` fields, guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose `Query::EditSessions`, `EditSessionSnapshot` (session id, source route/path, temp path, state, dirty/conflict flags, last error), `edit_session.sync` / `edit_session.discard` / `edit_session.close` commands, and additive `ToolsSettingsSnapshot` fields, guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers edit-session contracts
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** `Query::EditSessions`, `EditSessionSnapshot`, and `ToolsSettingsSnapshot` match the committed snapshot
 
 ### Requirement: Elevated retry is plain data with typed results
@@ -1880,22 +1880,22 @@ The workspace SHALL accept MoveQueuedJob with job and target IDs, PauseAllJobs a
 - **THEN** the command returns a refusal without ordering a different pair
 
 ### Requirement: API represents FTP/FTPS and WebDAV protocol options
-`helm-api` SHALL add `Ftp`, `Ftps`, and `WebDav` variants to remote protocol enums and non-secret protocol options (`tls_mode`, `base_path`, `unencrypted`) on connection/location snapshots, guarded by the API schema snapshot.
+`quickthorn-api` SHALL add `Ftp`, `Ftps`, and `WebDav` variants to remote protocol enums and non-secret protocol options (`tls_mode`, `base_path`, `unencrypted`) on connection/location snapshots, guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers FTP/FTPS and WebDAV connection shapes
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive protocol enums and `ConnectionInfo` shapes match the committed snapshot
 
 ### Requirement: API exposes user commands, run outcomes, and pinned toolbar settings
-`helm-api` SHALL expose `Query::UserCommands`, `UserCommandDefinition`, `UserCommandSnapshot`, `UserCommandsSnapshot`, `UserCommandRunPlan`, `UserCommandRunOutcome`, `Command::SaveUserCommands`, `Command::SetPinnedCommands`, and additive `UiSettingsSnapshot.pinned_commands`, guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose `Query::UserCommands`, `UserCommandDefinition`, `UserCommandSnapshot`, `UserCommandsSnapshot`, `UserCommandRunPlan`, `UserCommandRunOutcome`, `Command::SaveUserCommands`, `Command::SetPinnedCommands`, and additive `UiSettingsSnapshot.pinned_commands`, guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers user-command and pinned-command contracts
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** the additive user-command and pinned-command shapes match the committed snapshot
 
 ### Requirement: API exposes pane view modes, column sets and thumbnails
-`helm-api` SHALL expose additive `PaneViewMode`, `ColumnSetId`, `ThumbnailSize`, `WindowResult.columns` (`ColumnWindow`), `WindowResult.thumbnails` (`ThumbnailWindow`), `Query::Thumbnail { key }` answering `ThumbnailImage` (PNG as base64), `Event::EnrichmentChanged { tab, generation }`, `TabSnapshot` view fields (`view_mode`, `column_set`, `grid_columns`) and `UiSettingsSnapshot` fields (`thumbnail_size`, `thumbnail_cache_max_mb`, `default_column_set`), guarded by the API schema snapshot.
+`quickthorn-api` SHALL expose additive `PaneViewMode`, `ColumnSetId`, `ThumbnailSize`, `WindowResult.columns` (`ColumnWindow`), `WindowResult.thumbnails` (`ThumbnailWindow`), `Query::Thumbnail { key }` answering `ThumbnailImage` (PNG as base64), `Event::EnrichmentChanged { tab, generation }`, `TabSnapshot` view fields (`view_mode`, `column_set`, `grid_columns`) and `UiSettingsSnapshot` fields (`thumbnail_size`, `thumbnail_cache_max_mb`, `default_column_set`), guarded by the API schema snapshot.
 
 #### Scenario: API snapshot covers thumbnails and column sets
-- **WHEN** `helm-api` schema snapshot tests run
+- **WHEN** `quickthorn-api` schema snapshot tests run
 - **THEN** all additive view-mode, column-set and thumbnail shapes match the committed snapshot

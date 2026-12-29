@@ -9,7 +9,7 @@ Define how the desktop applies themes, density, icon sets and visual feedback co
 
 The desktop frontend SHALL select its theme from a `data-theme` attribute on
 the root element: absent or `"system"` follows `prefers-color-scheme`;
-`"dark"`, `"light"`, or `"night-helm"` force that theme regardless of the
+`"dark"`, `"light"`, or `"night-quickthorn"` force that theme regardless of the
 media query. All colors SHALL resolve through the existing role tokens —
 a theme is a re-picking of role values, never new per-component colors.
 
@@ -22,9 +22,9 @@ a theme is a re-picking of role values, never new per-component colors.
 
 #### Scenario: Explicit theme beats the media query
 
-- **WHEN** the persisted theme is `night-helm` and the OS reports a light
+- **WHEN** the persisted theme is `night-quickthorn` and the OS reports a light
   preference
-- **THEN** Night Helm renders
+- **THEN** Night Quickthorn renders
 
 #### Scenario: Persisted theme applies before first render
 
@@ -32,8 +32,8 @@ a theme is a re-picking of role values, never new per-component colors.
 - **THEN** the `data-theme` attribute is set before the app mounts, so no
   frame renders in the wrong theme
 
-### Requirement: Night Helm signature theme
-tokens.css SHALL ship night-helm and light at the approved workspace refresh values measured from design/workspace-refresh/night-workspace.png and daylight-workspace.png under VISUAL-CONTRACT.md, replacing Mk II palette values as the redesign target. Night SHALL use ink/slate surfaces and bright neutral text; Daylight SHALL use pale chrome and nearly white listings. Both SHALL retain blue selection and distinct brass cursor roles. Explicit and system-mode light declarations SHALL remain identical. Body text SHALL meet 4.5:1; large text and non-text state indicators SHALL meet 3:1. Inactive cursor outlines SHALL meet 3:1 in night-helm and light; existing base-dark exemptions MUST NOT be broadened. Stored IDs, theme-cycle order and defaults SHALL remain unchanged.
+### Requirement: Night Quickthorn signature theme
+tokens.css SHALL ship night-quickthorn and light at the approved workspace refresh values measured from design/workspace-refresh/night-workspace.png and daylight-workspace.png under VISUAL-CONTRACT.md, replacing Mk II palette values as the redesign target. Night SHALL use ink/slate surfaces and bright neutral text; Daylight SHALL use pale chrome and nearly white listings. Both SHALL retain blue selection and distinct brass cursor roles. Explicit and system-mode light declarations SHALL remain identical. Body text SHALL meet 4.5:1; large text and non-text state indicators SHALL meet 3:1. Inactive cursor outlines SHALL meet 3:1 in night-quickthorn and light; existing base-dark exemptions MUST NOT be broadened. Stored IDs, theme-cycle order and defaults SHALL remain unchanged.
 
 #### Scenario: Contrast verified
 - **WHEN** the refreshed palette is finalized
@@ -45,10 +45,10 @@ tokens.css SHALL ship night-helm and light at the approved workspace refresh val
 
 #### Scenario: Inactive cursor outline gated
 - **WHEN** the contrast gate runs
-- **THEN** cursor-outline-inactive against surface-base is enforced at 3:1 in night-helm and light.
+- **THEN** cursor-outline-inactive against surface-base is enforced at 3:1 in night-quickthorn and light.
 
 #### Scenario: Existing theme choice survives
-- **WHEN** an existing settings file selects light, dark, system or night-helm
+- **WHEN** an existing settings file selects light, dark, system or night-quickthorn
 - **THEN** the same ID and selection remain valid after the redesign without changing the saved default.
 
 ### Requirement: Motion budget — chrome yes, rows never
@@ -73,7 +73,7 @@ under `prefers-reduced-motion`.
 
 #### Scenario: Scroll performance unaffected
 
-- **WHEN** the `HELM_UI_AUTORUN=1` acceptance run executes after the motion
+- **WHEN** the `QUICKTHORN_UI_AUTORUN=1` acceptance run executes after the motion
   pass
 - **THEN** frame percentiles are not materially worse than before it
 
@@ -147,11 +147,11 @@ Following the September 7 2026 pane-redesign correction, the frontend SHALL supp
 - **THEN** icons clamp inside 22px rows without re-enumeration or column misalignment.
 
 ### Requirement: File colour slots are theme roles held to the text contrast floor
-`tokens.css` SHALL define one `--file-color-<slot>` role for each of `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink` and `muted` in every theme block: base dark, Night Helm, and both the explicit and system-mode light declarations, which SHALL remain identical. Slot values SHALL derive from the approved workspace-refresh palette, SHALL remain visually distinct from the cursor and selection roles, and SHALL meet 4.5:1 against `surface-base` and `row-hover` in every theme, enforced by the contrast gate. Components MUST NOT use literal colours for slots. The existing hidden-row opacity treatment and its exemptions SHALL remain unchanged and MUST NOT be broadened.
+`tokens.css` SHALL define one `--file-color-<slot>` role for each of `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink` and `muted` in every theme block: base dark, Night Quickthorn, and both the explicit and system-mode light declarations, which SHALL remain identical. Slot values SHALL derive from the approved workspace-refresh palette, SHALL remain visually distinct from the cursor and selection roles, and SHALL meet 4.5:1 against `surface-base` and `row-hover` in every theme, enforced by the contrast gate. Components MUST NOT use literal colours for slots. The existing hidden-row opacity treatment and its exemptions SHALL remain unchanged and MUST NOT be broadened.
 
 #### Scenario: Contrast gate covers every slot
 - **WHEN** the contrast gate runs
-- **THEN** each slot role is checked at 4.5:1 against `surface-base` and `row-hover` in dark, Night Helm and light, and a failing slot fails the gate naming theme, slot, surface and ratio
+- **THEN** each slot role is checked at 4.5:1 against `surface-base` and `row-hover` in dark, Night Quickthorn and light, and a failing slot fails the gate naming theme, slot, surface and ratio
 
 #### Scenario: Light parity includes slots
 - **WHEN** explicit light and system-mode light blocks are compared

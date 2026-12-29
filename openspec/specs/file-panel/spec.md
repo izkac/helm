@@ -528,9 +528,9 @@ stopped.
 - **THEN** the pane remains on the cancelled directory without reporting an error
 
 ### Requirement: Deferred bounded file-type icons
-For the System set, the following native resolution requirements apply. For other sets Helm SHALL use scalable file and folder artwork in all layouts without requesting ordinary system type icons. Actual previews and link indicators keep precedence. The native application override SHALL be optional and restricted to eligible local entries. A folder color overrides the standard folder art.
+For the System set, the following native resolution requirements apply. For other sets Quickthorn SHALL use scalable file and folder artwork in all layouts without requesting ordinary system type icons. Actual previews and link indicators keep precedence. The native application override SHALL be optional and restricted to eligible local entries. A folder color overrides the standard folder art.
 
-With System selected, file rows SHALL show Helm's Outline artwork immediately and replace it with the system
+With System selected, file rows SHALL show Quickthorn's Outline artwork immediately and replace it with the system
 icon theme's artwork for the file's type. They SHALL keep the Outline artwork
 whenever the theme has no icon for that type (including when the platform
 returns only a generic unassociated-file sheet) or themed resolution is
@@ -584,7 +584,7 @@ MUST NOT be presented to the user as an error.
 - **WHEN** a pane lists files whose types the system icon theme can answer
 - **THEN** those rows show the theme's icons, visibly distinguishing types from
   one another, while rows the theme cannot answer (including unregistered
-  Windows extensions) keep Helm's bundled artwork in the same row geometry
+  Windows extensions) keep Quickthorn's bundled artwork in the same row geometry
 
 #### Scenario: Visible local executables upgrade to their embedded icons
 - **WHEN** a pane displays a local directory containing visible allowlisted
@@ -620,12 +620,12 @@ MUST NOT be presented to the user as an error.
 
 #### Scenario: Symlinks retain their link symbol
 - **WHEN** a visible row is a symbolic link, including a link to a directory
-- **THEN** it keeps Helm's bundled link glyph without resolving target artwork
+- **THEN** it keeps Quickthorn's bundled link glyph without resolving target artwork
 
 #### Scenario: Unregistered developer and binary extensions show bundled category artwork
 - **WHEN** a pane displays unregistered extensions such as `.json`, `.toml`,
   `.yaml`, `.bin`, `.pak`, `.dat`, or `.exe` without a themed/embedded icon
-- **THEN** Helm displays recognizable bundled category artwork rather than an
+- **THEN** Quickthorn displays recognizable bundled category artwork rather than an
   unthemed blank white page
 
 #### Scenario: Large fallback artwork

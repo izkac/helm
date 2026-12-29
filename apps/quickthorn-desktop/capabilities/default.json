@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the Quickthorn window is allowed to ask of the shell. Deliberately minimal: the panel needs to receive core's invalidation events, and nothing else here is granted.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:default"
+  ]
+}

@@ -1,4 +1,4 @@
-"""Compare helm-cli's paged Windows listing with an independent scandir manifest."""
+"""Compare quickthorn-cli's paged Windows listing with an independent scandir manifest."""
 
 import argparse
 import json
@@ -18,7 +18,7 @@ def manifest(directory):
         for entry in scan:
             stat = entry.stat(follow_symlinks=False)
             folder = entry.is_dir(follow_symlinks=False)
-            # Window.is_dir maps to folder; ignore directory sizes. Helm stores
+            # Window.is_dir maps to folder; ignore directory sizes. Quickthorn stores
             # whole UTC epoch seconds, or null for a pre-epoch timestamp.
             seconds = stat.st_mtime_ns // 1_000_000_000
             entries[entry.name] = (folder, None if folder else stat.st_size,

@@ -36,23 +36,23 @@ Search SHALL match every query word against label, alias, group or path text wit
 - **THEN** display-text matching can find both but deduplication does not merge their identities
 
 #### Scenario: Loose matches appear below direct matches
-- **WHEN** a favorite is named `hlm-reports`, a recent folder is `Projects/helm`, and the query is `hlm`
-- **THEN** `hlm-reports` is returned first as a prefix match and `Projects/helm` is also returned, after it, as a subsequence match
+- **WHEN** a favorite is named `hlm-reports`, a recent folder is `Projects/halma`, and the query is `hlm`
+- **THEN** `hlm-reports` is returned first as a prefix match and `Projects/halma` is also returned, after it, as a subsequence match
 
 #### Scenario: Word-start loose matches rank first among loose matches
-- **WHEN** recents `Projects/helm` and `docs/schelm` exist, `docs/schelm` was visited more recently, and the query is `hlm`
-- **THEN** both are subsequence matches and `Projects/helm` ranks first because its match starts at a word start
+- **WHEN** recents `Projects/halma` and `docs/schalmei` exist, `docs/schalmei` was visited more recently, and the query is `hlm`
+- **THEN** both are subsequence matches and `Projects/halma` ranks first because its match starts at a word start
 
 #### Scenario: Destination mode stays direct
-- **WHEN** a destination-mode query `prjhlm` matches `Projects/helm` only by subsequence
+- **WHEN** a destination-mode query `prjhlm` matches `Projects/halma` only by subsequence
 - **THEN** that folder is not returned as a destination
 
 ### Requirement: Recent folders persist across restarts
 Core SHALL record at most 200 unique successful folder visits, ordered by recent visit sequence. Each successful navigation generation SHALL count once, including empty folders; failure, cancellation, highlights, enumeration batches and passive tab switches SHALL NOT count. `navigation.record_recent_folders` SHALL be a typed setting defaulting true, documented in a checked example, and SHALL be the only switch for recording and keeping recents.
 
-While the setting is on, core SHALL keep recents across restarts in a recent-folders store that is separate from the session, favorites and folder-suggestions stores and owned by core; frontends SHALL reach it only through typed commands and queries. The store SHALL hold, per record, only a local folder path in lossless form and its order; it SHALL NOT hold timestamps, visit counts, file names or remote routes, and SHALL hold at most 200 records, keeping the newest. A visit SHALL be saved only when the folder-suggestions eligibility rules admit it (a completed listing of a local folder on a cached fixed volume that is not temp, trash, Helm's data folder or an unknown volume; network and removable volumes only when their existing include settings are on; not matched by a user exclusion pattern), decided from cached data. Recents of the running session that are not eligible (including remote and archive folders) SHALL stay in memory only.
+While the setting is on, core SHALL keep recents across restarts in a recent-folders store that is separate from the session, favorites and folder-suggestions stores and owned by core; frontends SHALL reach it only through typed commands and queries. The store SHALL hold, per record, only a local folder path in lossless form and its order; it SHALL NOT hold timestamps, visit counts, file names or remote routes, and SHALL hold at most 200 records, keeping the newest. A visit SHALL be saved only when the folder-suggestions eligibility rules admit it (a completed listing of a local folder on a cached fixed volume that is not temp, trash, Quickthorn's data folder or an unknown volume; network and removable volumes only when their existing include settings are on; not matched by a user exclusion pattern), decided from cached data. Recents of the running session that are not eligible (including remote and archive folders) SHALL stay in memory only.
 
-At workspace start core SHALL restore the stored recents in their saved order, newest first, before visits of the new session. Saving SHALL be debounced and SHALL NOT perform I/O on the navigation or query path. Each save SHALL run under a cross-process lock, reload the store, merge this process's unsaved visits as newer than every stored record, keep the newest 200, write atomically and refresh the in-memory list from the merged result, so that several Helm processes keep one shared list. A save SHALL re-read the setting inside the lock and write nothing when it is off.
+At workspace start core SHALL restore the stored recents in their saved order, newest first, before visits of the new session. Saving SHALL be debounced and SHALL NOT perform I/O on the navigation or query path. Each save SHALL run under a cross-process lock, reload the store, merge this process's unsaved visits as newer than every stored record, keep the newest 200, write atomically and refresh the in-memory list from the merged result, so that several Quickthorn processes keep one shared list. A save SHALL re-read the setting inside the lock and write nothing when it is off.
 
 Disabling the setting and Clear recent SHALL clear in-memory recents, discard unsaved visits, and delete the store and its temporary and recovery siblings, reporting a typed outcome that names any file that could not be deleted. A process whose last-read store was deleted or replaced SHALL discard its unsaved visits and its restored records at its next save, so that cleared folders do not return. Clear recent SHALL preserve favorite records, folder suggestions and per-tab Back/Forward history. Forgetting or never-suggesting a folder, which already removes it from in-memory recents, SHALL also remove it from the recent-folders store at the next save, and a process that later saves SHALL NOT restore it.
 
@@ -94,8 +94,8 @@ A store that cannot be read as a valid current-version document SHALL be moved a
 Core SHALL distinguish explicit platform paths and supported remote addresses from ordinary search text. Relative paths SHALL resolve against the captured invoking folder route; missing folder context, invalid paths, unsupported schemes and password-bearing addresses SHALL return typed validation errors without navigation. Local folder completion SHALL run asynchronously for only the explicitly typed parent, with bounded windows, bounded concurrent requests, cancellation/query generations and explicit incomplete coverage. Completion SHALL NOT hold the workspace critical lock or materialize a complete directory in the frontend. Remote typing SHALL use cached known targets only and SHALL NOT start connection attempts. Input SHALL never be executed as shell commands.
 
 #### Scenario: Relative path uses the captured pane
-- **WHEN** `../design` is entered from a captured `/Projects/helm/docs` folder while another pane becomes active
-- **THEN** the explicit target remains `/Projects/helm/design`, or stale capture is reported; it is not resolved against the new active pane or process directory
+- **WHEN** `../design` is entered from a captured `/Projects/quickthorn/docs` folder while another pane becomes active
+- **THEN** the explicit target remains `/Projects/quickthorn/design`, or stale capture is reported; it is not resolved against the new active pane or process directory
 
 #### Scenario: Old completion cannot overwrite new input
 - **WHEN** completion for an earlier query finishes after the user changes the parent path
@@ -261,8 +261,8 @@ The quick-menu view SHALL include the complete assigned quick-key slot map (at m
 Core SHALL determine, for each pane's active tab, whether its current folder's typed target equals the target of one or more favorites. The determination SHALL use an in-memory index maintained per store revision, SHALL perform no I/O, and SHALL NOT canonicalize paths or compare display text. It SHALL report the first matching favorite in saved order (ID, label, optional group name) and the count of any further matching favorites. Remote folders SHALL match only by durable saved-connection identity and provider-relative path. Virtual routes, find-result listings and routes without a durable folder identity SHALL report no match. A store load failure SHALL report an unavailable state, never "not saved".
 
 #### Scenario: Saved folder is recognized without I/O
-- **WHEN** the left pane navigates to a folder that is the target of favorite `Helm`
-- **THEN** the left pane's observation reports `Helm` with its ID and zero further matches, and no provider call is made for the determination
+- **WHEN** the left pane navigates to a folder that is the target of favorite `Quickthorn`
+- **THEN** the left pane's observation reports `Quickthorn` with its ID and zero further matches, and no provider call is made for the determination
 
 #### Scenario: Case-distinct targets on a case-sensitive provider
 - **WHEN** a favorite targets `/data/Logs` and the pane shows `/data/logs` on a case-sensitive provider
@@ -476,7 +476,7 @@ Every surface that accepts alias paths SHALL display the resolved destination be
 - **THEN** the child's observation identifies only its exact typed child tab; the stale current outcome identifies only the repointed exact typed child tab with its live route generation, and a second deliberate SwitchTab activates that tab without touching the source listing
 
 ### Requirement: Only folder-entry surfaces treat `@` specially
-Alias paths SHALL be accepted by: the Favorites & folders picker's path entry, whether opened from Ctrl+D, the toolbar, a pane's path-bar star or Go to folder; the transfer destination field; the `find.start` root text; the terminal picker; `helm-cli` file and folder path arguments; and the text-path arguments of shared workspace commands. `@` SHALL NOT be special in listing names or row activation; rename, new-folder, new-file and multi-rename names; quick filter, find name and content patterns, viewer search, or palette, help and settings search; the favorite editor's label, alias and target fields; connection, config, store and fixture path fields; environment variables; typed wire paths, routes, stored targets, session or queue data; or dropped and pasted file lists. A resolved alias path SHALL be passed on as a typed destination, and the `@alias` text SHALL NOT be persisted as a destination anywhere.
+Alias paths SHALL be accepted by: the Favorites & folders picker's path entry, whether opened from Ctrl+D, the toolbar, a pane's path-bar star or Go to folder; the transfer destination field; the `find.start` root text; the terminal picker; `quickthorn-cli` file and folder path arguments; and the text-path arguments of shared workspace commands. `@` SHALL NOT be special in listing names or row activation; rename, new-folder, new-file and multi-rename names; quick filter, find name and content patterns, viewer search, or palette, help and settings search; the favorite editor's label, alias and target fields; connection, config, store and fixture path fields; environment variables; typed wire paths, routes, stored targets, session or queue data; or dropped and pasted file lists. A resolved alias path SHALL be passed on as a typed destination, and the `@alias` text SHALL NOT be persisted as a destination anywhere.
 
 #### Scenario: A folder named @types opens from the listing
 - **WHEN** a listing row named `@types` is activated
@@ -540,15 +540,15 @@ Activating a Suggested result SHALL use the shared activation modes and captured
 - **THEN** its typed destination is returned, and its visit value, last visit and session recents are unchanged
 
 #### Scenario: Missing folder offers Forget
-- **WHEN** a Suggested-only folder was deleted outside Helm and the user activates it
+- **WHEN** a Suggested-only folder was deleted outside Quickthorn and the user activates it
 - **THEN** the pane stays where it was, the cause is shown with a Forget action, and the record remains until the user chooses Forget or it decays
 
 ### Requirement: Folder search includes the invoking folder's project places
 The core folder query SHALL include, as source Project, the places of the active project discovered for the captured invoking folder, read only from the discovery cache. Each project result SHALL carry a stable result identity derived from its project root and target, its label, optional group, project-relative target, absolute logical destination, and the project root's folder name. Search SHALL match label, group, target segments and the project root's folder name under the same word rules as favorites. With empty text, All SHALL list favorites in saved order, then project places in file order, then up to five recents not already represented. A Project filter SHALL return only project results. The query SHALL report the invoking pane's project status alongside results. Completion of discovery after a query SHALL be an invalidation that frontends apply without moving an established selection. Each pane SHALL use its own invoking folder's project.
 
 #### Scenario: Project entry found by search
-- **WHEN** the invoking folder is under `/work/helm` whose project file has a place labeled `Release build` targeting `target/release`, and the query is `release`
-- **THEN** a Project result for `/work/helm/target/release` is returned with the project name `helm` and no provider call occurs
+- **WHEN** the invoking folder is under `/work/quickthorn` whose project file has a place labeled `Release build` targeting `target/release`, and the query is `release`
+- **THEN** a Project result for `/work/quickthorn/target/release` is returned with the project name `quickthorn` and no provider call occurs
 
 #### Scenario: Empty All view keeps favorites first
 - **WHEN** the picker opens with empty text inside a project that has three places
@@ -566,7 +566,7 @@ The core folder query SHALL include, as source Project, the places of the active
 Ranking SHALL order by match class first, then by source in the order Favorite, Project, Recent, Open tab, then by saved order, file order or recent visit sequence, then by stable identity. A project result whose typed logical target equals a favorite's target SHALL merge into one result with the favorite's identity, label, quick key and activation, plus a Project source badge. A project result whose target equals a recent SHALL merge into the project result with a Recent badge. Open tabs records SHALL remain distinct. Deduplication SHALL NOT canonicalize or lowercase targets.
 
 #### Scenario: Favorite and project place share a target
-- **WHEN** `/work/helm/docs` is a saved favorite labeled `Helm docs` and also a project place labeled `Docs`
+- **WHEN** `/work/quickthorn/docs` is a saved favorite labeled `Quickthorn docs` and also a project place labeled `Docs`
 - **THEN** one result appears, identified and activated as the favorite, badged as Favorite and Project
 
 #### Scenario: Exact project label outranks a weak favorite match
@@ -665,14 +665,14 @@ Opening the picker, searching, filtering, paging, quick menus and pick-only reso
 - **THEN** results include their recorded health and counting doubles observe zero provider, identity and sidecar reads during the queries
 
 ### Requirement: Inactive pane can match the active pane's current route
-Helm SHALL expose `nav.match_other_pane` to open the active pane's current typed route in the inactive pane's active tab without switching pane focus. When the active pane is showing a non-directory overlay (such as find results), the inactive pane SHALL navigate to the active tab's underlying folder route.
+Quickthorn SHALL expose `nav.match_other_pane` to open the active pane's current typed route in the inactive pane's active tab without switching pane focus. When the active pane is showing a non-directory overlay (such as find results), the inactive pane SHALL navigate to the active tab's underlying folder route.
 
 #### Scenario: Inactive pane navigates to active pane directory
 - **WHEN** the active left pane is at `/work/src` and the inactive right pane is at `/tmp`, and `nav.match_other_pane` is dispatched
 - **THEN** the inactive right pane opens `/work/src` and focus stays on the left pane
 
 ### Requirement: Saved connections are a folder-query source
-Folder search with non-empty text in the All source SHALL also match saved SFTP and SMB connections by nickname, host and share, using the cached saved-connection list only. Matching SHALL NOT start connection attempts, list directories or probe metadata. Each matching connection SHALL appear once as a row whose typed target is the connection's saved root, whose name is the connection's nickname, and which carries an additive connection observation with its kind and cached connected state. A connection row SHALL rank by the shared match classes and, within a class, after favorite, project, recent and open-tab rows, and SHALL deduplicate with any favorite or recent row that has the same typed target. Connection rows SHALL NOT appear for empty text, in the Favorites, Recent, Open tabs, Suggested or Project filters, in destination mode, or in the quick menu. Activating a connection row SHALL use the shared folder activation for that target, which may connect. Desktop and TUI pickers SHALL label connection rows as connections; helm-cli SHALL include the observation in its JSON output.
+Folder search with non-empty text in the All source SHALL also match saved SFTP and SMB connections by nickname, host and share, using the cached saved-connection list only. Matching SHALL NOT start connection attempts, list directories or probe metadata. Each matching connection SHALL appear once as a row whose typed target is the connection's saved root, whose name is the connection's nickname, and which carries an additive connection observation with its kind and cached connected state. A connection row SHALL rank by the shared match classes and, within a class, after favorite, project, recent and open-tab rows, and SHALL deduplicate with any favorite or recent row that has the same typed target. Connection rows SHALL NOT appear for empty text, in the Favorites, Recent, Open tabs, Suggested or Project filters, in destination mode, or in the quick menu. Activating a connection row SHALL use the shared folder activation for that target, which may connect. Desktop and TUI pickers SHALL label connection rows as connections; quickthorn-cli SHALL include the observation in its JSON output.
 
 #### Scenario: Find a server by nickname without connecting
 - **WHEN** a saved SFTP connection is nicknamed `nas-backup`, it is not connected, and the query is `nas`

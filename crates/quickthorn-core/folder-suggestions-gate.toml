@@ -1,0 +1,803 @@
+# Recorded scripted gate; pre-registered corpus and thresholds unchanged.
+# H = 7 adopted by user decision 2026-11-04. Scripted failure keeps the default off.
+
+verdict = "fail"
+evaluator_version = "folder-suggestions-replay-v2"
+
+[constants]
+half_life_days = 7
+floor = 0.05
+cap = 500
+section_size = 5
+
+[corpus]
+seed = 20260929
+days_per_family = 60
+# Decision 12 says "about 30", not an exact daily quota.
+jump_tasks_per_day = 30
+jump_tasks_per_day_is_approximate = true
+favorites = 4
+adjacent_walk_percent = 30
+corpus_hash = "fnv1a64:64860e398ed0131a"
+
+[corpus.families.steady-working-set]
+projects = 8
+zipf = 1.1
+one_off_noise_percent = 20
+
+[corpus.families.context-switch]
+set_a_day_start = 1
+set_a_day_end = 30
+set_b_day_start = 31
+set_b_day_end = 60
+disjoint = true
+# Coordinator ruling 2026-11-03 (design.md "Gate parameters settled before ranking code").
+# Each set has steady-working-set's popularity (Zipf 1.1) and one-off noise (20%).
+set_a_size = 8
+set_b_size = 8
+zipf = 1.1
+one_off_noise_percent = 20
+
+[corpus.families.periodic]
+daily_folders = 5
+weekly_visits = 3
+weekly_period_days = 7
+# The monthly folder is visited on day 15 of each 30-day block (days 15 and 45).
+monthly_day = 15
+monthly_period_days = 30
+monthly_visits = 3
+
+[corpus.families.exploration-bursts]
+steady_folders = 6
+one_offs_per_burst_day = 40
+burst_day_count = 4
+burst_days = [12, 27, 41, 55]
+
+[corpus.families.duplicate-names]
+projects = 6
+children = ["src", "docs", "build"]
+name_targeted = true
+
+[corpus.families.favorites-overlap]
+favorite_popularity_percent = 50
+favorite_count = 4
+
+[corpus.families.many-sessions]
+sessions_per_day = 10
+
+[task]
+description = "A jump-origin visit to a destination seen before in the trace, which is not a favorite and not the tab's previous folder."
+origin = "jump"
+destination = "previously_seen"
+not_a_favorite = true
+not_tab_previous_folder = true
+
+[task.cost]
+description = "The minimum of the empty All-view row index, the cheapest last-segment prefix inside the first page, and the full display path length plus one."
+empty_view = "i"
+prefix_from = 1
+prefix_through = 16
+prefix_of = "last_segment"
+prefix_formula = "k + (r - 1) + 1"
+k = "typed prefix length"
+r = "destination rank for that prefix within the first page"
+prefix_page_size = 50
+fallback = "full_display_path_length + 1"
+
+[thresholds]
+half_life_sweep = [7, 14, 30]
+half_life_chosen_on = "scripted"
+
+[thresholds.scripted]
+# F <= 0.90 * R overall, and no family's F > 1.05 * R.
+overall_f_over_r_max = 0.90
+family_f_over_r_max = 1.05
+
+[thresholds.trace]
+# F <= 0.95 * R, on at least 14 distinct days and 300 tasks.
+f_over_r_max = 0.95
+min_days = 14
+min_tasks = 300
+
+[thresholds.trace.bootstrap]
+confidence = 0.95
+resamples = 2000
+statistic = "mean(F - R)"
+# The 95% upper bound of that mean must be below 0.
+upper_bound_below = 0
+
+[trace]
+format_version = 1
+env = "QUICKTHORN_SUGGESTIONS_TRACE"
+max_lines = 200000
+# 64 MiB.
+max_bytes = 67108864
+fields = ["v", "seq", "day", "session", "tab", "origin", "favorite", "path"]
+origins = ["jump", "adjacent", "history"]
+stops_with_final_marker = true
+# Decision 13 requires a final marker line; its exact text (coordinator ruling 2026-11-03).
+final_marker_line = '{"v":1,"end":"limit"}'
+
+[scripted]
+corpus_hash = "fnv1a64:64860e398ed0131a"
+evaluator_version = "folder-suggestions-replay-v2"
+half_life_days = 7
+status = "fail"
+
+[scripted.aggregate]
+
+[scripted.aggregate.f]
+hit_at_5 = 0.5774
+mean_cost = 4.5258
+mrr = 0.2321
+
+[scripted.aggregate.r]
+hit_at_5 = 0.496
+mean_cost = 4.865
+mrr = 0.2078
+
+[scripted.aggregate.session_only]
+hit_at_5 = 0.0
+mean_cost = 17.3694
+mrr = 0.0
+
+[[scripted.families]]
+family = "context-switch"
+tasks = 1218
+
+[scripted.families.metrics]
+
+[scripted.families.metrics.f]
+hit_at_5 = 0.6576
+mean_cost = 4.7044
+mrr = 0.317
+
+[scripted.families.metrics.r]
+hit_at_5 = 0.4984
+mean_cost = 4.8374
+mrr = 0.219
+
+[scripted.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.2176
+mrr = 0.0
+
+[[scripted.families]]
+family = "duplicate-names"
+tasks = 1714
+
+[scripted.families.metrics]
+
+[scripted.families.metrics.f]
+hit_at_5 = 0.1389
+mean_cost = 4.8162
+mrr = 0.0356
+
+[scripted.families.metrics.r]
+hit_at_5 = 0.1534
+mean_cost = 4.8751
+mrr = 0.0651
+
+[scripted.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 22.0373
+mrr = 0.0
+
+[[scripted.families]]
+family = "exploration-bursts"
+tasks = 1588
+
+[scripted.families.metrics]
+
+[scripted.families.metrics.f]
+hit_at_5 = 0.6134
+mean_cost = 4.5504
+mrr = 0.173
+
+[scripted.families.metrics.r]
+hit_at_5 = 0.6171
+mean_cost = 4.8086
+mrr = 0.249
+
+[scripted.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 11.9628
+mrr = 0.0
+
+[[scripted.families]]
+family = "favorites-overlap"
+tasks = 870
+
+[scripted.families.metrics]
+
+[scripted.families.metrics.f]
+hit_at_5 = 0.4207
+mean_cost = 5.592
+mrr = 0.1164
+
+[scripted.families.metrics.r]
+hit_at_5 = 0.4379
+mean_cost = 5.6
+mrr = 0.1726
+
+[scripted.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 19.7609
+mrr = 0.0
+
+[[scripted.families]]
+family = "many-sessions"
+tasks = 1304
+
+[scripted.families.metrics]
+
+[scripted.families.metrics.f]
+hit_at_5 = 0.7377
+mean_cost = 3.931
+mrr = 0.416
+
+[scripted.families.metrics.r]
+hit_at_5 = 0.5015
+mean_cost = 4.7669
+mrr = 0.2273
+
+[scripted.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 30.4969
+mrr = 0.0
+
+[[scripted.families]]
+family = "periodic"
+tasks = 1590
+
+[scripted.families.metrics]
+
+[scripted.families.metrics.f]
+hit_at_5 = 0.7472
+mean_cost = 4.0465
+mrr = 0.21
+
+[scripted.families.metrics.r]
+hit_at_5 = 0.7642
+mean_cost = 4.2459
+mrr = 0.302
+
+[scripted.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 8.2579
+mrr = 0.0
+
+[[scripted.families]]
+family = "steady-working-set"
+tasks = 1246
+
+[scripted.families.metrics]
+
+[scripted.families.metrics.f]
+hit_at_5 = 0.7263
+mean_cost = 4.0401
+mrr = 0.3566
+
+[scripted.families.metrics.r]
+hit_at_5 = 0.4992
+mean_cost = 4.9213
+mrr = 0.2195
+
+[scripted.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.8523
+mrr = 0.0
+
+[[scripted.sweep]]
+corpus_hash = "fnv1a64:64860e398ed0131a"
+evaluator_version = "folder-suggestions-replay-v2"
+half_life_days = 7
+status = "fail"
+
+[scripted.sweep.aggregate]
+
+[scripted.sweep.aggregate.f]
+hit_at_5 = 0.5774
+mean_cost = 4.5258
+mrr = 0.2321
+
+[scripted.sweep.aggregate.r]
+hit_at_5 = 0.496
+mean_cost = 4.865
+mrr = 0.2078
+
+[scripted.sweep.aggregate.session_only]
+hit_at_5 = 0.0
+mean_cost = 17.3694
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "context-switch"
+tasks = 1218
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.6576
+mean_cost = 4.7044
+mrr = 0.317
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4984
+mean_cost = 4.8374
+mrr = 0.219
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.2176
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "duplicate-names"
+tasks = 1714
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.1389
+mean_cost = 4.8162
+mrr = 0.0356
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.1534
+mean_cost = 4.8751
+mrr = 0.0651
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 22.0373
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "exploration-bursts"
+tasks = 1588
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.6134
+mean_cost = 4.5504
+mrr = 0.173
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.6171
+mean_cost = 4.8086
+mrr = 0.249
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 11.9628
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "favorites-overlap"
+tasks = 870
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.4207
+mean_cost = 5.592
+mrr = 0.1164
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4379
+mean_cost = 5.6
+mrr = 0.1726
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 19.7609
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "many-sessions"
+tasks = 1304
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7377
+mean_cost = 3.931
+mrr = 0.416
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.5015
+mean_cost = 4.7669
+mrr = 0.2273
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 30.4969
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "periodic"
+tasks = 1590
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7472
+mean_cost = 4.0465
+mrr = 0.21
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.7642
+mean_cost = 4.2459
+mrr = 0.302
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 8.2579
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "steady-working-set"
+tasks = 1246
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7263
+mean_cost = 4.0401
+mrr = 0.3566
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4992
+mean_cost = 4.9213
+mrr = 0.2195
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.8523
+mrr = 0.0
+
+[[scripted.sweep]]
+corpus_hash = "fnv1a64:64860e398ed0131a"
+evaluator_version = "folder-suggestions-replay-v2"
+half_life_days = 14
+status = "fail"
+
+[scripted.sweep.aggregate]
+
+[scripted.sweep.aggregate.f]
+hit_at_5 = 0.5666
+mean_cost = 4.5896
+mrr = 0.2305
+
+[scripted.sweep.aggregate.r]
+hit_at_5 = 0.496
+mean_cost = 4.865
+mrr = 0.2078
+
+[scripted.sweep.aggregate.session_only]
+hit_at_5 = 0.0
+mean_cost = 17.3694
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "context-switch"
+tasks = 1218
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.6051
+mean_cost = 5.1716
+mrr = 0.2992
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4984
+mean_cost = 4.8374
+mrr = 0.219
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.2176
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "duplicate-names"
+tasks = 1714
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.1365
+mean_cost = 4.8261
+mrr = 0.0349
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.1534
+mean_cost = 4.8751
+mrr = 0.0651
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 22.0373
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "exploration-bursts"
+tasks = 1588
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.6102
+mean_cost = 4.5535
+mrr = 0.1719
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.6171
+mean_cost = 4.8086
+mrr = 0.249
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 11.9628
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "favorites-overlap"
+tasks = 870
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.4115
+mean_cost = 5.5954
+mrr = 0.1149
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4379
+mean_cost = 5.6
+mrr = 0.1726
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 19.7609
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "many-sessions"
+tasks = 1304
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7324
+mean_cost = 3.9287
+mrr = 0.423
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.5015
+mean_cost = 4.7669
+mrr = 0.2273
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 30.4969
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "periodic"
+tasks = 1590
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7453
+mean_cost = 4.0145
+mrr = 0.2104
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.7642
+mean_cost = 4.2459
+mrr = 0.302
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 8.2579
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "steady-working-set"
+tasks = 1246
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7255
+mean_cost = 4.0377
+mrr = 0.3589
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4992
+mean_cost = 4.9213
+mrr = 0.2195
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.8523
+mrr = 0.0
+
+[[scripted.sweep]]
+corpus_hash = "fnv1a64:64860e398ed0131a"
+evaluator_version = "folder-suggestions-replay-v2"
+half_life_days = 30
+status = "fail"
+
+[scripted.sweep.aggregate]
+
+[scripted.sweep.aggregate.f]
+hit_at_5 = 0.5579
+mean_cost = 4.6584
+mrr = 0.2288
+
+[scripted.sweep.aggregate.r]
+hit_at_5 = 0.496
+mean_cost = 4.865
+mrr = 0.2078
+
+[scripted.sweep.aggregate.session_only]
+hit_at_5 = 0.0
+mean_cost = 17.3694
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "context-switch"
+tasks = 1218
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.5649
+mean_cost = 5.6092
+mrr = 0.2823
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4984
+mean_cost = 4.8374
+mrr = 0.219
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.2176
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "duplicate-names"
+tasks = 1714
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.1272
+mean_cost = 4.8256
+mrr = 0.0334
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.1534
+mean_cost = 4.8751
+mrr = 0.0651
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 22.0373
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "exploration-bursts"
+tasks = 1588
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.6058
+mean_cost = 4.5598
+mrr = 0.171
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.6171
+mean_cost = 4.8086
+mrr = 0.249
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 11.9628
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "favorites-overlap"
+tasks = 870
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.4092
+mean_cost = 5.6287
+mrr = 0.1152
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4379
+mean_cost = 5.6
+mrr = 0.1726
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 19.7609
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "many-sessions"
+tasks = 1304
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7293
+mean_cost = 3.931
+mrr = 0.4206
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.5015
+mean_cost = 4.7669
+mrr = 0.2273
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 30.4969
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "periodic"
+tasks = 1590
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7428
+mean_cost = 4.0157
+mrr = 0.2101
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.7642
+mean_cost = 4.2459
+mrr = 0.302
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 8.2579
+mrr = 0.0
+
+[[scripted.sweep.families]]
+family = "steady-working-set"
+tasks = 1246
+
+[scripted.sweep.families.metrics]
+
+[scripted.sweep.families.metrics.f]
+hit_at_5 = 0.7263
+mean_cost = 4.0385
+mrr = 0.3688
+
+[scripted.sweep.families.metrics.r]
+hit_at_5 = 0.4992
+mean_cost = 4.9213
+mrr = 0.2195
+
+[scripted.sweep.families.metrics.session_only]
+hit_at_5 = 0.0
+mean_cost = 14.8523
+mrr = 0.0
+
+[real_trace]
+status = "pending"
+reason = "Not run: no real-use trace collected. A real trace cannot overturn the scripted fail; trace evaluation is diagnostic for future ranking work."

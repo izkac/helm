@@ -1,12 +1,12 @@
-# Changing Helm settings for a person: guide for LLM agents
+# Changing Quickthorn settings for a person: guide for LLM agents
 
 Audience: an LLM agent (Claude, Codex, Cursor, Gemini or any other) asked by a person to
-set up or change Helm for them. Developers adding settings keep this guide current; see
+set up or change Quickthorn for them. Developers adding settings keep this guide current; see
 [settings-ux.md](settings-ux.md) rule 12.
 
 ## Ground rules
 
-1. **Use `helm-cli`, not a text editor.** It validates every value with the same code
+1. **Use `quickthorn-cli`, not a text editor.** It validates every value with the same code
    the desktop uses. Edit a file by hand only when no command exists, and then run the
    matching check command afterwards.
 2. **Preview, then confirm, then write.** Use `--dry-run` or a `preview` command where
@@ -14,40 +14,40 @@ set up or change Helm for them. Developers adding settings keep this guide curre
    they agree. One small change at a time is easier to undo than a batch.
 3. **Ask before anything risky.** Get an explicit yes before you: turn off a delete or
    trash confirmation, enable anything that moves or deletes files on its own, schedule
-   unattended work, or change where Helm stores data. Never weaken a safety setting
+   unattended work, or change where Quickthorn stores data. Never weaken a safety setting
    just to make a task easier.
 4. **Never handle secrets.** Leave password and key entry to the person.
-   They enter archive passwords in Helm's masked prompt or supply them directly
-   to `--password-stdin`. Keep them out of command arguments, chat, logs and Helm
-   files. Connection credentials belong in the OS keychain. Helm keeps archive
+   They enter archive passwords in Quickthorn's masked prompt or supply them directly
+   to `--password-stdin`. Keep them out of command arguments, chat, logs and Quickthorn
+   files. Connection credentials belong in the OS keychain. Quickthorn keeps archive
    passwords in memory for the session.
 5. **Explain in the person's words.** Say "Rows get taller" rather than
    `ui.density=comfortable`. Use the vocabulary in [settings-ux.md](settings-ux.md).
-6. **Verify after writing.** Read the setting back (`helm-cli settings`, `keymap
+6. **Verify after writing.** Read the setting back (`quickthorn-cli settings`, `keymap
    resolve`, `--json` output) and tell the person what is now in effect and when it
    applies (some settings apply only to new tabs or after a restart).
 7. **Leave a way back.** Tell the person how to undo the change: the reverse command,
    `keymap reset`, or Settings → the section → *Reset to default*.
 
-## Where Helm keeps its files
+## Where Quickthorn keeps its files
 
-Helm's data directory:
+Quickthorn's data directory:
 
 | OS | Path |
 | -- | ---- |
-| Windows | `%LOCALAPPDATA%\helm` |
-| macOS | `~/Library/Application Support/helm` |
-| Linux | `$XDG_DATA_HOME/helm`, or `~/.local/share/helm` |
+| Windows | `%LOCALAPPDATA%\quickthorn` |
+| macOS | `~/Library/Application Support/quickthorn` |
+| Linux | `$XDG_DATA_HOME/quickthorn`, or `~/.local/share/quickthorn` |
 
 | File | Holds | Change it with |
 | ---- | ----- | -------------- |
-| `settings.toml` | Theme, density, icon size, folder tree, sorting, viewer, confirmations, navigation, privacy | `helm-cli settings set <FIELD> <VALUE>` |
-| `keymap.toml` | Key binding overrides on top of the preset | `helm-cli keymap set/unset/reset/preset` |
-| `hotlist.toml` | Favorites, pairs, groups | Desktop Favorites, `helm-cli hotlist import/export` |
-| `file-colors.toml` | Rules that colour file names in listings | `helm-cli colors list/add/edit/move/enable/disable/remove/reset` |
-| `connections.toml` | Saved remote connections (no passwords) | `helm-cli connections save/delete` |
-| `<project>/.helm/places.toml` | Project places, committed with the project | Edit, then `helm-cli project-places check <file>` |
-| `session.toml` | Open panes and tabs | Do not edit; Helm writes it |
+| `settings.toml` | Theme, density, icon size, folder tree, sorting, viewer, confirmations, navigation, privacy | `quickthorn-cli settings set <FIELD> <VALUE>` |
+| `keymap.toml` | Key binding overrides on top of the preset | `quickthorn-cli keymap set/unset/reset/preset` |
+| `hotlist.toml` | Favorites, pairs, groups | Desktop Favorites, `quickthorn-cli hotlist import/export` |
+| `file-colors.toml` | Rules that colour file names in listings | `quickthorn-cli colors list/add/edit/move/enable/disable/remove/reset` |
+| `connections.toml` | Saved remote connections (no passwords) | `quickthorn-cli connections save/delete` |
+| `<project>/.quickthorn/places.toml` | Project places, committed with the project | Edit, then `quickthorn-cli project-places check <file>` |
+| `session.toml` | Open panes and tabs | Do not edit; Quickthorn writes it |
 
 Store commands accept a path override such as `--store PATH` or
 `--file-colors-store PATH` so you can try a change on a copy first.
@@ -56,57 +56,57 @@ Store commands accept a path override such as `--store PATH` or
 
 | The person says | Do |
 | --------------- | -- |
-| "Make it dark / light" | `helm-cli settings set ui.theme night-helm` (or `light`, `dark`, `system`) |
-| "Change the file or toolbar icons" | **Settings → Appearance → Icon sets**. Preview `helm-cli settings set ui.file_icon_set linea --dry-run --json` or `helm-cli settings set ui.toolbar_icon_set offset --dry-run --json`. Files default to `system` in a new Windows profile and to `outline` elsewhere; the toolbar defaults to `outline`. Both accept `outline`, `linea`, `offset`, `prism`, `solid`, and `system`. Files also accept `imported` after saving a pack. Omit `--dry-run` to apply and verify with `helm-cli settings get ui.file_icon_set --json` or the toolbar key. |
-| "Tint folders or keep app icons" | Preview `helm-cli settings set ui.folder_color '#38BDF8' --dry-run --json` and `helm-cli settings set ui.native_app_icons false --dry-run --json`. Reset with an empty color string and `true` respectively. |
-| "Import custom file icons" | Preview `helm-cli settings set ui.icon_pack '{"folder":"M 6 14 H 26 L 34 22 H 58 V 52 H 6 Z"}' --dry-run --json`. Pass the JSON object as one argument. See the [example pack](examples/line-icons.json) for all roles. Save the pack, then set `ui.file_icon_set` to `imported`. To remove it, switch files to `outline` and set `ui.icon_pack` to `{}`. |
-| "Rows are too small" | `helm-cli settings set ui.density comfortable`, and maybe `ui.icon_size large` |
-| "Turn off mouse hover highlight on file rows" / "Change row hover color" | **Settings → Appearance → Row hover highlight** (`ui.row_hover`) and **Row hover color** (`ui.row_hover_color`). Preview with `helm-cli settings set ui.row_hover false --dry-run --json` or `helm-cli settings set ui.row_hover_color teal --dry-run --json` (`subtle`, `teal`, `green`, `purple`, `rose`). Drop `--dry-run` after approval and verify with `helm-cli settings get ui.row_hover --json` / `ui.row_hover_color`. Reset with `ui.row_hover true` and `ui.row_hover_color subtle`, or **Reset to default** in Appearance. In the app, **Toggle Row Hover Highlight** (`ui.row_hover_toggle`) in Commands also flips visibility. |
-| "Choose a layout when I open a folder" | **Settings → General → Choose folder views automatically** (`ui.auto_view`, default `false`). Preview with `helm-cli settings set ui.auto_view true --dry-run --json`, apply with `helm-cli settings set ui.auto_view true --json`, verify with `helm-cli settings show --json`. Set `false` to turn it off. Folder names choose the layout. No automatic space scans. |
-| "Show pictures as thumbnails" / "Bigger thumbnails" | Thumbnails view is per pane: `Ctrl+Shift+F1` (palette **Toggle Thumbnails View**). Its size is a setting: **Settings → General → Thumbnail size**. Preview with `helm-cli settings set ui.thumbnail_size large --dry-run --json`, apply with `helm-cli settings set ui.thumbnail_size large --json`, verify with `helm-cli settings get ui.thumbnail_size --json`. Choices `small` (64 px), `medium` (128 px, default), `large` (256 px). Local folders only; other locations show file-type icons. |
-| "Show image dimensions" / "Show file attributes as a column" | One pane: palette **Choose Column Set** steps Standard → Media → Permissions → Git. New panes: **Settings → General → Default columns**; preview with `helm-cli settings set ui.default_column_set media --dry-run --json`, apply without `--dry-run`. Choices `default`, `media` (Dimensions, filled lazily for visible local images), `permissions` (Attributes from listing flags, no extra reads), `git` (adds nothing yet: the Git status column shows in every set once `vcs.git` is on). |
-| "Thumbnails use too much memory" | **Settings → General → Thumbnail memory limit** (`ui.thumbnail_cache_max_mb`, 8 to 1024 MB, default 64). Preview with `helm-cli settings set ui.thumbnail_cache_max_mb 32 --dry-run --json`. Thumbnails are kept in memory only, never on disk. |
-| "Show a folder tree beside my panes" | Preview with `helm-cli settings set ui.folder_tree shared --dry-run --json`, then apply with `helm-cli settings set ui.folder_tree shared --json` when approved. Use `per_pane` for one tree beside each pane or `off` to hide the panels. In desktop, use **Settings → Appearance → Folder tree**. **Reset to default** selects **Off**. **Cycle Folder Tree Layout** in Commands also saves the choice. See [Folder tree](user-guide.md#folder-tree). |
-| "Use the Windows Explorer right-click menu by default" / "Show TortoiseGit on normal right-click" | **Settings → General → Right-click menu → Windows Explorer menu**. Preview with `helm-cli settings set ui.context_menu system --dry-run --json`. After approval, apply with `helm-cli settings set ui.context_menu system --json` and verify with `helm-cli settings get ui.context_menu --json`. Plain right-click opens Windows Explorer's menu with quick Helm actions at the top (and falls back to Helm's menu for virtual/archive/remote items); `Shift+Right-click` opens Helm's menu. Reset to **Helm menu** with `helm-cli settings set ui.context_menu helm --json`. Ignored on macOS and Linux. |
-| "Show hidden files" | `helm-cli settings set panel.show_hidden true` (new tabs; `Ctrl+H` toggles the current one) |
-| "Make archives orange" | Run `helm-cli colors add --name Archives --color orange --extensions zip,7z --dry-run --json`. After approval, drop `--dry-run` and verify with `helm-cli colors preview <DIR> --json`. Undo with `helm-cli colors remove archives`. |
-| "Remember archive passwords until I quit" | **Settings → Archives → Remember archive passwords → Until Helm closes**. Preview with `helm-cli settings set archive.remember_passwords until_exit --dry-run --json`. After approval, apply with `helm-cli settings set archive.remember_passwords until_exit --json` and verify with `helm-cli settings get archive.remember_passwords --json`. To restore **While the archive is open**, run `helm-cli settings set archive.remember_passwords while_open --json`. A CLI write sets the preference for the next launch. Switching back in a running workspace immediately clears passwords unused by mounts or jobs. |
+| "Make it dark / light" | `quickthorn-cli settings set ui.theme night-quickthorn` (or `light`, `dark`, `system`) |
+| "Change the file or toolbar icons" | **Settings → Appearance → Icon sets**. Preview `quickthorn-cli settings set ui.file_icon_set linea --dry-run --json` or `quickthorn-cli settings set ui.toolbar_icon_set offset --dry-run --json`. Files default to `system` in a new Windows profile and to `outline` elsewhere; the toolbar defaults to `outline`. Both accept `outline`, `linea`, `offset`, `prism`, `solid`, and `system`. Files also accept `imported` after saving a pack. Omit `--dry-run` to apply and verify with `quickthorn-cli settings get ui.file_icon_set --json` or the toolbar key. |
+| "Tint folders or keep app icons" | Preview `quickthorn-cli settings set ui.folder_color '#38BDF8' --dry-run --json` and `quickthorn-cli settings set ui.native_app_icons false --dry-run --json`. Reset with an empty color string and `true` respectively. |
+| "Import custom file icons" | Preview `quickthorn-cli settings set ui.icon_pack '{"folder":"M 6 14 H 26 L 34 22 H 58 V 52 H 6 Z"}' --dry-run --json`. Pass the JSON object as one argument. See the [example pack](examples/line-icons.json) for all roles. Save the pack, then set `ui.file_icon_set` to `imported`. To remove it, switch files to `outline` and set `ui.icon_pack` to `{}`. |
+| "Rows are too small" | `quickthorn-cli settings set ui.density comfortable`, and maybe `ui.icon_size large` |
+| "Turn off mouse hover highlight on file rows" / "Change row hover color" | **Settings → Appearance → Row hover highlight** (`ui.row_hover`) and **Row hover color** (`ui.row_hover_color`). Preview with `quickthorn-cli settings set ui.row_hover false --dry-run --json` or `quickthorn-cli settings set ui.row_hover_color teal --dry-run --json` (`subtle`, `teal`, `green`, `purple`, `rose`). Drop `--dry-run` after approval and verify with `quickthorn-cli settings get ui.row_hover --json` / `ui.row_hover_color`. Reset with `ui.row_hover true` and `ui.row_hover_color subtle`, or **Reset to default** in Appearance. In the app, **Toggle Row Hover Highlight** (`ui.row_hover_toggle`) in Commands also flips visibility. |
+| "Choose a layout when I open a folder" | **Settings → General → Choose folder views automatically** (`ui.auto_view`, default `false`). Preview with `quickthorn-cli settings set ui.auto_view true --dry-run --json`, apply with `quickthorn-cli settings set ui.auto_view true --json`, verify with `quickthorn-cli settings show --json`. Set `false` to turn it off. Folder names choose the layout. No automatic space scans. |
+| "Show pictures as thumbnails" / "Bigger thumbnails" | Thumbnails view is per pane: `Ctrl+Shift+F1` (palette **Toggle Thumbnails View**). Its size is a setting: **Settings → General → Thumbnail size**. Preview with `quickthorn-cli settings set ui.thumbnail_size large --dry-run --json`, apply with `quickthorn-cli settings set ui.thumbnail_size large --json`, verify with `quickthorn-cli settings get ui.thumbnail_size --json`. Choices `small` (64 px), `medium` (128 px, default), `large` (256 px). Local folders only; other locations show file-type icons. |
+| "Show image dimensions" / "Show file attributes as a column" | One pane: palette **Choose Column Set** steps Standard → Media → Permissions → Git. New panes: **Settings → General → Default columns**; preview with `quickthorn-cli settings set ui.default_column_set media --dry-run --json`, apply without `--dry-run`. Choices `default`, `media` (Dimensions, filled lazily for visible local images), `permissions` (Attributes from listing flags, no extra reads), `git` (adds nothing yet: the Git status column shows in every set once `vcs.git` is on). |
+| "Thumbnails use too much memory" | **Settings → General → Thumbnail memory limit** (`ui.thumbnail_cache_max_mb`, 8 to 1024 MB, default 64). Preview with `quickthorn-cli settings set ui.thumbnail_cache_max_mb 32 --dry-run --json`. Thumbnails are kept in memory only, never on disk. |
+| "Show a folder tree beside my panes" | Preview with `quickthorn-cli settings set ui.folder_tree shared --dry-run --json`, then apply with `quickthorn-cli settings set ui.folder_tree shared --json` when approved. Use `per_pane` for one tree beside each pane or `off` to hide the panels. In desktop, use **Settings → Appearance → Folder tree**. **Reset to default** selects **Off**. **Cycle Folder Tree Layout** in Commands also saves the choice. See [Folder tree](user-guide.md#folder-tree). |
+| "Use the Windows Explorer right-click menu by default" / "Show TortoiseGit on normal right-click" | **Settings → General → Right-click menu → Windows Explorer menu**. Preview with `quickthorn-cli settings set ui.context_menu system --dry-run --json`. After approval, apply with `quickthorn-cli settings set ui.context_menu system --json` and verify with `quickthorn-cli settings get ui.context_menu --json`. Plain right-click opens Windows Explorer's menu with quick Quickthorn actions at the top (and falls back to Quickthorn's menu for virtual/archive/remote items); `Shift+Right-click` opens Quickthorn's menu. Reset to **Quickthorn menu** with `quickthorn-cli settings set ui.context_menu quickthorn --json`. Ignored on macOS and Linux. |
+| "Show hidden files" | `quickthorn-cli settings set panel.show_hidden true` (new tabs; `Ctrl+H` toggles the current one) |
+| "Make archives orange" | Run `quickthorn-cli colors add --name Archives --color orange --extensions zip,7z --dry-run --json`. After approval, drop `--dry-run` and verify with `quickthorn-cli colors preview <DIR> --json`. Undo with `quickthorn-cli colors remove archives`. |
+| "Remember archive passwords until I quit" | **Settings → Archives → Remember archive passwords → Until Quickthorn closes**. Preview with `quickthorn-cli settings set archive.remember_passwords until_exit --dry-run --json`. After approval, apply with `quickthorn-cli settings set archive.remember_passwords until_exit --json` and verify with `quickthorn-cli settings get archive.remember_passwords --json`. To restore **While the archive is open**, run `quickthorn-cli settings set archive.remember_passwords while_open --json`. A CLI write sets the preference for the next launch. Switching back in a running workspace immediately clears passwords unused by mounts or jobs. |
 | "Sort by newest first" | `settings set panel.sort_key mtime` and `settings set panel.sort_direction desc` |
-| "Open files in VS Code" | `helm-cli settings set tools.editor code` (one executable, no shell syntax) |
-| "Open Find hits at their match in VS Code" | `helm-cli settings set tools.editor_line_args '["--goto","{path}:{line}:{column}"]' --json --dry-run` |
-| "Make Ctrl+F do what it does in Total Commander" | `helm-cli keymap preset vanilla-tc` |
+| "Open files in VS Code" | `quickthorn-cli settings set tools.editor code` (one executable, no shell syntax) |
+| "Open Find hits at their match in VS Code" | `quickthorn-cli settings set tools.editor_line_args '["--goto","{path}:{line}:{column}"]' --json --dry-run` |
+| "Make Ctrl+F do what it does in Total Commander" | `quickthorn-cli keymap preset vanilla-tc` |
 | "Bind a key to a command" | `keymap preview <CHORD> <COMMAND>` to see what it displaces, confirm, then `keymap set` |
-| "Undo my key changes" | `helm-cli keymap reset` (all) or `keymap reset --chord <CHORD>` |
+| "Undo my key changes" | `quickthorn-cli keymap reset` (all) or `keymap reset --chord <CHORD>` |
 | "Stop asking before deleting" | Explain the risk first. Only on an explicit yes: `settings set safety.confirm_permanent_delete false` |
-| "Check my copies" | Preview with `helm-cli settings set transfer.verify true --dry-run --json`. New copy and move requests start with verification enabled. Helm reads the copied data back before publishing it, which takes about twice as long. Reset with `transfer.verify false`. In the app, the palette command **Toggle Verify Copies** (`transfer.verify_toggle`) flips it. |
-| "Make bulk copies and archive extraction as fast as possible" | Explain the tradeoff first (Fast mode skips hidden temporary staging and per-file Undo for brand-new unverified files; overwrites and `--verify` still stay atomic). Only on an explicit yes: preview with `helm-cli settings set performance.write_mode fast --dry-run --json`, then apply without `--dry-run`. For one command only without changing settings, pass `--fast` to `helm-cli copy` or `helm-cli unpack`. Reset with `helm-cli settings set performance.write_mode safe --json` or **Settings → Performance → Write mode for new files → Reset to default**. |
-| "Use fast NTFS volume scanning for space usage on Windows" | Preview with `helm-cli settings set performance.ntfs_mft_scan true --dry-run --json`, then apply without `--dry-run`. Uses the NTFS Master File Table directly when Helm runs as administrator on NTFS drives, and falls back cleanly to the normal parallel scanner otherwise. Reset with `helm-cli settings set performance.ntfs_mft_scan false --json`. |
-| "Limit transfer bandwidth" | Preview with `helm-cli settings set transfer.speed_limit 20M --dry-run --json`. The limit caps the combined speed of all copies and moves, including running transfers. Use `off` or 64 KiB/s through 100 GiB/s. Numbers are bytes per second. `K`, `M`, and `G` use powers of 1024. Reset with `transfer.speed_limit off`. |
-| "Let me undo more steps" / "Undo uses too much space" | Preview with `helm-cli settings set ops.undo_max_steps 50 --dry-run --json` (or `ops.undo_backup_max_mb`). See [Undo history size](#undo-history-size). |
-| "Keep fewer operations in History" | Read `history.keep_days` and `history.keep_jobs` with `helm-cli settings get <field> --json`. Preview a lower limit before saving. See [Operations History retention](#operations-history-retention). |
-| "Don't remember my searches" | `helm-cli settings set find.record_recent_searches false` (clears the history) |
-| "Don't remember the folders I visit" / "Forget my recent folders" | Recent local folders are kept across restarts in `recent-folders.toml` (on by default). Preview with `helm-cli settings set navigation.record_recent_folders false --dry-run --json`; saving it clears the list, deletes the file and reports any file it could not delete. When folder suggestions are on, saving `false` also turns them off and deletes `folder-suggestions.toml`: say so before saving. To only empty the list, run the **Clear Recent Folders** command (`folders.recent_clear`). Turn remembering back on with `navigation.record_recent_folders true`. In the app: **Settings → General → Navigation** |
-| "Show my Git changes" | `helm-cli settings set vcs.git true`, then the person opens **Git Changes** from the toolbar **Tools** menu (Version control). Refused with `Git is unavailable` when Git is not installed: say so and suggest installing Git and restarting Helm. Undo with `vcs.git false` |
-| "Dim ignored Git files" | `helm-cli settings set vcs.git_dim_ignored true`. If Helm says `Needs Git integration`, enable `vcs.git` first. The desktop control is **Settings → Version control → Dim ignored files**. Undo with `helm-cli settings set vcs.git_dim_ignored false` |
-| "Move Git/SVN badges left or right" | Preview with `helm-cli settings set vcs.badge_position left --dry-run --json` (or `right` for the default column after Modified). Applies immediately in file panes. The desktop control is **Settings → Version control → Status badge position**. Reset with `helm-cli settings set vcs.badge_position right` |
-| "Show my SVN changes" | `helm-cli settings set vcs.svn true`, then have the person open **Tools → Version control → SVN Changes**. If the command reports `SVN is unavailable`, install the SVN command-line client and restart Helm. Turn it off with `helm-cli settings set vcs.svn false` |
-| "Turn quick Git/SVN menu actions on or off" / "Disable TortoiseGit quick actions" | **Settings → Version control → Quick VCS actions** (`vcs.quick_actions`, on by default; independent of `vcs.git`/`vcs.svn` CLI scans). Preview with `helm-cli settings set vcs.quick_actions false --dry-run --json`, then apply with `helm-cli settings set vcs.quick_actions false --json` and verify with `helm-cli settings get vcs.quick_actions --json`. Re-enable with `helm-cli settings set vcs.quick_actions true --json` (or **Reset to default**). Test launch resolution headlessly with `helm-cli vcs run <git\|svn> <action> [paths...] --dry-run --json`. |
-| "Pin custom tools or Git/SVN presets to the toolbar" / "Run commands from commands.toml" | **Settings → Tools → User commands** (`commands.toml` in your user config dir + `ui.pinned_commands` in `settings.toml`, max 32 entries, prefix user commands with `user:<id>`). Preview pinning with `helm-cli settings set ui.pinned_commands '["user:git-status"]' --dry-run --json`, then apply without `--dry-run` and verify with `helm-cli settings get ui.pinned_commands --json`. Inspect or dry-run saved commands with `helm-cli user-commands list --json`, `validate --json`, and `run <id> --dry-run --json`. To clear toolbar pins only without deleting `commands.toml`, set `ui.pinned_commands '[]'`. **Reset to default** in Tools empties all saved commands in `commands.toml` and removes `user:` toolbar pins: say so before clicking or ask if the person only wants to unpin toolbar buttons. |
+| "Check my copies" | Preview with `quickthorn-cli settings set transfer.verify true --dry-run --json`. New copy and move requests start with verification enabled. Quickthorn reads the copied data back before publishing it, which takes about twice as long. Reset with `transfer.verify false`. In the app, the palette command **Toggle Verify Copies** (`transfer.verify_toggle`) flips it. |
+| "Make bulk copies and archive extraction as fast as possible" | Explain the tradeoff first (Fast mode skips hidden temporary staging and per-file Undo for brand-new unverified files; overwrites and `--verify` still stay atomic). Only on an explicit yes: preview with `quickthorn-cli settings set performance.write_mode fast --dry-run --json`, then apply without `--dry-run`. For one command only without changing settings, pass `--fast` to `quickthorn-cli copy` or `quickthorn-cli unpack`. Reset with `quickthorn-cli settings set performance.write_mode safe --json` or **Settings → Performance → Write mode for new files → Reset to default**. |
+| "Use fast NTFS volume scanning for space usage on Windows" | Preview with `quickthorn-cli settings set performance.ntfs_mft_scan true --dry-run --json`, then apply without `--dry-run`. Uses the NTFS Master File Table directly when Quickthorn runs as administrator on NTFS drives, and falls back cleanly to the normal parallel scanner otherwise. Reset with `quickthorn-cli settings set performance.ntfs_mft_scan false --json`. |
+| "Limit transfer bandwidth" | Preview with `quickthorn-cli settings set transfer.speed_limit 20M --dry-run --json`. The limit caps the combined speed of all copies and moves, including running transfers. Use `off` or 64 KiB/s through 100 GiB/s. Numbers are bytes per second. `K`, `M`, and `G` use powers of 1024. Reset with `transfer.speed_limit off`. |
+| "Let me undo more steps" / "Undo uses too much space" | Preview with `quickthorn-cli settings set ops.undo_max_steps 50 --dry-run --json` (or `ops.undo_backup_max_mb`). See [Undo history size](#undo-history-size). |
+| "Keep fewer operations in History" | Read `history.keep_days` and `history.keep_jobs` with `quickthorn-cli settings get <field> --json`. Preview a lower limit before saving. See [Operations History retention](#operations-history-retention). |
+| "Don't remember my searches" | `quickthorn-cli settings set find.record_recent_searches false` (clears the history) |
+| "Don't remember the folders I visit" / "Forget my recent folders" | Recent local folders are kept across restarts in `recent-folders.toml` (on by default). Preview with `quickthorn-cli settings set navigation.record_recent_folders false --dry-run --json`; saving it clears the list, deletes the file and reports any file it could not delete. When folder suggestions are on, saving `false` also turns them off and deletes `folder-suggestions.toml`: say so before saving. To only empty the list, run the **Clear Recent Folders** command (`folders.recent_clear`). Turn remembering back on with `navigation.record_recent_folders true`. In the app: **Settings → General → Navigation** |
+| "Show my Git changes" | `quickthorn-cli settings set vcs.git true`, then the person opens **Git Changes** from the toolbar **Tools** menu (Version control). Refused with `Git is unavailable` when Git is not installed: say so and suggest installing Git and restarting Quickthorn. Undo with `vcs.git false` |
+| "Dim ignored Git files" | `quickthorn-cli settings set vcs.git_dim_ignored true`. If Quickthorn says `Needs Git integration`, enable `vcs.git` first. The desktop control is **Settings → Version control → Dim ignored files**. Undo with `quickthorn-cli settings set vcs.git_dim_ignored false` |
+| "Move Git/SVN badges left or right" | Preview with `quickthorn-cli settings set vcs.badge_position left --dry-run --json` (or `right` for the default column after Modified). Applies immediately in file panes. The desktop control is **Settings → Version control → Status badge position**. Reset with `quickthorn-cli settings set vcs.badge_position right` |
+| "Show my SVN changes" | `quickthorn-cli settings set vcs.svn true`, then have the person open **Tools → Version control → SVN Changes**. If the command reports `SVN is unavailable`, install the SVN command-line client and restart Quickthorn. Turn it off with `quickthorn-cli settings set vcs.svn false` |
+| "Turn quick Git/SVN menu actions on or off" / "Disable TortoiseGit quick actions" | **Settings → Version control → Quick VCS actions** (`vcs.quick_actions`, on by default; independent of `vcs.git`/`vcs.svn` CLI scans). Preview with `quickthorn-cli settings set vcs.quick_actions false --dry-run --json`, then apply with `quickthorn-cli settings set vcs.quick_actions false --json` and verify with `quickthorn-cli settings get vcs.quick_actions --json`. Re-enable with `quickthorn-cli settings set vcs.quick_actions true --json` (or **Reset to default**). Test launch resolution headlessly with `quickthorn-cli vcs run <git\|svn> <action> [paths...] --dry-run --json`. |
+| "Pin custom tools or Git/SVN presets to the toolbar" / "Run commands from commands.toml" | **Settings → Tools → User commands** (`commands.toml` in your user config dir + `ui.pinned_commands` in `settings.toml`, max 32 entries, prefix user commands with `user:<id>`). Preview pinning with `quickthorn-cli settings set ui.pinned_commands '["user:git-status"]' --dry-run --json`, then apply without `--dry-run` and verify with `quickthorn-cli settings get ui.pinned_commands --json`. Inspect or dry-run saved commands with `quickthorn-cli user-commands list --json`, `validate --json`, and `run <id> --dry-run --json`. To clear toolbar pins only without deleting `commands.toml`, set `ui.pinned_commands '[]'`. **Reset to default** in Tools empties all saved commands in `commands.toml` and removes `user:` toolbar pins: say so before clicking or ask if the person only wants to unpin toolbar buttons. |
 
 The editor line setting passes each array item as one argument. Use `{path}`
 for the file, `{line}` for the one-based line and `{column}` for the one-based
-column, which defaults to 1. Helm appends the file path if no template includes
+column, which defaults to 1. Quickthorn appends the file path if no template includes
 `{path}`. Use a nonempty JSON array of nonempty strings with no control characters.
 The three placeholders above are the supported names. Drop `--dry-run` to save.
 Set the value to `null` to restore ordinary file opening. In TOML, omit the key
 to leave the setting unset.
 
-The full list of fields, values and defaults is in [running-helm.md](running-helm.md)
+The full list of fields, values and defaults is in [running-quickthorn.md](running-quickthorn.md)
 § Settings fields.
 
 ## Remote and archive edits
 
-`tools.remote_edit_sync_mode` defaults to `prompt`: Helm asks before writing an
+`tools.remote_edit_sync_mode` defaults to `prompt`: Quickthorn asks before writing an
 edited copy back. `auto` saves back automatically only if the source has not
 changed. A conflict still requires confirmation. `tools.remote_edit_max_bytes`
 limits the size of one file opened for editing this way. It accepts a positive
@@ -114,24 +114,24 @@ integer in bytes and defaults to `67108864` (64 MiB).
 
 ## Performance
 
-`performance.write_mode` controls how Helm writes brand-new files during copy and archive extraction:
+`performance.write_mode` controls how Quickthorn writes brand-new files during copy and archive extraction:
 
 - `safe` (default): writes to a hidden temporary file, renames atomically, and captures per-file Undo proofs.
 - `fast` (opt-in): writes brand-new unverified files directly for maximum speed on many small files. Overwriting existing files and `--verify` transfers always stay staged and atomic, conflict checks stay atomic, and cancelled writes clean up partial files, but Undo is unavailable for files created in Fast mode and an abrupt process crash can leave a partial new file.
 
-Preview with `helm-cli settings set performance.write_mode fast --dry-run --json` and verify after saving with `helm-cli settings get performance.write_mode --json`. For a single CLI transfer without changing saved settings, pass `--fast` (or `--no-fast` to force Safe mode) to `helm-cli copy` or `helm-cli unpack`. In desktop and terminal Settings, open **Settings → Performance**.
+Preview with `quickthorn-cli settings set performance.write_mode fast --dry-run --json` and verify after saving with `quickthorn-cli settings get performance.write_mode --json`. For a single CLI transfer without changing saved settings, pass `--fast` (or `--no-fast` to force Safe mode) to `quickthorn-cli copy` or `quickthorn-cli unpack`. In desktop and terminal Settings, open **Settings → Performance**.
 
-`performance.ntfs_mft_scan` accepts `false` (default) or `true`. When enabled on Windows NTFS drives running with administrator privileges (or when `HELM_NTFS_MFT_SCAN=1` is set), Helm can scan the volume MFT directly; unprivileged runs, non-NTFS drives, and macOS/Linux fall back transparently to the normal parallel scanner.
+`performance.ntfs_mft_scan` accepts `false` (default) or `true`. When enabled on Windows NTFS drives running with administrator privileges (or when `QUICKTHORN_NTFS_MFT_SCAN=1` is set), Quickthorn can scan the volume MFT directly; unprivileged runs, non-NTFS drives, and macOS/Linux fall back transparently to the normal parallel scanner.
 
 ## Operations History retention
 
 `history.keep_days` accepts whole days from 0 to 3650 and defaults to 90.
 Use 0 for no age limit. `history.keep_jobs` accepts 10 to 100,000 finished
-jobs and defaults to 1,000. Both limits apply when Helm opens the queue.
+jobs and defaults to 1,000. Both limits apply when Quickthorn opens the queue.
 
-Preview with `helm-cli settings set history.keep_jobs 100 --dry-run --json`.
+Preview with `quickthorn-cli settings set history.keep_jobs 100 --dry-run --json`.
 The `removed` count shows how many finished jobs would leave History.
-The preview reads the platform queue by default. Set `HELM_QUEUE_DIR` to
+The preview reads the platform queue by default. Set `QUICKTHORN_QUEUE_DIR` to
 the directory passed to `--queue` when previewing a custom queue.
 
 Drop `--dry-run` to save. A successful CLI save reports
@@ -140,7 +140,7 @@ keeps jobs needed for pending backup cleanup.
 
 In desktop, use **Settings → General → History**: **Keep history for** (days,
 or **Forever** for 0) and **Keep at most** (entries). A lower value is
-previewed first; when it would remove entries, Helm asks before saving.
+previewed first; when it would remove entries, Quickthorn asks before saving.
 **Reset to default** restores 90 days or 1,000 entries.
 
 ## Undo history size
@@ -151,20 +151,20 @@ operation replaced: 1 to 1048576, default 512. Tell the person that lowering eit
 value permanently drops the oldest undo steps; raising them keeps more history and
 uses more disk.
 
-Preview with `helm-cli settings set ops.undo_max_steps 50 --dry-run --json`, which
+Preview with `quickthorn-cli settings set ops.undo_max_steps 50 --dry-run --json`, which
 prints the before and after values and writes nothing. Drop `--dry-run` to save. A
 change made inside the desktop or terminal app applies at once. A change saved with
-`helm-cli` applies the next time a queue opens, so an app that is already running
+`quickthorn-cli` applies the next time a queue opens, so an app that is already running
 picks it up after a restart. Read the values back with
-`helm-cli settings get ops.undo_max_steps --json`. Restore the defaults with
+`quickthorn-cli settings get ops.undo_max_steps --json`. Restore the defaults with
 `ops.undo_max_steps 20` and `ops.undo_backup_max_mb 512`. A value outside the range
 is refused with `SettingsInvalidChoice`, and the reason names the accepted range.
 
 ## Reading and previewing settings
 
-- `helm-cli settings show --json` prints the settings snapshot (plus `vcs`).
-- `helm-cli settings get ui.folder_tree --json` reads one setting as `{"field", "value"}`.
-- Preview a change first: `helm-cli settings set <field> <value> --dry-run --json`
+- `quickthorn-cli settings show --json` prints the settings snapshot (plus `vcs`).
+- `quickthorn-cli settings get ui.folder_tree --json` reads one setting as `{"field", "value"}`.
+- Preview a change first: `quickthorn-cli settings set <field> <value> --dry-run --json`
   prints `{"field", "before", "value", "dry_run": true}` and writes nothing.
 - A real `settings set <field> <value> --json` prints `{"field", "value", "dry_run": false}`,
   plus `"recent_searches_cleared": true` when turning off `find.record_recent_searches`
@@ -181,12 +181,12 @@ is refused with `SettingsInvalidChoice`, and the reason names the accepted range
   and `trash.empty`) always requires confirmation and is not controlled by any setting.
 - `find.use_system_index` takes `auto` (default) or `off`. `auto` uses the
   system index for supported name searches in covered local folders and searches
-  other folders directly. Results can lag behind the disk. Helm checks every
-  hit and reports the source. Run `helm-cli find index-status --root . --json`
+  other folders directly. Results can lag behind the disk. Quickthorn checks every
+  hit and reports the source. Run `quickthorn-cli find index-status --root . --json`
   to check availability and coverage for the current folder. Run
-  `helm-cli settings set find.use_system_index off --dry-run --json`
+  `quickthorn-cli settings set find.use_system_index off --dry-run --json`
   to preview the setting without writing it. For one search that must use the
-  index, pass `--index require` to `helm-cli find`.
+  index, pass `--index require` to `quickthorn-cli find`.
 
 ## File colour requests
 
@@ -194,24 +194,24 @@ Use these examples in a scratch folder containing `sample.zip` and `sample.txt`.
 Start without a `file-colors.toml` there and run the commands in order.
 
 ```bash
-helm-cli colors list --file-colors-store ./file-colors.toml --json
-helm-cli colors add --id archives --name Archives --color orange --kind file --extensions zip,7z --file-colors-store ./file-colors.toml --dry-run --json
+quickthorn-cli colors list --file-colors-store ./file-colors.toml --json
+quickthorn-cli colors add --id archives --name Archives --color orange --kind file --extensions zip,7z --file-colors-store ./file-colors.toml --dry-run --json
 ```
 
 The dry run checks the rule and shows the current and proposed rules. After the
 person approves, save by running the same command without `--dry-run`.
 
 ```bash
-helm-cli colors add --id archives --name Archives --color orange --kind file --extensions zip,7z --file-colors-store ./file-colors.toml --json
+quickthorn-cli colors add --id archives --name Archives --color orange --kind file --extensions zip,7z --file-colors-store ./file-colors.toml --json
 ```
 
 | The person says | Do |
 | --- | --- |
-| "Can you make archives blue?" | `helm-cli colors edit archives --color blue --file-colors-store ./file-colors.toml --dry-run --json` |
-| "Can you turn off that rule?" | `helm-cli colors disable archives --file-colors-store ./file-colors.toml --dry-run --json` |
-| "Check this rules file." | `helm-cli colors check ./file-colors.toml --file-colors-store ./file-colors.toml --json` |
-| "Which rule colours the files in this folder?" | `helm-cli colors preview . --len 20 --file-colors-store ./file-colors.toml --json` |
-| "Include the colours in a JSON listing." | `helm-cli ls . --len 20 --file-colors-store ./file-colors.toml --json` |
+| "Can you make archives blue?" | `quickthorn-cli colors edit archives --color blue --file-colors-store ./file-colors.toml --dry-run --json` |
+| "Can you turn off that rule?" | `quickthorn-cli colors disable archives --file-colors-store ./file-colors.toml --dry-run --json` |
+| "Check this rules file." | `quickthorn-cli colors check ./file-colors.toml --file-colors-store ./file-colors.toml --json` |
+| "Which rule colours the files in this folder?" | `quickthorn-cli colors preview . --len 20 --file-colors-store ./file-colors.toml --json` |
+| "Include the colours in a JSON listing." | `quickthorn-cli ls . --len 20 --file-colors-store ./file-colors.toml --json` |
 
 The preview reports matches in `window.rows`. A JSON listing reports them in
 `rows`. A matching row gives the winning slot and rule ID in `file_color`.
@@ -221,17 +221,17 @@ rules and platform limits.
 
 ## Developer Storage
 
-Start with `helm-cli managed protect status --json`. Ask for an approved local
+Start with `quickthorn-cli managed protect status --json`. Ask for an approved local
 folder and a free-space goal. Do not install hooks or change temporary paths.
 Preview the complete scope, then apply the same options only after approval.
 
 ```powershell
-helm-cli managed protect configure --watch S:\Projects --keep-free 15G --dry-run --json
-helm-cli managed protect configure --watch S:\Projects --keep-free 15G --plan TOKEN --yes --json
-helm-cli managed protect scan --offset 0 --limit 20 --json
-helm-cli managed protect clean --dry-run --json
-helm-cli managed protect check --dry-run --json
-helm-cli managed protect disable --dry-run --json
+quickthorn-cli managed protect configure --watch S:\Projects --keep-free 15G --dry-run --json
+quickthorn-cli managed protect configure --watch S:\Projects --keep-free 15G --plan TOKEN --yes --json
+quickthorn-cli managed protect scan --offset 0 --limit 20 --json
+quickthorn-cli managed protect clean --dry-run --json
+quickthorn-cli managed protect check --dry-run --json
+quickthorn-cli managed protect disable --dry-run --json
 ```
 
 By default configure schedules monitoring only. Use `--manual` for on-demand
@@ -247,17 +247,17 @@ within ten minutes. Obtain explicit consent first. `cancel --yes` revokes
 pending batches. Already removed files cannot be restored. An interrupted
 operation requires a fresh review.
 
-For a participating job use `helm-cli managed protect run --volume S:\Projects
---growth 6G -- cargo build`. Repeat both options for multiple drives. Helm
+For a participating job use `quickthorn-cli managed protect run --volume S:\Projects
+--growth 6G -- cargo build`. Repeat both options for multiple drives. Quickthorn
 passes the command's output and exit status through. Use `--wait 300` before the command to wait up to five minutes for
-space. If another check is active, Helm still measures capacity and can start a
+space. If another check is active, Quickthorn still measures capacity and can start a
 job that fits. A waiting job retries admission and any skipped recovery check.
 The full growth estimate stays reserved until the job exits, including bytes
 already written. Ctrl+C cancels a waiting request before launch. Review
 uncertain owners before using `release --job ID --dry-run`.
 Confirm with `--yes` only after independently checking that all children exited.
 
-Use `helm-cli managed protect tools --json` to see installation evidence,
+Use `quickthorn-cli managed protect tools --json` to see installation evidence,
 selection and existing paths. A new installation gets monitoring in approved
 folders only. Set `--exclude jest,vitest` to replace the exclusions or
 `--exclude none` to clear them. Use `--protect-folder PATH` for exceptions.
@@ -272,9 +272,9 @@ unchanged owned setting with `--restore npm`. Already running tools can
 retain old environment values until restarted. No global temp changes are needed.
 
 ```powershell
-helm-cli managed protect run --volume S:\Dev --growth 2G --tool cargo --repo S:\Projects\app --dry-run
-helm-cli managed protect run --volume S:\Dev --growth 2G --tool cargo --repo S:\Projects\app -- cargo build
-helm-cli managed protect run --volume S:\Dev --growth 1G --tool jest --repo S:\Projects\app -- npm test
+quickthorn-cli managed protect run --volume S:\Dev --growth 2G --tool cargo --repo S:\Projects\app --dry-run
+quickthorn-cli managed protect run --volume S:\Dev --growth 2G --tool cargo --repo S:\Projects\app -- cargo build
+quickthorn-cli managed protect run --volume S:\Dev --growth 1G --tool jest --repo S:\Projects\app -- npm test
 ```
 
 Estimate actual growth and include the output volume. A test launch gets a
@@ -289,8 +289,8 @@ machines. A replacement folder needs fresh approval.
 
 ## Managed folders
 
-Read the current settings with `helm-cli managed config show --json` and the
-setting descriptions with `helm-cli managed describe --json`. Helm keeps
+Read the current settings with `quickthorn-cli managed config show --json` and the
+setting descriptions with `quickthorn-cli managed describe --json`. Quickthorn keeps
 portable settings in `managed.toml` and paths for this machine in
 `managed.local.toml`. A location without a path is inactive on this machine.
 
@@ -315,7 +315,7 @@ New unified-root, auto-pruning, and session settings (all reachable via
 - `root.ID.layout` — `by-kind` (per-type subfolders inside one root) or `flat` (direct children; legacy default).
 - `kind.TYPE.auto_quarantine`, `kind.TYPE.auto_purge` — `true` or `false` (default `false`). **Ask explicitly before turning on unattended movement or deletion.**
 - `root.ID.auto_quarantine`, `root.ID.auto_purge` — `true`, `false`, or `unset` (inherits the folder type's rule). **Ask explicitly before enabling.**
-- `sessions.auto_env` — `true` or `false` (default `false`; turned on by `--auto-configure-tools`). Injects managed paths automatically into Helm-launched terminals (`F9`) and Command Dock runs.
+- `sessions.auto_env` — `true` or `false` (default `false`; turned on by `--auto-configure-tools`). Injects managed paths automatically into Quickthorn-launched terminals (`F9`) and Command Dock runs.
 
 Set or reset `root.ID.retain_days` with `managed config set` or `managed config
 reset`, both with `--dry-run --json` for a preview. Reset restores the shared
@@ -329,17 +329,17 @@ change or reset. A location that inherits its type's keep time shows the file th
 supplies it. Use **Stop managing** to remove a location from the report. Its
 folders and files stay where they are.
 
-Use `helm-cli managed scan PATH --out PLAN.json --json` (read-only) to find
+Use `quickthorn-cli managed scan PATH --out PLAN.json --json` (read-only) to find
 existing build caches, test output, and optional scratch folders (`--include-scratch`)
 outside managed locations. Review the recommended actions (`move`,
 `move_and_link`, `watch_in_place`, `skip`), preview with
 `managed intake PLAN.json --dry-run --json`, and only run without `--dry-run`
 after the person approves. Relocated folders run through the operation queue
-and can be reversed with `helm-cli undo --queue QUEUE_PATH`.
+and can be reversed with `quickthorn-cli undo --queue QUEUE_PATH`.
 
-Run `helm-cli managed wiring status --json` without asking: it is read-only and
+Run `quickthorn-cli managed wiring status --json` without asking: it is read-only and
 shows, per item (`user-env`, `system-temp`, `shell-hook:<shell>`,
-`claude-hook`, `folders`), what Helm wants, what the user environment holds and
+`claude-hook`, `folders`), what Quickthorn wants, what the user environment holds and
 what the current process sees. `restartNeeded: true` means programs started
 before the change (the agent itself included) must be restarted. Preview a fix
 with `wiring repair --dry-run --json` (each item has `previous` and the
@@ -350,25 +350,25 @@ a pinned managed folder; warn that programs cannot write temp files when that
 drive is missing at sign-in, and never turn it on without the person's
 agreement. Limit a repair to items with `--only ID[,ID]`.
 
-Use `helm-cli managed shell-hook print --shell powershell|pwsh|bash|zsh|fish --json` to
+Use `quickthorn-cli managed shell-hook print --shell powershell|pwsh|bash|zsh|fish --json` to
 inspect one shell hook, `shell-hook install --dry-run --json`
 to preview edits to the person's shell profile, and `shell-hook remove --json`
 to undo it cleanly (restoring the original profile byte-for-byte).
 
-Run `helm-cli managed plan --json` without asking to preview cleanup. The
+Run `quickthorn-cli managed plan --json` without asking to preview cleanup. The
 command is read-only unless you pass `--out FILE` to save a copy. Nothing is
 moved or deleted. **Set aside** (`quarantine`) means the folder passed the
 planning checks. **Keep** (`keep`) means it should stay in place.
-**Report only** (`report-only`) means Helm lacks a valid folder note tied to
+**Report only** (`report-only`) means Quickthorn lacks a valid folder note tied to
 that path. Review the reasons before suggesting any cleanup.
 
-Run `helm-cli managed purge --json` to preview quarantine cleanup. Confirm
+Run `quickthorn-cli managed purge --json` to preview quarantine cleanup. Confirm
 permanent deletion with `--yes` or send eligible folders to the system trash
 with `--trash`. The report counts logical regular-file bytes removed, so the
 volume's free-space change may differ for sparse files and hard links. Sending
 folders to trash reports zero bytes freed.
 
-Run `helm-cli managed recover --json` to reconcile an interrupted apply and
+Run `quickthorn-cli managed recover --json` to reconcile an interrupted apply and
 show where the folder ended up. Recovery can run after the saved plan expires.
 `managed report --json` shows pending locations and keeps their receipts on
 disk. Apply, restore and confirmed purge also check for interrupted applies
@@ -378,9 +378,9 @@ quarantine for you to review before a later purge.
 | The person says | Do |
 | --- | --- |
 | “Put all my build caches, scratch, and worktrees in one folder and set up my tools” | Preview with `managed config add-location main --path PATH --mode allocate --kinds all --auto-configure-tools --dry-run --json`, confirm, then drop `--dry-run`. |
-| “Automatically set managed paths in Helm terminals” | Preview `managed config set sessions.auto_env true --dry-run --json`, confirm, then apply. Undo with `false`. |
+| “Automatically set managed paths in Quickthorn terminals” | Preview `managed config set sessions.auto_env true --dry-run --json`, confirm, then apply. Undo with `false`. |
 | “Also set managed paths in my outside PowerShell / Bash / Zsh / Fish terminals” | Preview `managed shell-hook install --shell SHELL --dry-run --json`, confirm, then drop `--dry-run`. Undo with `managed shell-hook remove --shell SHELL`. |
-| “Find my existing build caches and move them into my managed folder” | Run `managed scan PATH --out PLAN.json --json`, show candidates and actions, confirm, then run `managed intake PLAN.json --queue QUEUE_PATH --json`. Undo with `helm-cli undo --queue QUEUE_PATH`. |
+| “Find my existing build caches and move them into my managed folder” | Run `managed scan PATH --out PLAN.json --json`, show candidates and actions, confirm, then run `managed intake PLAN.json --queue QUEUE_PATH --json`. Undo with `quickthorn-cli undo --queue QUEUE_PATH`. |
 | “Auto-quarantine old temporary folders” | Explain the risk first. Only on an explicit yes: `managed config set kind.tmp.auto_quarantine true --dry-run --json`, then apply. Undo with `false`. |
 | “Watch this location” | `managed config add-root ID --path PATH --mode observe` |
 | “Create scratch folders here” | Add the location with `--mode allocate`, or use `managed config set root.ID.mode allocate` |
@@ -403,16 +403,16 @@ The desktop now uses Developer Storage. Inspect legacy effects under **Previous
 settings** and edit legacy policies through the CLI. Keep existing mappings
 when retiring individual hooks. Avoid `--auto-configure-tools` for drive monitoring.
 
-Use `helm-cli managed config remove-missing --dry-run --json` to list missing
+Use `quickthorn-cli managed config remove-missing --dry-run --json` to list missing
 locations in `missingLocations`. The field is absent if none qualify. Run without
 `--dry-run` to remove the currently eligible settings entries. The CLI checks
 again on each invocation. No files are deleted. Locations used by sessions,
 unmapped locations and paths with unavailable parents are excluded.
 
-Run `helm-cli managed run-scheduled --json` to execute the scheduled check immediately and update `last-report.json`. Under default settings it writes `last-report.json` and changes nothing. Desktop and terminal show a calm startup notice from `last-report.json` when folders are ready to quarantine or a location's volume is below `low_free_space_bytes`. Review the separate daily job before changing legacy quarantine or purge policies.
+Run `quickthorn-cli managed run-scheduled --json` to execute the scheduled check immediately and update `last-report.json`. Under default settings it writes `last-report.json` and changes nothing. Desktop and terminal show a calm startup notice from `last-report.json` when folders are ready to quarantine or a location's volume is below `low_free_space_bytes`. Review the separate daily job before changing legacy quarantine or purge policies.
 
 Use `managed config set policy.max_retain_days DAYS` to change the upper limit.
-Each type's keep period must fit within that limit. See [running Helm](running-helm.md#managed-folders).
+Each type's keep period must fit within that limit. See [running Quickthorn](running-quickthorn.md#managed-folders).
 
 Always-keep patterns match whole folder names, ignoring case. Use `*` for any
 number of characters or `?` for one character. Patterns in both settings files

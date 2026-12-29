@@ -1,20 +1,20 @@
 # file-interchange Specification
 
 ## Purpose
-Define how files move between Helm and other applications through the system clipboard and drag and drop, without losing or duplicating the originals.
+Define how files move between Quickthorn and other applications through the system clipboard and drag and drop, without losing or duplicating the originals.
 
 ## Requirements
 
 ### Requirement: Native file clipboard interoperability
 The desktop SHALL offer Copy, Cut and Paste for files using native file-list clipboard formats on supported desktop platforms. Selection SHALL take precedence over cursor, empty or stale sources SHALL be refused, and OS handoffs SHALL require real OS-accessible paths. Requests SHALL be bounded by count and bytes and preserve exact paths. Ctrl+C/X/V SHALL apply to files only when a text-editing control does not own the input.
 
-#### Scenario: Copy between Helm and the system file manager
+#### Scenario: Copy between Quickthorn and the system file manager
 - **WHEN** files are copied in either application and pasted into the other
 - **THEN** the receiving application obtains the exact file paths and copies the files without deleting the sources
 
 #### Scenario: Windows clipboard offers copy and shortcut creation
 - **WHEN** a native Windows file list specifies both `DROPEFFECT_COPY` and `DROPEFFECT_LINK` as its preferred drop effect
-- **THEN** Helm accepts the offer as a copy and preserves the source files
+- **THEN** Quickthorn accepts the offer as a copy and preserves the source files
 
 #### Scenario: Cut is a deferred move
 - **WHEN** Cut is invoked and paste is cancelled, refused, or fails
@@ -22,14 +22,14 @@ The desktop SHALL offer Copy, Cut and Paste for files using native file-list cli
 
 #### Scenario: Accepted Cut cannot submit a second move
 - **WHEN** a pasted Cut has returned an accepted queue job and the same offer is pasted again
-- **THEN** Helm refers to that job without resubmitting or automatically resuming it, including after failure, cancellation or a partial result
+- **THEN** Quickthorn refers to that job without resubmitting or automatically resuming it, including after failure, cancellation or a partial result
 
 #### Scenario: Clipboard replacement survives completion
 - **WHEN** a move completes after another application or user action has replaced the clipboard
 - **THEN** reconciliation preserves that replacement; automatic clearing is allowed only where the platform can preserve ownership atomically, after completion without skipped or failed items
 
 ### Requirement: Imports use queued operations
-Clipboard pastes and external file drops SHALL submit explicit sources and a captured destination through Helm's existing operation engine. Conflict decisions, errors, progress and supported undo SHALL retain existing semantics. A stale destination SHALL be refused rather than silently redirected. Clipboard URLs or arbitrary text MUST NOT become shell instructions or implicit remote downloads.
+Clipboard pastes and external file drops SHALL submit explicit sources and a captured destination through Quickthorn's existing operation engine. Conflict decisions, errors, progress and supported undo SHALL retain existing semantics. A stale destination SHALL be refused rather than silently redirected. Clipboard URLs or arbitrary text MUST NOT become shell instructions or implicit remote downloads.
 
 #### Scenario: Paste creates a real queued copy
 - **WHEN** an external file list is pasted into the active pane
@@ -41,18 +41,18 @@ Clipboard pastes and external file drops SHALL submit explicit sources and a cap
 
 #### Scenario: Unsupported data does no work
 - **WHEN** malformed file lists, unsupported URI schemes, or invalid destinations are submitted
-- **THEN** Helm reports an actionable refusal and creates no mutation job
+- **THEN** Quickthorn reports an actionable refusal and creates no mutation job
 
 ### Requirement: OS drag handoffs
-Helm SHALL export OS-accessible files through native file drag data and accept external OS file drops at a hovered real child directory or, over background/ordinary files, the pane's current directory. External imports SHALL default to copy when the platform does not reliably expose move intent. Export cancellation SHALL not delete sources. Existing internal copy and Shift-move behavior SHALL remain available, with temporary feedback naming the actual destination and no hover-to-open folder navigation. Synthetic parent rows SHALL refuse drops. Core SHALL validate the captured destination and refuse stale/replaced targets rather than redirecting to the pane root.
+Quickthorn SHALL export OS-accessible files through native file drag data and accept external OS file drops at a hovered real child directory or, over background/ordinary files, the pane's current directory. External imports SHALL default to copy when the platform does not reliably expose move intent. Export cancellation SHALL not delete sources. Existing internal copy and Shift-move behavior SHALL remain available, with temporary feedback naming the actual destination and no hover-to-open folder navigation. Synthetic parent rows SHALL refuse drops. Core SHALL validate the captured destination and refuse stale/replaced targets rather than redirecting to the pane root.
 
 #### Scenario: Drag to another application
-- **WHEN** a local file is dragged from Helm into an editor or upload target
+- **WHEN** a local file is dragged from Quickthorn into an editor or upload target
 - **THEN** the target receives a native file reference, and cancellation leaves the source untouched
 
 #### Scenario: External drop into a pane
 - **WHEN** OS file paths are dropped over a pane
-- **THEN** Helm queues a copy to the captured hovered child directory or pane directory according to the drop position and clears drop feedback on every terminal path
+- **THEN** Quickthorn queues a copy to the captured hovered child directory or pane directory according to the drop position and clears drop feedback on every terminal path
 
 #### Scenario: External drop uses the highlighted child
 - **WHEN** native OS file paths are dropped on a valid child directory
@@ -60,7 +60,7 @@ Helm SHALL export OS-accessible files through native file drag data and accept e
 
 ### Requirement: Pending cut is visible without becoming selection state
 
-Native Copy/Cut staging SHALL retain file marks. While Helm can identify its owned Cut offer, the source rows SHALL show a pending-cut state distinct from selection, including an accessible description. Completed moved sources SHALL lose that state; outstanding sources SHALL remain identifiable until the offer is replaced or cleared. Re-pasting an accepted Cut SHALL refer to its existing job, never submit a second destructive move. Completion MUST NOT overwrite a newer clipboard owner; clipboard clearing SHALL retain the existing atomic-ownership restriction.
+Native Copy/Cut staging SHALL retain file marks. While Quickthorn can identify its owned Cut offer, the source rows SHALL show a pending-cut state distinct from selection, including an accessible description. Completed moved sources SHALL lose that state; outstanding sources SHALL remain identifiable until the offer is replaced or cleared. Re-pasting an accepted Cut SHALL refer to its existing job, never submit a second destructive move. Completion MUST NOT overwrite a newer clipboard owner; clipboard clearing SHALL retain the existing atomic-ownership restriction.
 
 #### Scenario: Cut does not delete or clear marks
 - **WHEN** the user cuts marked files but has not pasted
@@ -91,11 +91,11 @@ Native Copy/Cut staging SHALL retain file marks. While Helm can identify its own
 - **THEN** the proven successful sources lose pending-cut state while skipped sources retain it, independently of the current selection and cursor
 
 ### Requirement: Favorites are a drop target that never deletes sources
-Drags that start in Helm and external OS file drags SHALL be droppable on available favorites through the toolbar Favorites drop menu.
+Drags that start in Quickthorn and external OS file drags SHALL be droppable on available favorites through the toolbar Favorites drop menu.
 
-At drop time, Helm SHALL complete the OS drag handshake as a copy handoff that never asks the source application to delete its items. This SHALL hold whatever the later transfer request outcome, and even when that request is a Move.
+At drop time, Quickthorn SHALL complete the OS drag handshake as a copy handoff that never asks the source application to delete its items. This SHALL hold whatever the later transfer request outcome, and even when that request is a Move.
 
-Dropped external paths SHALL be validated under the existing file-interchange rules and handoff bounds before any request opens. The bounds are 16,384 entries and 8 MiB of encoded paths. A drag that started in Helm SHALL use the chosen set recorded when the drag started.
+Dropped external paths SHALL be validated under the existing file-interchange rules and handoff bounds before any request opens. The bounds are 16,384 entries and 8 MiB of encoded paths. A drag that started in Quickthorn SHALL use the chosen set recorded when the drag started.
 
 Hovering the drop menu SHALL NOT navigate a pane, open a folder or resolve anything beyond in-memory favorite records. Malformed, oversized or unsupported drop data SHALL be refused with an actionable reason. No transfer request SHALL open in that case.
 
@@ -103,9 +103,9 @@ Hovering the drop menu SHALL NOT navigate a pane, open a folder or resolve anyth
 - **WHEN** files from another application are dropped on a favorite and the transfer request is then cancelled
 - **THEN** the drag handshake was completed without a delete request, the source application's files remain, and no job exists
 
-#### Scenario: A Helm Shift-drop moves only after confirmation
-- **WHEN** a drag that started in a Helm pane is Shift-dropped on a favorite and the Move request is confirmed
-- **THEN** Helm's job moves the recorded items, and the OS handshake never asked any source application to delete them
+#### Scenario: A Quickthorn Shift-drop moves only after confirmation
+- **WHEN** a drag that started in a Quickthorn pane is Shift-dropped on a favorite and the Move request is confirmed
+- **THEN** Quickthorn's job moves the recorded items, and the OS handshake never asked any source application to delete them
 
 #### Scenario: Invalid drop data opens nothing
 - **WHEN** a drop on a favorite carries a malformed file list, an unsupported URI scheme or more entries than the handoff bound
@@ -113,7 +113,7 @@ Hovering the drop menu SHALL NOT navigate a pane, open a folder or resolve anyth
 
 ### Requirement: Windows network file imports
 
-On Windows, clipboard paste and external file drop SHALL accept valid native UNC paths, including their extended-length form, as explicit sources. Helm SHALL access them through the OS filesystem using the supplied server and share. Path conversion SHALL perform no network I/O.
+On Windows, clipboard paste and external file drop SHALL accept valid native UNC paths, including their extended-length form, as explicit sources. Quickthorn SHALL access them through the OS filesystem using the supplied server and share. Path conversion SHALL perform no network I/O.
 
 #### Scenario: Copy a file from a share without a drive letter
 
@@ -123,4 +123,4 @@ On Windows, clipboard paste and external file drop SHALL accept valid native UNC
 #### Scenario: Refuse malformed Windows network paths
 
 - **WHEN** a source is a device path, a URL or contains a dot segment
-- **THEN** Helm refuses the import before submitting a mutation job
+- **THEN** Quickthorn refuses the import before submitting a mutation job

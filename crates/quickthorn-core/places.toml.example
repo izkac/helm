@@ -1,0 +1,45 @@
+# Shared navigation shortcuts: copy this example to a project's .quickthorn/places.toml.
+# Quickthorn reads that file; its project commands never write it or run anything.
+# Only version, [[place]], label, target and optional group are allowed.
+# Unknown fields, including name, commands, shell, URLs, scripts, keys and view
+# presets, invalidate the whole file. There are no project Quick keys or bindings.
+#
+# Discovery applies only to local Local/System folders. The nearest nested file
+# wins: no merge with ancestors, and no fallback if the nearest file is invalid.
+# A .quickthorn directory without places.toml does not count; discovery continues up.
+#
+# Limits: UTF-8 TOML, 64 KiB file, 0..100 places, at most 16 distinct groups.
+# Required version = 1; each place requires label and target, with optional group.
+# Labels: 1..128 UTF-8 bytes; groups: 1..64. Neither may be blank or contain
+# controls or bidirectional formatting characters. Duplicate labels are allowed;
+# duplicate targets are invalid. Any error means zero entries, with at most
+# 16 diagnostics of at most 256 bytes each, including any input excerpt.
+#
+# Targets are literal paths relative to the logical project root. Use '/' between
+# segments; a whole '.' means the root. No alias, variable or template expansion.
+# Limits: 1,024 UTF-8 bytes, at most 32 segments, at most 255 bytes per segment.
+# Rejected forms (comments only): empty/dot/parent segments such as docs//guide,
+# docs/./guide or ../private; absolute paths; any backslash or colon; a leading
+# '~', '@', '$' or '%'; controls; any of <>"|?*; segments ending in a space or dot.
+# Reserved device basenames are rejected in any case, with or without extensions:
+# CON, PRN, AUX, NUL, COM1..COM9 and LPT1..LPT9. Rules are the same on every OS.
+#
+# A missing target stays listed; opening it reports missing without moving panes.
+# Links/junctions below the project root are refused when opening a place. The
+# root may have been reached through a link the user chose. Discovery refuses
+# linked .quickthorn directories and linked or special places.toml files.
+
+version = 1
+
+[[place]]
+label = "Project root"
+target = "."
+
+[[place]]
+label = "Docs"
+target = "docs"
+
+[[place]]
+label = "Release build"
+target = "target/release"
+group = "Build"

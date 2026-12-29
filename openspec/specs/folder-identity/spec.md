@@ -1,7 +1,7 @@
 # folder-identity Specification
 
 ## Purpose
-Lets Helm recognize a local folder after it is renamed or moved on the same volume by recording and later resolving an operating-system file identity, with an honest per-platform support matrix and strict confinement to the volume the identity came from.
+Lets Quickthorn recognize a local folder after it is renamed or moved on the same volume by recording and later resolving an operating-system file identity, with an honest per-platform support matrix and strict confinement to the volume the identity came from.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ Resolution SHALL start only from the nearest existing ancestor of the recorded p
 - **THEN** verification fails and no candidate is returned
 
 ### Requirement: Per-platform resolution reach is explicit and bounded
-On Windows and macOS, resolution SHALL find a matching folder anywhere on the recorded volume by open-by-identity, with no directory traversal. Linux offers no unprivileged way to open by identity, and Helm SHALL NOT request elevated capabilities. On Linux, resolution SHALL therefore be a bounded search: it SHALL ascend at most 3 missing path levels to find the start folder, search at most 3 levels below it, examine at most 10,000 directory entries, and stop after 500 ms. It SHALL NOT follow symbolic links or cross into another mount. When a bound stops a Linux search before a match is found, the result SHALL say that coverage was limited.
+On Windows and macOS, resolution SHALL find a matching folder anywhere on the recorded volume by open-by-identity, with no directory traversal. Linux offers no unprivileged way to open by identity, and Quickthorn SHALL NOT request elevated capabilities. On Linux, resolution SHALL therefore be a bounded search: it SHALL ascend at most 3 missing path levels to find the start folder, search at most 3 levels below it, examine at most 10,000 directory entries, and stop after 500 ms. It SHALL NOT follow symbolic links or cross into another mount. When a bound stops a Linux search before a match is found, the result SHALL say that coverage was limited.
 
 #### Scenario: Windows move into another subtree is found
 - **WHEN** a favorite folder on an NTFS volume is moved into an unrelated folder elsewhere on the same volume
@@ -61,7 +61,7 @@ On Windows and macOS, resolution SHALL find a matching folder anywhere on the re
 - **THEN** resolution returns not found with limited coverage, rather than an unqualified "folder deleted"
 
 ### Requirement: Trash, internal and ambiguous candidates are never offered
-A candidate inside the operating system trash or Recycle Bin SHALL yield a typed in-trash result without offering relocation. A candidate inside Helm's own staging, quarantine or undo-backup areas SHALL yield the same in-trash result. When more than one distinct path matches the identity, resolution SHALL return an ambiguous result and SHALL NOT choose one.
+A candidate inside the operating system trash or Recycle Bin SHALL yield a typed in-trash result without offering relocation. A candidate inside Quickthorn's own staging, quarantine or undo-backup areas SHALL yield the same in-trash result. When more than one distinct path matches the identity, resolution SHALL return an ambiguous result and SHALL NOT choose one.
 
 #### Scenario: Folder deleted to the Recycle Bin
 - **WHEN** a favorite folder was deleted to the Recycle Bin or Trash and its identity is resolved

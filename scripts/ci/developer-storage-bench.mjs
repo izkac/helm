@@ -1,4 +1,4 @@
-// Isolated Windows product benchmark. Run with a current helm-cli on PATH.
+// Isolated Windows product benchmark. Run with a current quickthorn-cli on PATH.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -9,10 +9,10 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const count = Number(process.argv[2] ?? 500);
 assert(Number.isInteger(count) && count > 0 && count <= 249997);
-const base = mkdtempSync(join(tmpdir(), "helm-storage-bench-"));
+const base = mkdtempSync(join(tmpdir(), "quickthorn-storage-bench-"));
 const projects = join(base, "projects");
 const cfg = join(base, "config");
-const run = async (...argv) => JSON.parse((await promisify(execFile)("helm-cli", [
+const run = async (...argv) => JSON.parse((await promisify(execFile)("quickthorn-cli", [
   "managed", "--config-dir", cfg, "--json", "protect", ...argv
 ])).stdout);
 const start = performance.now();

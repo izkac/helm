@@ -1,12 +1,12 @@
 # archive-provider Specification
 
 ## Purpose
-Define how Helm identifies and mounts archives, lists directories and reads members through the virtual file system.
+Define how Quickthorn identifies and mounts archives, lists directories and reads members through the virtual file system.
 
 ## Requirements
 
 ### Requirement: Archive kind sniff from extension and magic
-`helm-vfs` SHALL provide an archive sniffer that maps an extension allowlist (at least `.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.txz`, `.tar.zst`, `.tzst`, `.tar.bz2`, `.tbz2`, and `.iso`) to a candidate kind and confirms the kind by reading magic bytes from a `VfsProvider` at a file path. Compound `.tar.gz` / `.tgz`, `.tar.xz` / `.txz`, `.tar.zst` / `.tzst`, and `.tar.bz2` / `.tbz2` SHALL each be a single kind (not separate decompress-then-tar mounts). The `.iso` kind SHALL be confirmed by the ISO 9660 standard identifier `CD001` in the volume descriptor at sector 16. Sniffing SHALL run only when an archive is entered or opened; directory listings MUST classify archive candidates by name only and MUST NOT read file content for that purpose.
+`quickthorn-vfs` SHALL provide an archive sniffer that maps an extension allowlist (at least `.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.txz`, `.tar.zst`, `.tzst`, `.tar.bz2`, `.tbz2`, and `.iso`) to a candidate kind and confirms the kind by reading magic bytes from a `VfsProvider` at a file path. Compound `.tar.gz` / `.tgz`, `.tar.xz` / `.txz`, `.tar.zst` / `.tzst`, and `.tar.bz2` / `.tbz2` SHALL each be a single kind (not separate decompress-then-tar mounts). The `.iso` kind SHALL be confirmed by the ISO 9660 standard identifier `CD001` in the volume descriptor at sector 16. Sniffing SHALL run only when an archive is entered or opened; directory listings MUST classify archive candidates by name only and MUST NOT read file content for that purpose.
 
 #### Scenario: Zip magic confirms zip
 - **WHEN** a path ends with `.zip` and the file starts with the ZIP local-file or EOCD magic
@@ -33,7 +33,7 @@ Define how Helm identifies and mounts archives, lists directories and reads memb
 - **THEN** the provider records zero content reads of those files during the listing
 
 ### Requirement: Zip and tar archive providers
-`helm-vfs` SHALL provide `VfsProvider` implementations for zip and for tar/tar.gz that list members as a directory tree, stream member reads, and (for this capability) support write, mkdir, delete, and rename of members. `watch` SHALL be false. `atomic_publish` SHALL be true. Tar-family `list`, `metadata`, and `read` SHALL be served from the bounded member index (see "Tar-family reads use a bounded, cancellable member index") and MUST NOT hold the whole decompressed archive in memory; tar/tar.gz mutations keep rewrite-on-commit publish. Encrypted members SHALL return `VfsError::ArchivePasswordRequired` when no password is available from the mount's password source, `VfsError::ArchivePasswordRejected` when the supplied password fails verification, and a typed `ArchiveEncryptionUnsupported` refusal for unsupported encryption methods; unsupported format features SHALL return `VfsError::Unsupported` (or an equally typed refusal). None of these SHALL hang or panic.
+`quickthorn-vfs` SHALL provide `VfsProvider` implementations for zip and for tar/tar.gz that list members as a directory tree, stream member reads, and (for this capability) support write, mkdir, delete, and rename of members. `watch` SHALL be false. `atomic_publish` SHALL be true. Tar-family `list`, `metadata`, and `read` SHALL be served from the bounded member index (see "Tar-family reads use a bounded, cancellable member index") and MUST NOT hold the whole decompressed archive in memory; tar/tar.gz mutations keep rewrite-on-commit publish. Encrypted members SHALL return `VfsError::ArchivePasswordRequired` when no password is available from the mount's password source, `VfsError::ArchivePasswordRejected` when the supplied password fails verification, and a typed `ArchiveEncryptionUnsupported` refusal for unsupported encryption methods; unsupported format features SHALL return `VfsError::Unsupported` (or an equally typed refusal). None of these SHALL hang or panic.
 
 #### Scenario: List and read a zip member
 - **WHEN** a zip provider is opened over a fixture containing `photos/a.jpg`
@@ -109,7 +109,7 @@ Parsing or listing a truncated, hostile, or corrupted archive MUST return a type
 - **THEN** all joined calls receive a typed I/O error, no partial index is published, and a later call can retry
 
 ### Requirement: SevenZ read-only archive provider
-`helm-vfs` SHALL provide a `VfsProvider` for 7z archives that lists members as a directory tree and streams member reads. `write`, `mkdir`, `delete`, and `rename` SHALL return `VfsError::Unsupported`. `watch` SHALL be false. AES-256 encrypted members and AES-256 encrypted headers SHALL be readable when the mount's password source supplies the correct password. Without one, the provider SHALL return `ArchivePasswordRequired` (scope `Headers` when the member list itself is encrypted, `Members` otherwise); a password that fails header or member verification SHALL return `ArchivePasswordRejected`. Unsupported 7z features SHALL return a typed refusal without panicking.
+`quickthorn-vfs` SHALL provide a `VfsProvider` for 7z archives that lists members as a directory tree and streams member reads. `write`, `mkdir`, `delete`, and `rename` SHALL return `VfsError::Unsupported`. `watch` SHALL be false. AES-256 encrypted members and AES-256 encrypted headers SHALL be readable when the mount's password source supplies the correct password. Without one, the provider SHALL return `ArchivePasswordRequired` (scope `Headers` when the member list itself is encrypted, `Members` otherwise); a password that fails header or member verification SHALL return `ArchivePasswordRejected`. Unsupported 7z features SHALL return a typed refusal without panicking.
 
 #### Scenario: List and read a 7z member
 - **WHEN** a 7z provider is opened over a fixture containing `docs/readme.txt`
@@ -128,7 +128,7 @@ Parsing or listing a truncated, hostile, or corrupted archive MUST return a type
 - **THEN** the read returns `ArchivePasswordRejected`, the source is told the password was rejected, and no member bytes are returned as valid content
 
 ### Requirement: Rar read-only provider behind unrar feature
-When the `unrar` Cargo feature of `helm-vfs` is enabled, `helm-vfs` SHALL provide a read-only rar archive provider with the same capability shape as 7z (list/read only; mutations Unsupported; watch false). The `unrar` feature SHALL default to **off**. When the feature is off, `.rar` MUST NOT be treated as an enterable archive allowlist hit (sniff/enter refuse with a typed error).
+When the `unrar` Cargo feature of `quickthorn-vfs` is enabled, `quickthorn-vfs` SHALL provide a read-only rar archive provider with the same capability shape as 7z (list/read only; mutations Unsupported; watch false). The `unrar` feature SHALL default to **off**. When the feature is off, `.rar` MUST NOT be treated as an enterable archive allowlist hit (sniff/enter refuse with a typed error).
 
 #### Scenario: Feature off refuses rar enter allowlist
 - **WHEN** the default build (no `unrar` feature) considers a path ending in `.rar`
@@ -150,7 +150,7 @@ The archive sniffer SHALL map `.7z` (with confirming magic) to a sevenz kind. Wh
 - **THEN** the sniffer returns a typed error and does not report a kind
 
 ### Requirement: Compressed tar archive providers are read-only
-`helm-vfs` SHALL provide tar-xz, tar-zstd, and tar-bzip2 archive providers with the same listing and read behaviour as tar/tar.gz. Their `write`, `mkdir`, `delete`, and `rename` SHALL return `VfsError::Unsupported`; `watch` SHALL be false.
+`quickthorn-vfs` SHALL provide tar-xz, tar-zstd, and tar-bzip2 archive providers with the same listing and read behaviour as tar/tar.gz. Their `write`, `mkdir`, `delete`, and `rename` SHALL return `VfsError::Unsupported`; `watch` SHALL be false.
 
 #### Scenario: List and read a tar.zst member
 - **WHEN** a tar-zstd provider is opened over a fixture containing `src/main.rs`
@@ -184,7 +184,7 @@ Every tar-family provider SHALL build, on first `list`, `metadata`, or `read`, a
 - **THEN** the next listing rebuilds the index and shows the new members
 
 ### Requirement: ISO image read-only provider
-`helm-vfs` SHALL provide a read-only `VfsProvider` for ISO 9660 images that lists directories on demand and streams file reads by seeking into the image. When a Joliet supplementary volume descriptor is present its names SHALL be used; otherwise primary-volume names SHALL be shown with the `;version` suffix removed. Multi-extent files, the hidden flag, and recording timestamps (with their GMT offset) SHALL be honoured. `write`, `mkdir`, `delete`, `rename`, and `watch` SHALL return `VfsError::Unsupported`. A directory with more than 65,536 records SHALL be refused with a typed error. Images whose parent provider has no OS path SHALL be read through a bounded buffer of at most 128 MiB; larger such images SHALL be refused with a typed `ArchiveNeedsLocalFile` carrying the image size and the cap. When UDF volume recognition descriptors are present, the provider SHALL still serve the ISO 9660/Joliet tree and SHALL report `udf_present` in its archive status. Rock Ridge extensions and UDF content are not read.
+`quickthorn-vfs` SHALL provide a read-only `VfsProvider` for ISO 9660 images that lists directories on demand and streams file reads by seeking into the image. When a Joliet supplementary volume descriptor is present its names SHALL be used; otherwise primary-volume names SHALL be shown with the `;version` suffix removed. Multi-extent files, the hidden flag, and recording timestamps (with their GMT offset) SHALL be honoured. `write`, `mkdir`, `delete`, `rename`, and `watch` SHALL return `VfsError::Unsupported`. A directory with more than 65,536 records SHALL be refused with a typed error. Images whose parent provider has no OS path SHALL be read through a bounded buffer of at most 128 MiB; larger such images SHALL be refused with a typed `ArchiveNeedsLocalFile` carrying the image size and the cap. When UDF volume recognition descriptors are present, the provider SHALL still serve the ISO 9660/Joliet tree and SHALL report `udf_present` in its archive status. Rock Ridge extensions and UDF content are not read.
 
 #### Scenario: Joliet names are preferred
 - **WHEN** an ISO fixture has primary name `README.TXT;1` and Joliet name `Read me first.txt` for the same file

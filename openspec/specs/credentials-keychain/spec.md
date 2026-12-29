@@ -4,24 +4,24 @@
 TBD - created by archiving change phase-5-credentials-keychain. Update Purpose after archive.
 ## Requirements
 ### Requirement: Credential store uses OS keychain
-`helm-platform` SHALL provide a portable `CredentialStore` that persists secrets
+`quickthorn-platform` SHALL provide a portable `CredentialStore` that persists secrets
 via the OS credential store (`keyring`: Secret Service / Windows Credential
-Manager / macOS Keychain) in production. Helm MUST NOT write passwords or other
-auth secrets into Helm-owned configuration files (TOML/JSON under the app data
+Manager / macOS Keychain) in production. Quickthorn MUST NOT write passwords or other
+auth secrets into Quickthorn-owned configuration files (TOML/JSON under the app data
 or config trees).
 
 #### Scenario: Set then get round-trip
-- **WHEN** a caller stores an SFTP password under service `helm.sftp` and account
+- **WHEN** a caller stores an SFTP password under service `quickthorn.sftp` and account
   `user@host:port` through the production keychain backend
 - **THEN** a subsequent get for the same service/account returns that password
-  and no Helm config file contains the secret
+  and no Quickthorn config file contains the secret
 
 #### Scenario: Missing credential is typed
 - **WHEN** a caller gets a credential that was never stored
 - **THEN** the store returns a typed not-found error without panicking
 
 ### Requirement: Fake credential store for tests
-`helm-platform` SHALL provide an in-memory `FakeCredentialStore` (or equivalent)
+`quickthorn-platform` SHALL provide an in-memory `FakeCredentialStore` (or equivalent)
 that implements the same port for unit and integration tests so CI does not
 require a live Secret Service / Keychain daemon.
 

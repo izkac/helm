@@ -4,7 +4,7 @@
 TBD - created by archiving change phase-5-locations-os-network. Update Purpose after archive.
 ## Requirements
 ### Requirement: Location model for browsable roots
-`helm-core` SHALL define a `Location` as a browsable root with a stable string id, display label, kind (**system, local, network, or remote**), a root path usable with the VFS mount table, and optional raw total and available byte counts. For OS mounts the root remains an absolute filesystem path for LocalProvider and capacity is copied from the cached platform drive entry. For connected remotes the root identifies the mounted remote Location (opaque/stable id path) served by the remote provider and capacity remains unknown. Location ids MUST be derived deterministically so the same OS mount or same remote connection identity yields the same id across refreshes in one process.
+`quickthorn-core` SHALL define a `Location` as a browsable root with a stable string id, display label, kind (**system, local, network, or remote**), a root path usable with the VFS mount table, and optional raw total and available byte counts. For OS mounts the root remains an absolute filesystem path for LocalProvider and capacity is copied from the cached platform drive entry. For connected remotes the root identifies the mounted remote Location (opaque/stable id path) served by the remote provider and capacity remains unknown. Location ids MUST be derived deterministically so the same OS mount or same remote connection identity yields the same id across refreshes in one process.
 
 #### Scenario: Id stable across refresh
 - **WHEN** the same mount root is present in two consecutive drive snapshots
@@ -50,14 +50,14 @@ The workspace SHALL expose a locations list built from the platform drive cache 
 
 ### Requirement: Docs describe assisted NAS mount workflow
 Product documentation SHALL describe how to mount an SMB (or NFS) share with
-the OS on Linux, macOS, and Windows, then list and open it in Helm as a
+the OS on Linux, macOS, and Windows, then list and open it in Quickthorn as a
 network Location (`query locations` / `locations.open`), contrasting this
 with in-app SFTP (`locations.connect`).
 
-#### Scenario: Running-helm covers assisted mount
-- **WHEN** an operator follows `docs/running-helm.md` assisted-network section
-- **THEN** they can mount a share outside Helm, see `kind=network` in
-  `query locations` (or `helm-cli drives --kind network`), and open it into a
+#### Scenario: Running-quickthorn covers assisted mount
+- **WHEN** an operator follows `docs/running-quickthorn.md` assisted-network section
+- **THEN** they can mount a share outside Quickthorn, see `kind=network` in
+  `query locations` (or `quickthorn-cli drives --kind network`), and open it into a
   pane
 
 ### Requirement: Discovered SFTP feeds connect targets

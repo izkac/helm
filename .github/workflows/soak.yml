@@ -1,6 +1,6 @@
 # Phase 7 Soak Release Gate: nightly + on-demand workflow
 #
-# Runs `helm-cli soak all --profile smoke --check` nightly and on workflow
+# Runs `quickthorn-cli soak all --profile smoke --check` nightly and on workflow
 # dispatch on a Linux and a Windows runner, each uploading its own JSONL
 # report as a build artifact (`soak-report` and `soak-report-windows`); a
 # failing gate on either leg fails the workflow. While repo CI
@@ -34,13 +34,13 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Build helm-cli (release)
-        run: cargo build --release -p helm-cli --features dev-fixtures
+      - name: Build quickthorn-cli (release)
+        run: cargo build --release -p quickthorn-cli --features dev-fixtures
 
       - name: Run soak (smoke profile)
         env:
-          HELM_SOAK_MULTIPLIER: "3"
-        run: cargo run --release -p helm-cli --features dev-fixtures -- soak all --profile smoke --check --report soak-report.jsonl
+          QUICKTHORN_SOAK_MULTIPLIER: "3"
+        run: cargo run --release -p quickthorn-cli --features dev-fixtures -- soak all --profile smoke --check --report soak-report.jsonl
 
       - name: Upload soak report
         if: always()
@@ -71,13 +71,13 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Build helm-cli (release)
-        run: cargo build --release -p helm-cli --features dev-fixtures
+      - name: Build quickthorn-cli (release)
+        run: cargo build --release -p quickthorn-cli --features dev-fixtures
 
       - name: Run soak (smoke profile)
         env:
-          HELM_SOAK_MULTIPLIER: "3"
-        run: cargo run --release -p helm-cli --features dev-fixtures -- soak all --profile smoke --check --report soak-report.jsonl
+          QUICKTHORN_SOAK_MULTIPLIER: "3"
+        run: cargo run --release -p quickthorn-cli --features dev-fixtures -- soak all --profile smoke --check --report soak-report.jsonl
 
       - name: Upload soak report
         if: always()

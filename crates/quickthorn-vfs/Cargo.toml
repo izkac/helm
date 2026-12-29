@@ -1,0 +1,67 @@
+[package]
+name = "quickthorn-vfs"
+version = "0.1.0"
+license.workspace = true
+edition = "2021"
+description = "Quickthorn VFS: VfsProvider trait and providers"
+autotests = false  # tests/*.rs are modules of tests/integration.rs (see AGENTS.md, "Tests")
+
+[features]
+default = []
+# R5: unrar (RARLab freeware license) stays opt-in; default builds never link it.
+unrar = ["dep:unrar", "dep:unrar_sys"]
+# F77 diagnosis: dev/test-only WatchStream channel-depth counters
+# (`WatchStream::diag_channel_depth`/`diag_channel_peak`/`diag_counters`).
+# Off by default — zero cost on the production path (no fields, no atomic
+# ops compiled in at all unless this feature or `cfg(test)` is active).
+soak-diag = []
+
+[dependencies]
+rustls = "0.23"
+webpki-roots = "1"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }
+roxmltree = "0.21"
+percent-encoding = "2"
+chrono.workspace = true
+regex.workspace = true
+serde = { workspace = true }
+notify = "8"
+thiserror = { workspace = true }
+quickthorn-platform = { path = "../quickthorn-platform" }
+zip = "8"
+# Reuse the ZIP dependency's locked primitives to verify AES tags the decoder leaves unread.
+hmac = "0.13"
+pbkdf2 = "0.13"
+sha1 = "0.11"
+tar = "0.4"
+flate2 = "1"
+lzma-rust2 = { version = "0.26.0", default-features = false, features = ["std", "encoder", "xz"] }
+zstd = { version = "0.13.3", default-features = false }
+bzip2 = "0.6.1"
+zeroize = "1.9"
+sevenz-rust = { version = "0.6.1", features = ["aes256"] }
+unrar = { version = "0.5.8", optional = true }
+unrar_sys = { version = "0.5.8", optional = true }
+tempfile = "3"
+russh = { workspace = true }
+russh-sftp = { workspace = true }
+tokio = { workspace = true }
+rand = { workspace = true }
+# Listener stream for the fixture SSH agent (already in the tree via russh).
+futures = "0.3"
+blake3 = { workspace = true }
+
+# Platform fast-copy syscalls (`copy_file_range`, `FICLONE`, …). Unix only.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+proptest = "1.6"
+quickthorn-testkit = { path = "../quickthorn-testkit" }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

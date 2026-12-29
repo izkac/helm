@@ -372,7 +372,7 @@ Choosing an enabled action SHALL open the transfer request above the picker with
 - **THEN** Copy selection here records the right pane's chosen set and the request names the right pane
 
 ### Requirement: The toolbar Favorites control accepts drops through a spring-loaded menu
-During a drag that started in Helm or in another application, the toolbar Favorites control SHALL be a drop target that shows feedback that holding opens the favorites.
+During a drag that started in Quickthorn or in another application, the toolbar Favorites control SHALL be a drop target that shows feedback that holding opens the favorites.
 
 After 600 ms of continuous hover, a drop menu SHALL open anchored to the control and clamped to the window. The 600 ms SHALL be measured as elapsed time, not counted in motion events. The menu SHALL list:
 - favorites in saved order, with one-level groups as non-droppable section headings;
@@ -398,7 +398,7 @@ During the mandatory 600 ms continuous control hover, the shell MAY privately pr
 - **THEN** no drop menu opens and no feedback remains
 
 #### Scenario: Feedback names the pending confirmation
-- **WHEN** the pointer hovers favorite Archive in the drop menu with Shift held during a drag that started in Helm
+- **WHEN** the pointer hovers favorite Archive in the drop menu with Shift held during a drag that started in Quickthorn
 - **THEN** the feedback reads Move to Archive… and a drop there opens a Move transfer request
 
 #### Scenario: Unavailable entries refuse the drop
@@ -419,7 +419,7 @@ A drop on the Favorites control itself, not on a menu entry, SHALL offer to save
 An already-saved folder SHALL reveal its existing favorite rather than add a duplicate. Cancelling SHALL leave the store unchanged. Dropping files, several items, or a location that cannot be saved SHALL show no save offer. Instead the user SHALL be told to drop on a favorite to copy, or to drop a single folder to save it.
 
 #### Scenario: One dropped folder is offered and saved
-- **WHEN** a single folder row dragged from a Helm pane is dropped on the Favorites control and the user presses Enter
+- **WHEN** a single folder row dragged from a Quickthorn pane is dropped on the Favorites control and the user presses Enter
 - **THEN** the folder is saved as a favorite, the saved feedback appears after persistence, and a restarted desktop lists it
 
 #### Scenario: Files are not saved
@@ -435,7 +435,7 @@ Native acceptance SHALL run on the existing Linux real-webview harness with real
 - choosing a suggestion in the destination field and then confirming;
 - Enter confirming literal text without substitution;
 - picker Copy and Move selection here, including cancellation returning to the picker;
-- a Helm-origin drag held over the control, then dropped on an entry, then confirmed;
+- a Quickthorn-origin drag held over the control, then dropped on an entry, then confirmed;
 - an external drop from the harness's foreign drag source, followed by both confirmation and cancellation;
 - the dropped-folder save offer, followed by a restart.
 
@@ -492,7 +492,7 @@ The shortcut SHALL persist immediately and independently of the favorite's Save/
 When a favorite that has bound chords is removed, the removal feedback SHALL name those chords and state that they will not work until the removal is undone or the chords are reassigned.
 
 #### Scenario: Assigning a shortcut with a displacement
-- **WHEN** the user captures `Ctrl+F` for favorite `Helm` in the manager
+- **WHEN** the user captures `Ctrl+F` for favorite `Quickthorn` in the manager
 - **THEN** the field shows that quick filter would be displaced in desktop and terminal keymaps and writes nothing until the user confirms
 
 #### Scenario: Shortcut and draft are independent
@@ -663,8 +663,8 @@ The favorites manager SHALL offer a Folder or Dynamic target type for local and 
 When the invoking pane has an active project, the desktop Favorites & folders picker SHALL render project results in a Project section headed with the project root folder name, with the full root path available through keyboard-accessible details. Each row SHALL show its label, its project-relative target and restrained group text, and carry a Project badge and an accessible name that identifies it as a project place. A Project filter SHALL appear only while the invoking pane has an active or invalid project. A pending status SHALL show a single quiet checking line without reserving space for rows; an invalid status SHALL show one warning row whose disclosure lists the diagnostics and offers Show places file. Rows SHALL offer the picker's Open modes, Copy path and Add to favorites. Link-refused, missing and stale errors SHALL appear next to the activated row while preserving the query and picker. Other favorites surfaces that consume the shared folder query, including the toolbar quick menu of `favorites-quick-access`, SHALL present project results as a separately labeled Project section and SHALL NOT mix them into saved favorites.
 
 #### Scenario: Project section is labeled with its root
-- **WHEN** the picker opens for a pane inside `/work/helm` with a valid project file
-- **THEN** a Project section named `helm` lists its places with relative targets and a Project badge after the favorites
+- **WHEN** the picker opens for a pane inside `/work/quickthorn` with a valid project file
+- **THEN** a Project section named `quickthorn` lists its places with relative targets and a Project badge after the favorites
 
 #### Scenario: Malformed file does not block the picker
 - **WHEN** the invoking pane's project file is invalid

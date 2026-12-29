@@ -1,9 +1,0 @@
-#![no_main]
-
-#[path = "support/archive.rs"]
-mod archive;
-
-use helm_vfs::ArchiveKind;
-use libfuzzer_sys::fuzz_target;
-
-fuzz_target!(|data: &[u8]| archive::list(data, "/seed.iso", ArchiveKind::Iso));

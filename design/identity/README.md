@@ -3,7 +3,7 @@
 Three full-identity candidates for the V2-d visual-identity pass
 (`openspec/changes/v2-d-identity-exploration/`), rendered on a replica of the
 current V2-b desktop shell. Successor to `design/signature-theme/` (frozen as
-the historical record of the Night Helm pick).
+the historical record of the Night Quickthorn pick).
 
 ## Use
 
@@ -26,20 +26,21 @@ every candidate palette at the real sizes (14 px rows, 16 px chrome).
 - `build.mjs` — renders the pages from `candidates.mjs`; refuses to build a
   candidate that fails contrast.
 - `check-candidates.mjs` — same OKLCH → WCAG math, thresholds, and role pairs
-  as the shipped CI gate (`apps/helm-desktop/frontend/scripts/check-contrast.mjs`),
+  as the shipped CI gate (`apps/quickthorn-desktop/frontend/scripts/check-contrast.mjs`),
   with `--cursor-outline-inactive` gated for every candidate (new identities
   inherit no legacy exemption).
 - `DECISION.md` — written at pick time: winning identity, icon-set decision,
   rationale, R9 hardware plan. The input contract for `v2-d-implement-identity`.
-- `app-icon.svg` — the selected Split H app icon: blue and ice-blue file panes
-  forming an H on navy. The shipped icons in `apps/helm-desktop/icons/` are
-  rendered from it. See [packaging instructions](../../docs/packaging.md#app-icon)
+- `app-icon.svg` — the Thorn Q app icon: a ring with a short thorn for the tail
+  of the Q, on dark green. `app-icon-small.svg` is its heavier drawing for 32 px
+  and less. The shipped icons in `apps/quickthorn-desktop/icons/` are
+  rendered from them. See [packaging instructions](../../docs/packaging.md#app-icon)
   for regeneration, including the frontend favicon.
 - `icons/` — comparison assets, mockup-use only (never imported by the app):
 
 | Set | Source | License |
 |---|---|---|
-| `icons/hand-drawn/` | the shipped Helm glyphs (`FilePanel.tsx`, `paneLocations.ts`, `main.tsx`) | project-owned |
+| `icons/hand-drawn/` | the shipped Quickthorn glyphs (`FilePanel.tsx`, `paneLocations.ts`, `main.tsx`) | project-owned |
 | `icons/lucide/` | `lucide-static@0.542.0` via unpkg | ISC |
 | `icons/phosphor/` | `@phosphor-icons/core@2.1.1` (regular weight) via unpkg | MIT |
 | `icons/tabler/` | `@tabler/icons@3.34.0` (outline) via unpkg | MIT |

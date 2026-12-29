@@ -35,8 +35,8 @@ const THEMES = {
       danger: "oklch(0.72 0.16 25)",
     },
   },
-  "night-helm": {
-    label: "A — Night Helm",
+  "night-quickthorn": {
+    label: "A — Night Quickthorn",
     tokens: {
       "surface-base": "oklch(0.225 0.042 258)",
       "surface-raised": "oklch(0.265 0.048 258)",
@@ -155,10 +155,10 @@ function row(entry, inactive) {
 function pane(side, active, entries) {
   return `      <section class="pane" data-active="${active}" data-side="${side}">
         <nav class="tabstrip" aria-label="${side} pane tabs">
-          <span class="tabstrip__tab tabstrip__tab--active">helm</span>
+          <span class="tabstrip__tab tabstrip__tab--active">quickthorn</span>
           <span class="tabstrip__tab">openspec</span>
         </nav>
-        <header class="pane__path">/home/irena/Projects/helm</header>
+        <header class="pane__path">/home/irena/Projects/quickthorn</header>
         <div class="panel">
           <div class="panel__rows">
 ${entries.map((e) => row(e, !active)).join("\n")}
@@ -175,7 +175,7 @@ function template(theme) {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Helm — ${theme.label}</title>
+    <title>Quickthorn — ${theme.label}</title>
     <style>
     :root {
 ${vars}
@@ -257,7 +257,7 @@ ${pane("left", "true", ENTRIES)}
 ${pane("right", "false", ENTRIES.map((e) => ({ ...e, selected: e.name === "docs", cursor: false })))}
       </div>
       <div class="progress-strip"><span class="progress-strip__track"></span><span>Queue idle</span></div>
-      <footer class="statusbar"><span>Helm</span><span>3 selected · 26 entries</span></footer>
+      <footer class="statusbar"><span>Quickthorn</span><span>3 selected · 26 entries</span></footer>
     </div>
   </body>
 </html>

@@ -6,7 +6,7 @@ Provides a synchronous `VfsProvider` for WebDAV servers over HTTPS (default) and
 ## Requirements
 
 ### Requirement: WebDAV provider lists, streams, and mutates resources safely
-`helm-vfs` SHALL provide a `WebDavProvider` implementing `VfsProvider` over HTTPS (default, TLS-verified) and explicit opt-in HTTP using standard WebDAV methods (`PROPFIND` depth 1 for listing, `GET` with `Range` for streaming/resume reads, `PUT`, `MKCOL`, `MOVE`, `DELETE`). XML `PROPFIND` responses MUST be parsed with strict size/entity caps (no external entity expansion / XXE) and handle standard DAV namespace prefixes cleanly. Server refusals (401/403/404/405/409/412) SHALL map to typed `VfsError` variants without panicking.
+`quickthorn-vfs` SHALL provide a `WebDavProvider` implementing `VfsProvider` over HTTPS (default, TLS-verified) and explicit opt-in HTTP using standard WebDAV methods (`PROPFIND` depth 1 for listing, `GET` with `Range` for streaming/resume reads, `PUT`, `MKCOL`, `MOVE`, `DELETE`). XML `PROPFIND` responses MUST be parsed with strict size/entity caps (no external entity expansion / XXE) and handle standard DAV namespace prefixes cleanly. Server refusals (401/403/404/405/409/412) SHALL map to typed `VfsError` variants without panicking.
 
 #### Scenario: WebDAV provider passes CRUD and streaming reads against embedded fixture
 - **WHEN** `WebDavProvider` connects over HTTPS to the embedded WebDAV fixture

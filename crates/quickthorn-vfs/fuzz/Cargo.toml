@@ -1,0 +1,66 @@
+[package]
+name = "quickthorn-vfs-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+quickthorn-vfs = { path = ".." }
+
+# Isolate from the Quickthorn workspace so cargo-fuzz / nightly does not touch the
+# product lockfile or CI matrix (same pattern as spikes/).
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "zip_list"
+path = "fuzz_targets/zip_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tar_list"
+path = "fuzz_targets/tar_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sevenz_list"
+path = "fuzz_targets/sevenz_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tar_xz_list"
+path = "fuzz_targets/tar_xz_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tar_zst_list"
+path = "fuzz_targets/tar_zst_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tar_bz2_list"
+path = "fuzz_targets/tar_bz2_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "iso_list"
+path = "fuzz_targets/iso_list.rs"
+test = false
+doc = false
+bench = false

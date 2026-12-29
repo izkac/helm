@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 32 32" role="img" aria-labelledby="title">
-  <title id="title">Helm — Split H</title>
-  <!-- Straight edges land on whole pixels at the standard 32px taskbar size. -->
-  <rect x="1" y="1" width="30" height="30" rx="6" fill="#142c54"/>
-  <path d="M13 14H19V18H13Z" fill="#55b4ff"/>
-  <path d="M6 6H9L12 9H13V25Q13 26 12 26H6Q5 26 5 25V7Q5 6 6 6Z" fill="#55b4ff"/>
-  <path d="M20 6H23L26 9H27V25Q27 26 26 26H20Q19 26 19 25V7Q19 6 20 6Z" fill="#d3eeff"/>
-</svg>

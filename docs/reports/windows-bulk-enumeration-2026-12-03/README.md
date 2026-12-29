@@ -2,14 +2,14 @@
 
 Change: `openspec/changes/windows-bulk-directory-enumeration`.
 
-The Windows local provider now reads directories with `GetFileInformationByHandleEx(FileFullDirectoryInfo)` into a 1 MiB buffer (`helm_platform::dir_enum`). Before this change it used `std::fs::read_dir`.
+The Windows local provider now reads directories with `GetFileInformationByHandleEx(FileFullDirectoryInfo)` into a 1 MiB buffer (`quickthorn_platform::dir_enum`). Before this change it used `std::fs::read_dir`.
 
 ## Setup
 - **Folder:** `S:\archive`. It holds 135,318 entries: 7 folders and 135,311 files. It is on an NTFS volume of a VMware guest running Windows 10 19045.
 - **Builds compared:**
-  - Master (`S:\Projects\helm\target\release\helm-cli.exe`, built from master before `ad6ef549`; no listing code changed after it).
-  - Branch release `helm-cli.exe`.
-- **Command timed:** `helm-cli ls S:\archive --len 10`. This is the whole product path: process start, full enumeration, the folders-first sort, and the first window.
+  - Master (`S:\Projects\quickthorn\target\release\quickthorn-cli.exe`, built from master before `ad6ef549`; no listing code changed after it).
+  - Branch release `quickthorn-cli.exe`.
+- **Command timed:** `quickthorn-cli ls S:\archive --len 10`. This is the whole product path: process start, full enumeration, the folders-first sort, and the first window.
 - **Cold runs:** before each one, [`bench-cli.ps1`](bench-cli.ps1) runs elevated and does three things through [`ColdBench.cs`](ColdBench.cs):
   1. empties all working sets;
   2. flushes the modified list;
@@ -20,7 +20,7 @@ The Windows local provider now reads directories with `GetFileInformationByHandl
 
 ## Results ([cold raw](results-cli.txt), [warm raw](results-warm.txt))
 
-| `helm-cli ls S:\archive` | Cold (3 runs) | Warm (median of 10, range) |
+| `quickthorn-cli ls S:\archive` | Cold (3 runs) | Warm (median of 10, range) |
 | --- | --- | --- |
 | Master (`std::fs::read_dir`) | 5,370 / 5,726 / 6,225 ms | ~640 ms (508–949) |
 | Branch (bulk 1 MiB queries) | 1,169 / 1,185 / 1,284 ms | ~600 ms (514–927) |

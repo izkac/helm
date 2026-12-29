@@ -5,13 +5,13 @@ Updated: **2026-12-26**. Status: items 0–5 and 7 are delivered. Items 6, 8 and
 ## Origin
 
 Three models (Astra 6.2, Gemini 4 Neon and Muse Wonder Full 1.0) brainstormed how
-Helm could serve software developers. Each wrote a proposal, then critiqued the
+Quickthorn could serve software developers. Each wrote a proposal, then critiqued the
 others and revised its own. They converged on the plan below. The owner confirmed
 that SVN is in daily use, so SVN comes first among the remaining items.
 
 ## Product position
 
-Helm does not become a Git client or an IDE. It treats files as the primary
+Quickthorn does not become a Git client or an IDE. It treats files as the primary
 objects, and developer support takes three forms:
 
 1. **Status over ordinary files.** Changes views and markers that leave normal
@@ -21,7 +21,7 @@ objects, and developer support takes three forms:
 3. **A few whole-file actions.** Stage and unstage only, after read-only views have
    earned trust.
 
-Commit graphs, rebasing, hunk staging, merge editors, and interactive commit/credential/conflict flows stay in external tools and the Command Dock/terminal. Helm **does** launch installed external VCS GUI clients (starting with TortoiseGit and TortoiseSVN on Windows, via a shared shell-free detached runner) directly from context menus, `Ctrl+P`, keybindings, and `helm-cli` so common actions (Commit, Pull/Update, Push, Show Log, Diff) take one gesture without turning Helm into a VCS client.
+Commit graphs, rebasing, hunk staging, merge editors, and interactive commit/credential/conflict flows stay in external tools and the Command Dock/terminal. Quickthorn **does** launch installed external VCS GUI clients (starting with TortoiseGit and TortoiseSVN on Windows, via a shared shell-free detached runner) directly from context menus, `Ctrl+P`, keybindings, and `quickthorn-cli` so common actions (Commit, Pull/Update, Push, Show Log, Diff) take one gesture without turning Quickthorn into a VCS client.
 
 ## Technical decisions
 
@@ -72,7 +72,7 @@ Sizes are relative (S, M, L). The order is the proposed delivery order.
 
 ## Rejected or deferred
 
-- Built-in commit message editors, credential prompts/storage, rebase/merge editors, hunk staging, and commit graphs. Launching external GUI clients (TortoiseGit / TortoiseSVN) covers daily commit/pull/push/update/log/diff flows while keeping credentials and conflict resolution outside Helm.
+- Built-in commit message editors, credential prompts/storage, rebase/merge editors, hunk staging, and commit graphs. Launching external GUI clients (TortoiseGit / TortoiseSVN) covers daily commit/pull/push/update/log/diff flows while keeping credentials and conflict resolution outside Quickthorn.
 - Remote SVN repository browsing. Deferred until a concrete need appears; it
   would also need SVN credential support that does not exist today.
 - SVN lock and unlock commands. Item 1 shows lock state; acting on it comes later.

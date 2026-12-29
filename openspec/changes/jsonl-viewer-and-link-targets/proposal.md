@@ -18,6 +18,6 @@ The two features are independent and can ship separately.
 
 ## Impact
 
-- `helm-core` viewer session and workspace command; `helm-platform` reparse-point target resolution on Windows.
-- `helm-api` additive viewer mode, record window and command (snapshot update).
-- Desktop, TUI and `helm-cli`; docs.
+- `quickthorn-core` viewer session and workspace command; `quickthorn-platform` reparse-point target resolution on Windows.
+- `quickthorn-api` additive viewer mode, record window and command (snapshot update).
+- Desktop, TUI and `quickthorn-cli`; docs.

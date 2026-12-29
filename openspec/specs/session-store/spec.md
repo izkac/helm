@@ -7,7 +7,7 @@ TBD - created by archiving change phase-2b-ii-session-restore. Update Purpose af
 
 ### Requirement: Session persists in a versioned, human-readable store
 
-Helm SHALL persist workspace session state in a typed TOML file named
+Quickthorn SHALL persist workspace session state in a typed TOML file named
 `session.toml` at the platform data directory (the same root
 `settings.toml` and `connections.toml` use). The file SHALL carry a
 top-level integer `version` (`2` for typed routes; legacy `1` remains readable) and SHALL record:
@@ -19,7 +19,7 @@ top-level integer `version` (`2` for typed routes; legacy `1` remains readable) 
   `selected_names` (basename list), `history_back` and `history_forward`
   (bounded typed-route lists)
 
-The schema SHALL live next to the loader in `helm-core`. Cursor and
+The schema SHALL live next to the loader in `quickthorn-core`. Cursor and
 selection MUST be stored as basenames, not `EntryId`s. Legacy v1 paths/history SHALL migrate to File routes, preserving optional sort/hidden preferences and all other existing state. No remote identity SHALL be guessed from a friendly label. New route parameters SHALL contain no secrets; unknown route kinds and versions SHALL fail typed rather than being coerced to local paths.
 
 #### Scenario: Round trip preserves structure
@@ -83,7 +83,7 @@ target, so a crash mid-save cannot leave a truncated `session.toml`.
 
 ### Requirement: Session store is drivable headless
 
-Every session load, query, and flush SHALL be possible through `helm-cli`
+Every session load, query, and flush SHALL be possible through `quickthorn-cli`
 without a running desktop shell (P2). The CLI SHALL accept an injectable
 `--session-store` path on the workspace entry point. Without it, the CLI
 workspace SHALL start both panes at `--root` and SHALL NOT read or write
@@ -92,13 +92,13 @@ workspace SHALL start both panes at `--root` and SHALL NOT read or write
 
 #### Scenario: A script gets the root it asked for
 
-- **WHEN** `data_dir()/session.toml` holds other folders and `helm-cli
+- **WHEN** `data_dir()/session.toml` holds other folders and `quickthorn-cli
   workspace --root DIR` runs without `--session-store`
 - **THEN** both panes show `DIR` and the saved file is unchanged
 
 #### Scenario: Flush and restore via CLI
 
-- **WHEN** `helm-cli workspace` opens with a temp `--session-store`, mutates
+- **WHEN** `quickthorn-cli workspace` opens with a temp `--session-store`, mutates
   panes/tabs/cursor/selection/history, flushes, exits, and reopens with the
   same store
 - **THEN** the restored session matches the flushed snapshot for those fields

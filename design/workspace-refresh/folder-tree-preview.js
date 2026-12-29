@@ -17,7 +17,7 @@ const frames = {
   F03: { layout: 'off', temporary: true, note: 'Alt+F10 opens the temporary column when the layout is Off. Focus a tree row and press Esc or Tab to dismiss, or press Enter to open the folder and return to the pane.' },
   F04: { layout: 'off', inPane: 'left', note: 'The left tab keeps its path while its file list is replaced. Enter opens the cursor folder in the right pane. Ctrl+F8 brings back the left file list.' },
   F05: { layout: 'off', states: true, note: 'Compare the same row treatment across providers. Click the chevron on incoming to cancel the stalled sample.' },
-  F06: { layout: 'shared', theme: 'night', note: 'The same shared tree in Night Helm. Move the cursor up to Helm to see the followed fill and cursor outline together.' },
+  F06: { layout: 'shared', theme: 'night', note: 'The same shared tree in Night Quickthorn. Move the cursor up to Quickthorn to see the followed fill and cursor outline together.' },
   F07: { layout: 'per_pane', width: 166, note: '960 × 720 window. The narrower columns keep both trees visible. Filters move below the paths and the listings keep Name and Size.' },
   F08: { layout: 'shared', menu: true, note: 'The menu is anchored to the cursor row. Drag the highlighted divider or focus it and use Left and Right to resize the column.' },
   F09: { layout: 'shared', settings: true, note: 'Choose a layout to update the miniature and sample workspace. Reset to default selects Off.' },
@@ -31,9 +31,9 @@ const drives = {
   'C:': folder('C:', [
     folder('Downloads'),
     folder('Projects', [
-      folder('Helm', [
-        folder('apps', [folder('helm-desktop'), folder('helm-tui')]),
-        folder('crates', [folder('helm-api'), folder('helm-core')]),
+      folder('Quickthorn', [
+        folder('apps', [folder('quickthorn-desktop'), folder('quickthorn-tui')]),
+        folder('crates', [folder('quickthorn-api'), folder('quickthorn-core')]),
         folder('design', [folder('workspace-refresh')]),
         folder('docs', [folder('adr'), folder('agents')]),
         folder('openspec', [folder('changes'), folder('specs')]),
@@ -45,7 +45,7 @@ const drives = {
   ], { icon: 'drive' }),
   'D:': folder('D:', [
     folder('Backups', [
-      folder('Helm', [folder('helm-2026-09-01'), folder('helm-2026-09-03'), folder('helm-2026-09-05')]),
+      folder('Quickthorn', [folder('quickthorn-2026-09-01'), folder('quickthorn-2026-09-03'), folder('quickthorn-2026-09-05')]),
       folder('Photos'),
     ]),
     folder('Documents'),
@@ -94,7 +94,7 @@ function showFrame(target) {
   $('#feedback').textContent = '';
   layout = scene.layout;
   active = 'left';
-  paths = { left: 'C:/Projects/Helm', right: 'D:/Backups/Helm' };
+  paths = { left: 'C:/Projects/Quickthorn', right: 'D:/Backups/Quickthorn' };
   temporary = Boolean(scene.temporary);
   inPane = scene.inPane;
   treeWidths = new Map();
@@ -112,9 +112,9 @@ function buildView(id, side, heading) {
     const root = followed.split('/')[0];
     const cursor = (
       !state && side === 'left' && ['F01', 'F03', 'F04', 'F06', 'F08'].includes(frame)
-    ) ? 'C:/Projects/Helm/docs' : followed || 'builds';
+    ) ? 'C:/Projects/Quickthorn/docs' : followed || 'builds';
     const expanded = new Set(followed.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/')));
-    // The sample begins with Helm open so the cursor can be on docs.
+    // The sample begins with Quickthorn open so the cursor can be on docs.
     if (cursor.startsWith(followed + '/')) expanded.add(followed);
     if (id === 'local') expanded.add('exports');
     state = { followed, cursor, expanded, changed: new Map() };
@@ -257,13 +257,13 @@ function filesFor(path) {
   let entry = drives[drive];
   for (const segment of segments) entry = entry?.children.find(child => child.name === segment);
   const folders = (entry?.children ?? []).map(child => [child.name, 'folder', '—']);
-  if (path === 'C:/Projects/Helm') {
+  if (path === 'C:/Projects/Quickthorn') {
     return [...folders, ['Cargo.lock', 'file', '87 KB'], ['Cargo.toml', 'file', '3 KB'], ['CHANGELOG.md', 'file', '36 KB'],
       ['LICENSE', 'file', '35 KB'], ['README.md', 'file', '12 KB'], ['architecture.pdf', 'file', '142 KB'],
       ['benchmarks.csv', 'file', '106 KB'], ['preview.png', 'file', '512 KB'], ['settings.toml', 'file', '10 KB']];
   }
-  if (path === 'D:/Backups/Helm') {
-    return [...folders, ['backup-manifest.json', 'file', '4 KB'], ['helm-source.tar.zst', 'archive', '1.2 GB'],
+  if (path === 'D:/Backups/Quickthorn') {
+    return [...folders, ['backup-manifest.json', 'file', '4 KB'], ['quickthorn-source.tar.zst', 'archive', '1.2 GB'],
       ['notes.txt', 'file', '6 KB'], ['settings.toml', 'file', '2 KB'], ['verification.log', 'file', '18 KB']];
   }
   return [...folders, ['README.md', 'file', '4 KB']];
@@ -273,7 +273,7 @@ function renderPane(side) {
   const path = paths[side];
   const isLeft = side === 'left';
   const isTree = inPane === side;
-  const tab = path === 'C:/Projects/Helm' ? 'Projects' : path === 'D:/Backups/Helm' ? 'Backup' : path.split('/').at(-1);
+  const tab = path === 'C:/Projects/Quickthorn' ? 'Projects' : path === 'D:/Backups/Quickthorn' ? 'Backup' : path.split('/').at(-1);
   const parts = path.replace(/^C:/, 'Local disk (C:)').replace(/^D:/, 'Archive SSD (D:)').split('/');
   const pane = document.createElement('section');
   pane.className = `pane${active === side ? ' active' : ''}`;
@@ -293,7 +293,7 @@ function renderPane(side) {
     pane.insertAdjacentHTML('beforeend', '<div class="pane-footer"><span><kbd>Ctrl+F8</kbd> Show files</span></div>');
   } else {
     const files = filesFor(path);
-    const selection = path === 'C:/Projects/Helm';
+    const selection = path === 'C:/Projects/Quickthorn';
     const rows = files.map(([name, glyph, size]) => {
       const selected = selection && ['architecture.pdf', 'benchmarks.csv'].includes(name);
       const cursor = name === 'README.md';

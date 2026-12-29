@@ -2,7 +2,7 @@
 
 Throwaway spike for risk **R9** in [`docs/MVP-PLAN.md`](../../docs/MVP-PLAN.md), which gates
 Phase 2B. Tauri's Linux webview is WebKitGTK — the weakest of the three platform webviews — and
-the desktop shell's viability rests on it holding 60 fps while scrolling Helm's file panel.
+the desktop shell's viability rests on it holding 60 fps while scrolling Quickthorn's file panel.
 
 It also measures **R2** (Tauri IPC on the hot path, budget < 5 ms per windowed query) for free,
 since a virtualized list has to fetch windows while it scrolls.
@@ -22,8 +22,8 @@ loudly in a VM.
 
 ## What it does
 
-- 100,000 synthetic rows, shaped exactly like `helm_api::Row`, served from Rust over the real
-  Tauri IPC bridge in bounded windows — the same shape Helm ships, so payload cost is
+- 100,000 synthetic rows, shaped exactly like `quickthorn_api::Row`, served from Rust over the real
+  Tauri IPC bridge in bounded windows — the same shape Quickthorn ships, so payload cost is
   representative.
 - A SolidJS virtualized list: only the visible rows plus overscan exist in the DOM, positioned
   with `transform`.
@@ -51,7 +51,7 @@ environment variables, the process starts, stays alive, and never maps a window 
 diagnostic, `wmctrl -l` simply does not list it. That is not a performance result; it is a
 fragility result, and it transfers regardless of the VM caveat: a toolkit that silently renders
 nothing on an unsupported graphics stack will do the same to some fraction of real users, and
-they will report it as "Helm doesn't start."
+they will report it as "Quickthorn doesn't start."
 
 Worth checking on real hardware whether the same workaround is needed on any driver — especially
 NVIDIA, where this class of WebKitGTK problem is most often reported.

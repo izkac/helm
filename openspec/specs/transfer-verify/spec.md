@@ -1,7 +1,7 @@
 # transfer-verify Specification
 
 ## Purpose
-Optionally proves that each copied file's destination content equals the bytes Helm read from its source, before the destination is published. Mismatches are reported per file and never leave a bad copy under the final name.
+Optionally proves that each copied file's destination content equals the bytes Quickthorn read from its source, before the destination is published. Mismatches are reported per file and never leave a bad copy under the final name.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ When verification of an item that would overwrite an occupant fails, the occupan
 - **THEN** resolving with retry copies and verifies the item, and the job continues
 
 ### Requirement: Verified items do not use the provider fast path
-A verified file item SHALL use the generic streaming copy loop even when the provider advertises fast copy, because a reflinked or offloaded copy is not written through Helm and re-reading it proves nothing about a write. Unverified items SHALL keep the existing fast-path negotiation.
+A verified file item SHALL use the generic streaming copy loop even when the provider advertises fast copy, because a reflinked or offloaded copy is not written through Quickthorn and re-reading it proves nothing about a write. Unverified items SHALL keep the existing fast-path negotiation.
 
 #### Scenario: Reflink-capable volume still writes the bytes when verifying
 - **WHEN** a verified copy runs between two paths on a local provider advertising fast copy
@@ -67,9 +67,9 @@ A verified job SHALL report fixed-size counts of files verified and files that f
 - **WHEN** a verified job of 10 files has one mismatch under the continue policy
 - **THEN** history shows the job `CompletedWithErrors` with 9 verified and 1 verify failure naming the file
 
-### Requirement: Verification is drivable from helm-cli
-`helm-cli copy` and `helm-cli move` SHALL accept `--verify` and `--no-verify`. Without either, the `transfer.verify` setting applies. With `--json`, the terminal summary SHALL include verified and verify-failed counts, and `jobs errors` SHALL list verify failures with their kinds.
+### Requirement: Verification is drivable from quickthorn-cli
+`quickthorn-cli copy` and `quickthorn-cli move` SHALL accept `--verify` and `--no-verify`. Without either, the `transfer.verify` setting applies. With `--json`, the terminal summary SHALL include verified and verify-failed counts, and `jobs errors` SHALL list verify failures with their kinds.
 
 #### Scenario: CLI verified copy
-- **WHEN** `helm-cli copy --queue Q --wait --verify --json SRC DST` copies a fixture tree
+- **WHEN** `quickthorn-cli copy --queue Q --wait --verify --json SRC DST` copies a fixture tree
 - **THEN** the exit code is 0, every destination file equals its source, and the JSON summary reports a verified count equal to the copied file count

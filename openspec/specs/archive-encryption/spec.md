@@ -1,7 +1,7 @@
 # archive-encryption Specification
 
 ## Purpose
-Define how Helm requests, verifies, retains and forgets archive passwords when users browse archives or run file operations.
+Define how Quickthorn requests, verifies, retains and forgets archive passwords when users browse archives or run file operations.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ With a correct password in the store, the zip provider SHALL read ZipCrypto and 
 - **THEN** the item fails with a typed password or CRC error and the destination file does not exist
 
 ### Requirement: Archive passwords are kept only in bounded session memory
-`helm-core` SHALL keep archive passwords in an in-memory store keyed by the archive's absolute `VPath` (including any outer archive), size, and modification time. The store SHALL hold at most 64 entries with least-recently-used eviction. Stored and evicted values SHALL be zeroized on removal, and the password type's `Debug` and `Display` SHALL be redacted. With `archive.remember_passwords = while_open` an archive's password SHALL be removed when its last mount is unmounted and no job holds it; with `until_exit` it SHALL remain until Helm exits or `archive.forget_passwords` runs. A change of the archive's size or modification time SHALL make the stored password inapplicable.
+`quickthorn-core` SHALL keep archive passwords in an in-memory store keyed by the archive's absolute `VPath` (including any outer archive), size, and modification time. The store SHALL hold at most 64 entries with least-recently-used eviction. Stored and evicted values SHALL be zeroized on removal, and the password type's `Debug` and `Display` SHALL be redacted. With `archive.remember_passwords = while_open` an archive's password SHALL be removed when its last mount is unmounted and no job holds it; with `until_exit` it SHALL remain until Quickthorn exits or `archive.forget_passwords` runs. A change of the archive's size or modification time SHALL make the stored password inapplicable.
 
 #### Scenario: Leaving the archive forgets the password by default
 - **WHEN** an encrypted zip is unlocked, entered, and then left so its mount is removed, with the default setting
@@ -76,19 +76,19 @@ When an Unpack, TestArchive, Copy, or Move item needs an archive password that t
 - **WHEN** the process exits while an Unpack job of an encrypted archive is parked or running, and a new process resumes the queue
 - **THEN** the job parks with an `ArchivePassword` question and the journal holds no password
 
-### Requirement: helm-cli reads archive passwords from stdin only
-The `helm-cli` archive one-shots (`unpack`, `archive-test`, `pack`) SHALL accept `--password-stdin`, which reads exactly one line from standard input, strips a trailing line ending, and refuses an empty line or more than 1,024 bytes. `pack` SHALL accept `--encrypt aes256` and `--encrypt-names`. `helm-cli` MUST NOT accept a password as a command-line value or from an environment variable. The workspace session SHALL accept `exec archive.unlock {"archive":…,"password":…}` and `exec archive.forget_passwords` on its stdin. With `--json`, a missing or wrong password SHALL print the typed error kind (`archive_password_required`, `archive_password_rejected`) and exit with a distinct documented exit code, without echoing the password.
+### Requirement: quickthorn-cli reads archive passwords from stdin only
+The `quickthorn-cli` archive one-shots (`unpack`, `archive-test`, `pack`) SHALL accept `--password-stdin`, which reads exactly one line from standard input, strips a trailing line ending, and refuses an empty line or more than 1,024 bytes. `pack` SHALL accept `--encrypt aes256` and `--encrypt-names`. `quickthorn-cli` MUST NOT accept a password as a command-line value or from an environment variable. The workspace session SHALL accept `exec archive.unlock {"archive":…,"password":…}` and `exec archive.forget_passwords` on its stdin. With `--json`, a missing or wrong password SHALL print the typed error kind (`archive_password_required`, `archive_password_rejected`) and exit with a distinct documented exit code, without echoing the password.
 
 #### Scenario: Headless unpack of an encrypted zip
-- **WHEN** `printf 'fixture-pw\n' | helm-cli unpack secret.zip --dest out --password-stdin --json` runs on an AES zip fixture
+- **WHEN** `printf 'fixture-pw\n' | quickthorn-cli unpack secret.zip --dest out --password-stdin --json` runs on an AES zip fixture
 - **THEN** the command exits 0, `out/` holds the members with matching bytes, and the JSON output does not contain `fixture-pw`
 
 #### Scenario: Missing password is typed in JSON
-- **WHEN** `helm-cli archive-test secret.7z --json` runs on a header-encrypted fixture without `--password-stdin`
+- **WHEN** `quickthorn-cli archive-test secret.7z --json` runs on a header-encrypted fixture without `--password-stdin`
 - **THEN** the output carries kind `archive_password_required` with scope `Headers` and the process exits with the documented password-required code
 
 #### Scenario: Workspace session unlock
-- **WHEN** a `helm-cli workspace` script runs `exec archive.unlock` with the fixture password, then navigates into the header-encrypted 7z and queries the window
+- **WHEN** a `quickthorn-cli workspace` script runs `exec archive.unlock` with the fixture password, then navigates into the header-encrypted 7z and queries the window
 - **THEN** the window lists the archive members
 
 ### Requirement: Desktop and TUI prompt for archive passwords

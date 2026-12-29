@@ -1,7 +1,7 @@
-// Long-lived driver for an isolated helm-desktop window. JSON lines in, JSON lines out.
+// Long-lived driver for an isolated quickthorn-desktop window. JSON lines in, JSON lines out.
 import { createRequire } from "node:module"; import { spawn } from "node:child_process"; import { createInterface } from "node:readline"; import { readFileSync, writeFileSync } from "node:fs";
-const require = createRequire(new URL("../../apps/helm-desktop/frontend/package.json", import.meta.url)); const { chromium } = require("playwright-core");
-const roots = JSON.parse(process.env.HELM_SPEED_ROOTS);   // only here may a test move or delete anything
+const require = createRequire(new URL("../../apps/quickthorn-desktop/frontend/package.json", import.meta.url)); const { chromium } = require("playwright-core");
+const roots = JSON.parse(process.env.QUICKTHORN_SPEED_ROOTS);   // only here may a test move or delete anything
 const port = 9377, sleep = ms => new Promise(r => setTimeout(r, ms));
 let child, browser, page, cdp;
 const say = o => process.stdout.write(JSON.stringify(o) + "\n");
@@ -13,7 +13,7 @@ async function until(f, label, ms = 20000) { const t = Date.now(); for (;;) { co
 const ops = {
   async start({ dir }) {
     const t = Date.now();
-    child = spawn(process.env.HELM_SPEED_BIN + "/helm-desktop.exe", [dir], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }, stdio: "ignore" });
+    child = spawn(process.env.QUICKTHORN_SPEED_BIN + "/quickthorn-desktop.exe", [dir], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }, stdio: "ignore" });
     while (!browser) { try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); } catch { await sleep(50); } if (Date.now() - t > 40000) throw new Error("no window"); }
     page = await until(() => browser.contexts().flatMap(c => c.pages())[0], "page");
     await page.waitForSelector('[data-testid="pane-left-rows"] .row', { timeout: 30000 });

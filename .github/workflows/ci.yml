@@ -1,15 +1,15 @@
 # Phase 0 CI: fmt, clippy (-D warnings), tests, and per-crate coverage gates.
 #
 # Coverage scoping (ARCHITECTURE §8.4 + design.md exemptions):
-#   - Gated (≥90%): helm-core, helm-vfs, helm-ops
-#   - Gated (≥80%): helm-platform
-#   - Gated (≥65%): apps/helm-desktop — a real floor with a stated reason, not
+#   - Gated (≥90%): quickthorn-core, quickthorn-vfs, quickthorn-ops
+#   - Gated (≥80%): quickthorn-platform
+#   - Gated (≥65%): apps/quickthorn-desktop — a real floor with a stated reason, not
 #       an exemption; see the note on its gate below
 #   - Exempt (empty shells — do not pad with assertion-free tests):
-#       apps/helm-tui
-#   - Gated (≥90%): helm-testkit — since Phase 3A-i, which gave it the fault
+#       apps/quickthorn-tui
+#   - Gated (≥90%): quickthorn-testkit — since Phase 3A-i, which gave it the fault
 #       scheduler, the crash substrate and the write conformance suite
-#   - Not gated here: helm-api, helm-cli (covered by tests/snapshots;
+#   - Not gated here: quickthorn-api, quickthorn-cli (covered by tests/snapshots;
 #       coverage floors apply when those crates become reliability-critical)
 #
 # Exemptions are temporary until shells gain real logic; never lower gates to
@@ -33,7 +33,7 @@ jobs:
     name: ci (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     env:
-      HELM_REQUIRE_SVN_TESTS: "1"
+      QUICKTHORN_REQUIRE_SVN_TESTS: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -45,7 +45,7 @@ jobs:
       # -- Tauri's system dependencies (Linux only).
       #
       # This must come BEFORE any cargo command, not just before the desktop
-      # build: `apps/helm-desktop` is a workspace member, so `cargo test
+      # build: `apps/quickthorn-desktop` is a workspace member, so `cargo test
       # --workspace`, `cargo clippy --workspace` and every coverage gate now
       # link against WebKitGTK. Without these packages the whole job fails at
       # the first cargo invocation, on a crate most changes never touch.
@@ -96,12 +96,12 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@v4
         with:
-          node-version-file: apps/helm-desktop/frontend/.nvmrc
+          node-version-file: apps/quickthorn-desktop/frontend/.nvmrc
           cache: npm
-          cache-dependency-path: apps/helm-desktop/frontend/package-lock.json
+          cache-dependency-path: apps/quickthorn-desktop/frontend/package-lock.json
 
       - name: Build the desktop frontend
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         # `npm ci`, never `npm install`: the lockfile is the pinned toolchain,
         # and a CI run that quietly resolves different dependencies is testing
         # a build nobody has.
@@ -121,19 +121,19 @@ jobs:
       # — not just the first — so a red run always shows the full picture.
       - name: Frontend unit tests (vitest)
         id: vitest
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         continue-on-error: true
         run: npx vitest run
 
       - name: Frontend contrast check
         id: contrast
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         continue-on-error: true
         run: npm run check:contrast
 
       - name: Frontend row-motion check
         id: row-motion
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         continue-on-error: true
         run: npm run check:row-motion
 
@@ -147,13 +147,13 @@ jobs:
       # below therefore treats `skipped` as a pass.
       - name: Install Playwright Chromium (icon-clamp gate)
         if: matrix.os == 'ubuntu-latest'
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         run: npx playwright install --with-deps chromium
 
       - name: Frontend icon-clamp check
         id: icon-clamp
         if: matrix.os == 'ubuntu-latest'
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         continue-on-error: true
         run: npm run check:icon-clamp
 
@@ -163,7 +163,7 @@ jobs:
       - name: Frontend text-fit check
         id: text-fit
         if: matrix.os == 'ubuntu-latest'
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         continue-on-error: true
         run: npm run check:text-fit
 
@@ -225,15 +225,15 @@ jobs:
           CARGO_PROFILE_TEST_DEBUG: "0"
         run: >-
           cargo test --workspace
-          --exclude helm-core --exclude helm-vfs --exclude helm-ops
-          --exclude helm-platform --exclude helm-testkit --exclude helm-desktop
+          --exclude quickthorn-core --exclude quickthorn-vfs --exclude quickthorn-ops
+          --exclude quickthorn-platform --exclude quickthorn-testkit --exclude quickthorn-desktop
 
       - name: Doctests (coverage-gated crates)
         env:
           CARGO_PROFILE_TEST_DEBUG: "0"
         run: >-
           cargo test --doc
-          -p helm-core -p helm-vfs -p helm-ops -p helm-platform -p helm-testkit -p helm-desktop
+          -p quickthorn-core -p quickthorn-vfs -p quickthorn-ops -p quickthorn-platform -p quickthorn-testkit -p quickthorn-desktop
 
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@v2
@@ -241,29 +241,29 @@ jobs:
           tool: cargo-llvm-cov
 
       # Per-package gates (not workspace-averaged) so empty shells cannot dilute floors.
-      - name: Coverage gate (helm-core ≥ 90%)
-        run: cargo llvm-cov -p helm-core --fail-under-lines 90 --summary-only
+      - name: Coverage gate (quickthorn-core ≥ 90%)
+        run: cargo llvm-cov -p quickthorn-core --fail-under-lines 90 --summary-only
 
-      - name: Coverage gate (helm-vfs ≥ 90%)
-        run: cargo llvm-cov -p helm-vfs --fail-under-lines 90 --summary-only
+      - name: Coverage gate (quickthorn-vfs ≥ 90%)
+        run: cargo llvm-cov -p quickthorn-vfs --fail-under-lines 90 --summary-only
 
-      - name: Coverage gate (helm-ops ≥ 90%)
-        run: cargo llvm-cov -p helm-ops --fail-under-lines 90 --summary-only
+      - name: Coverage gate (quickthorn-ops ≥ 90%)
+        run: cargo llvm-cov -p quickthorn-ops --fail-under-lines 90 --summary-only
 
-      - name: Coverage gate (helm-platform ≥ 80%)
-        run: cargo llvm-cov -p helm-platform --fail-under-lines 80 --summary-only
+      - name: Coverage gate (quickthorn-platform ≥ 80%)
+        run: cargo llvm-cov -p quickthorn-platform --fail-under-lines 80 --summary-only
 
-      # helm-testkit graduated into a gated crate with Phase 3A-i. It was
+      # quickthorn-testkit graduated into a gated crate with Phase 3A-i. It was
       # exempt while it was fixture scaffolding; it now carries the fault
       # scheduler, the crash-simulation substrate and the write-side
       # conformance suite — the machinery every data-safety claim in the
       # engine will be argued from. A harness with untested corners cannot
       # be evidence for anything, which is exactly the "becomes
       # reliability-critical" trigger the header note reserved.
-      - name: Coverage gate (helm-testkit ≥ 90%)
-        run: cargo llvm-cov -p helm-testkit --fail-under-lines 90 --summary-only
+      - name: Coverage gate (quickthorn-testkit ≥ 90%)
+        run: cargo llvm-cov -p quickthorn-testkit --fail-under-lines 90 --summary-only
 
-      # -- helm-desktop: a floor, not an exemption, and a low one on purpose.
+      # -- quickthorn-desktop: a floor, not an exemption, and a low one on purpose.
       #
       # The crate stopped being an empty shell in Phase 2B-i, so the old
       # "empty shells are exempt" note no longer applies to it. It does not
@@ -292,19 +292,19 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: cargo clean
 
-      - name: Coverage gate (helm-desktop ≥ 65%, see note)
-        run: cargo llvm-cov -p helm-desktop --fail-under-lines 65 --summary-only
+      - name: Coverage gate (quickthorn-desktop ≥ 65%, see note)
+        run: cargo llvm-cov -p quickthorn-desktop --fail-under-lines 65 --summary-only
 
       # -- Real-filesystem hostile matrix (spec: "WHEN CI runs on all three
       # OSes THEN the real-FS fixture tests execute (with per-OS applicability
       # skips) and pass") -- these tests already run inside the
-      # helm-vfs coverage gate above; these two steps re-run them alone,
+      # quickthorn-vfs coverage gate above; these two steps re-run them alone,
       # under their own name, on all three OSes, purely so a maintainer can
       # see per-OS hostile/symlink coverage in the Actions UI without
       # scrolling the whole workspace test log.
       - name: Hostile filenames (real FS, listing)
         shell: bash
-        run: scripts/ci/test-module.sh helm-vfs hostile_local
+        run: scripts/ci/test-module.sh quickthorn-vfs hostile_local
       # Creating a hostile name is a different problem from listing one: it
       # may be uncreatable, may be silently normalised into a different name,
       # or may collide with an entry already there. This is the step that
@@ -319,7 +319,7 @@ jobs:
       # step green over an empty run. The script fails when no test ran.
       - name: Hostile filenames (real FS, creation)
         shell: bash
-        run: scripts/ci/test-module.sh helm-vfs hostile_write_local
+        run: scripts/ci/test-module.sh quickthorn-vfs hostile_write_local
       # -- The write-side conformance suite, against BOTH providers, on all
       # three OSes. This is the step that earns the suite: a semantic FakeVfs
       # and LocalProvider implement differently produces an engine that passes
@@ -339,10 +339,10 @@ jobs:
       # covered less would fail, not skip quietly.
       - name: Write conformance (FakeVfs + divergent providers)
         shell: bash
-        run: scripts/ci/test-module.sh helm-testkit conformance
+        run: scripts/ci/test-module.sh quickthorn-testkit conformance
       - name: Write conformance (LocalProvider, real FS)
         shell: bash
-        run: scripts/ci/test-module.sh helm-vfs conformance_local
+        run: scripts/ci/test-module.sh quickthorn-vfs conformance_local
       # Atomic publish against a real disk, checked by reading the directory
       # with `std::fs` underneath the VFS. LocalProvider hides its staging
       # files from `list`, which is what lets it satisfy "no temporary is
@@ -350,8 +350,8 @@ jobs:
       # blind to a leaked one. This is the only vantage point that can see it.
       - name: Atomic publish (real FS)
         shell: bash
-        run: scripts/ci/test-module.sh helm-vfs local_write_atomicity
-      # Real symlinks: crates/helm-vfs/src/local.rs's `#[cfg(unix)]`
+        run: scripts/ci/test-module.sh quickthorn-vfs local_write_atomicity
+      # Real symlinks: crates/quickthorn-vfs/src/local.rs's `#[cfg(unix)]`
       # `symlink_*` tests, its `#[cfg(windows)]`
       # `windows_symlink_matrix_via_list_and_metadata`, and the
       # provider-level FakeVfs symlink tests — all matched by the `symlink`
@@ -362,7 +362,7 @@ jobs:
       # `windows_symlink_matrix_via_list_and_metadata` skipping itself when
       # the runner lacked Developer Mode / SeCreateSymbolicLinkPrivilege.
       # That guard was unsound: `cargo test <filter>` exits 0 when the filter
-      # matches NOTHING (`cargo test -p helm-vfs --lib zzz_no_such_test` ->
+      # matches NOTHING (`cargo test -p quickthorn-vfs --lib zzz_no_such_test` ->
       # `0 passed; 94 filtered out`, exit 0), so renaming the test or
       # flipping its `#[cfg]` left the grep reading an empty log and CI green
       # - exactly the silent gap it was meant to prevent. The assertion now
@@ -371,7 +371,7 @@ jobs:
       # around it, and it is enforced by the `Test` step above as well as
       # here.
       - name: Symlink suite (real FS)
-        run: cargo test -p helm-vfs --lib symlink -- --nocapture
+        run: cargo test -p quickthorn-vfs --lib symlink -- --nocapture
 
       # -- The operation engine's data-safety matrix, on all three OSes.
       #
@@ -414,7 +414,7 @@ jobs:
       # this step green over an empty run; the script fails when no test ran.
       - name: Operation fault matrix (FakeVfs + real FS, medium stays sound)
         shell: bash
-        run: scripts/ci/test-module.sh helm-ops fault_matrix
+        run: scripts/ci/test-module.sh quickthorn-ops fault_matrix
       # -- Kill the engine at every persisted checkpoint (ARCHITECTURE §8.1).
       #
       # The engine runs in a child process and the parent `SIGKILL`s it once it
@@ -429,7 +429,7 @@ jobs:
       # arrives) is a timeout with no assertion text behind it.
       #
       # NOT run on Windows, and the `if:` is load-bearing rather than
-      # decorative: `crates/helm-ops/tests/crash.rs` is `#![cfg(unix)]` in its
+      # decorative: `crates/quickthorn-ops/tests/crash.rs` is `#![cfg(unix)]` in its
       # entirety, because `SIGKILL` has no portable equivalent. On Windows the
       # module compiles to nothing, so the step would run no tests (and
       # `test-module.sh` would fail it). The platform where it cannot run says
@@ -438,14 +438,14 @@ jobs:
       - name: Crash and restart at every checkpoint (engine killed in a child)
         if: matrix.os != 'windows-latest'
         shell: bash
-        run: scripts/ci/test-module.sh helm-ops crash
+        run: scripts/ci/test-module.sh quickthorn-ops crash
       # -- The same guarantee one layer up, through the product entry point.
       #
       # The `crash` module proves kill-at-checkpoint *inside* the engine. What it
       # cannot see is the wiring: whether the CLI's foreground wait, its journal
       # location, its `queue recover` subcommand and `LocalProvider` still agree
       # with one another when a real process dies mid-write. This spawns the
-      # real `helm-cli` binary, aborts it mid-copy, and reads the disk with
+      # real `quickthorn-cli` binary, aborts it mid-copy, and reads the disk with
       # `std::fs` afterwards — beneath the VFS, since `LocalProvider` hides
       # staging files from its own listing and that is the only vantage point
       # from which an orphan is visible.
@@ -453,14 +453,14 @@ jobs:
       # All three OSes: the wiring under test is a real filesystem's, and the
       # journal-plus-rename recovery path is precisely where Windows differs
       # (an open handle can refuse a rename outright). The kill is
-      # progress-driven rather than time-driven — `HELM_ABORT_AFTER_BYTES`
+      # progress-driven rather than time-driven — `QUICKTHORN_ABORT_AFTER_BYTES`
       # aborts once the job reports a megabyte done — so it lands at the same
       # point of the same item on a fast runner and a slow one, which is what
       # makes it safe to run on hosts whose disks we do not control. The
       # earlier `timeout -s KILL` spelling was measured passing vacuously on a
       # machine where the copy simply finished first.
       #
-      # `--features dev-fixtures` spelled out even though it is helm-cli's
+      # `--features dev-fixtures` spelled out even though it is quickthorn-cli's
       # default: the whole test file is `#![cfg(feature = "dev-fixtures")]`, so
       # a future change to the default feature set would empty the module.
       # Naming the feature keeps it compiled here, and `test-module.sh` fails
@@ -473,13 +473,13 @@ jobs:
       # working directory, which is the per-test `TempDir`. Either way nothing
       # reaches the checkout, and the working-tree check at the end of this job
       # would say so if it did.
-      - name: Crash recovery through the real binary (helm-cli, real FS)
+      - name: Crash recovery through the real binary (quickthorn-cli, real FS)
         shell: bash
-        run: scripts/ci/test-module.sh helm-cli crash_recovery --features dev-fixtures
+        run: scripts/ci/test-module.sh quickthorn-cli crash_recovery --features dev-fixtures
       # -- Archive parser fuzz smoke (ci-reliability / Phase 4).
       #
       # Replays the checked-in cargo-fuzz corpus under
-      # crates/helm-vfs/fuzz/corpus/{zip_list,tar_list,sevenz_list}/ through the
+      # crates/quickthorn-vfs/fuzz/corpus/{zip_list,tar_list,sevenz_list}/ through the
       # same ZipArchiveProvider / TarArchiveProvider / SevenZArchiveProvider
       # `list` path the fuzz targets use. A panic on any seed fails the job;
       # typed errors are expected for truncated/hostile inputs.
@@ -488,7 +488,7 @@ jobs:
       # on nightly: the smoke obligation is "malformed never panics on the
       # in-repo corpus", and libFuzzer + nightly would force a second toolchain
       # onto every PR for a budget that adds little beyond the seeds. Full
-      # `cargo fuzz` remains documented in crates/helm-vfs/fuzz/README.md for
+      # `cargo fuzz` remains documented in crates/quickthorn-vfs/fuzz/README.md for
       # local / optional nightly use. Linux-only is enough — parsers are
       # OS-independent; tripling the step on the OS matrix only burns minutes.
       #
@@ -496,8 +496,8 @@ jobs:
       - name: Archive fuzz corpus replay (zip/tar/7z list)
         if: matrix.os == 'ubuntu-latest'
         shell: bash
-        run: scripts/ci/test-module.sh helm-vfs archive_fuzz_corpus
-      # -- Criterion smoke gate: keeps crates/helm-core/benches/listing.rs
+        run: scripts/ci/test-module.sh quickthorn-vfs archive_fuzz_corpus
+      # -- Criterion smoke gate: keeps crates/quickthorn-core/benches/listing.rs
       # compiling and its bench functions runnable (Criterion's `--test` mode
       # runs one iteration of each and exits, no statistical sampling) so the
       # benches can't silently bit-rot between the calibration passes that
@@ -505,13 +505,13 @@ jobs:
       # a compile-and-smoke check, not a timing measurement, so there is
       # nothing OS-specific for it to catch that Linux wouldn't already catch,
       # and running it 3x over would only add wall-clock for no extra signal.
-      - name: Criterion smoke (helm-core listing benches)
+      - name: Criterion smoke (quickthorn-core listing benches)
         if: matrix.os == 'ubuntu-latest'
-        run: cargo bench -p helm-core --bench listing -- --test
+        run: cargo bench -p quickthorn-core --bench listing -- --test
 
       # -- Benchmark budget gate (docs/ARCHITECTURE.md §3 / docs/benchmarks.md):
       # a real budget violation must fail the build like any other failing
-      # test - no `|| true`, no `continue-on-error`. `HELM_BENCH_MULTIPLIER`
+      # test - no `|| true`, no `continue-on-error`. `QUICKTHORN_BENCH_MULTIPLIER`
       # (set here, step-scoped since only this step reads it) exists because
       # shared/virtualized CI runners are noisier than a developer's machine;
       # enforcing the strict §3 numbers as-is here would eventually produce a
@@ -540,31 +540,31 @@ jobs:
       # asserted) by the hostile/symlink steps above and by `cargo test
       # --workspace`, which do run on all three OSes - only the *timing*
       # enforcement is Linux-only.
-      - name: Benchmark budget gate (helm-cli bench --check)
+      - name: Benchmark budget gate (quickthorn-cli bench --check)
         if: matrix.os == 'ubuntu-latest'
         env:
-          HELM_BENCH_MULTIPLIER: "3"
-        run: cargo run --release -p helm-cli -- bench --check
+          QUICKTHORN_BENCH_MULTIPLIER: "3"
+        run: cargo run --release -p quickthorn-cli -- bench --check
 
       - name: Small-file transfer budget (verified durable copy)
         if: matrix.os == 'ubuntu-latest'
         env:
-          HELM_BENCH_MULTIPLIER: "3"
-        run: cargo run --release -p helm-cli --jobs 2 -- bench --small-files --entries 10000 --iterations 3 --check
+          QUICKTHORN_BENCH_MULTIPLIER: "3"
+        run: cargo run --release -p quickthorn-cli --jobs 2 -- bench --small-files --entries 10000 --iterations 3 --check
 
-      # -- `--no-default-features` gate: `dev-fixtures` is helm-cli's default
+      # -- `--no-default-features` gate: `dev-fixtures` is quickthorn-cli's default
       # feature (bench/fixture-driven ls/watch), but the crate must still
       # build and lint clean without it - the shape of the feature-gating
       # (`#[cfg(feature = "dev-fixtures")]` on every fixture-only item) is
-      # what `apps/helm-cli/tests/ls_fixture.rs`'s manifest test asserts
+      # what `apps/quickthorn-cli/tests/ls_fixture.rs`'s manifest test asserts
       # structurally, but that test never actually COMPILES this
       # configuration, so only this step catches a `cfg` mistake (dead code,
       # a leftover unconditional reference to a fixture-only item) that would
       # otherwise ship silently. Linux-only is enough to catch a `cfg`
       # mistake; it is not an OS-specific concern.
-      - name: Clippy (helm-cli, --no-default-features)
+      - name: Clippy (quickthorn-cli, --no-default-features)
         if: matrix.os == 'ubuntu-latest'
-        run: cargo clippy -p helm-cli --no-default-features --all-targets -- -D warnings
+        run: cargo clippy -p quickthorn-cli --no-default-features --all-targets -- -D warnings
 
       # -- The desktop acceptance run: the only gate that can see the half of
       # this application the Rust suite cannot.
@@ -584,15 +584,15 @@ jobs:
       #      would answer a different question.
       #   2. Neither of those runners offers a reliable GUI session for a
       #      headless window, so a failure there would more likely be about
-      #      the runner than about Helm — and a gate that flakes gets ignored.
+      #      the runner than about Quickthorn — and a gate that flakes gets ignored.
       # The desktop app is still BUILT and unit-tested on all three by the
       # steps above; only this behavioural run is Linux-only.
       #
-      # `HELM_UI_TRUST_TIMING` is deliberately NOT set: no CI runner has
+      # `QUICKTHORN_UI_TRUST_TIMING` is deliberately NOT set: no CI runner has
       # accelerated graphics, so frame times are measured and reported but
       # never enforced. Asserting 60 fps here would be red on every run, and
       # an always-red gate is ignored within a week — the same reasoning
-      # HELM_BENCH_MULTIPLIER already encodes. The structural assertions and
+      # QUICKTHORN_BENCH_MULTIPLIER already encodes. The structural assertions and
       # R2 are enforced regardless, because neither depends on a GPU.
       # UNVERIFIED AS WRITTEN: the acceptance run was proven against a real X
       # display, but `xvfb-run` could not be installed on the development
@@ -600,14 +600,14 @@ jobs:
       # executed. WebKitGTK under a virtual framebuffer — no GPU, no
       # compositor — is precisely the R9 failure mode, so if this step fails
       # on its first run the likely cause is the webview refusing to map a
-      # window rather than anything in Helm. `LIBGL_ALWAYS_SOFTWARE` below is
+      # window rather than anything in Quickthorn. `LIBGL_ALWAYS_SOFTWARE` below is
       # the usual next lever, applied pre-emptively; the shell already sets
       # `WEBKIT_DISABLE_DMABUF_RENDERER` itself. The watchdog will say
       # "no report after 120s", which is the symptom to expect.
       - name: Desktop acceptance run (real window, headless)
         if: matrix.os == 'ubuntu-latest'
         env:
-          HELM_UI_AUTORUN: "1"
+          QUICKTHORN_UI_AUTORUN: "1"
           # Headless-only hints. Deliberately set HERE and not in the shell:
           # they are facts about a GPU-less CI box, not settings the product
           # should carry, and baking them into the binary would make every
@@ -625,19 +625,19 @@ jobs:
           for i in range(5000):
               open(os.path.join(root, f"entry_{i:06d}.dat"), "w").write("x" * (i % 97))
           PY
-          cargo build --release -p helm-desktop
+          cargo build --release -p quickthorn-desktop
           # Isolate session/settings so a runner-local session.toml cannot
           # restore panes away from the fixture root (same as Playwright helpers).
           store="$(mktemp -d)"
-          HELM_SESSION_FILE="$store/session.toml" \
-          HELM_SETTINGS_FILE="$store/settings.toml" \
-          HELM_QUEUE_DIR="$store/queue" \
-            xvfb-run -a ./target/release/helm-desktop "$target"
+          QUICKTHORN_SESSION_FILE="$store/session.toml" \
+          QUICKTHORN_SETTINGS_FILE="$store/settings.toml" \
+          QUICKTHORN_QUEUE_DIR="$store/queue" \
+            xvfb-run -a ./target/release/quickthorn-desktop "$target"
 
       # -- Relative perf gate (phase-7-iii / shell-acceptance). Compares
-      # acceptance + viewer-scroll p95s against apps/helm-desktop/perf-baseline.json
+      # acceptance + viewer-scroll p95s against apps/quickthorn-desktop/perf-baseline.json
       # with tolerance max(+25%, +2 ms) and one automatic re-run. Does NOT set
-      # HELM_UI_TRUST_TIMING — absolute frame budgets stay reported-not-enforced
+      # QUICKTHORN_UI_TRUST_TIMING — absolute frame budgets stay reported-not-enforced
       # on CI runners (software rasteriser), exactly as the step above.
       - name: Desktop relative perf baseline compare
         if: matrix.os == 'ubuntu-latest'
@@ -649,18 +649,18 @@ jobs:
           # Binary already built by the acceptance step; xvfb for the same
           # headless reason. Script re-runs acceptance + viewer autorun once
           # (and once more on regression) against the committed baseline.
-          # Isolates HELM_SESSION_FILE internally (see check-perf-baseline.mjs).
-          xvfb-run -a node apps/helm-desktop/frontend/scripts/check-perf-baseline.mjs --report-from-autorun
+          # Isolates QUICKTHORN_SESSION_FILE internally (see check-perf-baseline.mjs).
+          xvfb-run -a node apps/quickthorn-desktop/frontend/scripts/check-perf-baseline.mjs --report-from-autorun
 
       # -- Playwright smoke against the real WebKitGTK webview (Phase 2B-ii).
-      # Complementary to HELM_UI_AUTORUN above — does not replace it. Builds
+      # Complementary to QUICKTHORN_UI_AUTORUN above — does not replace it. Builds
       # with the default-off `e2e-testing` feature (Playwright bridge), installs
       # Chromium for the Node test-runner host only (assertions hit the native
-      # webview via `/tmp/helm-playwright.sock`), and runs under xvfb.
-      # See apps/helm-desktop/frontend/e2e/README.md.
+      # webview via `/tmp/quickthorn-playwright.sock`), and runs under xvfb.
+      # See apps/quickthorn-desktop/frontend/e2e/README.md.
       - name: Install Playwright Chromium (e2e runner host)
         if: matrix.os == 'ubuntu-latest'
-        working-directory: apps/helm-desktop/frontend
+        working-directory: apps/quickthorn-desktop/frontend
         run: |
           npx playwright install chromium
           npx playwright install-deps chromium
@@ -675,15 +675,15 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y xdotool wmctrl metacity x11-utils libxtst6
-          cargo build --release -p helm-desktop --features e2e-testing --bin helm-desktop --example e2e_drag_source
-          export HELM_DESKTOP_BIN="$PWD/target/release/helm-desktop"
-          export HELM_E2E_DRAG_SOURCE_BIN="$PWD/target/release/examples/e2e_drag_source"
-          export HELM_NATIVE_EVIDENCE="$(mktemp -d "$RUNNER_TEMP/helm-native-evidence.XXXXXX")"
-          native_state="$(mktemp -d "$RUNNER_TEMP/helm-native-state.XXXXXX")"
+          cargo build --release -p quickthorn-desktop --features e2e-testing --bin quickthorn-desktop --example e2e_drag_source
+          export QUICKTHORN_DESKTOP_BIN="$PWD/target/release/quickthorn-desktop"
+          export QUICKTHORN_E2E_DRAG_SOURCE_BIN="$PWD/target/release/examples/e2e_drag_source"
+          export QUICKTHORN_NATIVE_EVIDENCE="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-evidence.XXXXXX")"
+          native_state="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-state.XXXXXX")"
           mkdir -p "$native_state/data" "$native_state/cache" "$native_state/config"
           export XDG_DATA_HOME="$native_state/data" XDG_CACHE_HOME="$native_state/cache" XDG_CONFIG_HOME="$native_state/config"
-          export HELM_FAKE_CREDENTIALS=1
-          cd apps/helm-desktop/frontend
+          export QUICKTHORN_FAKE_CREDENTIALS=1
+          cd apps/quickthorn-desktop/frontend
           xvfb-run -a bash -c 'set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; npm run test:e2e'
 
       # -- "No test writes outside a temporary directory it owns" (task 9.4),

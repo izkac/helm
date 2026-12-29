@@ -29,7 +29,7 @@ and a saved shortcut remain different objects even when one row represents them.
 
 The operating mode is **Operate**: find the right destination, open it in the
 intended pane, and keep working when another server fails. Keep native SMB
-mounting and Helm's SFTP provider. A new SMB implementation would not resolve the
+mounting and Quickthorn's SFTP provider. A new SMB implementation would not resolve the
 navigation and lifecycle problems shown here, and is outside this proposal.
 
 ## What the current implementation explains
@@ -43,8 +43,8 @@ navigation and lifecycle problems shown here, and is outside this proposal.
 | `workspace/network_shares.rs`; `network-share-controls` spec | Core already distinguishes servers, exact shares, mounts and saved aliases, retains known shares on browse errors, and guards disconnect | Reuse these rules; do not rebuild identity or mount logic in TypeScript |
 | `docs/networking-plan.md`; `connection-manager`, `remote-connect` specs | Discovery is cached/advisory; SFTP is native; SMB is OS-assisted; availability differs from mounted state | Use truthful state text and explicit capabilities across all frontends |
 
-Source paths above are relative to `apps/helm-desktop/frontend/src/overlays/`,
-`crates/helm-core/src/`, and `openspec/specs/` respectively. Existing behavior is
+Source paths above are relative to `apps/quickthorn-desktop/frontend/src/overlays/`,
+`crates/quickthorn-core/src/`, and `openspec/specs/` respectively. Existing behavior is
 the baseline, not a claim that every desired state is available through today's
 API. The supplied screenshots are problem evidence, not generation references.
 
@@ -294,7 +294,7 @@ the current pane. Never launch another attempt just to acknowledge success.
 | Kind | Discovery | Connect/browse | Sign-in / disconnect |
 | --- | --- | --- | --- |
 | SMB | Existing platform discovery | Explicit OS share browse and assisted mount; exact matching Location proves success | OS authentication; one eligible mount, never forced |
-| SFTP | Existing service discovery or manual address | Existing Helm provider, ordinary listing and operations | Helm prompt + OS keychain + host trust; existing provider lifecycle |
+| SFTP | Existing service discovery or manual address | Existing Quickthorn provider, ordinary listing and operations | Quickthorn prompt + OS keychain + host trust; existing provider lifecycle |
 | NFS / AFP | May be advertised | Use existing OS-mounted folder; explain manual OS mount when absent | Platform ownership; no invented in-app setup |
 | FTP / WebDAV / secure WebDAV | May be advertised | Explain external client requirement; Copy address is explicit | No unsupported Connect button |
 | Computer-only discovery | Known machine | Explain no browsable service is known; allow explicit address entry | Do not infer working SMB from a computer advertisement |
@@ -302,7 +302,7 @@ the current pane. Never launch another attempt just to acknowledge success.
 Capabilities come from the running platform, including missing helpers and
 privileged mounts. Linux, Windows and macOS may offer different browse and
 disconnect actions; preserve useful shared navigation without falsely promising
-identical OS dialogs. Native OS sign-in windows are not drawn as Helm screens.
+identical OS dialogs. Native OS sign-in windows are not drawn as Quickthorn screens.
 
 ## Mockups and state coverage
 
@@ -358,7 +358,7 @@ connected/Nearby catalogue (N02), Server share drill-in (N03), completed-empty
 vs. no-filter-match vs. unavailable discovery (N04), partial discovery with
 retained rows (N05), unsupported-protocol capability explanation (N17), the
 mount-choice modal (N19) and retained known shares after a failed/cancelled
-enumeration (N22) all exist in `apps/helm-desktop/frontend/src/panel/CataloguePanel.tsx`
+enumeration (N22) all exist in `apps/quickthorn-desktop/frontend/src/panel/CataloguePanel.tsx`
 and pass their headless equivalents. **Linux native capture and Playwright ran
 green (11 passed, 0 failed, captured 2026-09-13T14:15:52.425Z).** Accepted goldens
 are N01, N17, N19, and N22 only; N02–N05 and the scoped variants stay diagnostic.
@@ -386,8 +386,8 @@ Core adds stable opaque saved-record IDs with a versioned, atomically migrated
 store, and one bounded attempt coordinator (typed stages, 32 pending / 32
 subscribers / 128 terminal caps, default-64/max-128 windows, cancel and OS Stop
 waiting, separate connection/open/save/keychain outcomes). CLI coverage is
-`apps/helm-cli/tests/workspace_network_connections.rs`; the desktop native spec is
-`apps/helm-desktop/frontend/e2e/workspace-network-connections.spec.ts`.
+`apps/quickthorn-cli/tests/workspace_network_connections.rs`; the desktop native spec is
+`apps/quickthorn-desktop/frontend/e2e/workspace-network-connections.spec.ts`.
 **Implementation is complete and archived 2026-09-14** (ADR-0113, ADR-0114).
 Native capture is recorded under
 evidence/workspace-network-connections.
@@ -490,8 +490,8 @@ splits, with Daylight/Night/Dark/System, long names and density/icon variants.
 Record real captures and differences under `evidence/<implementation-change>/`.
 The recovery change closes with the complete N01–N22 walkthrough.
 
-Trace `helm-core`, `helm-api` snapshots, `helm-platform` adapters, `helm-vfs`
-recovery, `helm-ops` state, `helm-cli`, desktop, TUI and session loaders. Update
+Trace `quickthorn-core`, `quickthorn-api` snapshots, `quickthorn-platform` adapters, `quickthorn-vfs`
+recovery, `quickthorn-ops` state, `quickthorn-cli`, desktop, TUI and session loaders. Update
 the `locations`, `network-share-controls`, `connection-manager`, `remote-connect`,
 `assisted-network-mount`, `desktop-connections`, frontend API and session specs
 where their contracts change. TUI/CLI may present these flows differently, but

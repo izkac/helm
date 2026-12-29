@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""copy-engine-throughput product loop against the real `helm-cli` release binary.
+"""copy-engine-throughput product loop against the real `quickthorn-cli` release binary.
 
 Every mode builds its own tree under a fresh temp root, drives the real
 binary on real disk, prints the one line its `e2e.json` step matches, exits
@@ -11,14 +11,14 @@ root on the way out.
     python scripts/e2e/copy_engine_loop.py kill-recover --files 5000
     python scripts/e2e/copy_engine_loop.py delete       --files 20000
 
-Build first: `cargo build --release -p helm-cli --features dev-fixtures`.
+Build first: `cargo build --release -p quickthorn-cli --features dev-fixtures`.
 
 Why `control` uses the workspace session and two processes
 ----------------------------------------------------------
-The queue is not a daemon (docs/running-helm.md, "The operation queue"): a job
-runs only in the process that submitted it, so `helm-cli queue pause|resume`
+The queue is not a daemon (docs/running-quickthorn.md, "The operation queue"): a job
+runs only in the process that submitted it, so `quickthorn-cli queue pause|resume`
 from a second process cannot reach a copy another process is running. The one
-long-lived, in-process control surface the CLI has is `helm-cli workspace`,
+long-lived, in-process control surface the CLI has is `quickthorn-cli workspace`,
 whose `command <JSON>` directive dispatches `PauseJob` / `CancelJob` to the
 live engine. That directive settles the queue afterwards and ends the session
 when a job stops anywhere but Completed — so a pause is the last thing the
@@ -34,7 +34,7 @@ first session does. The loop is therefore:
    resume is the recovery path (`exec-nowait queue.resume_recovered`), not a
    live `ResumeJob`; progress advancing is the resume. Mid-run
    `command CancelJob`, time until it reports Cancelled.
-3. no `.helm-staging.*` artefact is left anywhere under the destination.
+3. no `.quickthorn-staging.*` artefact is left anywhere under the destination.
 
 Pause and cancel must each take effect within `LATENCY_LIMIT_MS` of the command
 being sent (the operation-engine spec bounds it to one chunk; the limit is
@@ -59,8 +59,8 @@ from collections import deque
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-BINARY = REPO / "target" / "release" / ("helm-cli.exe" if os.name == "nt" else "helm-cli")
-STAGING_PREFIX = ".helm-staging."
+BINARY = REPO / "target" / "release" / ("quickthorn-cli.exe" if os.name == "nt" else "quickthorn-cli")
+STAGING_PREFIX = ".quickthorn-staging."
 MAX_FILE_BYTES = 16 * 1024
 SUBDIRS = 8
 HASH_SAMPLE = 200
@@ -82,7 +82,7 @@ def file_content(index: int) -> bytes:
     """Deterministic, distinct bytes per file; sizes vary from 1 B to 16 KiB."""
     rng = random.Random(index * 7919 + 17)
     size = 1 + rng.randrange(MAX_FILE_BYTES)
-    seed = hashlib.sha256(f"helm-copy-engine-{index}".encode()).digest()
+    seed = hashlib.sha256(f"quickthorn-copy-engine-{index}".encode()).digest()
     return (seed * (size // len(seed) + 1))[:size]
 
 
@@ -159,7 +159,7 @@ def require_binary() -> None:
     if not BINARY.is_file():
         fail(
             f"{BINARY} not found — build it first: "
-            "cargo build --release -p helm-cli --features dev-fixtures"
+            "cargo build --release -p quickthorn-cli --features dev-fixtures"
         )
 
 
@@ -178,12 +178,12 @@ def run_cli(*args: str, timeout: float = 850) -> subprocess.CompletedProcess:
 def run_cli_ok(*args: str) -> str:
     done = run_cli(*args)
     if done.returncode != 0:
-        fail(f"`helm-cli {' '.join(args)}` exited {done.returncode}:\n{done.stdout}")
+        fail(f"`quickthorn-cli {' '.join(args)}` exited {done.returncode}:\n{done.stdout}")
     return done.stdout
 
 
 class Session:
-    """One `helm-cli workspace` process driven line by line over stdin.
+    """One `quickthorn-cli workspace` process driven line by line over stdin.
 
     Every directive is followed by `query path left`, whose `path:` line marks
     the end of that directive's output. stderr is merged into stdout so a
@@ -539,7 +539,7 @@ def mode_kill_recover(files: int, temp: Path) -> str:
     # The copy was submitted with `--on-conflict skip`, and a resumed job keeps
     # its policy. An item published before the kill but not yet journalled
     # Finished meets its own earlier publication on resume; under `fail` that
-    # is a collision (crates/helm-ops/tests/crash.rs says why that is right),
+    # is a collision (crates/quickthorn-ops/tests/crash.rs says why that is right),
     # under `skip` the resume leaves it alone. Either way it must not be
     # rewritten — which the identity check below is what proves.
     in_flight = in_flight_items(journal)
@@ -611,7 +611,7 @@ def mode_soak() -> str:
 
     The default fixture location is the system temp directory; on the
     reference Windows host that is C:\\Users\\...\\Temp, where every copy tool
-    is slower and Helm pays extra per file (finding F17). Every soak number in
+    is slower and Quickthorn pays extra per file (finding F17). Every soak number in
     this change was measured with the fixture beside the repository, so the
     acceptance run measures the same place. The fixture is always removed.
     """
@@ -661,7 +661,7 @@ def main() -> int:
     if args.files is None or args.files < 100:
         parser.error("--files is required and must be at least 100")
 
-    temp = Path(tempfile.mkdtemp(prefix=f"helm-e2e-{args.mode}-"))
+    temp = Path(tempfile.mkdtemp(prefix=f"quickthorn-e2e-{args.mode}-"))
     try:
         require_binary()
         print(MODES[args.mode](args.files, temp), flush=True)
@@ -670,7 +670,7 @@ def main() -> int:
         print(f"FAIL {args.mode}: {err}", file=sys.stderr, flush=True)
         return 1
     finally:
-        if os.environ.get("HELM_E2E_KEEP_TEMP"):
+        if os.environ.get("QUICKTHORN_E2E_KEEP_TEMP"):
             print(f"kept temp root {temp}", file=sys.stderr)
         else:
             remove_tree(temp)

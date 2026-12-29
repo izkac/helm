@@ -7,7 +7,7 @@ TBD - created by archiving change managed-exec-and-project-rules. Update Purpose
 
 ### Requirement: Exec runs a command in its own session
 
-`helm-cli managed exec -- <argv>` SHALL allocate a session folder and environment, run the arguments as an argv vector without a shell, and exit with the command's exit code.
+`quickthorn-cli managed exec -- <argv>` SHALL allocate a session folder and environment, run the arguments as an argv vector without a shell, and exit with the command's exit code.
 
 #### Scenario: Exit code
 
@@ -16,7 +16,7 @@ TBD - created by archiving change managed-exec-and-project-rules. Update Purpose
 
 ### Requirement: Exec cleans up only its own children
 
-When the command ends, Helm SHALL stop processes that remain in that command's job object or process group and SHALL NOT stop any other process. If the command escapes supervision, the session SHALL stay open with a reason.
+When the command ends, Quickthorn SHALL stop processes that remain in that command's job object or process group and SHALL NOT stop any other process. If the command escapes supervision, the session SHALL stay open with a reason.
 
 #### Scenario: Leftover child
 

@@ -1,0 +1,628 @@
+# Quickthorn's shipped default keymap: Total Commander bindings, per
+# `docs/ARCHITECTURE.md` §7.1, for every command Phase 2A registers
+# (`crates/quickthorn-core/src/command/catalog.rs`).
+#
+# These chords deviate from TC on purpose, per §7.2 (rationale lives there,
+# not here — this file is data, not narrative):
+#   - Ctrl+F  -> ui.quick_filter_open (TC: FTP connect)
+#   - Ctrl+Shift+F -> view.quick_search_open (keeps Ctrl+F pane filtering)
+#   - Ctrl+P  -> palette.open     (TC: copy path to command line)
+#   - Ctrl+L  -> ui.path_edit_open (TC: calculate occupied space)
+#   - F2      -> file.rename      (TC: re-read panel; UX-13 rename alias)
+#
+# Everything else below is TC's own binding, including the three §7.1
+# chords that are *alternates* for a command already bound elsewhere:
+#   - Ctrl+PgUp alongside Backspace (`nav.parent`)
+#   - Ctrl+PgDn (`nav.enter`, navigation-only) while Enter is `file.activate`
+#   - Ctrl+Left / Ctrl+Right targeting the same command as Alt+F1/Alt+F2's
+#     pane-argument shape (nav.open_in_other_pane)
+#
+# Group 5 follow-up audit: two more genuine TC chord families that simply
+# aren't in §7.1's curated subset (same status as Alt+Left/Alt+Right's
+# directory history, already here) — additions, not deviations, so neither
+# needs a §7.2 row:
+#   - Ctrl+F3 / Ctrl+F4 / Ctrl+F5 / Ctrl+F6 — sort by name/ext/mtime/size,
+#     one command (view.sort) disambiguated by SortArgs.key, mirroring
+#     panel.drive_menu / nav.open_in_other_pane above.
+#   - Ctrl+Tab / Ctrl+Shift+Tab — next/previous tab; without these, tab.new
+#     could create tabs nothing could ever switch back to.
+#
+# File operations (F3-F8, Ctrl+M, Alt+Enter, …) plus Alt+F7 find files.
+
+# --- Help --------------------------------------------------------------
+[[binding]]
+chord = "F1"
+command = "ui.help_open"
+
+# Settings: Ctrl+, as in most desktop apps (Total Commander has no settings
+# chord to stay compatible with). `Comma` because `,` separates sequences.
+[[binding]]
+chord = "Ctrl+Comma"
+command = "ui.settings_open"
+
+# --- Panel -------------------------------------------------------------
+[[binding]]
+chord = "Tab"
+command = "panel.switch"
+
+[[binding]]
+chord = "Ctrl+U"
+command = "panel.swap"
+
+[[binding]]
+chord = "Shift+F2"
+command = "panel.compare_dirs"
+
+# Total Commander's Thumbnails view chord.
+[[binding]]
+chord = "Ctrl+Shift+F1"
+command = "view.thumbnails_toggle"
+
+[[binding]]
+chord = "Alt+F1"
+command = "panel.drive_menu"
+args = { pane = "left" }
+
+[[binding]]
+chord = "Alt+F2"
+command = "panel.drive_menu"
+args = { pane = "right" }
+
+# TC-authentic addition (§7.1), not a §7.2 deviation: TC itself binds
+# Ctrl+H to hidden/system file visibility.
+[[binding]]
+chord = "Ctrl+H"
+command = "panel.toggle_hidden"
+
+# --- Navigation ----------------------------------------------------------
+[[binding]]
+chord = "Enter"
+command = "file.activate"
+
+[[binding]]
+chord = "Ctrl+PgDn"
+command = "nav.enter"
+
+[[binding]]
+chord = "Backspace"
+command = "nav.parent"
+
+[[binding]]
+chord = "Ctrl+PgUp"
+command = "nav.parent"
+
+[[binding]]
+chord = "Ctrl+\\"
+command = "nav.root"
+
+# TC's own alternate for European layouts, where `\` needs AltGr and so
+# Ctrl+\ cannot be typed.
+[[binding]]
+chord = "Ctrl+<"
+command = "nav.root"
+
+[[binding]]
+chord = "Ctrl+R"
+command = "nav.refresh"
+
+[[binding]]
+chord = "Ctrl+Right"
+command = "nav.open_in_other_pane"
+args = { pane = "right" }
+
+[[binding]]
+chord = "Ctrl+Left"
+command = "nav.open_in_other_pane"
+args = { pane = "left" }
+
+[[binding]]
+chord = "Ctrl+Equal"
+command = "nav.match_other_pane"
+
+# Deviation (§7.2): TC's Ctrl+F is FTP connect; Ctrl+S is TC's quick filter.
+[[binding]]
+chord = "Ctrl+F"
+command = "ui.quick_filter_open"
+
+[[binding]]
+chord = "Ctrl+S"
+command = "ui.quick_filter_open"
+
+[[binding]]
+chord = "Ctrl+Shift+F"
+command = "view.quick_search_open"
+
+# Deviation (§7.2): TC's Ctrl+L calculates occupied space (Quickthorn sizes
+# folders with Space). Edit the active pane's path inline (UX-09).
+[[binding]]
+chord = "Ctrl+L"
+command = "ui.path_edit_open"
+
+# Group 5 follow-up: TC's per-column sort chords, one command
+# (view.sort) disambiguated by SortArgs.key — direction is omitted, so
+# each defaults ascending (or toggles, if the column is already sorted
+# by that key; see workspace::commands's module docs).
+[[binding]]
+chord = "Ctrl+F3"
+command = "view.sort"
+args = { key = "Name" }
+
+[[binding]]
+chord = "Ctrl+F4"
+command = "view.sort"
+args = { key = "Ext" }
+
+[[binding]]
+chord = "Ctrl+F5"
+command = "view.sort"
+args = { key = "Mtime" }
+
+[[binding]]
+chord = "Ctrl+F6"
+command = "view.sort"
+args = { key = "Size" }
+
+# --- Cursor (group 5 follow-up) -------------------------------------------
+# Without these the cursor exists as state but nothing can move it —
+# nav.enter and select.toggle both presuppose it can be positioned.
+# PgUp/PgDn here are UNMODIFIED: Ctrl+PgUp/Ctrl+PgDn stay bound to
+# nav.parent/nav.enter above and are not touched.
+[[binding]]
+chord = "Up"
+command = "cursor.up"
+
+[[binding]]
+chord = "Down"
+command = "cursor.down"
+
+# Left/Right step one tile in Thumbnails view and do nothing in Details.
+[[binding]]
+chord = "Left"
+command = "cursor.left"
+
+[[binding]]
+chord = "Right"
+command = "cursor.right"
+
+[[binding]]
+chord = "Home"
+command = "cursor.first"
+
+[[binding]]
+chord = "End"
+command = "cursor.last"
+
+[[binding]]
+chord = "PgUp"
+command = "cursor.page_up"
+
+[[binding]]
+chord = "PgDn"
+command = "cursor.page_down"
+
+# Keyboard range sessions: Shift extends/contracts around a core-owned
+# anchor. Like Total Commander, Shift ranges keep Insert/Space marks: they
+# are additive against the pre-gesture selection (UX-13), exactly like the
+# Ctrl+Shift alternates below. The replacing (Explorer-style) range stays
+# reachable by binding `{ additive = false }` in a user keymap.
+[[binding]]
+chord = "Shift+Up"
+command = "select.range_up"
+args = { additive = true }
+
+[[binding]]
+chord = "Shift+Down"
+command = "select.range_down"
+args = { additive = true }
+
+[[binding]]
+chord = "Shift+Left"
+command = "select.range_left"
+args = { additive = true }
+
+[[binding]]
+chord = "Shift+Right"
+command = "select.range_right"
+args = { additive = true }
+
+[[binding]]
+chord = "Shift+Home"
+command = "select.range_first"
+args = { additive = true }
+
+[[binding]]
+chord = "Shift+End"
+command = "select.range_last"
+args = { additive = true }
+
+[[binding]]
+chord = "Shift+PgUp"
+command = "select.range_page_up"
+args = { additive = true }
+
+[[binding]]
+chord = "Shift+PgDn"
+command = "select.range_page_down"
+args = { additive = true }
+
+[[binding]]
+chord = "Ctrl+Shift+Up"
+command = "select.range_up"
+args = { additive = true }
+
+[[binding]]
+chord = "Ctrl+Shift+Down"
+command = "select.range_down"
+args = { additive = true }
+
+[[binding]]
+chord = "Ctrl+Shift+Home"
+command = "select.range_first"
+args = { additive = true }
+
+[[binding]]
+chord = "Ctrl+Shift+End"
+command = "select.range_last"
+args = { additive = true }
+
+[[binding]]
+chord = "Ctrl+Shift+PgUp"
+command = "select.range_page_up"
+args = { additive = true }
+
+[[binding]]
+chord = "Ctrl+Shift+PgDn"
+command = "select.range_page_down"
+args = { additive = true }
+
+# cursor.to has no default binding — it's what a mouse click on a rendered
+# row becomes (see catalog.rs's module docs), not something a chord drives.
+
+# --- Tabs ------------------------------------------------------------
+[[binding]]
+chord = "Ctrl+T"
+command = "tab.new"
+
+[[binding]]
+chord = "Ctrl+W"
+command = "tab.close"
+
+# No TC counterpart (TC closes tabs one at a time) — an addition, not a
+# deviation, same status as the Ctrl+Tab pair below.
+[[binding]]
+chord = "Ctrl+Shift+W"
+command = "tab.close_others"
+
+# UX-31: reopen the most recently closed tab, as browsers do (no TC chord).
+[[binding]]
+chord = "Ctrl+Shift+T"
+command = "tab.reopen_closed"
+
+# Group 5 follow-up: without these, tab.new can create tabs nothing can
+# switch back to.
+[[binding]]
+chord = "Ctrl+Tab"
+command = "tab.next"
+
+[[binding]]
+chord = "Ctrl+Shift+Tab"
+command = "tab.prev"
+
+# --- History -----------------------------------------------------------
+[[binding]]
+chord = "Alt+Down"
+command = "nav.history_list"
+
+[[binding]]
+chord = "Alt+Left"
+command = "nav.history_back"
+
+[[binding]]
+chord = "Alt+Right"
+command = "nav.history_forward"
+
+# --- Hotlist -------------------------------------------------------------
+# hotlist.add has no default binding (see catalog.rs's module docs: adding
+# an entry happens from inside the Ctrl+D popup, not via its own chord).
+[[binding]]
+chord = "Ctrl+D"
+command = "hotlist.go"
+
+# --- Palette -----------------------------------------------------------
+# Deviation (§7.2): TC's Ctrl+P is "copy path to command line".
+[[binding]]
+chord = "Ctrl+P"
+command = "palette.open"
+
+# --- Selection -----------------------------------------------------------
+[[binding]]
+chord = "Insert"
+command = "select.toggle"
+
+[[binding]]
+chord = "Space"
+command = "select.toggle_size"
+
+[[binding]]
+chord = "Alt+Shift+Enter"
+command = "select.calculate_all_dir_sizes"
+
+[[binding]]
+chord = "Num +"
+command = "select.pattern"
+
+[[binding]]
+chord = "Num -"
+command = "select.pattern_deselect"
+
+[[binding]]
+chord = "Num *"
+command = "select.invert"
+
+[[binding]]
+chord = "Alt+Num +"
+command = "select.same_extension"
+
+[[binding]]
+chord = "Alt+Num -"
+command = "select.deselect_same_extension"
+
+[[binding]]
+chord = "Num /"
+command = "select.restore_previous"
+
+[[binding]]
+chord = "Ctrl+A"
+command = "select.all"
+
+# ------------------------------------------------------------- file ops ---
+#
+# `F3` opens the internal viewer (`view.open`). Distinct from `Ctrl+F3`
+# (`view.sort` by name) above.
+#
+# `F4` opens the external editor (`file.edit`) for the cursor file when it
+# has a local OS path. `Shift+F4` stays bound to `file.create`, with optional
+# post-create editor launch controlled by `open_in_editor` / settings.
+#
+# `F9` opens a platform terminal (`shell.open_terminal`) with cwd = the
+# active pane directory when it has a local OS path. Quickthorn default (TC has
+# no universal chord for this).
+#
+# `Ctrl+Q` toggles quick view on the inactive pane (`view.quick_toggle`) —
+# Total Commander muscle memory.
+#
+# `F8` and `Delete` bind to `file.trash` (recoverable). To a Total Commander
+# user they mean *delete to the recycle bin* — recoverable, reflexive, pressed
+# without looking. Permanent delete is `Shift+Delete` and `Shift+F8` →
+# `file.delete_permanent` only; never bare F8 or Delete.
+#
+# `Shift+Delete`, not `Shift+Del`: §7.1 writes the short form informally, and
+# the chord grammar names that key `Delete`. The short form is rejected as an
+# unrecognised key name, so a binding using it would fail to load rather than
+# fail loudly.
+
+# Workspace-global undo. Frontends forward this chord to core; the operation
+# engine decides whether the latest completed file job can be reversed.
+[[binding]]
+chord = "Ctrl+Z"
+command = "file.undo"
+
+# Workspace-global redo: applies the most recently undone step again. Both
+# common OS redo chords; a new file operation clears what can be redone.
+[[binding]]
+chord = "Ctrl+Y"
+command = "file.redo"
+
+[[binding]]
+chord = "Ctrl+Shift+Z"
+command = "file.redo"
+
+[[binding]]
+chord = "F3"
+command = "view.open"
+
+[[binding]]
+chord = "F4"
+command = "file.edit"
+
+[[binding]]
+chord = "F9"
+command = "shell.open_terminal"
+
+[[binding]]
+chord = "Ctrl+Q"
+command = "view.quick_toggle"
+
+[[binding]]
+chord = "F5"
+command = "file.copy"
+
+[[binding]]
+chord = "Ctrl+Shift+F5"
+command = "file.create_link"
+
+[[binding]]
+chord = "Alt+F5"
+command = "file.pack"
+
+[[binding]]
+chord = "Alt+F9"
+command = "file.unpack"
+
+[[binding]]
+chord = "Alt+Shift+F9"
+command = "file.archive_test"
+
+[[binding]]
+chord = "F6"
+command = "file.move"
+
+[[binding]]
+chord = "Shift+F6"
+command = "file.rename"
+
+# Secondary rename alias (UX-13) — a deviation: TC's F2 re-reads the panel
+# (Quickthorn keeps that on Ctrl+R), but F2 is the rename key in Explorer,
+# Directory Opus and Double Commander. The terminal variant
+# (`terminal.toml`) rebinds F2 to the job panel.
+[[binding]]
+chord = "F2"
+command = "file.rename"
+
+[[binding]]
+chord = "Ctrl+M"
+command = "file.multi_rename.preview"
+
+[[binding]]
+chord = "F7"
+command = "file.mkdir"
+
+[[binding]]
+chord = "Alt+F7"
+command = "find.start"
+
+[[binding]]
+chord = "Shift+F4"
+command = "file.create"
+
+[[binding]]
+chord = "F8"
+command = "file.trash"
+
+[[binding]]
+chord = "Delete"
+command = "file.trash"
+
+[[binding]]
+chord = "Shift+Delete"
+command = "file.delete_permanent"
+
+[[binding]]
+chord = "Ctrl+Shift+F10"
+command = "file.system_menu"
+
+[[binding]]
+chord = "Shift+F8"
+command = "file.delete_permanent"
+
+# Native file clipboard actions; text controls retain their editing shortcuts.
+[[binding]]
+chord = "Ctrl+C"
+command = "file.clipboard_copy"
+
+[[binding]]
+chord = "Ctrl+X"
+command = "file.clipboard_cut"
+
+[[binding]]
+chord = "Ctrl+V"
+command = "file.clipboard_paste"
+
+# Command Dock
+
+[[binding]]
+chord = "Ctrl+`"
+command = "cmdline.focus"
+
+[[binding]]
+chord = "Ctrl+E"
+command = "cmdline.recall_previous"
+
+[[binding]]
+chord = "Alt+F8"
+command = "cmdline.history_open"
+
+[[binding]]
+chord = "Ctrl+Enter"
+command = "cmdline.insert_name"
+
+[[binding]]
+chord = "Ctrl+Shift+Enter"
+command = "cmdline.insert_path"
+
+# Folder tree
+
+[[binding]]
+chord = "Ctrl+F8"
+command = "tree.pane_toggle"
+
+[[binding]]
+chord = "Ctrl+Shift+F8"
+command = "tree.panel_cycle"
+
+[[binding]]
+chord = "Alt+F10"
+command = "tree.focus"
+
+[[binding]]
+chord = "Up"
+command = "tree.cursor"
+scope = "tree"
+args = { move = "up" }
+
+[[binding]]
+chord = "Down"
+command = "tree.cursor"
+scope = "tree"
+args = { move = "down" }
+
+[[binding]]
+chord = "Home"
+command = "tree.cursor"
+scope = "tree"
+args = { move = "home" }
+
+[[binding]]
+chord = "End"
+command = "tree.cursor"
+scope = "tree"
+args = { move = "end" }
+
+[[binding]]
+chord = "PgUp"
+command = "tree.cursor"
+scope = "tree"
+args = { move = "page_up" }
+
+[[binding]]
+chord = "PgDn"
+command = "tree.cursor"
+scope = "tree"
+args = { move = "page_down" }
+
+[[binding]]
+chord = "Right"
+command = "tree.expand"
+scope = "tree"
+
+[[binding]]
+chord = "Left"
+command = "tree.collapse"
+scope = "tree"
+
+[[binding]]
+chord = "Enter"
+command = "tree.open"
+scope = "tree"
+args = { target = "default" }
+
+[[binding]]
+chord = "Shift+Enter"
+command = "tree.open"
+scope = "tree"
+args = { target = "other" }
+
+[[binding]]
+chord = "Ctrl+R"
+command = "tree.reload"
+scope = "tree"
+
+[[binding]]
+chord = "Escape"
+command = "tree.unfocus"
+scope = "tree"
+
+[[binding]]
+chord = "Tab"
+command = "tree.unfocus"
+scope = "tree"

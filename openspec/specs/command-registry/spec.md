@@ -6,7 +6,7 @@ Define the stable command IDs, arguments and descriptions that the keymap, palet
 ## Requirements
 
 ### Requirement: Commands are registered under stable string ids
-`helm-core` SHALL provide a command registry mapping a stable string id (for example `nav.parent`, `panel.switch`) to a human-readable title, a category, a typed argument schema, and a default key binding. Every user-invokable behavior in this change MUST be reachable only through a registered command, so keymaps, the palette, and the API all invoke one registry.
+`quickthorn-core` SHALL provide a command registry mapping a stable string id (for example `nav.parent`, `panel.switch`) to a human-readable title, a category, a typed argument schema, and a default key binding. Every user-invokable behavior in this change MUST be reachable only through a registered command, so keymaps, the palette, and the API all invoke one registry.
 
 #### Scenario: Registered command is invokable by id
 - **WHEN** a registered command id is dispatched with valid arguments
@@ -444,7 +444,7 @@ MAY focus its quick-view search control only after successful dispatch.
 palette-discoverable title ("Open With System Viewer"), a typed argument
 schema accepting an optional explicit path, and no default keybinding. It
 SHALL be dispatchable through the same workspace command path as every
-other command (palette, `helm-cli`, workspace `exec`).
+other command (palette, `quickthorn-cli`, workspace `exec`).
 
 #### Scenario: Palette lists the command
 
@@ -483,7 +483,7 @@ that unrelated action.
 The shared registry SHALL expose clipboard Copy/Cut/Paste, Copy Names, Properties and Open With actions with accurate titles. Desktop menus SHALL use live registry labels and bindings. File clipboard shortcuts SHALL yield to text-editing controls, and UI entry commands SHALL validate applicable core context before presenting a handoff. CLI clients SHALL be able to drive the underlying core export/import and information capabilities without needing a desktop dialog.
 
 `file.properties`' registry entry SHALL describe both routes it can take: opening
-the operating system's Properties dialog, and falling back to Helm's own bounded
+the operating system's Properties dialog, and falling back to Quickthorn's own bounded
 dialog when the chosen set has no OS-accessible path or the system route is
 unavailable. The title SHALL remain a stable, route-neutral label — it MUST NOT
 promise the system dialog, because a seat with no such facility, or a user
@@ -500,7 +500,7 @@ NOT be presented as an ordinary success.
 - **WHEN** the registry is enumerated
 - **THEN** `file.properties` carries a route-neutral title and a description
   naming both the system dialog and its fallback, rather than describing only
-  Helm's own dialog or promising a route this machine may never take
+  Quickthorn's own dialog or promising a route this machine may never take
 
 ### Requirement: Favorite and folder actions use the shared command catalog
 The registry SHALL retain `hotlist.add` and `hotlist.go` and expose typed favorite edit/remove/reorder/group management/Undo, recent-clear and folder-open actions. New command IDs and argument schemas SHALL be frozen with catalog snapshots before frontend wiring. Capability/availability metadata SHALL identify unsupported current routes, missing stores, unresolved targets and stale mutations. All frontends and CLI SHALL execute these actions through their shared dispatch path; labels SHALL be discoverable using favorites, bookmarks, hotlist and folder-navigation wording.
@@ -583,7 +583,7 @@ Everywhere the actions appear, the hints SHALL show the live scoped bindings: in
 - **THEN** the Open menu, Keyboard Help and the terminal picker hints show the new binding, and F5 no longer triggers it inside the picker
 
 ### Requirement: The Favorites quick menu is a discoverable command without a default binding
-The registry SHALL register a Favorites quick-menu command (`hotlist.quick_menu`, exact ID frozen with the catalog snapshot) in the hotlist category, discoverable through favorites, bookmarks, hotlist and quick-menu wording. It SHALL ship with no default chord in the default, preset or terminal keymaps. Frontends SHALL open their quick-menu presentation for the active pane when it executes; helm-cli SHALL expose the same model through a query rather than a presentation. The default keymap snapshot SHALL remain unchanged.
+The registry SHALL register a Favorites quick-menu command (`hotlist.quick_menu`, exact ID frozen with the catalog snapshot) in the hotlist category, discoverable through favorites, bookmarks, hotlist and quick-menu wording. It SHALL ship with no default chord in the default, preset or terminal keymaps. Frontends SHALL open their quick-menu presentation for the active pane when it executes; quickthorn-cli SHALL expose the same model through a query rather than a presentation. The default keymap snapshot SHALL remain unchanged.
 
 #### Scenario: Palette finds the quick menu
 - **WHEN** the command palette is searched for `bookmarks menu`
@@ -649,7 +649,7 @@ This change SHALL add no default global key binding. Ctrl+Z SHALL remain global 
 - **THEN** global file Undo handles the key, and the group's tabs remain open
 
 ### Requirement: Suggestion commands are discoverable and unbound
-The registry SHALL expose a Forget suggested folder command (path argument, optional exclude flag) and a Clear folder suggestions command. Their IDs and argument schemas SHALL be frozen with catalog snapshots before frontend wiring, following the prefix and category convention that 8b froze for its recent-folder commands. Neither command SHALL have a default key binding, and no global chord SHALL be reserved for them. Availability metadata SHALL report them unavailable, with a reason, when suggestions are effectively disabled or the store is inactive. The command palette and Keyboard Help SHALL find them under wording that includes suggested, frequent, recent, history and forget. Every frontend and helm-cli SHALL execute them through the shared dispatch path.
+The registry SHALL expose a Forget suggested folder command (path argument, optional exclude flag) and a Clear folder suggestions command. Their IDs and argument schemas SHALL be frozen with catalog snapshots before frontend wiring, following the prefix and category convention that 8b froze for its recent-folder commands. Neither command SHALL have a default key binding, and no global chord SHALL be reserved for them. Availability metadata SHALL report them unavailable, with a reason, when suggestions are effectively disabled or the store is inactive. The command palette and Keyboard Help SHALL find them under wording that includes suggested, frequent, recent, history and forget. Every frontend and quickthorn-cli SHALL execute them through the shared dispatch path.
 
 #### Scenario: Commands exist without bindings
 - **WHEN** the command catalog is listed
@@ -679,7 +679,7 @@ The registry SHALL extend the favorite add and edit argument schemas with the lo
 - **THEN** no new global binding exists and existing Total Commander defaults are unchanged
 
 ### Requirement: Project place actions use the shared command catalog
-The registry SHALL expose commands to reload project places for both panes (bypassing the discovery cache), to show a pane's project places file (navigating the captured pane to the project's `.helm` folder with the cursor on `places.toml`), and to add a project place to favorites by its stable identity. Their IDs and argument schemas SHALL be frozen with catalog snapshots before frontend wiring, in the favorites (`hotlist`) category and discoverable by the words project, places, favorites, bookmarks and hotlist. They SHALL have no default key bindings and reserve no chords. Availability SHALL report disabled setting, not-applicable route, no project, invalid project (show file stays available), missing favorites store and stale identity. All frontends and CLI SHALL execute them through the shared dispatch path.
+The registry SHALL expose commands to reload project places for both panes (bypassing the discovery cache), to show a pane's project places file (navigating the captured pane to the project's `.quickthorn` folder with the cursor on `places.toml`), and to add a project place to favorites by its stable identity. Their IDs and argument schemas SHALL be frozen with catalog snapshots before frontend wiring, in the favorites (`hotlist`) category and discoverable by the words project, places, favorites, bookmarks and hotlist. They SHALL have no default key bindings and reserve no chords. Availability SHALL report disabled setting, not-applicable route, no project, invalid project (show file stays available), missing favorites store and stale identity. All frontends and CLI SHALL execute them through the shared dispatch path.
 
 #### Scenario: Reload is unavailable when disabled
 - **WHEN** `navigation.project_places` is disabled
@@ -687,7 +687,7 @@ The registry SHALL expose commands to reload project places for both panes (bypa
 
 #### Scenario: Show file works for an invalid project
 - **WHEN** the pane's project file is malformed and show file is dispatched
-- **THEN** the pane navigates to the project's `.helm` folder with the cursor on `places.toml` and the file is not modified
+- **THEN** the pane navigates to the project's `.quickthorn` folder with the cursor on `places.toml` and the file is not modified
 
 #### Scenario: Palette finds project actions
 - **WHEN** the user searches the command palette for `project places`

@@ -34,7 +34,7 @@ Validation SHALL run when a favorite is saved and when the store loads. It SHALL
 - **THEN** the resolved path ends in the literal folder `{archive}` followed by `2026`
 
 ### Requirement: Environment variables use one portable stored form
-A stored template SHALL reference environment variables only as `{env:NAME}`, and `%` and `$` in stored templates SHALL be literal, so the same file parses identically on every platform. When template input in the favorites editor or `helm-cli` contains the current platform's native reference forms (`%NAME%` on Windows, `$NAME` and `${NAME}` on POSIX), the input SHALL be converted to `{env:NAME}` by default. The canonical result SHALL be shown before saving, and an explicit literal choice SHALL keep the text unchanged. Lookup SHALL follow the platform's name rules: case-insensitive on Windows and case-sensitive on POSIX. Values SHALL be joined losslessly as native OS strings, never through lossy display text. An undefined variable SHALL be a typed resolution error, and an empty value SHALL be a typed empty-variable error. A value longer than 32,767 bytes SHALL be a typed limit error. A variable that is undefined on the saving machine SHALL NOT block saving, but the editor preview SHALL show it as undefined.
+A stored template SHALL reference environment variables only as `{env:NAME}`, and `%` and `$` in stored templates SHALL be literal, so the same file parses identically on every platform. When template input in the favorites editor or `quickthorn-cli` contains the current platform's native reference forms (`%NAME%` on Windows, `$NAME` and `${NAME}` on POSIX), the input SHALL be converted to `{env:NAME}` by default. The canonical result SHALL be shown before saving, and an explicit literal choice SHALL keep the text unchanged. Lookup SHALL follow the platform's name rules: case-insensitive on Windows and case-sensitive on POSIX. Values SHALL be joined losslessly as native OS strings, never through lossy display text. An undefined variable SHALL be a typed resolution error, and an empty value SHALL be a typed empty-variable error. A value longer than 32,767 bytes SHALL be a typed limit error. A variable that is undefined on the saving machine SHALL NOT block saving, but the editor preview SHALL show it as undefined.
 
 A template SHALL never expand `@alias` references, and the `@alias` path grammar of `favorite-alias-paths` SHALL never interpret template braces. A consumer that resolves a favorite by alias SHALL receive this capability's resolved destination before appending its own sub-path.
 
@@ -43,7 +43,7 @@ A template SHALL never expand `@alias` references, and the `@alias` path grammar
 - **THEN** the store contains `{env:USERPROFILE}\Projects\{yyyy}` and the editor showed that canonical form before saving
 
 #### Scenario: Same store parses identically on another platform
-- **WHEN** a store containing `{env:PROJECTS}/helm` is copied from Windows to Linux
+- **WHEN** a store containing `{env:PROJECTS}/quickthorn` is copied from Windows to Linux
 - **THEN** it loads without error and resolves against the Linux `PROJECTS` variable, or reports a typed undefined-variable error if it is unset
 
 #### Scenario: Literal choice keeps a dollar folder name
@@ -55,7 +55,7 @@ A template SHALL never expand `@alias` references, and the `@alias` path grammar
 - **THEN** activation returns a typed undefined-variable error naming `BUILD_ROOT` and every pane, tab, selection and history entry is unchanged
 
 ### Requirement: Date tokens use one local calendar snapshot
-Date tokens SHALL use the calendar date in the operating system's local time zone of the machine running the Helm core when resolution starts. The date is always the client's, including for remote favorites. One resolution SHALL take exactly one date snapshot, and every date token in the template SHALL use it. `{yyyy}` SHALL be the four-digit year, `{mm}` the zero-padded month 01–12 and `{dd}` the zero-padded day 01–31. `{yyyy-mm}` and `{yyyy-mm-dd}` SHALL join those values with hyphens. A local date that cannot be determined SHALL be a typed error, never a silent UTC fallback. Tests SHALL inject the date instead of reading the host clock.
+Date tokens SHALL use the calendar date in the operating system's local time zone of the machine running the Quickthorn core when resolution starts. The date is always the client's, including for remote favorites. One resolution SHALL take exactly one date snapshot, and every date token in the template SHALL use it. `{yyyy}` SHALL be the four-digit year, `{mm}` the zero-padded month 01–12 and `{dd}` the zero-padded day 01–31. `{yyyy-mm}` and `{yyyy-mm-dd}` SHALL join those values with hyphens. A local date that cannot be determined SHALL be a typed error, never a silent UTC fallback. Tests SHALL inject the date instead of reading the host clock.
 
 #### Scenario: Year and month resolve from the local date
 - **WHEN** `{documents}/Reports/{yyyy}/{mm}` resolves on local date 2026-09-29
@@ -70,7 +70,7 @@ Date tokens SHALL use the calendar date in the operating system's local time zon
 - **THEN** `{yyyy-mm-dd}` uses the local calendar date
 
 ### Requirement: Known folders resolve by platform convention without probing
-`{home}` SHALL resolve to the user's profile or home folder. `{desktop}`, `{documents}` and `{downloads}` SHALL resolve to the user's configured folders by platform convention: the shell known-folder registry on Windows, including redirected folders; XDG user directories on Linux with `$HOME/Desktop`, `$HOME/Documents` and `$HOME/Downloads` as fallbacks; and the fixed home subfolders on macOS. Looking up a known folder SHALL NOT verify that the folder exists or touch its contents. A known folder that cannot be determined SHALL be a typed unavailable-known-folder error naming the token. Known folders SHALL never be created by Helm.
+`{home}` SHALL resolve to the user's profile or home folder. `{desktop}`, `{documents}` and `{downloads}` SHALL resolve to the user's configured folders by platform convention: the shell known-folder registry on Windows, including redirected folders; XDG user directories on Linux with `$HOME/Desktop`, `$HOME/Documents` and `$HOME/Downloads` as fallbacks; and the fixed home subfolders on macOS. Looking up a known folder SHALL NOT verify that the folder exists or touch its contents. A known folder that cannot be determined SHALL be a typed unavailable-known-folder error naming the token. Known folders SHALL never be created by Quickthorn.
 
 #### Scenario: Redirected Documents follows the machine
 - **WHEN** Windows Documents is redirected to `D:\Docs` and `{documents}/Invoices` is opened
@@ -111,8 +111,8 @@ Date tokens SHALL use the calendar date in the operating system's local time zon
 `{repo}` SHALL resolve from the current folder, which is the captured invoking folder or a folder supplied by a pick-only caller. The current folder and then each logical ancestor SHALL be checked for an entry named exactly `.git`, either a folder or a file, with one metadata request per level. The walk SHALL stop at the first match, at the provider root, or after 64 levels. The contents of `.git` SHALL NOT be read, and paths SHALL NOT be canonicalized. No match SHALL be a typed no-repository error naming the starting folder. A current folder that is not a local file-system folder (remote, archive or virtual routes) SHALL be a typed unsupported-location error, and a missing current folder SHALL be a typed no-current-folder error.
 
 #### Scenario: Nested folder finds its repository
-- **WHEN** `{repo}/docs` is opened from captured folder `/work/helm/crates/helm-core/src` and `/work/helm/.git` exists
-- **THEN** the destination is `/work/helm/docs` after exactly four metadata requests
+- **WHEN** `{repo}/docs` is opened from captured folder `/work/quickthorn/crates/quickthorn-core/src` and `/work/quickthorn/.git` exists
+- **THEN** the destination is `/work/quickthorn/docs` after exactly four metadata requests
 
 #### Scenario: Worktree marker file counts
 - **WHEN** the nearest ancestor contains a `.git` file rather than a folder

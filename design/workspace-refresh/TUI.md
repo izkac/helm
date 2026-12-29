@@ -23,9 +23,9 @@ reviewable now; it does not claim visual approval or runtime acceptance.
 
 ## Current evidence
 
-Source review: `apps/helm-tui/src/app.rs` (`draw_pane`, `format_row`, task
-renderers), `layout.rs`, `theme.rs`, the `helm-tui` capability and
-`docs/running-helm.md` §7. No current live TUI screenshot was supplied; the
+Source review: `apps/quickthorn-tui/src/app.rs` (`draw_pane`, `format_row`, task
+renderers), `layout.rs`, `theme.rs`, the `quickthorn-tui` capability and
+`docs/running-quickthorn.md` §7. No current live TUI screenshot was supplied; the
 incumbent assessment is based on these renderers and their buffer tests.
 The approved Night desktop reference was inspected; its latest written
 corrections still govern desktop work.
@@ -88,7 +88,7 @@ text when unavailable. Never fetch full listings to compute chrome.
 | Unknown progress | `Calculating` or the actual waiting stage; no invented percent or ETA |
 | Input focus | Visible input caret and field indicator, distinct from selected choices |
 
-Use the existing theme IDs: System, Dark, Daylight (`light`) and Night Helm.
+Use the existing theme IDs: System, Dark, Daylight (`light`) and Night Quickthorn.
 System retains terminal-owned foreground/background. Explicit RGB themes derive
 from the finalized desktop roles with tested conversions, including readable
 metadata and selection foreground. Named ANSI colors and monochrome retain
@@ -214,7 +214,7 @@ search). Alt+C switches exact case. Escape closes the form and leaves QuickView
 enabled. Full-view open/close preserves QuickView's independent position.
 
 Ratatui and crossterm remain. Share small frame/field/list/action renderers
-inside `helm-tui`; split touched drawing code from `app.rs` only as needed to
+inside `quickthorn-tui`; split touched drawing code from `app.rs` only as needed to
 keep input ownership and layout readable. `layout.rs` computes final body
 rectangles; those exact heights drive listing/search/viewer/queue windows.
 Do not leave the existing fixed shell-row calculation behind after adding
@@ -246,7 +246,7 @@ Reuse the archived V2-c shell, search, viewer and connection PTY scripts
 screen parsing only for emitted sequences and new layouts. Isolate queue,
 settings, keymap, hotlist, connection and credential stores. Assert copied
 bytes, job state, selected paths, restored panes, persisted edits and trust
-refusals, not just labels. Any new shared behavior also needs a `helm-cli`
+refusals, not just labels. Any new shared behavior also needs a `quickthorn-cli`
 entry-point test. No unrequested soak runs.
 
 Capture live T01–T08 and state variants under
@@ -275,7 +275,7 @@ studies. It is a design aid and cannot count as native terminal acceptance.
 Order 8a is complete, synced and archived 2026-09-30 (ADR-0117, ADR-0118).
 Reconcile order 9 against the synced specs. Order 9 consumes these
 shared contracts; none needs a terminal-side reimplementation. Details:
-[running-helm](../../docs/running-helm.md) § Find files.
+[running-quickthorn](../../docs/running-quickthorn.md) § Find files.
 
 - **Typed criteria.** `find.start` takes the typed fields (`scope`, `roots`, `name_mode`,
   `name_target`, `name_match_case`, `content_mode` including not-contains and regex,
@@ -291,13 +291,13 @@ shared contracts; none needs a terminal-side reimplementation. Details:
   (a replaced session is `StaleFindSession`). `Query::FindPreview` gives one hit's text context.
 - **Saved and recent searches.** `Query::SavedSearches` / `SavedSearch`, `RecentSearches` /
   `RecentSearch` and `find.saved.{save,rename,delete}`, `find.recent.clear`. Loading only fills
-  criteria. Recent history is off by default (`[find] record_recent_searches`); `HELM_SAVED_SEARCHES_FILE`
+  criteria. Recent history is off by default (`[find] record_recent_searches`); `QUICKTHORN_SAVED_SEARCHES_FILE`
   isolates the store in tests.
 - **Close results.** `find.close_results {tab?}` returns a tab showing find results to its own
   folder and keeps the search. Catalogued as **Close Find Results**, no default chord: reach it
   through Commands. A tab not showing results is a no-op; an unknown tab is `UnknownTab`.
 
-**Already in `helm-tui`:** the full-screen Find workspace (Name / Content / Root, Results
+**Already in `quickthorn-tui`:** the full-screen Find workspace (Name / Content / Root, Results
 cursor by hit id via `find.set_cursor`, Enter jump by hit, `f` feed), the Filter field (Tab from
 Results) with live `find.refine`, `s` / `S` sort cycle and reverse, "N of M hits", and
 Alt+F7 hide/resume. Expanded Find adds Alt+B Basic, Alt+A Advanced, Alt+V Saved,
@@ -350,14 +350,14 @@ full-target inspection, stable quick keys and preserved source selection for
 other-pane navigation. Add separate revision-aware favorites management with
 Save/Cancel, group/reorder/remove/Undo and shared remote/store recovery.
 
-The existing TUI change's tasks 6.6–6.8 and added `helm-tui` requirements own this
+The existing TUI change's tasks 6.6–6.8 and added `quickthorn-tui` requirements own this
 presentation and real-terminal acceptance. Use terminal-safe bindings and bounded
 queries; do not build another store or ranking algorithm. Existing T01–T08 studies
 do not depict these screens. The terminal states the PTY journey records are:
 
 - Search-first picker: `Search:` focused, `Source:` All/Favorites/Recent/Open, `Rows:` the viewport length, `Id:` stable row identity, the selected row's full path, and terminal-safe `Ctrl+N` / `Ctrl+O` / `Ctrl+E` / `Ctrl+1` / `Ctrl+I` hints.
 - Separate manager: `Draft:`, `Group:`, `Id:` rows with availability (`Connection required` or the core repair reason), explicit `Ctrl+S` / `Esc`, dirty `Discard draft?`, and `Error:` / `Store:` for conflict, limit, and malformed-store refresh.
-- Real-binary evidence is `e2e_tui_favorites.py` on the existing Unix PTY. The file-list cursor is the pane-cell `>`; the first paint does not always put that glyph at the start of a full screen line. The journey adds the current folder, keeps two same-label favorites distinct by id and target, and a stale `Ctrl+S` reports `Reload before saving` without writing the dirty draft over the newer store. After restart, the query shows that saved id and its full target, and Open in the other pane lists that folder while the source selection stays put. The listed file's on-screen size matches the fixture bytes. Local evidence stays in `favorites-pty-6.8.json`. `favorites-pty-6.8-remote.json` continues that journey on the shared `helm-cli sftp-fixture`: sign-in, host-key trust, a favorite for the remote `deep` folder, and `remote-marker.txt` at the fixture file's size both before disconnect and after reconnect. Final visual golden acceptance remains task 8.4.
+- Real-binary evidence is `e2e_tui_favorites.py` on the existing Unix PTY. The file-list cursor is the pane-cell `>`; the first paint does not always put that glyph at the start of a full screen line. The journey adds the current folder, keeps two same-label favorites distinct by id and target, and a stale `Ctrl+S` reports `Reload before saving` without writing the dirty draft over the newer store. After restart, the query shows that saved id and its full target, and Open in the other pane lists that folder while the source selection stays put. The listed file's on-screen size matches the fixture bytes. Local evidence stays in `favorites-pty-6.8.json`. `favorites-pty-6.8-remote.json` continues that journey on the shared `quickthorn-cli sftp-fixture`: sign-in, host-key trust, a favorite for the remote `deep` folder, and `remote-marker.txt` at the fixture file's size both before disconnect and after reconnect. Final visual golden acceptance remains task 8.4.
 
 ### Shared contracts archived for order 9 — October 7, 2026
 
@@ -390,5 +390,5 @@ independent review (ADR-0119, ADR-0120). Terminal presentation remains order 9.
 
 The existing TUI stub now consumes bounded records truthfully; it does not claim
 the redesigned picker/manager. [Storage](../../docs/favorites-store.md),
-[CLI grammar](../../docs/running-helm.md) and
+[CLI grammar](../../docs/running-quickthorn.md) and
 8b evidence are the handoff references.

@@ -6,9 +6,9 @@
 ## 2. API and frontends
 
 - [ ] 2.1 Add the command and classification; update snapshots.
-- [ ] 2.2 Wire desktop, TUI and `helm-cli`.
+- [ ] 2.2 Wire desktop, TUI and `quickthorn-cli`.
 
 ## 3. Product loop
 
-- [ ] 3.1 Build two ZIPs of the same tree at different times, with one member changed and one encrypted member. Through `helm-cli`, assert only the changed member differs, the encrypted member is unverified, and timestamps cause no difference. Compare one ZIP with its source folder and assert all members are equal.
+- [ ] 3.1 Build two ZIPs of the same tree at different times, with one member changed and one encrypted member. Through `quickthorn-cli`, assert only the changed member differs, the encrypted member is unverified, and timestamps cause no difference. Compare one ZIP with its source folder and assert all members are equal.
 - [ ] 3.2 Update the user guide.

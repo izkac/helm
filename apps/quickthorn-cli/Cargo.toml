@@ -1,0 +1,78 @@
+[package]
+name = "quickthorn-cli"
+default-run = "quickthorn-cli"
+version = "0.9.1"
+license.workspace = true
+edition = "2021"
+description = "Quickthorn headless CLI client"
+autotests = false  # tests/*.rs are modules of tests/integration.rs (see AGENTS.md, "Tests")
+
+[[bin]]
+name = "quickthorn-cli"
+path = "src/main.rs"
+
+[[bin]]
+name = "quickthorn-storage-check"
+path = "src/storage_check.rs"
+
+[features]
+default = ["dev-fixtures"]
+dev-fixtures = ["dep:quickthorn-testkit", "dep:sha2", "quickthorn-ops/test-support"]
+# R5: enable rar enter via quickthorn-vfs/quickthorn-core `unrar` (default off).
+unrar = ["quickthorn-core/unrar", "quickthorn-vfs/unrar"]
+
+[dependencies]
+derive_more = { workspace = true }
+chrono = { workspace = true }
+clap = { version = "4.5", features = ["derive", "env"] }
+quickthorn-api = { path = "../../crates/quickthorn-api" }
+quickthorn-core = { path = "../../crates/quickthorn-core" }
+quickthorn-platform = { path = "../../crates/quickthorn-platform" }
+quickthorn-vfs = { path = "../../crates/quickthorn-vfs" }
+quickthorn-ops = { path = "../../crates/quickthorn-ops" }
+quickthorn-testkit = { path = "../../crates/quickthorn-testkit", optional = true }
+# Not optional: production code takes and derives `Serialize` (wire records in
+# `lib.rs`, `hotlist.rs`, `project_places.rs`, `directory_sync.rs`), so a
+# `--no-default-features` build needs it too.
+serde = { workspace = true }
+serde_json = { workspace = true }
+# `soak::copy_tree`'s only (content-hash verification of the sampled
+# entries) — optional and dev-fixtures-gated like `quickthorn-testkit`
+# above.
+sha2 = { version = "0.10", optional = true }
+# Not optional, and not a dev-dependency: a one-shot job subcommand run with no
+# `--queue` needs a temporary directory to put its queue in (see
+# `ephemeral_queue_dir`), which is production behaviour in every build.
+tempfile = "3"
+thiserror = { workspace = true }
+mimalloc = { workspace = true }
+zeroize = "1.9"
+
+# Unix-only: `sftp-fixture` SIGUSR1 → FixtureServer::disconnect_clients for
+# e2e, and (soak, `dev-fixtures`) `libc::statvfs`/`gethostname` for the
+# fixture-root disk/inode preflight and report provenance — see
+# `src/soak/fixture.rs`.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+blake3 = { workspace = true }
+# Encode fixture images for the Thumbnails view product loop.
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+base64 = "0.22"
+chrono = { workspace = true }
+insta = { workspace = true }
+toml = "0.8"
+zip = "8"
+quickthorn-ops = { path = "../../crates/quickthorn-ops", features = ["test-support"] }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+[[test]]
+name = "soak"
+path = "tests/soak.rs"

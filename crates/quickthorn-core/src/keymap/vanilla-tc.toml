@@ -1,0 +1,23 @@
+# `vanilla-tc` keymap preset (Task 2.3): restores the documented deviations
+# for which Quickthorn has the corresponding TC command. Layered over `default.toml`
+# via `compose`'s `preset` parameter — this file is an overlay, not a full
+# replacement map. `Ctrl+Z` remains `file.undo`: Quickthorn has no TC file-comment
+# editor command to restore there. `Ctrl+L` likewise remains
+# `ui.path_edit_open`: Quickthorn has no separate occupied-space command (Space
+# sizes a folder).
+#
+#   - Ctrl+F -> connections.connect  (TC: connect to a saved remote)
+#   - Ctrl+P -> cmdline.insert_dir       (TC: copy path to command line)
+#   - F2     -> nav.refresh          (TC: re-read the source panel)
+
+[[binding]]
+chord = "Ctrl+F"
+command = "connections.connect"
+
+[[binding]]
+chord = "Ctrl+P"
+command = "cmdline.insert_dir"
+
+[[binding]]
+chord = "F2"
+command = "nav.refresh"

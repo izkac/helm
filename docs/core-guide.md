@@ -1,8 +1,8 @@
 # Using and testing the core
 
-A practical guide to the Phase-1 core: `helm-vfs` (providers and paths),
-`helm-core` (the listing engine), `helm-api` (the frontend boundary), and
-`helm-testkit` (the harness). For *why* it is shaped this way, read
+A practical guide to the Phase-1 core: `quickthorn-vfs` (providers and paths),
+`quickthorn-core` (the listing engine), `quickthorn-api` (the frontend boundary), and
+`quickthorn-testkit` (the harness). For *why* it is shaped this way, read
 [ARCHITECTURE.md](ARCHITECTURE.md) §5; this file is about how to drive it.
 
 Every code block below is compile-checked and was executed against the real
@@ -11,15 +11,15 @@ crates before being pasted here.
 ## The shape of it
 
 ```
-helm-cli  ─┐
-frontends ─┼──►  helm-api  ──►  helm-core  ──►  helm-vfs  ──►  disk / archive / remote
+quickthorn-cli  ─┐
+frontends ─┼──►  quickthorn-api  ──►  quickthorn-core  ──►  quickthorn-vfs  ──►  disk / archive / remote
            │    (wire types)   (listing engine)  (providers)
 ```
 
 Three rules the layering exists to enforce:
 
-- **Frontends never touch `helm-vfs`.** They send `helm-api` commands and
-  queries; `helm-core` owns everything below. Two functions in `helm-cli`
+- **Frontends never touch `quickthorn-vfs`.** They send `quickthorn-api` commands and
+  queries; `quickthorn-core` owns everything below. Two functions in `quickthorn-cli`
   are the standing exception, and they are named rather than tolerated —
   see [Where the rule bends, and how far](#where-the-rule-bends-and-how-far).
 - **Queries never block on I/O.** Enumeration runs on worker threads; a query
@@ -29,11 +29,11 @@ Three rules the layering exists to enforce:
 
 ### Where the rule bends, and how far
 
-The first rule used to be stated as an absolute while `helm-cli` broke it in
+The first rule used to be stated as an absolute while `quickthorn-cli` broke it in
 five places, which is the worst of both: a reader could not tell a considered
 exception from an oversight. Phase 3A-ii built the operation engine, and
 `mkdir`, `delete` and `rename` moved onto it — submitted as jobs through
-`helm-api`, exactly like `copy` and `move` — without changing what any
+`quickthorn-api`, exactly like `copy` and `move` — without changing what any
 invocation that worked before now does. (They gained the optional `--queue` and
 `--wait` every job command has; nothing they already did was respelled.) That
 invisibility was the test of whether the exception had been scoped honestly in
@@ -48,12 +48,12 @@ what `--fail-after-bytes` is for — and a `JobRequest::WriteBytes` invented to
 make a doc sentence true would have put a test affordance into the operation
 vocabulary permanently, where every future provider would have to implement it.
 
-So the rule is: **every filesystem effect goes through `helm-api` to the
+So the rule is: **every filesystem effect goes through `quickthorn-api` to the
 engine, and the only code below that line is the two subcommands that exist to
 test the line itself.** It is not an honour system.
-`apps/helm-cli/tests/layering.rs` walks `src/`, strips comments, and asserts an
+`apps/quickthorn-cli/tests/layering.rs` walks `src/`, strips comments, and asserts an
 **exact set** — which functions call a provider, which merely resolve one and
-hand it to `helm_ops::Engine` / `Workspace` / `ListingSession`, and every
+hand it to `quickthorn_ops::Engine` / `Workspace` / `ListingSession`, and every
 receiver in the crate that is read from or written to at all. Exact in both
 directions, deliberately: a function reaching for a provider that is not on the
 list fails on the left, and a listed one that has stopped reaching fails on the
@@ -118,7 +118,7 @@ while !session.is_complete() {
 Directly on the session:
 
 ```rust
-use helm_core::{SortDirection as CoreDir, SortKey as CoreKey};
+use quickthorn_core::{SortDirection as CoreDir, SortKey as CoreKey};
 
 session.set_sort(CoreKey::Size, CoreDir::Desc);
 session.set_filter("report");
@@ -179,8 +179,8 @@ mismatch is a caller bug rather than a silent query against the wrong place.
 The comparison is on the *rendered* path, because the wire type is a `String`
 and non-UTF-8 names render lossily; see `handle_query`'s doc comment.
 
-`helm-api`'s types are snapshot-guarded (`insta`). Changing them requires
-updating `crates/helm-api/src/snapshots/` in the same change — that is the
+`quickthorn-api`'s types are snapshot-guarded (`insta`). Changing them requires
+updating `crates/quickthorn-api/src/snapshots/` in the same change — that is the
 P2 regression contract, not an inconvenience.
 
 ### Captured Copy and Move requests
@@ -266,7 +266,7 @@ let events = session.events();
 
 // One event per landed enumeration batch, then one per debounced change.
 for update in events.iter().take(2) {
-    let helm_api::Event::ListingUpdated { generation, total } = to_api_event(update) else {
+    let quickthorn_api::Event::ListingUpdated { generation, total } = to_api_event(update) else {
         continue;
     };
     println!("generation={generation} total={total}");
@@ -291,16 +291,16 @@ Dropping the session cancels the workers and releases the OS watcher.
 
 ## Part 2 — Driving it from the CLI
 
-`helm-cli` is the headless product loop: every core capability is reachable
+`quickthorn-cli` is the headless product loop: every core capability is reachable
 without a UI, which is what makes the engine testable at all in Phase 1.
 
 ```bash
-cargo run -p helm-cli -- ls /some/dir --offset 0 --len 50
-cargo run -p helm-cli -- sort /some/dir --key size --desc
-cargo run -p helm-cli -- filter /some/dir 'rep'
-cargo run -p helm-cli -- filter /some/dir '*.txt'
-cargo run -p helm-cli -- watch /some/dir --take 2
-cargo run -p helm-cli -- bench --check
+cargo run -p quickthorn-cli -- ls /some/dir --offset 0 --len 50
+cargo run -p quickthorn-cli -- sort /some/dir --key size --desc
+cargo run -p quickthorn-cli -- filter /some/dir 'rep'
+cargo run -p quickthorn-cli -- filter /some/dir '*.txt'
+cargo run -p quickthorn-cli -- watch /some/dir --take 2
+cargo run -p quickthorn-cli -- bench --check
 ```
 
 - `ls`/`sort`/`filter` take `--offset`/`--len` (default `0`/`50`) and print one
@@ -326,10 +326,10 @@ belongs at verify time, not after every edit.
 
 | Change | Command |
 |---|---|
-| Engine logic | `cargo test -p helm-core` |
-| Provider / paths | `cargo test -p helm-vfs` |
-| CLI | `cargo test -p helm-cli` |
-| Wire types | `cargo test -p helm-api` (then `cargo insta review`) |
+| Engine logic | `cargo test -p quickthorn-core` |
+| Provider / paths | `cargo test -p quickthorn-vfs` |
+| CLI | `cargo test -p quickthorn-cli` |
+| Wire types | `cargo test -p quickthorn-api` (then `cargo insta review`) |
 | Anything, before finishing | `cargo test --workspace` |
 
 Gates that CI enforces and you can reproduce locally are listed in
@@ -370,12 +370,12 @@ use std::os::unix::ffi::OsStringExt;
 let raw = OsString::from_vec(vec![b'b', 0xFF, b'd']);
 let vfs = FakeVfs::builder()
     .dir("/")
-    .file_named("/", helm_vfs::VfsName::from(raw), 10)
+    .file_named("/", quickthorn_vfs::VfsName::from(raw), 10)
     .build();
 ```
 
 Project places tests can declare metadata-only links with
-`symlink("/project/.helm", Some(TargetKind::Dir))` or the lossless-name
+`symlink("/project/.quickthorn", Some(TargetKind::Dir))` or the lossless-name
 `symlink_named(parent, name, target_kind)` counterpart. `None` means a broken
 or unknown target. TOML fixtures use `kind = "symlink"` with optional
 `target_kind = "dir"` or `"file"` and `hidden`. These nodes have no target path
@@ -418,16 +418,16 @@ script.close();
 `close` (stream termination). Bursts are just several `emit` calls before one
 `advance`.
 
-> **Caveat.** `helm-core`'s own tests cannot use `helm_testkit::TestClock`:
-> helm-testkit depends on helm-core, so as a dev-dependency it is a *second*
-> instance of the crate and its `Clock` impl is a different trait. `helm-core`
+> **Caveat.** `quickthorn-core`'s own tests cannot use `quickthorn_testkit::TestClock`:
+> quickthorn-testkit depends on quickthorn-core, so as a dev-dependency it is a *second*
+> instance of the crate and its `Clock` impl is a different trait. `quickthorn-core`
 > defines a local `LocalTestClock` for this reason — see the comment on it in
-> `session.rs`. Tests **outside** helm-core use `TestClock` normally.
+> `session.rs`. Tests **outside** quickthorn-core use `TestClock` normally.
 
 ### Operation observation (queue, transfer detail, file windows)
 
 The engine owns transfer observation. Frontends (and tests) read it through
-additive `helm-api` queries — `QueueSummary`, `QueueWindow`, `TransferDetail`,
+additive `quickthorn-api` queries — `QueueSummary`, `QueueWindow`, `TransferDetail`,
 `FileOutcomeWindow` — and `Command::AcknowledgeIssues`. Existing `Jobs` /
 `Job` / `JobErrors` and pause / resume / cancel / conflict / recovery / Undo
 shapes stay compatible.
@@ -515,9 +515,9 @@ Stale, wrong-kind or unavailable answers refuse without silently obtaining a
 new observation. Omission answers the current question. Generation belongs to
 one engine lifetime; it is not a cross-process restart comparison token. Cards
 can be dismissed without answering because the durable job owns the question.
-CLI answers are `helm-cli queue resolve-named` and `queue resolve-failure`;
+CLI answers are `quickthorn-cli queue resolve-named` and `queue resolve-failure`;
 their flags and live stdin examples are in
-[running-helm.md](running-helm.md#the-operation-queue).
+[running-quickthorn.md](running-quickthorn.md#the-operation-queue).
 
 The copy/move acceptance report
 records the 2026-10-16 gate: nine CLI tests and Windows WebView2 native acceptance
@@ -648,7 +648,7 @@ remains the cheap global count.
 1. This is **abandon-and-inspect**: nothing here restarts anything, and only
    a handle dies, never the process. `ARCHITECTURE.md` §8.1's
    crash-and-restart simulation now exists alongside it, in
-   `helm-ops/tests/crash.rs` — the engine runs in a **child process** and the
+   `quickthorn-ops/tests/crash.rs` — the engine runs in a **child process** and the
    parent sends `SIGKILL` at each journal checkpoint in turn.
 
    The split is not incidental. A panic *unwinds*, which runs
@@ -670,13 +670,13 @@ remains the cheap global count.
 ### The write-side conformance suite
 
 Every provider's write side is verified by **one** suite, parameterised over a
-provider factory — `helm_testkit::conformance`. Per-provider test sets are how
+provider factory — `quickthorn_testkit::conformance`. Per-provider test sets are how
 you end up with an engine that passes every in-memory test and corrupts real
 files: the semantic that differs is exactly the one nobody wrote the same
 assertion for twice.
 
 ```rust
-use helm_testkit::conformance::{self, Expectations, ProviderInstance, ProviderUnderTest};
+use quickthorn_testkit::conformance::{self, Expectations, ProviderInstance, ProviderUnderTest};
 
 let under_test = ProviderUnderTest::new("FakeVfs", Expectations::default(), || {
     ProviderInstance::new(Box::new(FakeVfs::empty()))
@@ -719,7 +719,7 @@ Neither hole is closable from inside the suite, which is why they are written
 down rather than implied.
 
 The suite is only worth anything if it discriminates, so that is a committed
-test rather than a claim: `crates/helm-testkit/tests/conformance.rs` registers
+test rather than a claim: `crates/quickthorn-testkit/tests/conformance.rs` registers
 thin wrappers that each delegate to `FakeVfs` and break exactly one covered
 semantic (mkdir onto an existing path, a clobbering rename, a write that
 publishes early, a publish that replaces a directory, a non-recursive delete
@@ -733,7 +733,7 @@ while `FakeVfs` still passes everything in the same run.
 
 ```rust
 let dir = tempfile::tempdir()?;
-let applied = helm_testkit::materialize(dir.path())?;
+let applied = quickthorn_testkit::materialize(dir.path())?;
 println!("{} fixtures apply on this OS", applied.len());
 
 let provider = LocalProvider::new(dir.path().to_path_buf());
@@ -755,7 +755,7 @@ names, case-collision pairs, and raw non-UTF-8 bytes.
 
 ```rust
 let dir = tempfile::tempdir()?;
-helm_testkit::materialize_stress_tree(dir.path(), 100_000)?;
+quickthorn_testkit::materialize_stress_tree(dir.path(), 100_000)?;
 
 // Pin the stat pool for reproducible measurement.
 let provider = LocalProvider::new(dir.path().to_path_buf()).with_stat_workers(4);
@@ -787,13 +787,13 @@ Test seams (all fakes, no real network): `FakeDiscovery::scripted(vec![snapshot]
 for discovery rounds (empty/partial/unavailable), `FakeSmbNetwork::push_browse(Ok(..)
 | Err(..))` for one queued SMB browse result, and the existing
 `--smb-fixture`/`--discovery-fixture` CLI JSON files for product-loop tests. See
-`crates/helm-core/tests/network_catalogue.rs`, `discovery_observations.rs`,
+`crates/quickthorn-core/tests/network_catalogue.rs`, `discovery_observations.rs`,
 `share_browse_generations.rs` and `open_intent_guards.rs` for worked examples.
 
 Session v2 stores the typed route and history; the loader keeps the exact legacy
 v1 bytes in `session.toml.v1.bak` on first conversion and refuses to overwrite the
 store on a malformed or unknown version. See
-[running-helm.md](running-helm.md) "The workspace session" for the CLI-driven
+[running-quickthorn.md](running-quickthorn.md) "The workspace session" for the CLI-driven
 walkthrough and downgrade steps.
 
 ### Saved connection records and the attempt coordinator
@@ -807,12 +807,12 @@ publishing the original bytes as `connections.toml.v1.bak`; the replacement is
 atomic, malformed/unknown schemas and duplicate ids fail typed without a rewrite,
 and a newer schema is never silently downgraded. The example schema sits beside
 the loader at
-[`crates/helm-core/examples/connections.example.toml`](../crates/helm-core/examples/connections.example.toml).
+[`crates/quickthorn-core/examples/connections.example.toml`](../crates/quickthorn-core/examples/connections.example.toml).
 Credentials stay in the OS keychain, keyed by the existing protocol/account
 identity — never in the store.
 
 `Workspace` also owns one bounded attempt coordinator
-(`crates/helm-core/src/workspace/connection_attempts.rs`): typed stages
+(`crates/quickthorn-core/src/workspace/connection_attempts.rs`): typed stages
 (validating, verifying host, credentials required, authenticating, awaiting OS,
 locating mount, opening, finished), a caller-named attempt id, generation,
 deadline and subscribers. Admission caps at 32 pending attempts and retention at
@@ -820,7 +820,7 @@ deadline and subscribers. Admission caps at 32 pending attempts and retention at
 default to 64 with a hard cap of 128. Slow provider/OS work runs outside the
 workspace lock, so a held remote leaves local listing and navigation responsive.
 Cancel stops cancellable workers; **Stop waiting** abandons a subscriber's
-navigation for an OS window Helm cannot close, and a late mount reconciles into
+navigation for an OS window Quickthorn cannot close, and a late mount reconciles into
 the catalogue without navigating a moved or closed tab. Results report connection,
 folder open, shortcut save and keychain write separately, and the `retry_*`
 commands re-run only the failed step (`retry_save` does no network work).
@@ -851,9 +851,9 @@ after a recovered folder belongs to a retained Unavailable tab.
 
 Legacy `connections.connect` / `locations.connect` route through the same
 coordinator rather than a second lifecycle. Regression coverage lives in
-`crates/helm-core/tests/connection_attempt_wire.rs`,
+`crates/quickthorn-core/tests/connection_attempt_wire.rs`,
 `network_connections_regressions.rs` and `legacy_connection_routing.rs`, with the
-product loop in `apps/helm-cli/tests/workspace_network_connections.rs`
+product loop in `apps/quickthorn-cli/tests/workspace_network_connections.rs`
 (`--opener` / `--credential` fixtures).
 
 Hosts can attach an ephemeral known-hosts default through
@@ -863,7 +863,7 @@ legacy path first, then that host default, then the provider default. Addressed
 Begin never accepts a machine path from wire arguments or inherits folder
 accept-new/insecure consent. Pending attempts share only the same effective
 trust-file context. CLI attaches its existing SFTP options; TUI attaches its
-resolved `HELM_SFTP_KNOWN_HOSTS` path before any Begin.
+resolved `QUICKTHORN_SFTP_KNOWN_HOSTS` path before any Begin.
 
 Startup restore uses that same coordinator: local and catalogue tabs become
 usable without waiting for remotes, and a known remote that cannot open stays
@@ -883,7 +883,7 @@ Anything asserted in `cargo test` should assert an algorithmic quantity —
 filter evaluations, landed batches, comparison counts — not elapsed
 milliseconds. Counter assertions are exact and cannot flake on a loaded CI
 runner; timing assertions can, and a flaky gate gets ignored, which is worse
-than no gate. Wall-clock belongs in `helm-cli bench --check` and
+than no gate. Wall-clock belongs in `quickthorn-cli bench --check` and
 [benchmarks.md](benchmarks.md), not in unit tests.
 
 Two live examples: `filtered_enumeration_scaling` counts per-entry filter
@@ -893,7 +893,7 @@ prove batching happens at all.
 
 And make failures loud. A test that can silently skip — because a privilege is
 missing, or a platform check bailed early — must fail in CI rather than pass
-vacuously; `helm-vfs`'s `skip_unless_ci` helper is the pattern.
+vacuously; `quickthorn-vfs`'s `skip_unless_ci` helper is the pattern.
 
 ---
 
@@ -906,4 +906,4 @@ vacuously; `helm-vfs`'s `skip_unless_ci` helper is the pattern.
 | Mutation-testing baseline and survivor triage | [mutation-testing.md](mutation-testing.md) |
 | Everyday commands, CI gates, coverage floors | [monorepo.md](monorepo.md) §2 |
 | Testing philosophy and the regression contract | [ARCHITECTURE.md](ARCHITECTURE.md) §8 |
-| Workspace session/route CLI grammar, fixture flags, migration/downgrade | [running-helm.md](running-helm.md) "The workspace session" |
+| Workspace session/route CLI grammar, fixture flags, migration/downgrade | [running-quickthorn.md](running-quickthorn.md) "The workspace session" |

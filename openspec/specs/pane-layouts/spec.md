@@ -19,7 +19,7 @@ Core SHALL expose Details, Compact, Tiles, Thumbnails and Space usage through th
 
 #### Scenario: Inspect space
 - **WHEN** a user chooses Space usage on a local disk
-- **THEN** Helm reuses a covering scan or starts the existing scan and displays proportional bars, totals and progress
+- **THEN** Quickthorn reuses a covering scan or starts the existing scan and displays proportional bars, totals and progress
 - **AND** unsupported locations do not start a scan
 
 ### Requirement: Automatic folder layouts

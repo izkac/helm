@@ -1,7 +1,7 @@
 # managed-folders-view Specification
 
 ## Purpose
-Let desktop and terminal users inspect managed folders, set location policies, review cleanup plans, and undo moves through shared Helm operations.
+Let desktop and terminal users inspect managed folders, set location policies, review cleanup plans, and undo moves through shared Quickthorn operations.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ Desktop and TUI SHALL show managed folders grouped as reclaimable, active, block
 
 ### Requirement: Actions go through shared commands and the queue
 
-Opening, pinning, unpinning, planning, applying and restoring SHALL be command-registry commands shared with `helm-cli`. Apply SHALL show the plan with totals and blocked reasons and SHALL require confirmation; quarantine and restore SHALL appear in Operations with undo.
+Opening, pinning, unpinning, planning, applying and restoring SHALL be command-registry commands shared with `quickthorn-cli`. Apply SHALL show the plan with totals and blocked reasons and SHALL require confirmation; quarantine and restore SHALL appear in Operations with undo.
 
 #### Scenario: Open a folder
 
@@ -46,12 +46,12 @@ Desktop and TUI SHALL offer a single keyboard-accessible Developer Storage setup
 
 #### Scenario: First unified root setup
 - **WHEN** a new user chooses a single home for builds, caches and temporary output
-- **THEN** Helm proposes defaults for selected supported tools and identifies monitoring-only tools without requiring profile, layout or retention choices
+- **THEN** Quickthorn proposes defaults for selected supported tools and identifies monitoring-only tools without requiring profile, layout or retention choices
 - **AND** enabling the reviewed changes applies only the authorized paths
 
 #### Scenario: Another location of the same type
 - **WHEN** a user with two existing cache locations adds another watched folder
-- **THEN** Helm preserves both legacy locations and their individual retention rules without asking for another set of policies
+- **THEN** Quickthorn preserves both legacy locations and their individual retention rules without asking for another set of policies
 
 #### Scenario: Choose tools on first use
 - **WHEN** four installed tools are detected and a user unchecks one
@@ -60,7 +60,7 @@ Desktop and TUI SHALL offer a single keyboard-accessible Developer Storage setup
 
 #### Scenario: No tools detected
 - **WHEN** detection finds no installations
-- **THEN** Helm offers refresh and drive monitoring without requiring a tool or showing invented results
+- **THEN** Quickthorn offers refresh and drive monitoring without requiring a tool or showing invented results
 
 #### Scenario: Edit a drive with several folders
 - **WHEN** a user opens a drive containing four watched folders
@@ -116,7 +116,7 @@ Desktop and TUI SHALL expose Developer Storage from Tools and Settings, retain e
 
 #### Scenario: Protection needs attention
 - **WHEN** checks have stopped and the drive is below the reserve
-- **THEN** the user sees the shortfall and a repair action without opening Advanced or restarting Helm
+- **THEN** the user sees the shortfall and a repair action without opening Advanced or restarting Quickthorn
 
 #### Scenario: Review manual cleanup
 - **WHEN** the user previews Free space now
@@ -124,7 +124,7 @@ Desktop and TUI SHALL expose Developer Storage from Tools and Settings, retain e
 
 ### Requirement: A compact overview with one-step editing
 
-On later visits Helm SHALL lead with current drive status, a named row per drive, comparable free and goal figures with units, monitored folder counts, the effective home, selected tool names and cleanup state. Tool names SHALL use a compact summary with a count for overflow and an accessible full count. One click or keyboard activation SHALL open the complete checklist, including excluded tools and saved unavailable choices. Drive checks, inventory, protection, redirects and recovery SHALL have distinct status. Activity SHALL expose measured results, pending work, blocked reasons and relevant remedies.
+On later visits Quickthorn SHALL lead with current drive status, a named row per drive, comparable free and goal figures with units, monitored folder counts, the effective home, selected tool names and cleanup state. Tool names SHALL use a compact summary with a count for overflow and an accessible full count. One click or keyboard activation SHALL open the complete checklist, including excluded tools and saved unavailable choices. Drive checks, inventory, protection, redirects and recovery SHALL have distinct status. Activity SHALL expose measured results, pending work, blocked reasons and relevant remedies.
 
 #### Scenario: Return with many tools
 - **WHEN** the user reopens Settings with twelve detected tools and two exclusions
@@ -137,12 +137,12 @@ On later visits Helm SHALL lead with current drive status, a named row per drive
 
 #### Scenario: Current readings with partial coverage
 - **WHEN** the worker has measured both drives and inventory is still running
-- **THEN** Helm presents the reading time and inventory state separately without a failed-check banner
+- **THEN** Quickthorn presents the reading time and inventory state separately without a failed-check banner
 - **AND** a real shortfall or blocked folder identifies the affected drive or path and the next useful action
 
 ### Requirement: Settings remain usable across input and display modes
 
-The desktop SHALL use Helm's Settings theme and hierarchy, aligned drive figures, a single primary action for each step, and legible text independent of color. Desktop and TUI SHALL provide named controls, predictable keyboard order, visible focus distinct from selection, keyboard access to full paths, and focus restoration on return. Background updates SHALL NOT interrupt input. Narrow layouts SHALL reflow without inaccessible controls or horizontal page scrolling.
+The desktop SHALL use Quickthorn's Settings theme and hierarchy, aligned drive figures, a single primary action for each step, and legible text independent of color. Desktop and TUI SHALL provide named controls, predictable keyboard order, visible focus distinct from selection, keyboard access to full paths, and focus restoration on return. Background updates SHALL NOT interrupt input. Narrow layouts SHALL reflow without inaccessible controls or horizontal page scrolling.
 
 #### Scenario: Narrow window with long paths
 - **WHEN** a user edits a long path at 200% zoom in a 1280 × 720 desktop window or uses the supported narrow terminal size
@@ -166,4 +166,4 @@ Desktop SHALL open Reclaimable largest first, offer folder, size and age orderin
 
 #### Scenario: Review with a filter
 - **WHEN** the user reviews a plan after filtering or switching groups
-- **THEN** Helm reviews the entire plan, requires confirmation before setting aside folders and explains that quarantine does not free disk space
+- **THEN** Quickthorn reviews the entire plan, requires confirmation before setting aside folders and explains that quarantine does not free disk space

@@ -1,0 +1,81 @@
+[package]
+name = "quickthorn-desktop"
+version = "0.9.1"
+license.workspace = true
+edition = "2021"
+description = "Quickthorn desktop shell: a Tauri window over the headless core"
+autotests = false  # tests/*.rs are modules of tests/integration.rs (see AGENTS.md, "Tests")
+
+[[bin]]
+name = "quickthorn-desktop"
+path = "src/main.rs"
+
+[lib]
+name = "quickthorn_desktop"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-playwright = { version = "=0.4.1", optional = true }
+quickthorn-api = { path = "../../crates/quickthorn-api" }
+quickthorn-core = { path = "../../crates/quickthorn-core" }
+quickthorn-ops = { path = "../../crates/quickthorn-ops" }
+quickthorn-platform = { path = "../../crates/quickthorn-platform" }
+quickthorn-testkit = { path = "../../crates/quickthorn-testkit", optional = true }
+quickthorn-vfs = { path = "../../crates/quickthorn-vfs" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+png = "0.18.1"
+tempfile = "3"
+thiserror = { workspace = true }
+mimalloc = { workspace = true }
+tokio = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+gio = "0.18"
+glib = "0.18"
+# Already in the lock (via the drag stack): the X11 half of GDK, for the
+# server-clock timestamp that goes into an activation token.
+gdkx11 = "0.18"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-core = "0.61"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+drag = "=2.1.1"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSDragging", "NSView", "NSPasteboard", "NSPasteboardItem"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString", "NSURL", "NSGeometry"] }
+
+[features]
+# Default-off: enables the Playwright ↔ WebKitGTK control-server bridge for
+# e2e/CI only. Interactive builds leave the bridge uninitialised.
+e2e-testing = ["dep:tauri-plugin-playwright", "dep:quickthorn-testkit"]
+
+[dev-dependencies]
+base64 = "0.22"
+quickthorn-testkit = { path = "../../crates/quickthorn-testkit" }
+tauri = { version = "2", features = ["test"] }
+
+# No `[profile.release]` here: cargo ignores profiles in non-root packages and
+# says so. The acceptance run does need an optimised build — a debug webview
+# host reports a frame time that describes the build rather than the toolkit —
+# so that requirement belongs to how the run is invoked (`--release`), not to a
+# profile block that silently does nothing.
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"
+
+# Own process: this test changes process-wide environment variables.
+[[test]]
+name = "queue_dir"
+path = "tests/queue_dir.rs"

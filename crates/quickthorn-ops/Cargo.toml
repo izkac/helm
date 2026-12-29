@@ -1,0 +1,33 @@
+[package]
+name = "quickthorn-ops"
+version = "0.1.0"
+license.workspace = true
+edition = "2021"
+description = "Quickthorn operation engine (queue, progress, conflicts)"
+autotests = false  # tests/*.rs are modules of tests/integration.rs (see AGENTS.md, "Tests")
+
+[features]
+# Deterministic worker-boundary gates for downstream tests; absent in normal builds.
+test-support = []
+
+[dependencies]
+thiserror = { workspace = true }
+quickthorn-api = { path = "../quickthorn-api" }
+quickthorn-vfs = { path = "../quickthorn-vfs" }
+quickthorn-platform = { path = "../quickthorn-platform" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+crc32fast = "1.5"
+sha2 = "0.10"
+
+[dev-dependencies]
+quickthorn-testkit = { path = "../quickthorn-testkit" }
+tempfile = "3"
+zip = "8"
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

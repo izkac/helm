@@ -1,0 +1,11 @@
+---
+source: apps/quickthorn-cli/src/undo_cli_tests.rs
+expression: "undo_cli::format_undo_list(&info)"
+---
+undo: 25 steps, newest first
+  mkdir (job 12): ready
+  permanent-delete (job 9): cannot be undone: C:\old.txt was permanently deleted
+  copy (job 7): ready
+  … and 22 more
+redo: 1 step, newest first
+  rename (job 14): ready

@@ -2,7 +2,7 @@
  * Contrast validation for the V2-d identity candidates.
  *
  * Same math, same thresholds, same pairs as the shipped CI gate
- * (`apps/helm-desktop/frontend/scripts/check-contrast.mjs`): OKLCH ->
+ * (`apps/quickthorn-desktop/frontend/scripts/check-contrast.mjs`): OKLCH ->
  * linear sRGB (Björn Ottosson's matrices) -> WCAG relative luminance,
  * body text >= 4.5:1, large text / non-text indicators >= 3:1. A candidate
  * that fails here would fail the real gate the moment it shipped, so
@@ -12,7 +12,7 @@
  * candidate. The shipped dark/light themes carry a pre-existing ~2.5:1
  * exemption there; a brand-new identity has no legacy to inherit, so each
  * candidate must re-pick that role above the 3:1 indicator floor (the same
- * standard Night Helm was held to when it shipped).
+ * standard Night Quickthorn was held to when it shipped).
  *
  * Standalone run (prints every ratio): node design/identity/check-candidates.mjs
  */

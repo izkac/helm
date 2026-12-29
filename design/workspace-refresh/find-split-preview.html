@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Helm · Find files</title>
+<title>Quickthorn · Find files</title>
 <style>
 :root{--ink:#eef5ff;--dim:#a2b3c6;--low:#93a9bf;--line:#28394a;--edge:#3a5064;--floor:#0b1520;--chrome:#111f2e;--field:#0b1622;--blue:#6bb4ff;--hover:#1b3045;--active:#173550;--brass:#e9bb6a;--radius:10px}
 *{box-sizing:border-box}
@@ -216,7 +216,7 @@ mark{border-radius:3px;background:#58431e;color:#ffe2a3;padding:0 1px}
 </div>
 <div class="field half"><label for="depth">Maximum depth</label><div class="depthbox"><input class="plain" id="depth" type="number" min="0" max="99" placeholder="Unlimited" title="Leave blank for all levels. Use 0 for this folder only."></div><span id="depthHint">All levels</span></div>
 <div class="field"><label for="path">Search in</label>
-<div class="box place"><i data-i="folder"></i><input aria-label="Search path" id="path" autocomplete="off" spellcheck="false" value="S:\Projects\helm"><button type="button" id="folders" aria-label="Choose a sample folder" title="Choose folder"><i data-i="dots"></i></button></div>
+<div class="box place"><i data-i="folder"></i><input aria-label="Search path" id="path" autocomplete="off" spellcheck="false" value="S:\Projects\quickthorn"><button type="button" id="folders" aria-label="Choose a sample folder" title="Choose folder"><i data-i="dots"></i></button></div>
 <div class="flex scopeBtns"><button type="button" id="pane">Current pane</button><button type="button" id="drive">Current drive (S:\)</button></div></div>
 <div class="field method"><label for="method">Search method</label><div class="choice"><select id="method"><option selected>Auto</option><option>Search folders</option><option>Index only</option></select><i data-i="bolt"></i></div></div>
 <div class="field type"><label for="type">File type</label><div class="choice"><select id="type"><option>Any type</option><option>Source code</option><option>Documents</option><option>Configuration</option><option>Logs</option></select></div></div>
@@ -274,14 +274,14 @@ const [color,line]=({rs:['#f5a570','M9 14l-3 3 3 3m6-6 3 3-3 3m-2-7-2 8'],ts:['#
 return '<span class="paper" style="color:'+color+'"><svg viewBox="0 0 24 28" aria-hidden="true"><path fill="currentColor" fill-opacity=".09" d="M4 2h10l7 7v15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 1-2Z"/><path d="M14 2v7h7 '+line+'"/></svg></span>';
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const base='S:\\Projects\\helm', second='S:\\Projects\\tools';
+const base='S:\\Projects\\quickthorn', second='S:\\Projects\\tools';
 const files=[
 ['SearchPanel.ts','apps\\desktop\\src',25,0,'import { search } from "./find";\nconst matches = search(query);'],
 ['search.json','config',3,1,'{\n  "index": "auto",\n  "maxDepth": 3\n}'],
 ['search_index.rs','src\\find',48,2,'fn lookup(name: &str) {\n    index.search(name);\n}'],
 ['search.log','logs',286,3,'Index ready\nSearch completed in 42 ms'],
 ['search-cli.md','docs\\guides',8,6,'# Command line\nSearch the current folder.'],
-['main.rs','src',18,0,'use helm_core::search;\nfn main() {\n    search::start();\n}'],
+['main.rs','src',18,0,'use quickthorn_core::search;\nfn main() {\n    search::start();\n}'],
 ['search.rs','src',34,0,'pub fn search_files() {\n    let source = index.lookup();\n    report(source);\n}'],
 ['search_tests.rs','tests',12,1,'#[test]\nfn search_returns_files() {\n    assert!(search().is_ok());\n}'],
 ['index.rs','src\\find',22,2,'fn verify_hit() {\n    let path = index.resolve();\n    search_folder(path);\n}'],
@@ -289,8 +289,8 @@ const files=[
 ['content.rs','src\\find',16,1,'fn search_content(text: &str) {\n    scan(text);\n}'],
 ['settings.json','config',3,2,'{\n  "search": "auto",\n  "preview": true\n}'],
 ['package.json','apps\\desktop',6,6,'{\n  "name": "desktop",\n  "version": "2.4.0"\n}'],
-['Cargo.toml','',5,0,'[workspace]\nmembers = ["crates/helm-core"]'],
-['README.md','',9,0,'# Helm\nSearch by name or text.'],
+['Cargo.toml','',5,0,'[workspace]\nmembers = ["crates/quickthorn-core"]'],
+['README.md','',9,0,'# Quickthorn\nSearch by name or text.'],
 ['search.md','docs',7,8,'# Search methods\nAuto checks the system index.'],
 ['release.log','logs',109,0,'Build started\nERROR: source file missing\nRetry succeeded'],
 ['desktop.log','logs',44,1,'Starting session\nError loading old preferences\nRecovered defaults'],
@@ -492,8 +492,8 @@ function action(a){
  const f=visible()[selected];if(!f)return;
  if(kind==='preview'){preview=!preview;select(selected);return}
  if(kind==='path'){const p=f.dir+'\\'+f.name;notice(p);navigator.clipboard?.writeText(p).catch(()=>{});return}
- if(kind==='view'||kind==='edit')notice('In Helm, '+f.name+' would open in the '+(kind==='view'?'viewer.':'editor.'));
- if(kind==='jump'||kind==='pane')notice(kind==='jump'?'In Helm, Jump opens '+f.dir+' and selects '+f.name+'.':'In Helm, the active pane would show all '+last.rows.length+' collected files.');
+ if(kind==='view'||kind==='edit')notice('In Quickthorn, '+f.name+' would open in the '+(kind==='view'?'viewer.':'editor.'));
+ if(kind==='jump'||kind==='pane')notice(kind==='jump'?'In Quickthorn, Jump opens '+f.dir+' and selects '+f.name+'.':'In Quickthorn, the active pane would show all '+last.rows.length+' collected files.');
 }
 document.addEventListener('click',e=>{
  const target=e.target.closest('[data-do],[data-dir],[data-idx]');if(!target)return;

@@ -74,7 +74,7 @@ the restored domain state matches. The loop MUST fail if restore is a no-op
 
 #### Scenario: CLI reopen restores flushed state
 
-- **WHEN** the change's e2e script drives `helm-cli workspace` through
+- **WHEN** the change's e2e script drives `quickthorn-cli workspace` through
   mutate → flush → reopen against a temp `session.toml`
 - **THEN** the script reports success only when restored paths, tabs, active
   side, cursor/selection names, and history stacks match the pre-close state
@@ -95,7 +95,7 @@ smoke MUST fail on attach timeout, missing frontend assets, or empty panes.
 #### Scenario: Autorun is not removed
 
 - **WHEN** Playwright smoke is added
-- **THEN** existing `HELM_UI_AUTORUN` structural acceptance remains a separate
+- **THEN** existing `QUICKTHORN_UI_AUTORUN` structural acceptance remains a separate
   required gate
 
 ### Requirement: Locations menu smoke is autorunnable

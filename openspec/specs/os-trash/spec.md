@@ -2,14 +2,14 @@
 
 ## Purpose
 Move selected paths into the OS trash / recycle facility through a
-`helm-platform` port and a thin queued engine job (`file.trash`, F8/Delete,
-`helm-cli trash`). Permanent delete stays on `VfsProvider::delete` /
+`quickthorn-platform` port and a thin queued engine job (`file.trash`, F8/Delete,
+`quickthorn-cli trash`). Permanent delete stays on `VfsProvider::delete` /
 Shift+Delete; trash refusal never falls through to permanent removal.
 
 ## Requirements
 
 ### Requirement: The platform can move paths into the OS trash
-`helm-platform` SHALL expose a portable trash port that moves a filesystem path into the operating system's trash or recycle facility. Implementations SHALL exist for the supported desktop OSes Helm ships, and tests SHALL be able to inject a fake that records moves without touching a real recycle bin.
+`quickthorn-platform` SHALL expose a portable trash port that moves a filesystem path into the operating system's trash or recycle facility. Implementations SHALL exist for the supported desktop OSes Quickthorn ships, and tests SHALL be able to inject a fake that records moves without touching a real recycle bin.
 
 The port MUST NOT permanently delete the path. Callers that need permanent removal use `VfsProvider::delete`.
 
@@ -66,10 +66,10 @@ The command registry SHALL contain `file.trash` for moving the current selection
 - **THEN** it includes `file.trash` with a title that does not claim the deletion is permanent, and `file.delete_permanent` still names permanence
 
 ### Requirement: The CLI can trash through the same job path
-`helm-cli` SHALL provide a `trash` subcommand that submits a trash job against a queue directory and waits for settlement when requested, using the same engine path as desktop `file.trash`.
+`quickthorn-cli` SHALL provide a `trash` subcommand that submits a trash job against a queue directory and waits for settlement when requested, using the same engine path as desktop `file.trash`.
 
 #### Scenario: CLI trash removes a fixture file via FakeTrash or platform
-- **WHEN** `helm-cli trash` is run against a writable fixture with an attached engine
+- **WHEN** `quickthorn-cli trash` is run against a writable fixture with an attached engine
 - **THEN** the named path leaves its original location through the trash job, not through permanent delete
 
 ### Requirement: Permanent delete requires explicit confirmation while configured
@@ -110,7 +110,7 @@ only in a GUI dialog is not a guarantee the CLI or the TUI can honour.
 #### Scenario: The marked file vanishes before the confirmation arrives
 
 - **WHEN** a permanent delete of the only marked file is refused for
-  confirmation, that file is then removed outside Helm, and the delete is
+  confirmation, that file is then removed outside Quickthorn, and the delete is
   confirmed
 - **THEN** the confirmation is refused, and the file under the cursor still
   exists
@@ -131,7 +131,7 @@ only in a GUI dialog is not a guarantee the CLI or the TUI can honour.
 
 #### Scenario: The CLI can confirm
 
-- **WHEN** `helm-cli` is asked to permanently delete a fixture path with its
+- **WHEN** `quickthorn-cli` is asked to permanently delete a fixture path with its
   confirmation flag
 - **THEN** the path is deleted; without the flag it reports the typed
   confirmation-required refusal and deletes nothing
@@ -194,7 +194,7 @@ The portable trash port SHALL return either a versioned exact restore receipt
 or a successful-but-not-restorable reason for each moved item. A receipt SHALL
 identify the platform trash item and original path without relying on filename
 recency. OS-specific receipt representation MUST remain inside
-`helm-platform`.
+`quickthorn-platform`.
 
 #### Scenario: Restorable trash returns identity
 - **WHEN** the platform can enumerate and restore the exact item it moved
@@ -253,12 +253,12 @@ Captured directory resolution SHALL copy native basenames under that same table 
 
 ### Requirement: Windows can ask for consent to recycle protected items
 
-Helm SHALL allow the Windows shell to request elevation for a Recycle Bin operation that requires it. Each selected item SHALL have its own outcome. Declining consent SHALL leave the affected item in place without an automatic retry or a suggestion to delete it permanently.
+Quickthorn SHALL allow the Windows shell to request elevation for a Recycle Bin operation that requires it. Each selected item SHALL have its own outcome. Declining consent SHALL leave the affected item in place without an automatic retry or a suggestion to delete it permanently.
 
 #### Scenario: Approve the shell prompt
 
 - **WHEN** a user approves elevation to recycle a protected file on a supported volume
-- **THEN** Windows moves the file into the Recycle Bin and Helm reports success for that file
+- **THEN** Windows moves the file into the Recycle Bin and Quickthorn reports success for that file
 
 #### Scenario: Decline the shell prompt
 
@@ -266,7 +266,7 @@ Helm SHALL allow the Windows shell to request elevation for a Recycle Bin operat
 - **THEN** the affected item remains in place and the job records a refusal
 
 ### Requirement: The platform can enumerate the user's trash
-`helm-platform` SHALL expose a trash inventory port next to the `Trash` port. The inventory port SHALL return the current user's trash items, each with these fields:
+`quickthorn-platform` SHALL expose a trash inventory port next to the `Trash` port. The inventory port SHALL return the current user's trash items, each with these fields:
 - an opaque, versioned item key;
 - the native name;
 - the original path (or unknown);
@@ -275,7 +275,7 @@ Helm SHALL allow the Windows shell to request elevation for a Recycle Bin operat
 - the kind;
 - its source.
 
-The port SHALL also return a status for each source: complete, partial, timed out, unreadable or not checked. It SHALL support cancellation between batches. OS-specific identity MUST stay inside `helm-platform`.
+The port SHALL also return a status for each source: complete, partial, timed out, unreadable or not checked. It SHALL support cancellation between batches. OS-specific identity MUST stay inside `quickthorn-platform`.
 
 - **Windows:** the current user's Recycle Bin folder on every local NTFS or ReFS volume, read directly from disk, newest deletion first. Original location, deletion date and size come from each item's `$I` record. The port SHALL list through the shell instead when items may exist where a direct read cannot see them: a known folder redirected to a share, a Recycle Bin on another file system, or a bin folder that cannot be read. Both ways SHALL report the same items with the same keys and fields. A record that cannot be read SHALL be counted as malformed.
 - **Linux:** the freedesktop Trash specification. The sources are the home trash, plus `$topdir/.Trash/$uid` (only when that `.Trash` is a sticky, non-symlink directory) and `$topdir/.Trash-$uid` on each local or removable mount in the cached drive list. Each source has its own deadline. Network mounts SHALL be reported as not checked.

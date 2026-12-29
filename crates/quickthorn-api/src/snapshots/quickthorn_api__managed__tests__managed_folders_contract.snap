@@ -1,0 +1,1788 @@
+---
+source: crates/quickthorn-api/src/managed.rs
+expression: "serde_json::to_string_pretty(&json).unwrap()"
+---
+{
+  "applyCommandSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "properties": {
+      "plan": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "plan"
+    ],
+    "title": "ManagedApplyCommand",
+    "type": "object"
+  },
+  "applyReportSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedAppliedFolder": {
+        "oneOf": [
+          {
+            "properties": {
+              "bytes": {
+                "format": "uint64",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "destination": {
+                "type": "string"
+              },
+              "job": {
+                "format": "uint64",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "receipt": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "quarantined"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "destination",
+              "job",
+              "receipt",
+              "status"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "reasons": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "status": {
+                "enum": [
+                  "skipped"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "reasons",
+              "status"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "destination": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "job": {
+                "format": "uint64",
+                "minimum": 0.0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "pendingReceipt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "receipt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "staging": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "failed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "status"
+            ],
+            "type": "object"
+          }
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "ManagedRecoveryEntry": {
+        "properties": {
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "original": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root": {
+            "type": "string"
+          },
+          "staging": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/ManagedRecoveryStatus"
+          }
+        },
+        "required": [
+          "root",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ManagedRecoveryStatus": {
+        "enum": [
+          "pending",
+          "returned",
+          "quarantined",
+          "needs-attention"
+        ],
+        "type": "string"
+      }
+    },
+    "properties": {
+      "folders": {
+        "items": {
+          "$ref": "#/definitions/ManagedAppliedFolder"
+        },
+        "type": "array"
+      },
+      "freedBytes": {
+        "format": "uint64",
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "notAttempted": {
+        "default": 0,
+        "format": "uint64",
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "planId": {
+        "type": "string"
+      },
+      "quarantinedBytes": {
+        "format": "uint64",
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "queue": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "recovery": {
+        "items": {
+          "$ref": "#/definitions/ManagedRecoveryEntry"
+        },
+        "type": "array"
+      },
+      "stopReason": {
+        "description": "Why the command stopped before attempting the rest of the selected folders.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "folders",
+      "freedBytes",
+      "planId",
+      "quarantinedBytes"
+    ],
+    "title": "ManagedApplyReport",
+    "type": "object"
+  },
+  "command": {
+    "action": "new",
+    "kind": "scratch",
+    "name": "repro",
+    "root": "scratch",
+    "why": "Parser repro"
+  },
+  "commandSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedSessionShell": {
+        "enum": [
+          "pwsh",
+          "bash",
+          "zsh",
+          "fish",
+          "cmd",
+          "json"
+        ],
+        "type": "string"
+      }
+    },
+    "oneOf": [
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "new"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "kind",
+          "why"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "pin"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "path"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "unpin"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "path"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "adopt"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "replace": {
+            "default": false,
+            "type": "boolean"
+          },
+          "why": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "kind",
+          "path"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "env"
+            ],
+            "type": "string"
+          },
+          "pid": {
+            "format": "uint32",
+            "minimum": 0.0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "producer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shell": {
+            "$ref": "#/definitions/ManagedSessionShell"
+          }
+        },
+        "required": [
+          "action",
+          "shell"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "close"
+            ],
+            "type": "string"
+          },
+          "session": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "session"
+        ],
+        "type": "object"
+      }
+    ],
+    "title": "ManagedFolderCommand"
+  },
+  "configEditSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedLocationDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "autoConfigureTools": {
+            "type": "boolean"
+          },
+          "autoPurge": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "autoQuarantine": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ManagedRootLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "$ref": "#/definitions/ManagedRootMode"
+          },
+          "path": {
+            "type": "string"
+          },
+          "retainDays": {
+            "format": "uint32",
+            "minimum": 0.0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "path"
+        ],
+        "type": "object"
+      },
+      "ManagedRootLayout": {
+        "enum": [
+          "flat",
+          "by-kind"
+        ],
+        "type": "string"
+      },
+      "ManagedRootMode": {
+        "enum": [
+          "observe",
+          "allocate"
+        ],
+        "type": "string"
+      }
+    },
+    "oneOf": [
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "add-location"
+            ],
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/definitions/ManagedLocationDraft"
+          }
+        },
+        "required": [
+          "action",
+          "draft"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "add-root"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/definitions/ManagedRootMode"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "mode"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "remove-root"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ],
+        "type": "object"
+      },
+      {
+        "description": "Dry run returns missingLocations. Supply that exact map to confirm.",
+        "properties": {
+          "action": {
+            "enum": [
+              "remove-missing"
+            ],
+            "type": "string"
+          },
+          "reviewed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "set"
+            ],
+            "type": "string"
+          },
+          "setting": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "setting",
+          "value"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "reset"
+            ],
+            "type": "string"
+          },
+          "setting": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "setting"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "add-kind"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "retain_days": {
+            "format": "uint32",
+            "minimum": 0.0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "remove-kind"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ],
+        "type": "object"
+      },
+      {
+        "properties": {
+          "action": {
+            "enum": [
+              "set-profile"
+            ],
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "active",
+          "id"
+        ],
+        "type": "object"
+      }
+    ],
+    "title": "ManagedConfigEdit"
+  },
+  "plan": {
+    "configRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "created": "2026-12-03T08:30:00Z",
+    "expires": "2026-12-03T09:30:00Z",
+    "folders": [
+      {
+        "bytes": 1024,
+        "checks": {
+          "confinement": "passed",
+          "git": "passed",
+          "in_use": "best_effort",
+          "lease": "passed",
+          "never_touch": "passed",
+          "open_files": "best_effort",
+          "pins": "passed"
+        },
+        "identity": {
+          "guard_nanos": 0,
+          "guard_seconds": 1764751800,
+          "object": "0200000000000000",
+          "platform": "linux",
+          "volume": "0100000000000000"
+        },
+        "kind": "scratch",
+        "path": "/managed/repro",
+        "reasons": [
+          "The keep period has ended."
+        ],
+        "root": "scratch",
+        "verdict": "quarantine"
+      }
+    ],
+    "integrity": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "platform": "linux",
+    "schema": "quickthorn.plan/v1"
+  },
+  "planCheckSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "enum": [
+      "confinement",
+      "pins",
+      "lease",
+      "in_use",
+      "open_files",
+      "git",
+      "never_touch"
+    ],
+    "title": "ManagedCheck",
+    "type": "string"
+  },
+  "planQuery": {
+    "root": "scratch"
+  },
+  "planQuerySchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "root": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "title": "ManagedPlanQuery",
+    "type": "object"
+  },
+  "planSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "definitions": {
+      "ManagedCheckStatus": {
+        "enum": [
+          "passed",
+          "failed",
+          "best_effort",
+          "at_apply",
+          "could_not_run"
+        ],
+        "type": "string"
+      },
+      "ManagedPlanIdentity": {
+        "additionalProperties": false,
+        "description": "Native identity as stored in a cleanup plan. The volume and object keys are lowercase hexadecimal strings.",
+        "properties": {
+          "guard_nanos": {
+            "format": "uint32",
+            "minimum": 0.0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "guard_seconds": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "object": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/definitions/ManagedPlanIdentityPlatform"
+          },
+          "volume": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object",
+          "platform",
+          "volume"
+        ],
+        "type": "object"
+      },
+      "ManagedPlanIdentityPlatform": {
+        "enum": [
+          "windows",
+          "macos",
+          "linux"
+        ],
+        "type": "string"
+      },
+      "ManagedPlannedFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0.0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bytesReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checks": {
+            "additionalProperties": {
+              "$ref": "#/definitions/ManagedCheckStatus"
+            },
+            "type": "object"
+          },
+          "identity": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ManagedPlanIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "root": {
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/definitions/ManagedVerdict"
+          }
+        },
+        "required": [
+          "checks",
+          "path",
+          "reasons",
+          "root",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "ManagedVerdict": {
+        "enum": [
+          "keep",
+          "quarantine",
+          "report-only"
+        ],
+        "type": "string"
+      }
+    },
+    "properties": {
+      "configRevision": {
+        "type": "string"
+      },
+      "created": {
+        "type": "string"
+      },
+      "expires": {
+        "type": "string"
+      },
+      "folders": {
+        "items": {
+          "$ref": "#/definitions/ManagedPlannedFolder"
+        },
+        "type": "array"
+      },
+      "integrity": {
+        "description": "Digest of the plan contents. Older read-only plans lack this field.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "platform": {
+        "type": "string"
+      },
+      "schema": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "configRevision",
+      "created",
+      "expires",
+      "folders",
+      "platform",
+      "schema"
+    ],
+    "title": "ManagedPlan",
+    "type": "object"
+  },
+  "profileInfoSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedProfileFolderLabel": {
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exists",
+          "kind",
+          "path"
+        ],
+        "type": "object"
+      },
+      "ManagedProfileSource": {
+        "enum": [
+          "bundled",
+          "user"
+        ],
+        "type": "string"
+      }
+    },
+    "properties": {
+      "active": {
+        "type": "boolean"
+      },
+      "advisoryFolders": {
+        "items": {
+          "$ref": "#/definitions/ManagedProfileFolderLabel"
+        },
+        "type": "array"
+      },
+      "description": {
+        "type": "string"
+      },
+      "detected": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "source": {
+        "$ref": "#/definitions/ManagedProfileSource"
+      }
+    },
+    "required": [
+      "active",
+      "advisoryFolders",
+      "description",
+      "detected",
+      "id",
+      "source"
+    ],
+    "title": "ManagedProfileInfo",
+    "type": "object"
+  },
+  "purgeCommandSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "definitions": {
+      "ManagedPurgeMode": {
+        "enum": [
+          "preview",
+          "delete",
+          "trash"
+        ],
+        "type": "string"
+      }
+    },
+    "properties": {
+      "mode": {
+        "$ref": "#/definitions/ManagedPurgeMode"
+      },
+      "root": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "mode"
+    ],
+    "title": "ManagedPurgeCommand",
+    "type": "object"
+  },
+  "purgeReportSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedPurgeFolder": {
+        "properties": {
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "folder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt": {
+            "type": "string"
+          },
+          "recovery": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/ManagedPurgeStatus"
+          }
+        },
+        "required": [
+          "bytes",
+          "receipt",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ManagedPurgeMode": {
+        "enum": [
+          "preview",
+          "delete",
+          "trash"
+        ],
+        "type": "string"
+      },
+      "ManagedPurgeStatus": {
+        "enum": [
+          "eligible",
+          "skipped",
+          "deleted",
+          "trashed",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "ManagedRecoveryEntry": {
+        "properties": {
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "original": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root": {
+            "type": "string"
+          },
+          "staging": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/ManagedRecoveryStatus"
+          }
+        },
+        "required": [
+          "root",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ManagedRecoveryStatus": {
+        "enum": [
+          "pending",
+          "returned",
+          "quarantined",
+          "needs-attention"
+        ],
+        "type": "string"
+      }
+    },
+    "properties": {
+      "eligibleBytes": {
+        "format": "uint64",
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "folders": {
+        "items": {
+          "$ref": "#/definitions/ManagedPurgeFolder"
+        },
+        "type": "array"
+      },
+      "freedBytes": {
+        "format": "uint64",
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "issues": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "mode": {
+        "$ref": "#/definitions/ManagedPurgeMode"
+      },
+      "recovery": {
+        "items": {
+          "$ref": "#/definitions/ManagedRecoveryEntry"
+        },
+        "type": "array"
+      },
+      "trashedBytes": {
+        "format": "uint64",
+        "minimum": 0.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "eligibleBytes",
+      "folders",
+      "freedBytes",
+      "issues",
+      "mode",
+      "trashedBytes"
+    ],
+    "title": "ManagedPurgeReport",
+    "type": "object"
+  },
+  "query": {
+    "root": "scratch"
+  },
+  "querySchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": {
+      "root": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "title": "ManagedReportQuery",
+    "type": "object"
+  },
+  "recoveryReportSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedRecoveryEntry": {
+        "properties": {
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "original": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root": {
+            "type": "string"
+          },
+          "staging": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/ManagedRecoveryStatus"
+          }
+        },
+        "required": [
+          "root",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ManagedRecoveryStatus": {
+        "enum": [
+          "pending",
+          "returned",
+          "quarantined",
+          "needs-attention"
+        ],
+        "type": "string"
+      }
+    },
+    "properties": {
+      "entries": {
+        "items": {
+          "$ref": "#/definitions/ManagedRecoveryEntry"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "title": "ManagedRecoveryReport",
+    "type": "object"
+  },
+  "report": {
+    "roots": [
+      {
+        "dormant": false,
+        "folders": [
+          {
+            "ageSeconds": 0,
+            "created": "2026-12-03T08:00:00+00:00",
+            "ended": "2026-12-03T08:30:00Z",
+            "kind": "scratch",
+            "path": "/managed/repro",
+            "pins": [
+              "producer"
+            ],
+            "producer": "runner",
+            "reason": "Parser repro",
+            "reasons": [
+              "unbound"
+            ],
+            "retainUntil": null,
+            "session": "abcd1234",
+            "size": {
+              "state": "pending"
+            },
+            "state": "unbound"
+          }
+        ],
+        "id": "scratch",
+        "mode": "allocate",
+        "path": "/managed",
+        "reasons": []
+      }
+    ]
+  },
+  "reportSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedFolderReport": {
+        "properties": {
+          "ageSeconds": {
+            "format": "uint64",
+            "minimum": 0.0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "created": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ended": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "pins": {
+            "items": {
+              "$ref": "#/definitions/ManagedPin"
+            },
+            "type": "array"
+          },
+          "producer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "retainUntil": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size": {
+            "$ref": "#/definitions/ManagedSize"
+          },
+          "state": {
+            "$ref": "#/definitions/ManagedLeaseState"
+          }
+        },
+        "required": [
+          "path",
+          "pins",
+          "reasons",
+          "size",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ManagedLeaseState": {
+        "enum": [
+          "unclassified",
+          "bound",
+          "unbound",
+          "invalid",
+          "path-mismatch",
+          "link"
+        ],
+        "type": "string"
+      },
+      "ManagedPin": {
+        "enum": [
+          "user",
+          "keep-file",
+          "producer"
+        ],
+        "type": "string"
+      },
+      "ManagedRecoveryEntry": {
+        "properties": {
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "original": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root": {
+            "type": "string"
+          },
+          "staging": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/ManagedRecoveryStatus"
+          }
+        },
+        "required": [
+          "root",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ManagedRecoveryStatus": {
+        "enum": [
+          "pending",
+          "returned",
+          "quarantined",
+          "needs-attention"
+        ],
+        "type": "string"
+      },
+      "ManagedRootMode": {
+        "enum": [
+          "observe",
+          "allocate"
+        ],
+        "type": "string"
+      },
+      "ManagedRootReport": {
+        "properties": {
+          "dormant": {
+            "type": "boolean"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/definitions/ManagedFolderReport"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/definitions/ManagedRootMode"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dormant",
+          "folders",
+          "id",
+          "mode",
+          "reasons"
+        ],
+        "type": "object"
+      },
+      "ManagedSize": {
+        "oneOf": [
+          {
+            "properties": {
+              "bytes": {
+                "format": "uint64",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "state": {
+                "enum": [
+                  "known"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "state": {
+                "enum": [
+                  "pending"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "properties": {
+      "recovery": {
+        "items": {
+          "$ref": "#/definitions/ManagedRecoveryEntry"
+        },
+        "type": "array"
+      },
+      "roots": {
+        "items": {
+          "$ref": "#/definitions/ManagedRootReport"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "roots"
+    ],
+    "title": "ManagedReport",
+    "type": "object"
+  },
+  "restoreCommandSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "properties": {
+      "receipt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "receipt"
+    ],
+    "title": "ManagedRestoreCommand",
+    "type": "object"
+  },
+  "restoreReportSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "ManagedRecoveryEntry": {
+        "properties": {
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "original": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root": {
+            "type": "string"
+          },
+          "staging": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/ManagedRecoveryStatus"
+          }
+        },
+        "required": [
+          "root",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ManagedRecoveryStatus": {
+        "enum": [
+          "pending",
+          "returned",
+          "quarantined",
+          "needs-attention"
+        ],
+        "type": "string"
+      }
+    },
+    "properties": {
+      "receiptRemaining": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "recovery": {
+        "items": {
+          "$ref": "#/definitions/ManagedRecoveryEntry"
+        },
+        "type": "array"
+      },
+      "restored": {
+        "type": "string"
+      },
+      "warning": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "restored"
+    ],
+    "title": "ManagedRestoreReport",
+    "type": "object"
+  },
+  "sessionCloseCommand": {
+    "action": "close",
+    "session": "abcd1234"
+  },
+  "sessionEnvCommand": {
+    "action": "env",
+    "pid": 84,
+    "producer": "runner",
+    "repo": "/work/first",
+    "shell": "json"
+  },
+  "sessionEnvSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "SkippedManagedProfile": {
+        "properties": {
+          "profile": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "properties": {
+      "env": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "path": {
+        "type": "string"
+      },
+      "session": {
+        "type": "string"
+      },
+      "skipped": {
+        "items": {
+          "$ref": "#/definitions/SkippedManagedProfile"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "env",
+      "path",
+      "session",
+      "skipped"
+    ],
+    "title": "ManagedSessionEnv",
+    "type": "object"
+  }
+}

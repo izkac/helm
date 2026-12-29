@@ -7,7 +7,7 @@ Decide, without changing anything, which managed folders could be set aside, whi
 
 ### Requirement: Plans change nothing and explain every verdict
 
-`helm-cli managed plan` SHALL give each managed folder a verdict of `keep`, `quarantine` or `report-only` with its reasons and expected bytes, and SHALL be able to save the plan with folder identities, the configuration revision and an expiry. Planning SHALL NOT modify any file.
+`quickthorn-cli managed plan` SHALL give each managed folder a verdict of `keep`, `quarantine` or `report-only` with its reasons and expected bytes, and SHALL be able to save the plan with folder identities, the configuration revision and an expiry. Planning SHALL NOT modify any file.
 
 #### Scenario: Saved plan
 

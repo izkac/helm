@@ -7,7 +7,7 @@ Give each shell or agent session its own leased temporary folder and the environ
 
 ### Requirement: Sessions get their own folder and environment
 
-`helm-cli managed env` SHALL create a session folder with a lease in an allocate root before returning, and SHALL print `TMP`, `TEMP`, `TMPDIR`, `HELM_SESSION_DIR` and the active profiles' variables quoted for the requested shell, or as JSON. Concurrent sessions SHALL receive distinct folders. When the environment already names a session (`HELM_SESSION_ID` and `HELM_SESSION_DIR`) whose lease exists, matches the id and has no end time, `managed env` SHALL return that session's folder and variables, re-expanded for the requested repository, and SHALL NOT create a new folder.
+`quickthorn-cli managed env` SHALL create a session folder with a lease in an allocate root before returning, and SHALL print `TMP`, `TEMP`, `TMPDIR`, `QUICKTHORN_SESSION_DIR` and the active profiles' variables quoted for the requested shell, or as JSON. Concurrent sessions SHALL receive distinct folders. When the environment already names a session (`QUICKTHORN_SESSION_ID` and `QUICKTHORN_SESSION_DIR`) whose lease exists, matches the id and has no end time, `managed env` SHALL return that session's folder and variables, re-expanded for the requested repository, and SHALL NOT create a new folder.
 
 #### Scenario: Two agents at once
 
@@ -27,7 +27,7 @@ Give each shell or agent session its own leased temporary folder and the environ
 #### Scenario: Nested shell reuses the session
 
 - **WHEN** a shell that already received a session starts a child shell whose profile hook runs `managed env` again
-- **THEN** the child receives the same `HELM_SESSION_DIR` and no new session folder is created
+- **THEN** the child receives the same `QUICKTHORN_SESSION_DIR` and no new session folder is created
 
 #### Scenario: Closed inherited session
 
@@ -45,7 +45,7 @@ When a repository is given and the cargo profile is active, `managed env` SHALL 
 
 ### Requirement: Sessions can be closed
 
-`helm-cli managed close` SHALL record the end time in the session's lease. A session without an end time SHALL be reported as open.
+`quickthorn-cli managed close` SHALL record the end time in the session's lease. A session without an end time SHALL be reported as open.
 
 #### Scenario: Closed session
 
@@ -54,14 +54,14 @@ When a repository is given and the cargo profile is active, `managed env` SHALL 
 
 ### Requirement: Automatic tool wiring for unified roots
 
-When a user sets up a unified managed root with automatic tool setup enabled, Helm SHALL enable all bundled tool profiles (`cargo`, `sccache`, `go`, `gradle`, `npm`, `pnpm`, `pip`, `uv`, `jest`, `vitest`, `playwright`) and map `sessions.root`, `sessions.caches`, and `sessions.scratch` to that root without requiring manual per-tool configuration.
+When a user sets up a unified managed root with automatic tool setup enabled, Quickthorn SHALL enable all bundled tool profiles (`cargo`, `sccache`, `go`, `gradle`, `npm`, `pnpm`, `pip`, `uv`, `jest`, `vitest`, `playwright`) and map `sessions.root`, `sessions.caches`, and `sessions.scratch` to that root without requiring manual per-tool configuration.
 
 #### Scenario: Unified root enables bundled tools automatically
 
 - **WHEN** the user creates a unified managed root with automatic tool setup selected
 - **THEN** `managed.toml` records the bundled profiles and session locations pointing to that root, and `managed env --repo <repo>` emits the expanded tool variables immediately
 
-### Requirement: Helm-launched shells inherit managed tool rules
+### Requirement: Quickthorn-launched shells inherit managed tool rules
 
 When automatic tool environment injection is enabled (`sessions.auto_env = true`), shells opened with `shell.open_terminal` (F9) and commands run in the Command Dock SHALL automatically inherit the managed session environment for the active local repository so Cargo, Go, Gradle, npm, pnpm, pip, uv, Playwright, and sccache write into the managed root without manual shell commands.
 
@@ -72,7 +72,7 @@ When automatic tool environment injection is enabled (`sessions.auto_env = true`
 
 ### Requirement: Reversible shell-hook setup for external shells and agents
 
-`helm-cli managed shell-hook print|install|remove` SHALL preview, install, or cleanly remove a clearly delimited marker block in the user's chosen shell profile (Windows PowerShell, PowerShell 7, Bash, Zsh, Fish) so external terminals apply the managed tool environment. The block SHALL call `helm-cli` by the absolute path resolved at install time and fall back to `helm-cli` on PATH. On Windows the PowerShell profile paths SHALL be derived from the Documents known folder. `install` SHALL require explicit user confirmation (never run silently), SHALL support `--dry-run`, and `remove` SHALL restore the profile without touching user lines outside the Helm marker block. Tools whose outputs have no global environment variable (such as Jest coverage or repo-local Vitest caches) SHALL be explicitly listed as handled via scan/adopt or project rules rather than hidden config edits.
+`quickthorn-cli managed shell-hook print|install|remove` SHALL preview, install, or cleanly remove a clearly delimited marker block in the user's chosen shell profile (Windows PowerShell, PowerShell 7, Bash, Zsh, Fish) so external terminals apply the managed tool environment. The block SHALL call `quickthorn-cli` by the absolute path resolved at install time and fall back to `quickthorn-cli` on PATH. On Windows the PowerShell profile paths SHALL be derived from the Documents known folder. `install` SHALL require explicit user confirmation (never run silently), SHALL support `--dry-run`, and `remove` SHALL restore the profile without touching user lines outside the Quickthorn marker block. Tools whose outputs have no global environment variable (such as Jest coverage or repo-local Vitest caches) SHALL be explicitly listed as handled via scan/adopt or project rules rather than hidden config edits.
 
 #### Scenario: Preview and uninstall shell hook cleanly
 
@@ -82,20 +82,20 @@ When automatic tool environment injection is enabled (`sessions.auto_env = true`
 #### Scenario: Windows PowerShell profile
 
 - **WHEN** the user runs `managed shell-hook install --shell powershell` on Windows with Documents redirected to OneDrive
-- **THEN** the block is written to `WindowsPowerShell\Microsoft.PowerShell_profile.ps1` under the redirected Documents folder and calls the absolute `helm-cli` path
+- **THEN** the block is written to `WindowsPowerShell\Microsoft.PowerShell_profile.ps1` under the redirected Documents folder and calls the absolute `quickthorn-cli` path
 
 ### Requirement: Session completion does not depend on exit hooks
 
-Helm SHALL record completion for sessions it supervises when ownership and child termination are confirmed. It SHALL reconcile incomplete session records only when the original owner, start time, descendant state and inactivity can be verified. An exited launcher, a reused process ID, absent end time or age alone SHALL NOT establish completion. If supervision was lost Helm SHALL require explicit closure as before.
+Quickthorn SHALL record completion for sessions it supervises when ownership and child termination are confirmed. It SHALL reconcile incomplete session records only when the original owner, start time, descendant state and inactivity can be verified. An exited launcher, a reused process ID, absent end time or age alone SHALL NOT establish completion. If supervision was lost Quickthorn SHALL require explicit closure as before.
 
 #### Scenario: Abandoned records
 - **WHEN** a scan finds old leases with no end time and cannot establish whether children still use their folders
-- **THEN** Helm leaves them open with the reason and a review action without installing an exit hook
+- **THEN** Quickthorn leaves them open with the reason and a review action without installing an exit hook
 
 #### Scenario: Verified completion
 - **WHEN** a supervised job has exited with all its children accounted for and a previously interrupted close can be verified
-- **THEN** Helm records completion once and still applies all retention and safety checks before removal
+- **THEN** Quickthorn records completion once and still applies all retention and safety checks before removal
 
 #### Scenario: Ordinary program
-- **WHEN** a program uses its usual temporary directory with no Helm session
+- **WHEN** a program uses its usual temporary directory with no Quickthorn session
 - **THEN** discovery does not create a lease or infer that the entire temporary directory belongs to that program

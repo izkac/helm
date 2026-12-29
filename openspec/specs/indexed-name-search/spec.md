@@ -6,7 +6,7 @@ TBD - created by archiving change indexed-name-search. Update Purpose after arch
 ## Requirements
 
 ### Requirement: A system name-index port is injectable and optional
-`helm-platform` SHALL define a `NameIndex` port with `probe`, `coverage` and `query` operations, and a `NativeNameIndex` that selects the compiled OS's backend: Everything on Windows, Spotlight on macOS, and `plocate` (else `mlocate`) on Linux. Core SHALL receive the port through workspace construction. A workspace built without one SHALL behave as if every probe reported `Unavailable { reason: no_backend }`. All `#[cfg(target_os)]` code for the port SHALL stay in `helm-platform`. No backend SHALL install, configure, start, elevate or ask to re-index the underlying indexer. Helm SHALL NOT create, store or maintain an index of its own.
+`quickthorn-platform` SHALL define a `NameIndex` port with `probe`, `coverage` and `query` operations, and a `NativeNameIndex` that selects the compiled OS's backend: Everything on Windows, Spotlight on macOS, and `plocate` (else `mlocate`) on Linux. Core SHALL receive the port through workspace construction. A workspace built without one SHALL behave as if every probe reported `Unavailable { reason: no_backend }`. All `#[cfg(target_os)]` code for the port SHALL stay in `quickthorn-platform`. No backend SHALL install, configure, start, elevate or ask to re-index the underlying indexer. Quickthorn SHALL NOT create, store or maintain an index of its own.
 
 #### Scenario: Workspace without an index
 - **WHEN** a workspace is constructed without a name-index port and `find.start` runs with `index: auto`
@@ -77,7 +77,7 @@ Only `find.start` and `Query::FindIndexStatus` SHALL call the name-index port. L
 - **THEN** the fake index records two probes, not three
 
 ### Requirement: A fake name index supports headless tests
-`helm-testkit` SHALL provide `FakeNameIndex`. Tests SHALL be able to script availability, coverage per root, freshness, omissions, candidate lists, batch delays, timeouts, mid-stream failures and call counts. It SHALL also be buildable from a `FakeVfs` tree as a complete, fresh index of that tree, which mutations to the tree can then make stale. Its query matching SHALL use the backend reference matcher that the translation property tests use. `helm-cli` SHALL accept it through a dev-fixtures JSON fixture.
+`quickthorn-testkit` SHALL provide `FakeNameIndex`. Tests SHALL be able to script availability, coverage per root, freshness, omissions, candidate lists, batch delays, timeouts, mid-stream failures and call counts. It SHALL also be buildable from a `FakeVfs` tree as a complete, fresh index of that tree, which mutations to the tree can then make stale. Its query matching SHALL use the backend reference matcher that the translation property tests use. `quickthorn-cli` SHALL accept it through a dev-fixtures JSON fixture.
 
 #### Scenario: Fake index built from a tree
 - **WHEN** a `FakeNameIndex` is built from a `FakeVfs` tree and the tree then gains one file and loses another

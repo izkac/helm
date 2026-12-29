@@ -1,0 +1,13 @@
+[package]
+name = "quickthorn-elevate"
+version = "0.1.0"
+license.workspace = true
+edition = "2021"
+publish = false
+description = "Single-request administrator-approved file operations for Quickthorn"
+
+[dependencies]
+quickthorn-platform = { path = "../../crates/quickthorn-platform" }
+
+[lints]
+workspace = true

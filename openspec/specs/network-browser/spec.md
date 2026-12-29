@@ -71,7 +71,7 @@ Desktop SHALL present saved locations and nearby servers in one pane with a shar
 
 #### Scenario: Unsupported service
 - **WHEN** Nearby contains unsupported NFS or AFP
-- **THEN** their capability reasons are shown without pretending Helm can connect directly
+- **THEN** their capability reasons are shown without pretending Quickthorn can connect directly
 
 #### Scenario: Stable keyboard focus
 - **WHEN** refresh changes state or a row menu closes
@@ -92,7 +92,7 @@ Desktop SHALL distinguish explicit share addresses, server-only paths, and ambig
 
 #### Scenario: Bare host
 - **WHEN** a user enters an ambiguous server name
-- **THEN** Helm offers Windows shares and SFTP without sending credentials or silently probing either service
+- **THEN** Quickthorn offers Windows shares and SFTP without sending credentials or silently probing either service
 
 #### Scenario: Save a shortcut
 - **WHEN** the user saves a location

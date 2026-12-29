@@ -1,4 +1,4 @@
-# Build helm-desktop installers and attach them to a draft GitHub Release (tags)
+# Build quickthorn-desktop installers and attach them to a draft GitHub Release (tags)
 # or upload them as workflow artifacts (manual dry-run).
 #
 # Triggers:
@@ -68,9 +68,9 @@ jobs:
       - name: Install Node
         uses: actions/setup-node@v4
         with:
-          node-version-file: apps/helm-desktop/frontend/.nvmrc
+          node-version-file: apps/quickthorn-desktop/frontend/.nvmrc
           cache: npm
-          cache-dependency-path: apps/helm-desktop/frontend/package-lock.json
+          cache-dependency-path: apps/quickthorn-desktop/frontend/package-lock.json
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -78,15 +78,15 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/helm-desktop -> target
+          workspaces: apps/quickthorn-desktop -> target
 
       # beforeBuildCommand in tauri.conf.json runs npm ci + build; Tauri starts
-      # it in apps/helm-desktop/frontend. No separate frontend step required.
+      # it in apps/quickthorn-desktop/frontend. No separate frontend step required.
 
       - name: Check third-party licence notices
         if: runner.os == 'Linux'
         run: |
-          npm --prefix apps/helm-desktop/frontend ci
+          npm --prefix apps/quickthorn-desktop/frontend ci
           node --test scripts/ci/license-package.test.cjs
           node scripts/third-party-notices.mjs --check
 
@@ -132,14 +132,14 @@ jobs:
 
       - name: Build installed command-line tools and one-shot helper
         if: runner.os != 'macOS'
-        run: cargo build --locked --release --jobs 2 -p helm-cli -p helm-tui -p helm-elevate --no-default-features
+        run: cargo build --locked --release --jobs 2 -p quickthorn-cli -p quickthorn-tui -p quickthorn-elevate --no-default-features
 
       - name: Name Windows sidecars for Tauri
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $triple = (rustc -vV | Select-String '^host: ').Line.Substring(6)
-          foreach ($name in 'helm-cli','helm-tui','helm-elevate','helm-storage-check') {
+          foreach ($name in 'quickthorn-cli','quickthorn-tui','quickthorn-elevate','quickthorn-storage-check') {
             Copy-Item -LiteralPath "target/release/$name.exe" -Destination "target/release/$name-$triple.exe"
           }
 
@@ -156,21 +156,21 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPIMAGELAUNCHER_DISABLE: '1'
         with:
-          projectPath: apps/helm-desktop
+          projectPath: apps/quickthorn-desktop
           args: ${{ runner.os == 'Windows' && '--config package-msi.json' || runner.os == 'Linux' && '--config package-deb.json' || '' }}
           tagName: ${{ github.ref_name }}
-          releaseName: Helm ${{ github.ref_name }}
+          releaseName: Quickthorn ${{ github.ref_name }}
           releaseBody: |
-            **Helm is a fast, careful two-pane file manager with undo, Git and full keyboard control.** See the [front page](${{ github.server_url }}/${{ github.repository }}#readme) for pictures and a comparison.
+            **Quickthorn is a fast, careful two-pane file manager with undo, Git and full keyboard control.** See the [front page](${{ github.server_url }}/${{ github.repository }}#readme) for pictures and a comparison.
 
             ### What's new in 0.9.1
 
             - **Network folders work with more servers.** Copy, move and folder sync no longer stop on servers that do not identify their files the usual Windows way.
             - **Folder sync accepts `\\server\share` folders.** It still checks every file before it replaces or deletes it.
-            - **Type a network address as the destination.** `\\server\share` works even when it is not open in Helm, and capital letters do not matter.
+            - **Type a network address as the destination.** `\\server\share` works even when it is not open in Quickthorn, and capital letters do not matter.
             - **Network folders show their free space.**
-            - **Clearer error messages**, with what to do next when Helm cannot retry.
-            - **The version is easy to find:** at the bottom left of Settings, or with `helm-cli --version`.
+            - **Clearer error messages**, with what to do next when Quickthorn cannot retry.
+            - **The version is easy to find:** at the bottom left of Settings, or with `quickthorn-cli --version`.
             - Long errors no longer run over the progress bar in the queue.
 
             ### Which file do I need?
@@ -189,10 +189,10 @@ jobs:
 
             ### Good to know
 
-            - Undo works on local drives. It is not available on many network folders and USB sticks. Helm still copies, moves and deletes there, so check a folder sync before you approve it.
+            - Undo works on local drives. It is not available on many network folders and USB sticks. Quickthorn still copies, moves and deletes there, so check a folder sync before you approve it.
             - Found a problem? [Tell us](${{ github.server_url }}/${{ github.repository }}/issues).
 
-            Helm is free under the [GPLv3 only](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/LICENSE). [Download the source for this release](${{ github.server_url }}/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.zip).
+            Quickthorn is free under the [GPLv3 only](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/LICENSE). [Download the source for this release](${{ github.server_url }}/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.zip).
           releaseDraft: true
           prerelease: false
           uploadUpdaterJson: false
@@ -206,7 +206,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPIMAGELAUNCHER_DISABLE: '1'
         with:
-          projectPath: apps/helm-desktop
+          projectPath: apps/quickthorn-desktop
           args: ${{ runner.os == 'Windows' && '--config package-msi.json' || runner.os == 'Linux' && '--config package-deb.json' || '' }}
           uploadUpdaterJson: false
           uploadWorkflowArtifacts: true
@@ -221,10 +221,10 @@ jobs:
           deb=$(find target/release/bundle/deb -name '*.deb' -print -quit)
           test -n "$deb"
           listing=$(dpkg-deb --fsys-tarfile "$deb" | tar --numeric-owner -tvf -)
-          for name in helm-cli helm-tui helm-elevate; do
+          for name in quickthorn-cli quickthorn-tui quickthorn-elevate; do
             grep -E "^-rwxr-xr-x +0/0 .*usr/bin/$name$" <<<"$listing"
           done
-          grep -E '^-rw-r--r-- +0/0 .*usr/share/polkit-1/actions/org.helm.elevated-retry.policy$' <<<"$listing"
+          grep -E '^-rw-r--r-- +0/0 .*usr/share/polkit-1/actions/org.quickthorn.elevated-retry.policy$' <<<"$listing"
 
       - name: Inspect per-machine MSI and sibling executables
         if: runner.os == 'Windows'
@@ -236,10 +236,10 @@ jobs:
           $scope = $db.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='ALLUSERS'")
           $scope.Execute()
           if ($scope.Fetch().StringData(1) -ne '1') { throw 'MSI must install per machine' }
-          # "Helm" by "helm" is another program in winget, which would offer it as an upgrade.
+          # winget recognises an installed program by its name and publisher.
           $maker = $db.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='Manufacturer'")
           $maker.Execute()
-          $expected = (Get-Content apps/helm-desktop/tauri.conf.json -Raw | ConvertFrom-Json).bundle.publisher
+          $expected = (Get-Content apps/quickthorn-desktop/tauri.conf.json -Raw | ConvertFrom-Json).bundle.publisher
           if (!$expected -or $maker.Fetch().StringData(1) -ne $expected) { throw 'MSI must name its publisher' }
           $files = $db.OpenView('SELECT `File`.`FileName`, `Component`.`Directory_` FROM `File`, `Component` WHERE `File`.`Component_`=`Component`.`Component`')
           $files.Execute()
@@ -247,6 +247,6 @@ jobs:
           while ($row = $files.Fetch()) {
             $dirs[($row.StringData(1) -split '\|')[-1]] = $row.StringData(2)
           }
-          foreach ($exe in 'helm-elevate.exe','helm-cli.exe','helm-tui.exe','helm-storage-check.exe') {
-            if (!$dirs[$exe] -or $dirs[$exe] -ne $dirs['helm-desktop.exe']) { throw "Missing or misplaced $exe" }
+          foreach ($exe in 'quickthorn-elevate.exe','quickthorn-cli.exe','quickthorn-tui.exe','quickthorn-storage-check.exe') {
+            if (!$dirs[$exe] -or $dirs[$exe] -ne $dirs['quickthorn-desktop.exe']) { throw "Missing or misplaced $exe" }
           }

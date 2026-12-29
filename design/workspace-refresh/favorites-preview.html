@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Helm — Favorites & folders</title>
+<title>Quickthorn — Favorites & folders</title>
 <link rel="stylesheet" href="favorites-preview.css">
 <script src="favorites-preview.js" defer></script>
 </head>
@@ -29,12 +29,12 @@
 <a href="FAVORITES.md">Read the proposal</a>
 </header>
 <div class="study-controls">
-<label>Appearance <select id="theme"><option value="day">Daylight</option><option value="night">Night Helm</option></select></label>
+<label>Appearance <select id="theme"><option value="day">Daylight</option><option value="night">Night Quickthorn</option></select></label>
 <label>Scenario <select id="scenario"><option value="everyday">Everyday favorites</option><option value="duplicates">Same name, different folders</option><option value="empty">No favorites yet</option><option value="remote">Disconnected remote folder</option><option value="missing">Missing folder</option><option value="many">1,000 favorites</option></select></label>
 <button id="reset">Reset demo</button><span class="demo-label">Interactive design study · Sample folders only</span>
 </div>
-<section class="app" id="app" aria-label="Helm workspace preview">
-<div class="titlebar"><strong>Helm</strong><span>Favorites & folders</span><span class="window-decoration" aria-hidden="true">—</span></div>
+<section class="app" id="app" aria-label="Quickthorn workspace preview">
+<div class="titlebar"><strong>Quickthorn</strong><span>Favorites & folders</span><span class="window-decoration" aria-hidden="true">—</span></div>
 <div class="toolbar">
 <div class="nav-chrome" aria-hidden="true"><svg><use href="#i-arrow"/></svg><svg class="flip"><use href="#i-arrow"/></svg><svg class="up"><use href="#i-arrow"/></svg></div>
 <span class="tool-divider"></span>
@@ -46,7 +46,7 @@
 <div class="activity"><span id="activity-text">No active operations</span><span>Folder navigation preview</span></div>
 <div class="function-bar" aria-hidden="true"><span><b>F3</b> View</span><span><b>F4</b> Edit</span><span><b>F5</b> Copy</span><span><b>F6</b> Move</span><span><b>F7</b> New folder</span><span><b>F8</b> Delete</span><span><b>F9</b> Terminal</span></div>
 </section>
-<div class="study-footer"><p id="action-log" role="status" aria-live="polite">Try typing “helm”, then Enter. Or open the menu beside Open to choose the other pane.</p><span>No files, connections or settings are changed. Reload resets the demo.</span></div>
+<div class="study-footer"><p id="action-log" role="status" aria-live="polite">Try typing “quickthorn”, then Enter. Or open the menu beside Open to choose the other pane.</p><span>No files, connections or settings are changed. Reload resets the demo.</span></div>
 </main>
 <dialog id="picker" aria-labelledby="picker-title">
 <header class="picker-heading"><h2 id="picker-title">Favorites & folders</h2><span class="target-label" id="target-label">Left pane</span><button class="icon-button close" id="close-picker" aria-label="Close favorites"><svg><use href="#i-close"/></svg></button></header>
@@ -61,7 +61,7 @@
 <dialog id="manager" aria-labelledby="manager-title">
 <header class="picker-heading"><div><h2 id="manager-title">Manage favorites</h2><p class="muted">Your names. Your order. The folders stay where they are.</p></div><button id="close-manager" class="icon-button close" aria-label="Close manager"><svg><use href="#i-close"/></svg></button></header>
 <div class="manager-body"><div class="manager-list-wrap"><input id="manage-search" type="search" aria-label="Find a favorite to edit" placeholder="Find a favorite…"><div id="manage-list"></div><button id="add-favorite" class="text-button"><svg><use href="#i-plus"/></svg>Add a folder path</button></div>
-<form id="edit-form"><label>Name<input id="edit-name" required maxlength="100"></label><label>Folder path<input id="edit-path" required></label><div class="field-pair"><label>Group<input id="edit-group" placeholder="Ungrouped" maxlength="50"></label><label>Alias<input id="edit-alias" placeholder="e.g. helm" maxlength="30"></label></div><label>Quick key<select id="edit-key"><option value="">None</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label><p class="muted">Quick keys use Alt + number inside the picker.</p><p id="edit-error" class="error" role="alert"></p><div class="edit-actions"><button type="button" id="move-up">Move up</button><button type="button" id="move-down">Move down</button><button type="button" id="remove-favorite" class="danger">Remove favorite</button></div><div class="edit-submit"><button type="button" id="cancel-edit">Cancel edit</button><button class="primary" type="submit">Save changes</button></div></form></div>
+<form id="edit-form"><label>Name<input id="edit-name" required maxlength="100"></label><label>Folder path<input id="edit-path" required></label><div class="field-pair"><label>Group<input id="edit-group" placeholder="Ungrouped" maxlength="50"></label><label>Alias<input id="edit-alias" placeholder="e.g. quickthorn" maxlength="30"></label></div><label>Quick key<select id="edit-key"><option value="">None</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label><p class="muted">Quick keys use Alt + number inside the picker.</p><p id="edit-error" class="error" role="alert"></p><div class="edit-actions"><button type="button" id="move-up">Move up</button><button type="button" id="move-down">Move down</button><button type="button" id="remove-favorite" class="danger">Remove favorite</button></div><div class="edit-submit"><button type="button" id="cancel-edit">Cancel edit</button><button class="primary" type="submit">Save changes</button></div></form></div>
 <footer class="manager-footer"><span id="manager-feedback" role="status">Demo changes last until you reload.</span><button id="undo-remove" hidden>Undo remove</button><button id="done-manager">Done</button></footer>
 </dialog>
 </body>

@@ -5,10 +5,10 @@
 Open **Tools → Developer Storage**. Choose the folders to watch and the free
 space you want to keep. This works without session hooks, shell changes,
 temporary directories or a cache destination. Existing redirects remain in
-effect until you explicitly retire them. Use `helm-cli managed wiring status
---json` to see which integrations Helm owns.
+effect until you explicitly retire them. Use `quickthorn-cli managed wiring status
+--json` to see which integrations Quickthorn owns.
 
-To retire one integration, preview `helm-cli managed wiring remove --only
+To retire one integration, preview `quickthorn-cli managed wiring remove --only
 claude-hook --dry-run --json`. Review the affected hook and any conflicts.
 Repeat without `--dry-run` only if you intend to remove it. Select
 `system-temp` separately to restore recorded temporary paths. Restart affected
@@ -21,25 +21,25 @@ The fastest way to wire tools is to create one **unified managed location** with
 Add a managed location** (the default) or from the CLI:
 
 ```powershell
-helm-cli managed config add-location main --path 'S:\managed' --mode allocate --kinds all --auto-configure-tools
+quickthorn-cli managed config add-location main --path 'S:\managed' --mode allocate --kinds all --auto-configure-tools
 ```
 
 This fills any unset `sessions.root`, `sessions.caches`, and `sessions.scratch`
 slots with `main`, enables `sessions.auto_env`, and enables all bundled tool
 profiles (`cargo`, `sccache`, `go`, `gradle`, `npm`, `pnpm`, `pip`, `uv`,
 `playwright`, plus advisory detection for `jest` and `vitest` — Jest and Vitest
-do not have a single global cache environment variable, so Helm reports their
+do not have a single global cache environment variable, so Quickthorn reports their
 project folders in **Scan & Move** instead).
 
 With `sessions.auto_env = true`:
 
-- Terminals opened from Helm (`F9`) receive the managed environment
+- Terminals opened from Quickthorn (`F9`) receive the managed environment
   automatically without editing your shell profile.
-- Commands run from Helm's **Command Dock** receive the managed environment and
+- Commands run from Quickthorn's **Command Dock** receive the managed environment and
   record their session close when the command exits.
 
 Auto-configure tools also sets up **tool wiring**, so programs started outside
-Helm (coding agents such as Claude Code, T3 Code, Codex or Cursor, and your own
+Quickthorn (coding agents such as Claude Code, T3 Code, Codex or Cursor, and your own
 terminals) write into the managed folders too. In the desktop wizard the review
 step lists each wiring item with a checkbox; the CLI applies all of them (pass
 `--no-wiring` to skip).
@@ -50,40 +50,40 @@ Agent harnesses start their shells without your profile, so the only setting
 they all inherit is the **user environment** they were started with. Tool wiring
 puts the managed folders there and adds the hooks agents do run:
 
-| Item | What Helm writes | Who it reaches |
+| Item | What Quickthorn writes | Who it reaches |
 | ---- | ---------------- | -------------- |
-| Tool cache folders for all programs | Stable cache variables of enabled tool profiles (for example `SCCACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR`) in `HKCU\Environment` on Windows, or `~/.config/environment.d/50-helm-managed.conf` on Linux. Per-session and per-worktree values such as `CARGO_TARGET_DIR` stay out. | Every program started after the change, agents included |
-| System-wide temp folder (off by default) | `TEMP` and `TMP` pointing to `<temp area>/user-temp`, a folder Helm pins so cleanup never touches it. | Every program started after the change |
-| Shell hooks | The marker block in the profile of each installed shell (Windows PowerShell, PowerShell 7, Bash, Zsh, Fish). It calls `helm-cli` by its full path and falls back to `helm-cli` on PATH. | Terminals that load their profile |
-| Claude Code session hook | One `SessionStart` entry in `~/.claude/settings.json`, marked `Helm managed folders`, that appends `helm-cli managed env --shell bash` output to `CLAUDE_ENV_FILE`. | Claude Code's Bash tool: a per-session temp folder and a per-worktree build folder |
+| Tool cache folders for all programs | Stable cache variables of enabled tool profiles (for example `SCCACHE_DIR`, `npm_config_cache`, `UV_CACHE_DIR`) in `HKCU\Environment` on Windows, or `~/.config/environment.d/50-quickthorn-managed.conf` on Linux. Per-session and per-worktree values such as `CARGO_TARGET_DIR` stay out. | Every program started after the change, agents included |
+| System-wide temp folder (off by default) | `TEMP` and `TMP` pointing to `<temp area>/user-temp`, a folder Quickthorn pins so cleanup never touches it. | Every program started after the change |
+| Shell hooks | The marker block in the profile of each installed shell (Windows PowerShell, PowerShell 7, Bash, Zsh, Fish). It calls `quickthorn-cli` by its full path and falls back to `quickthorn-cli` on PATH. | Terminals that load their profile |
+| Claude Code session hook | One `SessionStart` entry in `~/.claude/settings.json`, marked `Quickthorn managed folders`, that appends `quickthorn-cli managed env --shell bash` output to `CLAUDE_ENV_FILE`. | Claude Code's Bash tool: a per-session temp folder and a per-worktree build folder |
 | Session folders | The temp, cache and scratch folders of the session location. | Everything above |
 
 Check, repair or remove it in **Settings → Managed Folders → Tools & Shells →
 Tool wiring** (desktop and TUI) or from the CLI:
 
 ```powershell
-helm-cli managed wiring status            # what a newly started program sees
-helm-cli managed wiring repair --dry-run  # each item's state now and after
-helm-cli managed wiring repair            # write or fix everything
-helm-cli managed wiring repair --system-temp on    # also TEMP and TMP (opt-in)
-helm-cli managed wiring repair --only claude-hook  # one item (ids: user-env, system-temp, shell-hook:<shell>, claude-hook, folders)
-helm-cli managed wiring remove            # undo everything
+quickthorn-cli managed wiring status            # what a newly started program sees
+quickthorn-cli managed wiring repair --dry-run  # each item's state now and after
+quickthorn-cli managed wiring repair            # write or fix everything
+quickthorn-cli managed wiring repair --system-temp on    # also TEMP and TMP (opt-in)
+quickthorn-cli managed wiring repair --only claude-hook  # one item (ids: user-env, system-temp, shell-hook:<shell>, claude-hook, folders)
+quickthorn-cli managed wiring remove            # undo everything
 ```
 
 All three accept `--json`; repair and remove accept `--dry-run` and `--only`.
 
 - **Restart programs that were already open.** A running program keeps the
   environment it started with. Status compares three values per variable: what
-  Helm wants, what the user environment holds, and what the program running
+  Quickthorn wants, what the user environment holds, and what the program running
   `status` sees (plus, on Windows, what a newly started program would get). Run
-  `helm-cli managed wiring status` inside an agent to see what that agent sees.
+  `quickthorn-cli managed wiring status` inside an agent to see what that agent sees.
 - **Repair is safe to repeat.** Items that are already correct are left alone.
   When a profile is turned off or a location removed, repair gives back the
-  value that was there before Helm wrote it.
+  value that was there before Quickthorn wrote it.
 - **Remove gives back what was there.** Before its first write of a variable
-  Helm records the previous value (and on Windows its registry type) in
+  Quickthorn records the previous value (and on Windows its registry type) in
   `wiring.local.json` beside `managed.local.toml`. Remove restores it, but only
-  when the value is still the one Helm wrote; a value you changed yourself is
+  when the value is still the one Quickthorn wrote; a value you changed yourself is
   reported as `conflict` and left alone. Other Claude Code hooks and settings
   keep their values.
 - **System temp needs the drive at sign-in.** With system temp on, every program
@@ -94,61 +94,61 @@ All three accept `--json`; repair and remove accept `--dry-run` and `--only`.
   environment but no per-session temp folder. Codex and Cursor hooks cannot set
   variables for tool commands either; they also get the cache folders from the
   user environment.
-- **macOS** has no persistent user environment Helm writes; the user-environment
+- **macOS** has no persistent user environment Quickthorn writes; the user-environment
   item reports `unsupported` and points to the shell hook.
 
 Existing locations created before tool wiring existed: press **Repair wiring**
-(or run `helm-cli managed wiring repair`) once.
+(or run `quickthorn-cli managed wiring repair`) once.
 
 ### Shell hook on its own
 
-To install or preview only a shell hook, use `helm-cli managed shell-hook`:
+To install or preview only a shell hook, use `quickthorn-cli managed shell-hook`:
 
 ```powershell
 # Preview the exact snippet and target profile without writing:
-helm-cli managed shell-hook print --shell pwsh --json
-helm-cli managed shell-hook install --shell pwsh --dry-run --json
+quickthorn-cli managed shell-hook print --shell pwsh --json
+quickthorn-cli managed shell-hook install --shell pwsh --dry-run --json
 
-# Install (idempotent — updates only the block between Helm's markers):
-helm-cli managed shell-hook install --shell pwsh --json
+# Install (idempotent — updates only the block between Quickthorn's markers):
+quickthorn-cli managed shell-hook install --shell pwsh --json
 
 # Remove later (restores the original profile file byte-for-byte):
-helm-cli managed shell-hook remove --shell pwsh --json
+quickthorn-cli managed shell-hook remove --shell pwsh --json
 ```
 
 Supported `--shell` values are `powershell` (Windows PowerShell 5.1), `pwsh`
 (PowerShell 7), `bash`, `zsh`, and `fish`. Pass
-`--profile PATH` to target a specific profile file. Helm refuses to edit
+`--profile PATH` to target a specific profile file. Quickthorn refuses to edit
 symlinks or non-files and never touches lines outside its
-`# >>> helm managed-folders >>>` / `# <<< helm managed-folders <<<` markers.
+`# >>> quickthorn managed-folders >>>` / `# <<< quickthorn managed-folders <<<` markers.
 
-## Supervised command runs (`helm-cli managed exec`)
+## Supervised command runs (`quickthorn-cli managed exec`)
 
 To run a single tool, test suite, or agent command inside its own managed
 session folder with automatic child cleanup, wrap it with `managed exec`:
 
 ```powershell
-helm-cli managed exec --kind tmp --repo . --producer cargo-test --why "Unit tests" -- cargo test
+quickthorn-cli managed exec --kind tmp --repo . --producer cargo-test --why "Unit tests" -- cargo test
 ```
 
-- Helm allocates a session folder and exports the managed environment (`TMP`,
-  `TEMP`, `TMPDIR`, `HELM_SESSION_DIR`, `HELM_SESSION_ID`, plus enabled tool
+- Quickthorn allocates a session folder and exports the managed environment (`TMP`,
+  `TEMP`, `TMPDIR`, `QUICKTHORN_SESSION_DIR`, `QUICKTHORN_SESSION_ID`, plus enabled tool
   profiles) to the child.
 - Everything after `--` runs directly as an argv vector without invoking a shell.
 - On Windows, the command runs inside a private Job Object (`KILL_ON_JOB_CLOSE`);
   on Linux and macOS, it runs in its own process group with controlling-terminal
   handoff and signal forwarding (`SIGINT`, `SIGTERM`, `SIGHUP`).
-- When the primary command exits, Helm stops any leftover children in that job
+- When the primary command exits, Quickthorn stops any leftover children in that job
   or process group without touching unrelated processes, records `ended` and
-  `exitCode` in `.helm-lease.json`, and exits with the command's exit code.
+  `exitCode` in `.quickthorn-lease.json`, and exits with the command's exit code.
 - If a child escapes supervision (for example, breaks away from the job object
-  or detaches with `setsid`), Helm prints a warning to stderr, leaves `ended`
+  or detaches with `setsid`), Quickthorn prints a warning to stderr, leaves `ended`
   unset with a `supervisionLost` reason, and blocks cleanup in `managed plan`
   until the session is closed explicitly.
 
-## Project rules (`.helm/managed.toml`)
+## Project rules (`.quickthorn/managed.toml`)
 
-A repository can commit `.helm/managed.toml` to add protection-only rules for
+A repository can commit `.quickthorn/managed.toml` to add protection-only rules for
 folders inside configured managed roots:
 
 ```toml
@@ -169,7 +169,7 @@ never_touch = false
 
 Project rules reuse the `project-places` discovery and confinement rules:
 
-- Helm loads only the nearest `.helm/managed.toml` walking upward (bounded size
+- Quickthorn loads only the nearest `.quickthorn/managed.toml` walking upward (bounded size
   64 KiB; repo-relative literal paths only — no `..`, no absolute paths, and no
   links).
 - A project file can only **add protection**: label folders with a known `kind`,
@@ -180,66 +180,66 @@ Project rules reuse the `project-places` discovery and confinement rules:
   out-of-project path, link, or shorter retention rejects the **entire file**
   with diagnostics and leaves user policy unchanged.
 - Rules apply only to folders inside configured managed roots, and
-  `managed report` / `managed plan` name the `.helm/managed.toml` file for every
+  `managed report` / `managed plan` name the `.quickthorn/managed.toml` file for every
   rule it contributed.
 
 ## Manual shell setup
 
 If you prefer not to install a profile hook, set `sessions.root` to an allocate
 location before starting a session. Use
-`helm-cli managed profiles list --repo .` to check which tools are detected,
+`quickthorn-cli managed profiles list --repo .` to check which tools are detected,
 then enable the profiles you want. Supply `sessions.caches` or `sessions.scratch`
-if an enabled profile needs it. See [running Helm](running-helm.md#start-a-tool-session-and-shell-hooks).
+if an enabled profile needs it. See [running Quickthorn](running-quickthorn.md#start-a-tool-session-and-shell-hooks).
 
 ## Shells
 
 Run these examples from the worktree you want to use. Apply assignments only
-after `helm-cli` succeeds. When the work ends, use the session ID exported in
-`HELM_SESSION_ID` to close the folder note.
+after `quickthorn-cli` succeeds. When the work ends, use the session ID exported in
+`QUICKTHORN_SESSION_ID` to close the folder note.
 
 ### Bash and Zsh
 
 ```sh
-helm_assignments=$(helm-cli managed env --shell bash --repo "$PWD" --pid "$$") &&
-  eval "$helm_assignments"
+quickthorn_assignments=$(quickthorn-cli managed env --shell bash --repo "$PWD" --pid "$$") &&
+  eval "$quickthorn_assignments"
 # After the work ends:
-helm-cli managed close "$HELM_SESSION_ID"
+quickthorn-cli managed close "$QUICKTHORN_SESSION_ID"
 ```
 
 ### Fish
 
 ```fish
-if set helm_assignments "$(helm-cli managed env --shell fish --repo "$PWD" --pid $fish_pid)"
-    eval "$helm_assignments"
+if set quickthorn_assignments "$(quickthorn-cli managed env --shell fish --repo "$PWD" --pid $fish_pid)"
+    eval "$quickthorn_assignments"
 end
 # After the work ends:
-helm-cli managed close "$HELM_SESSION_ID"
+quickthorn-cli managed close "$QUICKTHORN_SESSION_ID"
 ```
 
 ### PowerShell
 
 ```powershell
-$helmAssignments = helm-cli managed env --shell pwsh --repo . --pid $PID
+$quickthornAssignments = quickthorn-cli managed env --shell pwsh --repo . --pid $PID
 if ($LASTEXITCODE -eq 0) {
-    Invoke-Expression ($helmAssignments -join "`n")
+    Invoke-Expression ($quickthornAssignments -join "`n")
 }
 # After the work ends:
-helm-cli managed close $env:HELM_SESSION_ID
+quickthorn-cli managed close $env:QUICKTHORN_SESSION_ID
 ```
 
 ### Command Prompt
 
 Use a Command Prompt with delayed expansion off (`cmd /V:OFF`).
-Helm refuses cmd output if any value includes a percent sign, a double quote
+Quickthorn refuses cmd output if any value includes a percent sign, a double quote
 or a line break. Use the PowerShell or JSON output for those paths.
 
 ```bat
-set "helm_assignments=%TEMP%\helm-env-%RANDOM%-%RANDOM%.cmd"
-helm-cli managed env --shell cmd --repo . > "%helm_assignments%" && call "%helm_assignments%"
-del "%helm_assignments%"
-set "helm_assignments="
+set "quickthorn_assignments=%TEMP%\quickthorn-env-%RANDOM%-%RANDOM%.cmd"
+quickthorn-cli managed env --shell cmd --repo . > "%quickthorn_assignments%" && call "%quickthorn_assignments%"
+del "%quickthorn_assignments%"
+set "quickthorn_assignments="
 rem After the work ends
-helm-cli managed close "%HELM_SESSION_ID%"
+quickthorn-cli managed close "%QUICKTHORN_SESSION_ID%"
 ```
 
 ### direnv
@@ -249,8 +249,8 @@ worktree. Each reload can start a new session. Close the current session from
 the shell before leaving the directory or reloading it.
 
 ```bash
-helm_assignments=$(helm-cli managed env --shell bash --repo "$PWD" --producer direnv) || return
-eval "$helm_assignments"
+quickthorn_assignments=$(quickthorn-cli managed env --shell bash --repo "$PWD" --producer direnv) || return
+eval "$quickthorn_assignments"
 ```
 
 ## Agent hooks
@@ -263,18 +263,18 @@ or hook configuration.
 ### Claude Code
 
 For one-shot commands (test runs, builds, scripts), wrap the command directly
-with `helm-cli managed exec` so temporary files and leftover background
+with `quickthorn-cli managed exec` so temporary files and leftover background
 children stay confined to one session:
 
 ```bash
-helm-cli managed exec --kind tmp --repo "${CLAUDE_PROJECT_DIR:-$PWD}" \
+quickthorn-cli managed exec --kind tmp --repo "${CLAUDE_PROJECT_DIR:-$PWD}" \
   --producer claude-code --why "Run tests" -- cargo test
 ```
 
 Tool wiring installs the `SessionStart` hook below for you (see
 [Tool wiring](#tool-wiring-agents-and-outside-terminals)). Agents that start a
-nested shell inside a Helm session reuse it: `managed env` sees the inherited
-`HELM_SESSION_ID` and `HELM_SESSION_DIR` and returns that session instead of
+nested shell inside a Quickthorn session reuse it: `managed env` sees the inherited
+`QUICKTHORN_SESSION_ID` and `QUICKTHORN_SESSION_DIR` and returns that session instead of
 creating another folder.
 
 To set it up by hand instead, register a command hook for `SessionStart` that
@@ -285,10 +285,10 @@ Code loads for later shell commands. [Claude Code hook reference](https://code.c
 #!/usr/bin/env bash
 set -eu
 : "${CLAUDE_ENV_FILE:?Run from a Claude Code SessionStart hook}"
-helm_assignments=$(helm-cli managed env --shell bash \
+quickthorn_assignments=$(quickthorn-cli managed env --shell bash \
   --repo "${CLAUDE_PROJECT_DIR:-$PWD}" --producer claude-code \
   --pid "${CLAUDE_PID:-$PPID}")
-printf '%s\n' "$helm_assignments" >> "$CLAUDE_ENV_FILE"
+printf '%s\n' "$quickthorn_assignments" >> "$CLAUDE_ENV_FILE"
 ```
 
 ### Codex
@@ -300,8 +300,8 @@ environment in the launcher before starting Codex. [Codex hooks](https://develop
 
 ```bash
 #!/usr/bin/env bash
-if [ -n "${HELM_SESSION_DIR:-}" ]; then
-    printf 'Use this folder for temporary work: %s\n' "$HELM_SESSION_DIR"
+if [ -n "${QUICKTHORN_SESSION_DIR:-}" ]; then
+    printf 'Use this folder for temporary work: %s\n' "$QUICKTHORN_SESSION_DIR"
 fi
 ```
 
@@ -317,27 +317,27 @@ environment. [Cursor hook reference](https://cursor.com/docs/hooks)
 #!/usr/bin/env bash
 set -eu
 command -v jq >/dev/null
-session=$(helm-cli managed env --shell json \
+session=$(quickthorn-cli managed env --shell json \
   --repo "${CURSOR_PROJECT_DIR:-$PWD}" --producer cursor)
 printf '%s\n' "$session" | jq '{env}'
 ```
 
 ## Add a tool profile
 
-Copy the [example profile](../crates/helm-core/profiles/example.toml.example)
+Copy the [example profile](../crates/quickthorn-core/profiles/example.toml.example)
 to `profiles/example.toml` in the directory that holds your `managed.toml`.
 Use an ID that matches the filename. A matching user profile completely
 replaces the bundled profile. Each variable is a path starting with
 `{caches}`, `{scratch}` or `{tmp}`, followed by an optional path within that
 location. Use `{repo}` and `{worktree_hash}` for worktree-specific paths.
-Validate the file with `helm-cli managed config validate`, then use
-`helm-cli managed profiles enable example`.
+Validate the file with `quickthorn-cli managed config validate`, then use
+`quickthorn-cli managed profiles enable example`.
 
 When two enabled profiles set the same variable, the later profile in
 `managed.toml` supplies the value. The bundled pnpm profile uses the
 `pnpm_config_` prefix introduced in pnpm 11. pnpm 10 and earlier use
 `npm_config_store_dir`. For those versions, copy the
-[bundled pnpm profile](../crates/helm-core/src/managed/profiles/pnpm.toml) to
+[bundled pnpm profile](../crates/quickthorn-core/src/managed/profiles/pnpm.toml) to
 `profiles/pnpm.toml` in your managed configuration directory and replace its
 `[env]` table with the one below. See the [pnpm 11 release notes](https://pnpm.io/blog/releases/11.0#npmrc-is-authregistry-only).
 
@@ -351,12 +351,12 @@ npm_config_store_dir = "{caches}/pnpm"
 ```markdown
 ## Temporary folders and worktrees
 
-- Use one worktree per agent. Start a Helm managed session for that worktree,
-  or wrap individual commands with `helm-cli managed exec -- <command> <args...>`.
-- Put temporary test output under HELM_SESSION_DIR. For additional scratch
-  work or evidence, use helm-cli managed new with a kind and a short reason.
+- Use one worktree per agent. Start a Quickthorn managed session for that worktree,
+  or wrap individual commands with `quickthorn-cli managed exec -- <command> <args...>`.
+- Put temporary test output under QUICKTHORN_SESSION_DIR. For additional scratch
+  work or evidence, use quickthorn-cli managed new with a kind and a short reason.
 - Keep filesystem roots free of project output. Close the managed session
   when the task ends.
-- Add `.helm/managed.toml` to protect golden fixtures (`never_touch`) or
+- Add `.quickthorn/managed.toml` to protect golden fixtures (`never_touch`) or
   lengthen retention for project folders inside managed roots.
 ```

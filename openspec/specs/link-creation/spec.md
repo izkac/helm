@@ -8,7 +8,7 @@ preserve existing entries on collisions and allow safe Undo.
 ## Requirements
 
 ### Requirement: Create link targets the chosen set and places links in the opposite folder
-Helm SHALL provide `file.create_link`, which creates one link per item in the active pane's chosen set (the selection, else the cursor item; the parent entry is never a target). Each link SHALL be placed in the opposite pane's current folder and named after its target's exact name, unless the chosen set has exactly one item and the caller supplies `name`. A `name` with more than one target, or one that is empty, contains a path separator, or is `.` or `..`, SHALL be refused as invalid input before any job is queued. The command SHALL capture the chosen set and destination when it is confirmed, so later selection or navigation does not change what is linked. It SHALL submit one `CreateLinks` job and SHALL NOT block the caller on filesystem work.
+Quickthorn SHALL provide `file.create_link`, which creates one link per item in the active pane's chosen set (the selection, else the cursor item; the parent entry is never a target). Each link SHALL be placed in the opposite pane's current folder and named after its target's exact name, unless the chosen set has exactly one item and the caller supplies `name`. A `name` with more than one target, or one that is empty, contains a path separator, or is `.` or `..`, SHALL be refused as invalid input before any job is queued. The command SHALL capture the chosen set and destination when it is confirmed, so later selection or navigation does not change what is linked. It SHALL submit one `CreateLinks` job and SHALL NOT block the caller on filesystem work.
 
 #### Scenario: Two selected files get two links in the other pane
 - **WHEN** `a.txt` and `b.txt` are selected in the left pane at `/src`, the right pane shows `/dst`, and `file.create_link` runs with `kind = symlink`
@@ -23,7 +23,7 @@ Helm SHALL provide `file.create_link`, which creates one link per item in the ac
 - **THEN** the command returns a typed invalid-input error and no job is queued
 
 ### Requirement: Link kinds have explicit target rules
-`file.create_link` SHALL accept `kind` = `symlink` (the default when omitted), `hardlink` or `junction`. A hard link's target MUST be a regular file that is not itself a link. A junction's target MUST be a local directory that is not itself a link, and the link folder MUST be on a provider advertising junction creation. A symbolic link's target may be any existing item. Before mutating anything for an item, Helm SHALL check these rules for that item and SHALL record a typed per-item failure when an item breaks them, without affecting other items in the job.
+`file.create_link` SHALL accept `kind` = `symlink` (the default when omitted), `hardlink` or `junction`. A hard link's target MUST be a regular file that is not itself a link. A junction's target MUST be a local directory that is not itself a link, and the link folder MUST be on a provider advertising junction creation. A symbolic link's target may be any existing item. Before mutating anything for an item, Quickthorn SHALL check these rules for that item and SHALL record a typed per-item failure when an item breaks them, without affecting other items in the job.
 
 #### Scenario: Hard link to a folder is refused
 - **WHEN** a `hardlink` job's chosen set holds a file and a folder
@@ -49,14 +49,14 @@ For `kind = symlink`, `file.create_link` SHALL accept `target_form` = `absolute`
 - **THEN** the command returns a typed invalid-input error and no job is queued
 
 ### Requirement: Link target and link folder share one provider
-Helm SHALL create a link only when the target and the link folder resolve to the same provider instance. Otherwise the request SHALL be refused as invalid input, saying that the link and its target must be on the same computer or connection, and nothing SHALL be created. Helm SHALL NOT store a path that belongs to another provider.
+Quickthorn SHALL create a link only when the target and the link folder resolve to the same provider instance. Otherwise the request SHALL be refused as invalid input, saying that the link and its target must be on the same computer or connection, and nothing SHALL be created. Quickthorn SHALL NOT store a path that belongs to another provider.
 
 #### Scenario: Local target with an SFTP destination is refused
 - **WHEN** the active pane is local, the opposite pane is an SFTP folder, and `file.create_link` runs
 - **THEN** the command returns the typed cross-provider refusal and no link is created on either side
 
 ### Requirement: Link refusals are typed and explain the fix
-Every link refusal SHALL be a typed error whose primary message says what happened and how to fix it in plain words, without internal paths or error codes. At minimum these SHALL be distinguished: the provider cannot create this kind (unsupported); Windows refused a symbolic link for lack of Developer Mode or the create-symbolic-link privilege (privilege required, suggesting Developer Mode, a junction for folders or a hard link for files); a hard link across volumes (cross-device); the file system does not support links; a kind mismatch; and a cross-provider request. Helm SHALL NOT request elevation or retry with other credentials.
+Every link refusal SHALL be a typed error whose primary message says what happened and how to fix it in plain words, without internal paths or error codes. At minimum these SHALL be distinguished: the provider cannot create this kind (unsupported); Windows refused a symbolic link for lack of Developer Mode or the create-symbolic-link privilege (privilege required, suggesting Developer Mode, a junction for folders or a hard link for files); a hard link across volumes (cross-device); the file system does not support links; a kind mismatch; and a cross-provider request. Quickthorn SHALL NOT request elevation or retry with other credentials.
 
 #### Scenario: Symbolic link without Developer Mode on Windows
 - **WHEN** a Windows user without Developer Mode or the privilege creates a symbolic link
@@ -64,10 +64,10 @@ Every link refusal SHALL be a typed error whose primary message says what happen
 
 #### Scenario: Hard link to another volume
 - **WHEN** a hard link is requested from a file on one volume into a folder on another
-- **THEN** the item fails with the typed cross-device reason, and Helm does not copy the file instead
+- **THEN** the item fails with the typed cross-device reason, and Quickthorn does not copy the file instead
 
 ### Requirement: Link options are a bounded side-effect-free query
-Helm SHALL provide a `LinkOptions` query for a chosen set and a destination folder. For each kind it returns `available`, `unavailable` with a plain reason, or `partial` with the count of incompatible items. The query SHALL inspect at most 1,024 chosen items with no-follow metadata and SHALL report how many it checked. It SHALL run outside the workspace and listing locks, SHALL create, modify or delete nothing, and SHALL answer the same way when repeated on unchanged state. Its answer is advisory: the job SHALL still check each item when it runs.
+Quickthorn SHALL provide a `LinkOptions` query for a chosen set and a destination folder. For each kind it returns `available`, `unavailable` with a plain reason, or `partial` with the count of incompatible items. The query SHALL inspect at most 1,024 chosen items with no-follow metadata and SHALL report how many it checked. It SHALL run outside the workspace and listing locks, SHALL create, modify or delete nothing, and SHALL answer the same way when repeated on unchanged state. Its answer is advisory: the job SHALL still check each item when it runs.
 
 #### Scenario: Windows without symbolic-link privilege
 - **WHEN** `LinkOptions` runs on Windows for one local folder, and the process lacks Developer Mode and the privilege
@@ -88,13 +88,13 @@ The desktop and the TUI SHALL open a Create link dialog from `file.create_link` 
 - **WHEN** `LinkOptions` reports `junction` unavailable on Linux
 - **THEN** the junction choice is disabled with its reason, and symbolic and hard link remain selectable
 
-### Requirement: helm-cli creates and checks links headlessly
-`helm-cli link [--queue DIR] [--wait] [--kind symlink|hardlink|junction] [--relative] [--name NAME] [--on-conflict ask|skip|rename|fail] [--json] <TARGET>... <DEST-DIR>` SHALL submit the same `CreateLinks` job as `file.create_link`. `--check` SHALL instead run `LinkOptions` and create nothing. With `--json`, both forms SHALL print one machine-readable object: the job id, terminal state, per-item created path, stored target text, kind and typed failures for creation, or the per-kind availability for `--check`. The workspace session SHALL accept `file.create_link` with the same arguments. Exit status SHALL be non-zero when a waited job does not end `Completed`.
+### Requirement: quickthorn-cli creates and checks links headlessly
+`quickthorn-cli link [--queue DIR] [--wait] [--kind symlink|hardlink|junction] [--relative] [--name NAME] [--on-conflict ask|skip|rename|fail] [--json] <TARGET>... <DEST-DIR>` SHALL submit the same `CreateLinks` job as `file.create_link`. `--check` SHALL instead run `LinkOptions` and create nothing. With `--json`, both forms SHALL print one machine-readable object: the job id, terminal state, per-item created path, stored target text, kind and typed failures for creation, or the per-kind availability for `--check`. The workspace session SHALL accept `file.create_link` with the same arguments. Exit status SHALL be non-zero when a waited job does not end `Completed`.
 
 #### Scenario: Scripted symbolic link with JSON output
-- **WHEN** `helm-cli link --wait --relative --json /proj/shared/data /proj/out` runs
+- **WHEN** `quickthorn-cli link --wait --relative --json /proj/shared/data /proj/out` runs
 - **THEN** it exits 0 and prints JSON with state `Completed`, the created path `/proj/out/data`, kind `symlink` and target text `../shared/data`
 
 #### Scenario: Check creates nothing
-- **WHEN** `helm-cli link --check --json --kind hardlink /src/dir /dst` runs
+- **WHEN** `quickthorn-cli link --check --json --kind hardlink /src/dir /dst` runs
 - **THEN** it prints the kind availability with `hardlink` incompatible for the folder, and `/dst` is unchanged

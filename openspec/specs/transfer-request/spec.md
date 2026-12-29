@@ -11,7 +11,7 @@ request dialog and SHALL NOT create a job until the user confirms it. Abandoning
 the dialog SHALL leave no job, no partially written destination and no queue
 entry.
 
-Helm is an orthodox dual-pane manager, and every manager in that lineage
+Quickthorn is an orthodox dual-pane manager, and every manager in that lineage
 confirms a transfer before it starts. The confirmation step is also the only
 place a destination can be corrected or a single item renamed while the
 transfer is still hypothetical.
@@ -226,7 +226,7 @@ In each of these cases the reason SHALL be reported. A source that disappears af
 - **THEN** no request opens and the refusal reports the changed source, without substituting another set
 
 ### Requirement: Drops onto a favorite open the transfer request
-A drop onto an available favorite SHALL open a transfer request instead of submitting a job. The drop's items SHALL be the recorded source set, and the favorite SHALL be the prefilled destination. The operation SHALL be Copy unless the drag started in Helm and ended with Shift held and Ctrl not held, which SHALL request Move. Drops that come from outside Helm SHALL always request Copy.
+A drop onto an available favorite SHALL open a transfer request instead of submitting a job. The drop's items SHALL be the recorded source set, and the favorite SHALL be the prefilled destination. The operation SHALL be Copy unless the drag started in Quickthorn and ended with Shift held and Ctrl not held, which SHALL request Move. Drops that come from outside Quickthorn SHALL always request Copy.
 
 Drops onto a pane, or onto a folder row that is visible in a pane, SHALL keep submitting directly under their existing rules. Among direct-manipulation routes, only a drop onto a favorite opens the dialog: its destination is not visible in any pane at the moment of the drop.
 
@@ -234,8 +234,8 @@ Drops onto a pane, or onto a folder row that is visible in a pane, SHALL keep su
 - **WHEN** files are dropped on favorite Archive in the Favorites drop menu
 - **THEN** a transfer request opens prefilled with Archive, and no job exists until the user confirms it
 
-#### Scenario: Shift-drop from Helm requests a move
-- **WHEN** a drag that started in a Helm pane ends on an available favorite with Shift held and Ctrl not held
+#### Scenario: Shift-drop from Quickthorn requests a move
+- **WHEN** a drag that started in a Quickthorn pane ends on an available favorite with Shift held and Ctrl not held
 - **THEN** the request that opens is a Move
 
 #### Scenario: External drops request a copy

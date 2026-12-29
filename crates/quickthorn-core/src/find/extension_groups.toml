@@ -1,0 +1,88 @@
+# Find extension groups — versioned core data (workspace-find-redesign 6.5).
+#
+# `find.start` `extension_groups: ["images", …]` keeps files whose name ends
+# in `.` + one of a named group's extensions: compared ASCII
+# case-insensitively (`photo.JPG` is an image), with at least one character
+# before that dot (`.png` alone has no extension). Folders never belong to
+# a group. Several groups mean "any of them"; groups are ANDed with every
+# other criterion. No content sniffing is implied — the extension is all
+# that is looked at.
+#
+# Published unchanged through `Query::FindExtensionGroups`
+# (`quickthorn-cli workspace`: `query-api "FindExtensionGroups"`), which is what
+# frontends list and show as help.
+#
+# Schema (`schema_version = 1`), checked when core loads the table:
+#   [[groups]]
+#   id = "images"          # [a-z0-9_-], at most 64 bytes, unique
+#   label = "Images"       # non-empty display label
+#   extensions = ["jpg"]   # non-empty; each lowercase [a-z0-9] parts joined
+#                          # by `.` (`tar.gz`), no leading dot, unique
+#
+# Example — adding a group is one more block:
+#   [[groups]]
+#   id = "fonts"
+#   label = "Fonts"
+#   extensions = ["ttf", "otf", "woff", "woff2"]
+
+schema_version = 1
+
+[[groups]]
+id = "images"
+label = "Images"
+extensions = [
+  "jpg", "jpeg", "png", "gif", "bmp", "webp", "tif", "tiff", "svg", "ico",
+  "heic", "heif", "avif", "psd", "raw", "cr2", "nef", "arw", "dng",
+]
+
+[[groups]]
+id = "documents"
+label = "Documents"
+extensions = [
+  "pdf", "doc", "docx", "odt", "rtf", "txt", "md", "tex", "epub", "pages",
+]
+
+[[groups]]
+id = "spreadsheets"
+label = "Spreadsheets"
+extensions = ["xls", "xlsx", "xlsm", "ods", "csv", "tsv", "numbers"]
+
+[[groups]]
+id = "presentations"
+label = "Presentations"
+extensions = ["ppt", "pptx", "odp", "key"]
+
+[[groups]]
+id = "archives"
+label = "Archives"
+extensions = [
+  "zip", "7z", "rar", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "zst",
+  "lz", "lzma", "cab", "iso", "tar.gz", "tar.bz2", "tar.xz", "tar.zst",
+]
+
+[[groups]]
+id = "audio"
+label = "Audio"
+extensions = [
+  "mp3", "wav", "flac", "ogg", "oga", "opus", "m4a", "aac", "wma", "aif",
+  "aiff", "mid", "midi",
+]
+
+[[groups]]
+id = "video"
+label = "Video"
+extensions = [
+  "mp4", "m4v", "mkv", "mov", "avi", "wmv", "webm", "flv", "mpg", "mpeg",
+  "3gp",
+]
+
+[[groups]]
+id = "code"
+label = "Source code"
+extensions = [
+  "rs", "c", "h", "cc", "cpp", "cxx", "hpp", "hh", "cs", "java", "kt", "kts",
+  "go", "py", "rb", "php", "js", "mjs", "cjs", "jsx", "ts", "tsx", "swift",
+  "m", "mm", "scala", "dart", "zig", "lua", "pl", "r", "sh", "bash", "zsh",
+  "fish", "ps1", "bat", "cmd", "sql", "html", "htm", "css", "scss", "sass",
+  "less", "vue", "svelte", "json", "yaml", "yml", "toml", "xml",
+]

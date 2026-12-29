@@ -17,16 +17,16 @@ Run one or all scenarios under a chosen profile:
 
 ```bash
 # Smoke profile (minutes, commodity hardware, the default):
-helm-cli soak all --profile smoke --check --report soak-report.jsonl
+quickthorn-cli soak all --profile smoke --check --report soak-report.jsonl
 
 # Per-scenario under smoke:
-helm-cli soak copy-tree --profile smoke --check --report soak-report.jsonl
-helm-cli soak watch-storm --profile smoke --check --report soak-report.jsonl
-helm-cli soak nav-leak --profile smoke --check --report soak-report.jsonl
-helm-cli soak remote-transfer --profile smoke --check --report soak-report.jsonl
+quickthorn-cli soak copy-tree --profile smoke --check --report soak-report.jsonl
+quickthorn-cli soak watch-storm --profile smoke --check --report soak-report.jsonl
+quickthorn-cli soak nav-leak --profile smoke --check --report soak-report.jsonl
+quickthorn-cli soak remote-transfer --profile smoke --check --report soak-report.jsonl
 
 # Full profile (release-gate scale, hours):
-helm-cli soak all --profile full --check --report soak-report.jsonl
+quickthorn-cli soak all --profile full --check --report soak-report.jsonl
 ```
 
 ### Exit codes
@@ -61,18 +61,18 @@ etc.), and the `multiplier` applied.
 
 - `--check`: Exit non-zero on a budget violation. Without this flag the
   scenario still runs and its report still records, but a FAIL never fails
-  the process (mirrors `helm-cli bench --check`). SKIPPED is not covered
+  the process (mirrors `quickthorn-cli bench --check`). SKIPPED is not covered
   by this flag: an unmet precondition exits 3 either way.
 - `--profile smoke|full`: Scale parameters. Default: `smoke`.
 - `--report PATH`: Append one JSONL record of this run. Records are appended,
   not replaced — safe for calibration sections that collect many runs.
 - `--keep`: Retain the generated fixture tree instead of removing it on
-  completion (mirrors `helm-cli bench --entries`). Prints the retained path
+  completion (mirrors `quickthorn-cli bench --entries`). Prints the retained path
   to stderr.
 - `--fixture-dir DIR`: Materialize the fixture root under `DIR` instead of
   the system temp dir (an exploration knob, not a workaround for the
   guarded-teardown contract, which still applies).
-- `HELM_SOAK_MULTIPLIER`: Env var scaling every soak budget (default 1.0).
+- `QUICKTHORN_SOAK_MULTIPLIER`: Env var scaling every soak budget (default 1.0).
   See [Multiplier discipline](#multiplier-discipline).
 
 ## Scenarios
@@ -86,7 +86,7 @@ etc.), and the `multiplier` applied.
 
 ### copy-tree
 
-**Proves:** [`helm_ops::Engine`] at scale: generate a nested, size-distributed
+**Proves:** [`quickthorn_ops::Engine`] at scale: generate a nested, size-distributed
 forest, copy it through the real operation engine, and verify the copy landed
 intact. Throughput is gated on the forest's large (multi-megabyte) files only,
 the way [ARCHITECTURE.md §3](ARCHITECTURE.md#3-performance-budgets) itself
@@ -96,7 +96,7 @@ small-file-dominated aggregate.
 **Anchor:** [ARCHITECTURE.md §3 "Copy throughput ≥95% of cp baseline"](ARCHITECTURE.md#3-performance-budgets) +
 [§8.2 "copy of 1M-file trees"](ARCHITECTURE.md#82-test-taxonomy).
 
-**Metrics & budgets (read from `apps/helm-cli/src/soak/copy_tree.rs`)**:
+**Metrics & budgets (read from `apps/quickthorn-cli/src/soak/copy_tree.rs`)**:
 
 - **Large-file counterbalanced throughput ratios** — **all three gated** with
   direction `at_least`, strict budget `0.95`, and unit `ratio`:
@@ -142,7 +142,7 @@ small-file-dominated aggregate.
   - Measured over the later single engine copy and native copy of the entire
     forest (small files included), as native seconds over engine seconds,
     against the same platform-native recursive copy the large-file phase uses.
-  - The fourth `ScenarioMetric`, evaluated after `HELM_SOAK_MULTIPLIER` like
+  - The fourth `ScenarioMetric`, evaluated after `QUICKTHORN_SOAK_MULTIPLIER` like
     the other three; below it the scenario FAILs naming the ratio and its
     value, on every platform (Windows included). The report `note` also records it as
     `whole-forest (gated, AtLeast 0.80) engine/native throughput ratio …`.
@@ -184,7 +184,7 @@ small-file-dominated aggregate.
 - The large-file subset is mirrored (hard-linked where possible) into its
   own single-source directory before being copied, rather than passed as
   many independent top-level sources — see `build_large_subset_source`'s
-  doc comment (`apps/helm-cli/src/soak/copy_tree.rs`) for why that shape is
+  doc comment (`apps/quickthorn-cli/src/soak/copy_tree.rs`) for why that shape is
   load-bearing to a fair measurement.
 - Whole-forest verification (entry count + sampled content hashes) remains
   separate from the per-row large-subset validation above.
@@ -204,7 +204,7 @@ time (F74), is now gated at `0.8` (see above).
 
 ### watch-storm
 
-**Proves:** Real watch backend (inotify via `helm_vfs::LocalProvider`)
+**Proves:** Real watch backend (inotify via `quickthorn_vfs::LocalProvider`)
 sustains liveness (invalidations keep arriving), boundedness (RSS stays
 capped), and recovery (a final marker event lands within deadline after
 the storm stops).
@@ -221,7 +221,7 @@ host's shortfall below target is recorded, not a failure).
 
 **Anchor:** [ARCHITECTURE.md §8.2 "watch storms (10k events/s)"](ARCHITECTURE.md#82-test-taxonomy).
 
-**Metrics & budgets (read from `apps/helm-cli/src/soak/watch_storm.rs`)**:
+**Metrics & budgets (read from `apps/quickthorn-cli/src/soak/watch_storm.rs`)**:
 
 - **RSS growth** (direction: at_most):
   - Measured: Peak RSS delta from start to end of storm
@@ -267,14 +267,14 @@ host's shortfall below target is recorded, not a failure).
 **Proves:** Workspace memory stays stable during repeated navigation across
 a prepared directory set: the linear-fit projected RSS growth over the full
 run stays under an absolute, calibrated byte budget. Per-tab back/forward
-history is bounded (`helm-core`'s `HISTORY_CAP`, finding F76) so it cannot
+history is bounded (`quickthorn-core`'s `HISTORY_CAP`, finding F76) so it cannot
 grow unboundedly with navigation count; this scenario gates the resulting
 RSS trend.
 
 **Anchor:** [ARCHITECTURE.md §8.2 "memory growth over 10k navigations (leak detection)"](ARCHITECTURE.md#82-test-taxonomy) +
 informational idle-memory headless note in §3.
 
-**Metrics & budgets (read from `apps/helm-cli/src/soak/nav_leak.rs`)**:
+**Metrics & budgets (read from `apps/quickthorn-cli/src/soak/nav_leak.rs`)**:
 
 - **Projected growth bytes** (direction: at_most):
   - Measured: Linear-fit projected RSS growth in bytes over the full run
@@ -308,13 +308,13 @@ informational idle-memory headless note in §3.
 ### remote-transfer
 
 **Proves:** Multi-hour transfer workload through the embedded SFTP fixture and
-real operation queue (`helm_ops::Engine`) stays correct despite a deterministic
+real operation queue (`quickthorn_ops::Engine`) stays correct despite a deterministic
 disconnect-timer cadence throughout.
 
 **Anchor:** [ARCHITECTURE.md §8.2 "hours-long operation queues"](ARCHITECTURE.md#82-test-taxonomy) +
 [ADR-0036 "Transparent reconnect: SFTP phase 5"](adr/0036-sftp-reconnect-transparent-offset-resume.md).
 
-**Metrics & budgets (read from `apps/helm-cli/src/soak/remote_transfer.rs`)**:
+**Metrics & budgets (read from `apps/quickthorn-cli/src/soak/remote_transfer.rs`)**:
 
 - **Scenario outcome** (direction: at_most):
   - Measured: Duration of run + verification of all transferred files by
@@ -352,7 +352,7 @@ Both scenarios run identical code paths; only scale parameters differ (spec:
 | `watch-storm` RSS budget | 96 MB | 128 MB |
 | `watch-storm` recovery deadline | 5 s | 10 s |
 | `nav-leak` iterations | 1,000 | 10,000 |
-| `remote-transfer` duration | 120 s (2 m) | 7,200 s (2 h) default, or `HELM_SOAK_REMOTE_TRANSFER_DURATION_SECS` |
+| `remote-transfer` duration | 120 s (2 m) | 7,200 s (2 h) default, or `QUICKTHORN_SOAK_REMOTE_TRANSFER_DURATION_SECS` |
 | `remote-transfer` payload | 16 MB/slot | 64 MB/slot |
 | `remote-transfer` disconnect interval | 20 s | 3 m (180 s) |
 | `remote-transfer` progress deadline | 15 s | 30 s |
@@ -363,7 +363,7 @@ Soak budgets are strict numbers calibrated on reference hardware. Shared,
 virtualized, or slower CI runners are given an explicit multiplier rather than
 silently loosened budgets (mirroring [ADR-0008](adr/0008-benchmark-budget-gate-runner-multiplier.md)).
 
-**`HELM_SOAK_MULTIPLIER`** (env var, default `1.0`): Scales every soak budget
+**`QUICKTHORN_SOAK_MULTIPLIER`** (env var, default `1.0`): Scales every soak budget
 at runtime. On CI, set to **3** to reflect typical GitHub runner noise.
 
 **How multiplier scales metrics:**
@@ -375,7 +375,7 @@ at runtime. On CI, set to **3** to reflect typical GitHub runner noise.
   effective budget = strict budget ÷ multiplier. A multiplier > 1 loosens the
   floor, so a slower host is not penalized for reduced absolute throughput.
 
-**In the CI workflow:** `HELM_SOAK_MULTIPLIER=3` applied to smoke runs (the
+**In the CI workflow:** `QUICKTHORN_SOAK_MULTIPLIER=3` applied to smoke runs (the
 release candidate is tested on full), allowing CI's shared runners to stay green
 while still catching catastrophic regressions. Strict (multiplier 1) numbers in
 this document are the ones measured on reference hardware and remain the release
@@ -384,7 +384,7 @@ gate's real constraint.
 ## Release rule
 
 A release tag (`git tag v*.*.* master`) requires a green
-`helm-cli soak all --profile full --check` run on reference hardware
+`quickthorn-cli soak all --profile full --check` run on reference hardware
 **within the release window**, evidenced by its JSONL report appended to the
 [Calibration](#calibration) section below.
 
@@ -412,7 +412,7 @@ gates, not hardware-class claims.)
 **Disk requirement:** full-profile `copy-tree` projects 44,997,632,000 bytes
 (~41.9 GiB / 45.0 GB) peak concurrent disk (max of gated-phase and
 whole-forest-phase footprints after large-subset scratch cleanup — see
-`projected_requirement` in `apps/helm-cli/src/soak/copy_tree.rs`) and the
+`projected_requirement` in `apps/quickthorn-cli/src/soak/copy_tree.rs`) and the
 preflight guard demands 2× headroom: 89,995,264,000 bytes (~83.8 GiB / 90.0 GB)
 free on the fixture filesystem before it will run. That ask fits hosts with
 at least ~84 GiB (90 GB) free. A machine with less records an honest SKIPPED

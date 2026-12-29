@@ -1,12 +1,12 @@
 # space-usage Specification
 
 ## Purpose
-Space usage answers "what takes up the most space in this folder?" inside the normal file panel. It runs one remembered, recursive scan of a local folder. Every subfolder shows live progress, each row shows its share of the folder total, and the results stay available while the user drills down. Helm pays nothing for this until the user starts a scan.
+Space usage answers "what takes up the most space in this folder?" inside the normal file panel. It runs one remembered, recursive scan of a local folder. Every subfolder shows live progress, each row shows its share of the folder total, and the results stay available while the user drills down. Quickthorn pays nothing for this until the user starts a scan.
 
 ## Requirements
 
 ### Requirement: A space-usage scan starts on the active local folder
-Helm SHALL expose `select.calculate_all_dir_sizes`. When it runs in a file listing whose folder is served by the local-disk provider, Helm SHALL start a background recursive scan rooted at that folder and return without waiting on any part of the walk. The command MUST NOT change selection marks, the cursor, or the sort. When the active tab shows find results, is unavailable, or is served by any provider other than the local disk, the command SHALL refuse with a typed error and start nothing.
+Quickthorn SHALL expose `select.calculate_all_dir_sizes`. When it runs in a file listing whose folder is served by the local-disk provider, Quickthorn SHALL start a background recursive scan rooted at that folder and return without waiting on any part of the walk. The command MUST NOT change selection marks, the cursor, or the sort. When the active tab shows find results, is unavailable, or is served by any provider other than the local disk, the command SHALL refuse with a typed error and start nothing.
 
 #### Scenario: The command returns before the walk finishes
 - **WHEN** `select.calculate_all_dir_sizes` runs in a local folder whose provider blocks on its first listing
@@ -63,7 +63,7 @@ A `done` total SHALL equal the sum of the logical sizes of every regular file re
 - **THEN** `/r/a` stays `done` and `/r/b` is `incomplete`
 
 ### Requirement: Completed totals land on listing rows
-When a directory's total becomes `done`, Helm SHALL write that exact total into the `size` of every open listing row for that directory, and mark the row `dir_size_computed`. Several completions for the same listing SHALL land as one batch with one view rebuild. When a folder inside the retained tree is listed again (navigation, refresh, Rescan, or a watch re-insert), its directory rows SHALL receive their `done` totals as they land, without another walk. Directories in `stale` or `incomplete` state SHALL still supply their scanned or counted bytes as an approximate sort key for `SortKey::Size` (so large active or partially unreadable folders rank accurately instead of sinking to the bottom), while keeping `dir_size_computed = false` so the selection summary never counts them as known bytes. Totals that are `queued`, `scanning`, or `excluded` MUST NOT set `dir_size_computed` and MUST sort after sized directories in both directions.
+When a directory's total becomes `done`, Quickthorn SHALL write that exact total into the `size` of every open listing row for that directory, and mark the row `dir_size_computed`. Several completions for the same listing SHALL land as one batch with one view rebuild. When a folder inside the retained tree is listed again (navigation, refresh, Rescan, or a watch re-insert), its directory rows SHALL receive their `done` totals as they land, without another walk. Directories in `stale` or `incomplete` state SHALL still supply their scanned or counted bytes as an approximate sort key for `SortKey::Size` (so large active or partially unreadable folders rank accurately instead of sinking to the bottom), while keeping `dir_size_computed = false` so the selection summary never counts them as known bytes. Totals that are `queued`, `scanning`, or `excluded` MUST NOT set `dir_size_computed` and MUST sort after sized directories in both directions.
 
 #### Scenario: Size sort ranks scanned folders by their totals
 - **WHEN** a scan of the tab's folder completes and the view is sorted by size, descending
@@ -108,7 +108,7 @@ Entering a folder inside the retained tree SHALL show the scan state of that fol
 - **THEN** the window reports `/r/a/x` as `scanning`, and its finished siblings as `done`
 
 ### Requirement: Retained results track changes honestly
-Helm SHALL report when the retained scan finished.
+Quickthorn SHALL report when the retained scan finished.
 
 A change observed by the watcher of an open folder SHALL mark the scan's affected entries stale:
 - A created entry, or a modified file, marks the containing folder and all its ancestors `stale`.
@@ -145,7 +145,7 @@ The retained scan SHALL keep per-directory records only, and MUST NOT keep a rec
 - **THEN** its subfolder rows carry no usage state, and the window reports that detail was not retained for this folder
 
 ### Requirement: Space usage costs nothing until a scan starts
-Until the first `select.calculate_all_dir_sizes` of a workspace, and after the last scan is cleared, Helm SHALL hold no space-usage state. Under those conditions, Helm MUST NOT perform space-usage work in listing enumeration, watch handling or window queries, and no window SHALL carry a usage decoration. A running scan MUST NOT block command dispatch or window queries on its I/O. It SHALL use a fixed, small number of worker threads, independent of folder width.
+Until the first `select.calculate_all_dir_sizes` of a workspace, and after the last scan is cleared, Quickthorn SHALL hold no space-usage state. Under those conditions, Quickthorn MUST NOT perform space-usage work in listing enumeration, watch handling or window queries, and no window SHALL carry a usage decoration. A running scan MUST NOT block command dispatch or window queries on its I/O. It SHALL use a fixed, small number of worker threads, independent of folder width.
 
 #### Scenario: Idle workspaces do no usage work
 - **WHEN** a workspace lists folders, applies watch events and answers window queries without ever starting a scan
@@ -160,14 +160,14 @@ Until the first `select.calculate_all_dir_sizes` of a workspace, and after the l
 - **THEN** the number of concurrent scan listings never exceeds the fixed worker count
 
 ### Requirement: Space usage is drivable headlessly
-Every space-usage behavior SHALL be reachable through `helm-cli workspace`: starting a scan, waiting for it to finish, navigating, querying windows with their usage decoration, rescanning and clearing.
+Every space-usage behavior SHALL be reachable through `quickthorn-cli workspace`: starting a scan, waiting for it to finish, navigating, querying windows with their usage decoration, rescanning and clearing.
 
 #### Scenario: CLI drill-down product loop
-- **WHEN** a `helm-cli workspace` script starts a scan of a local fixture tree, waits for it to finish, enters a subfolder and queries the window
+- **WHEN** a `quickthorn-cli workspace` script starts a scan of a local fixture tree, waits for it to finish, enters a subfolder and queries the window
 - **THEN** the window reports `done` totals for that subfolder's children that equal the fixture's file sizes, and no second walk ran
 
 ### Requirement: Independent space usage scans in both panes
-Helm SHALL retain at most one scan per pane and share covered results across tabs and panes until exit. A calculation inside a retained tree SHALL refresh just that subtree and propagate ancestor totals. Starting an unrelated scan SHALL preserve the tree displayed in the opposite Space usage view, transferring ownership when needed. Otherwise it SHALL replace the initiating pane's root. Navigation and focus changes MUST NOT cancel scans. The palette and CLI command `select.clear_dir_sizes` SHALL clear the visible tree, or the active pane's retained tree if outside coverage. The CLI `wait-usage` SHALL wait for both scans within one timeout.
+Quickthorn SHALL retain at most one scan per pane and share covered results across tabs and panes until exit. A calculation inside a retained tree SHALL refresh just that subtree and propagate ancestor totals. Starting an unrelated scan SHALL preserve the tree displayed in the opposite Space usage view, transferring ownership when needed. Otherwise it SHALL replace the initiating pane's root. Navigation and focus changes MUST NOT cancel scans. The palette and CLI command `select.clear_dir_sizes` SHALL clear the visible tree, or the active pane's retained tree if outside coverage. The CLI `wait-usage` SHALL wait for both scans within one timeout.
 
 #### Scenario: Navigating away keeps the scan running
 - **WHEN** a scan is running and the tab navigates to an unrelated folder and back

@@ -1,19 +1,12 @@
 # V2-d identity decision
 
-## App icon selection — 2026-09-08
+## App icon — 2026-12-29
 
-The user selected **Split H** from the [three built app-icon options](app-icon-options/index.html)
-and requested it throughout the app and installers. The canonical artwork is
-[`app-icon.svg`](app-icon.svg): blue and ice-blue file panes forming an H on navy.
-All shipped Tauri icon formats and the frontend favicon derive from this source.
-This replaces the ship's-wheel app mark; workspace colors and Phosphor action
-icons remain governed by their existing decisions.
-
-Validation: Tauri CLI 2.11.4 regenerated all platform variants; all 49 PNGs
-changed at their original dimensions. The frontend build and desktop-packaging
-spec validation passed. A local debug Debian installer was built, and its five
-launcher icons matched the generated artwork byte-for-byte. Windows/macOS
-installer builds and native installation were not run on this Linux host.
+With the new product name the user chose the **Thorn Q**: an even ring with a
+short, slim thorn for the tail of the Q. [`app-icon.svg`](app-icon.svg) and its
+heavier small-size drawing [`app-icon-small.svg`](app-icon-small.svg) are the
+sources of every shipped icon. It replaces the Split H mark of 2026-09-08, which
+stood for the old name. Workspace colours and Phosphor action icons do not change.
 
 The V2-d decision below remains the historical record of the earlier selection.
 
@@ -21,7 +14,7 @@ The V2-d decision below remains the historical record of the earlier selection.
 > density-grid clauses below are superseded by
 > [ADR-0099](../../docs/adr/0099-workspace-refresh-amends-the-identity-palette-and-icon-rules.md)
 > and [`design/workspace-refresh/`](../workspace-refresh/), which measure
-> Daylight and Night Helm from the user-approved workspace images and move to
+> Daylight and Night Quickthorn from the user-approved workspace images and move to
 > a compact 27 / default 33 / comfortable 39px row grid with native themed
 > row-icon colour. The icon-set choice (Phosphor), motion language and R9
 > plan below are unaffected and remain in force. The text below is kept as
@@ -31,13 +24,13 @@ The V2-d decision below remains the historical record of the earlier selection.
 (no revision round used — first viewing was accepted).
 This record is the input contract for the `v2-d-implement-identity` change.
 
-## Winning identity: A — Night Helm Mk II
+## Winning identity: A — Night Quickthorn Mk II
 
-Night Helm wins its second contest, this time as a full identity against two
+Night Quickthorn wins its second contest, this time as a full identity against two
 built-to-win challengers (Signal Mk II, Ember):
 
 - **Palette:** the shipped navy + brass signature (`candidates.mjs`,
-  `night-helm-mk2`), now with a first-class light variant ("day watch":
+  `night-quickthorn-mk2`), now with a first-class light variant ("day watch":
   navy-tinted paper, deepened brass accent at hue 85). All 36 contrast checks
   pass the shipped gate's thresholds, including the inactive cursor outline
   at ≥3:1 which dark/light currently exempt.
@@ -45,7 +38,7 @@ built-to-win challengers (Signal Mk II, Ember):
   26 px rows with 12 / 14 / 16 px icons. Implementation must first resolve
   the `--row-height` token ↔ `ROW_HEIGHT` JS-constant duplication
   (`FilePanel.tsx`) so the virtualizer follows the token.
-- **Motion: "Steady Helm"** — ease `cubic-bezier(0.16, 1, 0.3, 1)` (the
+- **Motion: "Steady Quickthorn"** — ease `cubic-bezier(0.16, 1, 0.3, 1)` (the
   shipped `--ease-out`), 4 px entrance rises, hover at `--motion-fast`,
   overlays at `--motion-med`, entrances at `--motion-slow`. No new budget:
   the existing 80/160/200 ms tokens, chrome only, rows never animated.
@@ -73,15 +66,15 @@ the hand-drawn set retires at implementation (it remains in
   (hardware arrives before V2-d implementation needs it).
 - **AMD + NVIDIA coverage via a beta-tester hardware matrix** during the
   V2-d soak: at least one bare-metal report per vendor, X11 or Wayland each,
-  using the existing `HELM_UI_AUTORUN=1` instrument with
-  `HELM_UI_TRUST_TIMING=1` so the absolute 60 fps gate is actually enforced.
+  using the existing `QUICKTHORN_UI_AUTORUN=1` instrument with
+  `QUICKTHORN_UI_TRUST_TIMING=1` so the absolute 60 fps gate is actually enforced.
 - The VM-relative perf baseline (`perf-baseline.json`) stays the CI gate
   throughout; R9 closes on the real-hardware reports, not on CI.
 
 ## What `v2-d-implement-identity` must deliver (scope contract)
 
-1. Night Helm Mk II tokens land in `tokens.css` (the light variant becomes
-   the shipped light theme for `data-theme="night-helm"`-adjacent modes as
+1. Night Quickthorn Mk II tokens land in `tokens.css` (the light variant becomes
+   the shipped light theme for `data-theme="night-quickthorn"`-adjacent modes as
    designed there) and in the TUI theme layer — one definition source,
    role-named, per proposal D3/thread-3 (extend, don't fork).
 2. Phosphor icons replace the hand-drawn set on both frontends' equivalents

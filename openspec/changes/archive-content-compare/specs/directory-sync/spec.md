@@ -2,7 +2,7 @@
 
 ### Requirement: Compare archives by content in one step
 
-Helm SHALL start a Directory Sync comparison from two selected archives, or a selected archive and a folder, with content comparison on and dates ignored. Other selections SHALL be refused with a reason. The comparison SHALL be read-only until an approved sync plan is applied under the existing rules.
+Quickthorn SHALL start a Directory Sync comparison from two selected archives, or a selected archive and a folder, with content comparison on and dates ignored. Other selections SHALL be refused with a reason. The comparison SHALL be read-only until an approved sync plan is applied under the existing rules.
 
 #### Scenario: Two builds of the same tree
 

@@ -5,8 +5,8 @@ import contextlib,msvcrt,os,shutil,subprocess,sys,time
 SLOTS=(0,1); GATE=2   # bytes of the lock file: a build holds one slot, a measurement both; whoever waits holds the gate
 @contextlib.contextmanager
 def turn(build=False):
-    if os.environ.get('HELM_SPEED_TURN'): yield; return   # already inside a turn
-    d=os.environ['LOCALAPPDATA']+'/helm-speed'; os.makedirs(d,exist_ok=True); told=False; held=[]
+    if os.environ.get('QUICKTHORN_SPEED_TURN'): yield; return   # already inside a turn
+    d=os.environ['LOCALAPPDATA']+'/quickthorn-speed'; os.makedirs(d,exist_ok=True); told=False; held=[]
     with open(d+'/turn.lock','a+') as f:
         def one(byte,mode):
             f.seek(byte)
@@ -23,10 +23,10 @@ def turn(build=False):
                 if build and held: return True
             return len(held)==len(SLOTS)
         wait(lambda: one(GATE,msvcrt.LK_NBLCK)); wait(slots); one(GATE,msvcrt.LK_UNLCK)
-        os.environ['HELM_SPEED_TURN']=str(os.getpid())
+        os.environ['QUICKTHORN_SPEED_TURN']=str(os.getpid())
         try: yield
         finally:
-            del os.environ['HELM_SPEED_TURN']
+            del os.environ['QUICKTHORN_SPEED_TURN']
             for s in held: one(s,msvcrt.LK_UNLCK)
 if __name__=='__main__':
     what=sys.argv[1]

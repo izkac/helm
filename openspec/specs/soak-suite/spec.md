@@ -4,13 +4,13 @@
 TBD - created by archiving change phase-7-soak-release-gate. Update Purpose after archive.
 ## Requirements
 ### Requirement: Soak command family with check semantics
-`helm-cli` SHALL provide a `soak` subcommand family behind the `dev-fixtures`
+`quickthorn-cli` SHALL provide a `soak` subcommand family behind the `dev-fixtures`
 feature — `copy-tree`, `watch-storm`, `nav-leak`, `remote-transfer`, and `all` —
 where each scenario run evaluates its budgets and, under `--check`, exits zero only
 when every budget and assertion holds, listing every violated metric on failure.
 
 #### Scenario: Green run exits zero
-- **WHEN** `helm-cli soak copy-tree --check` runs and all budgets hold
+- **WHEN** `quickthorn-cli soak copy-tree --check` runs and all budgets hold
 - **THEN** the process exits zero
 
 #### Scenario: Violated budget names the metric
@@ -18,7 +18,7 @@ when every budget and assertion holds, listing every violated metric on failure.
 - **THEN** the process exits non-zero and stderr names each violated metric with its measured value and budget
 
 #### Scenario: All aggregates failures
-- **WHEN** `helm-cli soak all --check` runs and at least one scenario FAILs
+- **WHEN** `quickthorn-cli soak all --check` runs and at least one scenario FAILs
 - **THEN** the process exits non-zero after running the remaining scenarios, reporting per-scenario outcomes
 
 ### Requirement: Profiles select scale, not code
@@ -33,13 +33,13 @@ sustained storm, 10k navigations, hours-long transfer).
 - **THEN** the set of evaluated assertions and metrics is identical, differing only in scale parameters recorded in the report
 
 ### Requirement: Budget multiplier for untrusted runners
-Soak budgets SHALL scale by `HELM_SOAK_MULTIPLIER` (default 1.0), mirroring the
+Soak budgets SHALL scale by `QUICKTHORN_SOAK_MULTIPLIER` (default 1.0), mirroring the
 bench gate's ADR-0008 discipline: strict numbers are calibrated on reference
 hardware; CI and slower hosts run with an explicit multiplier rather than silently
 loosened budgets.
 
 #### Scenario: Multiplier applied and recorded
-- **WHEN** `HELM_SOAK_MULTIPLIER=3` is set for a run
+- **WHEN** `QUICKTHORN_SOAK_MULTIPLIER=3` is set for a run
 - **THEN** budget comparisons use 3× the strict budget and the report records multiplier 3
 
 ### Requirement: FAIL and SKIPPED are distinct outcomes

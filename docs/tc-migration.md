@@ -1,16 +1,16 @@
-# Your hands already know Helm
+# Your hands already know Quickthorn
 
-Helm keeps Total Commander’s core chords so a TC user can switch without
+Quickthorn keeps Total Commander’s core chords so a TC user can switch without
 relearning muscle memory. This one-pager is the cheat sheet. The live map (after
 any rebinds) is always:
 
 ```bash
-helm-cli keymap list
+quickthorn-cli keymap list
 ```
 
 ## Chord cheat sheet
 
-| Chord | Total Commander | Helm |
+| Chord | Total Commander | Quickthorn |
 | ----- | --------------- | ---- |
 | Tab | Other panel | Other pane |
 | Shift+F2 | Compare Directories | Mark unique and newer files in both loaded pane listings |
@@ -34,9 +34,9 @@ helm-cli keymap list
 | Shift+F6 | Rename | Rename in place (desktop also binds **F2**, the Explorer rename key; TC's F2 re-read is Ctrl+R, or F2 under the `vanilla-tc` preset) |
 | F7 | Mkdir | New directory |
 | F8 / Del | Delete | Trash (OS recycle, confirm by default) |
-| Ctrl+F8 | Tree in place of the active panel, with Enter opening in the other panel | Same placement and Enter target. Helm applies it to the active tab and restores its file list when toggled back. |
+| Ctrl+F8 | Tree in place of the active panel, with Enter opening in the other panel | Same placement and Enter target. Quickthorn applies it to the active tab and restores its file list when toggled back. |
 | Ctrl+Shift+F8 | Cycle separate tree panel layouts | Cycles **Off → One tree for both panes → A tree beside each pane → Off** and saves the layout. |
-| Alt+F10 | Open a modal tree dialog | Focuses the tree for the active pane. With the layout off, Helm shows a temporary tree unless the active tab already shows a tree. |
+| Alt+F10 | Open a modal tree dialog | Focuses the tree for the active pane. With the layout off, Quickthorn shows a temporary tree unless the active tab already shows a tree. |
 | Shift+Del / Shift+F8 | Delete permanently | Permanent delete (confirm on desktop and terminal) |
 | Enter | Open / enter | Open / enter dir or archive |
 | Backspace | Parent | Parent |
@@ -65,15 +65,15 @@ helm-cli keymap list
 | Alt+F5 | Pack | Create a ZIP, 7z, TAR, or TAR compressed with gzip, xz, Zstandard or bzip2 in the other pane. |
 | Alt+F9 | Unpack | Extract selected archives, starting with the other pane as the destination. Choose whether to keep paths, use one folder per archive, or match members by wildcard. |
 | Alt+Shift+F9 | Test archives | Verify the selected archives and see any failures without extracting files. |
-| Ctrl+P → Change Attributes (`file.change_attributes`) | Files → Change Attributes | Capability-aware desktop & TUI dialog (tri-state Windows flags, POSIX octal mode, timestamps / `--reference`, recursive) and `helm-cli attributes` (alias `chmod-attr`) |
-| Ctrl+P → Split File (`file.split`) | Files → Split File | Desktop & TUI dialog and `helm-cli split`: `<name>.001`.. parts (≥ 64 KiB, ≤ 10,000 parts) with optional TC-compatible `.crc` or `.sha256` manifest |
-| Ctrl+P → Combine Files (`file.combine`) | Files → Combine Files | Desktop & TUI dialog and `helm-cli combine`: `.001` auto-discovery or selected parts, atomic publish, and default `.crc` / `.sha256` manifest verification |
+| Ctrl+P → Change Attributes (`file.change_attributes`) | Files → Change Attributes | Capability-aware desktop & TUI dialog (tri-state Windows flags, POSIX octal mode, timestamps / `--reference`, recursive) and `quickthorn-cli attributes` (alias `chmod-attr`) |
+| Ctrl+P → Split File (`file.split`) | Files → Split File | Desktop & TUI dialog and `quickthorn-cli split`: `<name>.001`.. parts (≥ 64 KiB, ≤ 10,000 parts) with optional TC-compatible `.crc` or `.sha256` manifest |
+| Ctrl+P → Combine Files (`file.combine`) | Files → Combine Files | Desktop & TUI dialog and `quickthorn-cli combine`: `.001` auto-discovery or selected parts, atomic publish, and default `.crc` / `.sha256` manifest verification |
 
 The `..` row behaves as in Total Commander: Enter on it goes up, and the cursor lands on `..` when you enter a folder.
 
-Helm's **Ctrl+M** uses `[N]`, `[E]`, and `[C]` for name, extension, and
+Quickthorn's **Ctrl+M** uses `[N]`, `[E]`, and `[C]` for name, extension, and
 counter. Saved presets store the whole rule set, including search, counter,
-and case. Helm stores them in `multi_rename_presets.toml` beside
+and case. Quickthorn stores them in `multi_rename_presets.toml` beside
 `settings.toml`. **Edit names…** opens the preview in your F4 editor. Save
 with the same number and order of lines, then reload the list to check it
 before applying. The terminal opens presets with **F2** and uses **F4** to
@@ -81,20 +81,20 @@ edit names and **F5** to reload. [All rename tokens and CLI examples](user-guide
 
 See the [Command Dock guide](user-guide.md#command-dock) for output, history,
 and interactive commands. The terminal can only use shortcuts it reports to
-Helm. Use **Commands** to reach insert actions if a chord is unavailable. For
+Quickthorn. Use **Commands** to reach insert actions if a chord is unavailable. For
 TC-style `usercmd.ini` / custom button-bar external tools, configure
 `commands.toml` in **Settings → Tools → User commands** (safe argv
 placeholders including `{selected_list_file}` for TC's `%L`, bindable via
 `user_command.run` in `keymap.toml`, and pinnable to the toolbar via
 `ui.pinned_commands`).
 
-Helm refuses file operations in tree focus. From an in-pane tree, **Esc** or
+Quickthorn refuses file operations in tree focus. From an in-pane tree, **Esc** or
 **Tab** switches to the other pane. From a separate tree panel, both keys
 return focus to the file list. See [Folder tree](user-guide.md#folder-tree).
 
 ## Favorites as Copy/Move destinations
 
-TC users can keep treating **Ctrl+D** as the directory hotlist. Helm also offers
+TC users can keep treating **Ctrl+D** as the directory hotlist. Quickthorn also offers
 favorites directly in the **F5** Copy / **F6** Move destination field on desktop
 and TUI: edit to a nonempty plain name, press **Down**, then **Enter** to fill
 the exact directory. No result is highlighted initially, and filling never
@@ -116,13 +116,13 @@ destinations show why and do not connect automatically.
 
 ## Copy and move options: "Only files of this type", Verify, speed limit
 
-Each TC copy option has a Helm counterpart in the **F5** / **F6** dialog's
+Each TC copy option has a Quickthorn counterpart in the **F5** / **F6** dialog's
 **Options** area. Reach it with **Tab**.
 
-| In TC | In Helm | Difference |
+| In TC | In Quickthorn | Difference |
 | ----- | ------- | ---------- |
 | **Only files of this type** (`*.txt *.doc \| *.bak node_modules\`) | **Filter** field, same text form | Patterns match names only, never paths. Excluded folders are not entered. Folders are created only when they receive files. A filtered Move leaves non-empty source folders in place |
-| **Verify** (copy, then compare) | **Verify** checkbox; default in Settings → Copy and move → **Verify copies** | Helm compares SHA-256 hashes **before** publishing, so a failed check leaves the old destination file untouched. A local read-back may come from the memory cache. Unavailable where the destination cannot read a copy back |
+| **Verify** (copy, then compare) | **Verify** checkbox; default in Settings → Copy and move → **Verify copies** | Quickthorn compares SHA-256 hashes **before** publishing, so a failed check leaves the old destination file untouched. A local read-back may come from the memory cache. Unavailable where the destination cannot read a copy back |
 | Speed limit for background transfers | **Speed limit** per job (dialog, or **Details** while it runs), plus **Speed limit for all transfers** in Settings | Rates are 1024-based (`512K`, `10M`, `off`). When both limits are set, the lower one applies |
 
 See [Copy and move options](user-guide.md#copy-and-move-options-filter-verify-speed-limit).
@@ -130,7 +130,7 @@ See [Copy and move options](user-guide.md#copy-and-move-options-filter-verify-sp
 ## Trash / Recycle Bin view
 
 Total Commander has no built-in Recycle Bin panel; it relies on the OS shell
-window. Helm adds a session-scoped **Trash** view reached from the Locations
+window. Quickthorn adds a session-scoped **Trash** view reached from the Locations
 menu (**Alt+F1** / **Alt+F2** → **Trash**, or **Alt+T** in the terminal
 Locations picker) or **Commands → Open Trash** (`trash.open`).
 
@@ -146,8 +146,8 @@ for columns, conflict choices, Empty Trash, and platform limits.
 
 ## Directory hotlist quick access
 
-TC has no equivalent of Helm's personal alias paths. Directory Opus users can
-map the idea of `/alias` to Helm's `@alias` or `@alias/sub`. Assign the alias
+TC has no equivalent of Quickthorn's personal alias paths. Directory Opus users can
+map the idea of `/alias` to Quickthorn's `@alias` or `@alias/sub`. Assign the alias
 in Manage favorites; only the exact alias (Unicode lowercase comparison)
 resolves, never a label or unique prefix. It is separate from quick-key slots
 and workspace hotkeys. Type `./@name` for a literal relative folder beginning
@@ -155,15 +155,15 @@ with `@`. Alias navigation opens one folder without applying a favorite's view
 preset; a pair alias is not a single-folder destination. See
 [alias paths](user-guide.md#alias-paths) for completion, Find and literal contexts.
 
-TC's **Ctrl+D** directory-hotlist menu maps most closely to Helm's compact
+TC's **Ctrl+D** directory-hotlist menu maps most closely to Quickthorn's compact
 **Favorites menu**, opened by the toolbar chevron or **Favorites quick menu**
-in Commands (`hotlist.quick_menu`, no default chord). Helm keeps **Ctrl+D** for
+in Commands (`hotlist.quick_menu`, no default chord). Quickthorn keeps **Ctrl+D** for
 the searchable full picker; the toolbar's star/word body and each pane's star
 also open that picker. A filled pane star reports a saved folder and never
 toggles saving. More… in the quick menu opens the full picker for the same pane.
 
-Helm's [Project places](user-guide.md#project-places) are shared navigation
-data in a repository's `.helm/places.toml`, separate from your personal hotlist.
+Quickthorn's [Project places](user-guide.md#project-places) are shared navigation
+data in a repository's `.quickthorn/places.toml`, separate from your personal hotlist.
 The nearest file supplies a Project section in the picker and compact menu;
 nested files do not merge. Unlike TC hotlist command entries, project places
 cannot run commands or scripts: targets are literal folders inside the project
@@ -174,17 +174,17 @@ Project Places** and **Show Project Places File** are also available through
 command search. All three have no default chord, so Ctrl+D keeps its existing
 picker role.
 
-TC hotlist hotkeys map to Helm's per-favorite **Keyboard shortcut**, assigned
-in Manage favorites or through `helm-cli keymap set` with the stable favorite
-ID. For example, Alt+Shift+H can open the favorite named Helm. Review desktop
+TC hotlist hotkeys map to Quickthorn's per-favorite **Keyboard shortcut**, assigned
+in Manage favorites or through `quickthorn-cli keymap set` with the stable favorite
+ID. For example, Alt+Shift+H can open the favorite named Quickthorn. Review desktop
 and terminal conflicts before confirming. A **Quick key** slot is different:
 digits 1–9 work inside the quick menu, and Alt+1…9 in the desktop picker
 (Ctrl+1…9 in the terminal picker), regardless of filtering or visible position.
 Letters in the quick menu move focus and never open a folder.
 
-TC hotlist entries that carry a **target** (second-pane) path map to a Helm
+TC hotlist entries that carry a **target** (second-pane) path map to a Quickthorn
 **pair**: the source path becomes **Left** and the target path becomes **Right**.
-TC opens the source in the active panel and the target in the other one; Helm
+TC opens the source in the active panel and the target in the other one; Quickthorn
 pairs are fixed, so Left always opens in the left pane. If you used a TC entry
 from the right panel, use **Open swapped** for the mirrored layout. **Open in
 current tabs** keeps the sides fixed and only reuses the existing tabs instead
@@ -194,7 +194,7 @@ A TC entry with no target is an ordinary favorite. Import creates these pairs;
 filter, hidden files, newest-file cursor), which TC's hotlist has no equivalent
 for. See [Favorite places](user-guide.md#favorite-places-pairs-group-tabs-and-view-presets).
 
-Helm can also remember machine-local health and folder identity. An explicit
+Quickthorn can also remember machine-local health and folder identity. An explicit
 open of a missing supported local favorite can offer **Moved to…** with
 **Update and open**, **Open once** and Cancel; it never repairs a saved path
 automatically. Update has ordinary favorite Undo. The separate state sidecar
@@ -205,7 +205,7 @@ Favorite shortcuts persist in `keymap.toml`, separately from favorite edits.
 Removing the favorite leaves its chord bound with a missing-target failure;
 Undo reconnects the same ID. **Remove shortcut** resets that chord, restoring
 the lower keymap layer; **Unbind** masks it. See
-[binding and recovery](running-helm.md#favorite-shortcuts).
+[binding and recovery](running-quickthorn.md#favorite-shortcuts).
 
 Meta favorite chords are undeliverable with current TUI startup; Alt is not
 Meta, and no enhanced input protocol is enabled. macOS runtime has not been
@@ -221,16 +221,16 @@ is saved by previewing. Encoding and missing-variable inputs appear when needed;
 changing them requires a new preview. **Close** cancels the preview.
 
 For a headless dry run, start in a folder containing a copy named `wincmd.ini`.
-This Windows PowerShell example uses separate Helm stores; replace the explicit
+This Windows PowerShell example uses separate Quickthorn stores; replace the explicit
 `COMMANDER_PATH` value with the original TC installation folder:
 
 ```powershell
-helm-cli hotlist import --from tc .\wincmd.ini --dry-run --store .\helm-hotlist.toml --connections-store .\helm-connections.toml --set-var 'COMMANDER_PATH=C:\totalcmd'
+quickthorn-cli hotlist import --from tc .\wincmd.ini --dry-run --store .\quickthorn-hotlist.toml --connections-store .\quickthorn-connections.toml --set-var 'COMMANDER_PATH=C:\totalcmd'
 ```
 
 The command prints `import-summary:` and one `import-candidate:` JSON record per
 candidate. Dry run leaves favorites, backups and locks unchanged. Use the
-[complete isolated CLI example](running-helm.md#favorites-import-and-export)
+[complete isolated CLI example](running-quickthorn.md#favorites-import-and-export)
 to select or exclude candidates and bind apply to the dry run's source digest
 and store revision. Removing `--dry-run` applies in that invocation; review the
 selection first. Import adds records without replacing existing favorites.
@@ -242,7 +242,7 @@ selection first. Import adds records without replacing existing favorites.
   digit occurs once across the whole source and the slot is free. Other `&`
   markers disappear; `&&` becomes a literal ampersand. Import does not create
   workspace keyboard shortcuts.
-- Native paths recognize `%NAME%`. Helm does not guess application-specific
+- Native paths recognize `%NAME%`. Quickthorn does not guess application-specific
   values such as `%COMMANDER_PATH%` or `%DC_CONFIG_PATH%`. A missing value is
   reported. An explicit `--set-var NAME=VALUE` substitutes once as a fixed
   literal fragment, which survives restart without that variable; percent text
@@ -253,7 +253,7 @@ selection first. Import adds records without replacing existing favorites.
   tokens. URI percent escapes always follow URI syntax, including inside TC/DC:
   `/%41%42` means `/AB`, while raw `%NAME%` in a URI is invalid URI syntax.
 - `cmdN=cd …` imports a folder. `pathN` supplies the pair's fixed Right side,
-  with `cmdN` on Left; use **Open swapped** if needed. TC has no Helm view
+  with `cmdN` on Left; use **Open swapped** if needed. TC has no Quickthorn view
   presets to import. Command entries, including `cm_…`, are reported and
   skipped, never executed; reports omit their arguments.
 - Numbering starts at `menu1` and stops at the first missing `menuN`; later
@@ -275,27 +275,27 @@ The desktop offers **Undo import** for the whole batch. It uses the favorites
 Undo receipt in that same running workspace, and refuses if another favorite
 edit has changed the collection; it does not erase intervening edits. A one-shot
 CLI process exits with its receipt, so a later process cannot undo that import.
-Use one `helm-cli workspace` session for scripted import and Undo. The terminal
+Use one `quickthorn-cli workspace` session for scripted import and Undo. The terminal
 has no import wizard: use the CLI against the same store, then **Ctrl+R** in
 **Manage Favorites** to reload. See the [source, privacy and platform limits](user-guide.md#favorites-import-and-export).
 
 ## Define colors by file type
 
 Total Commander's **Configuration → Colors → Define colors by file type** maps
-to Helm's [File colours](user-guide.md#file-colours). Recreate the rules in the
+to Quickthorn's [File colours](user-guide.md#file-colours). Recreate the rules in the
 same order. Use a name pattern for a mask such as `*.tar.gz`, or an extension
 for a type such as `zip`. For a saved search, carry over the name, entry type,
-attribute, size or relative modified-age conditions that Helm supports. Choose
+attribute, size or relative modified-age conditions that Quickthorn supports. Choose
 the closest theme colour slot for each rule. The first enabled match wins.
 
 Import from the `[Colors]` section of `wincmd.ini` is deferred. Total Commander
-stores exact colour values, so mapping them to Helm's nine theme slots requires
+stores exact colour values, so mapping them to Quickthorn's nine theme slots requires
 a colour choice. Some filters also refer to saved searches whose conditions
 must be read from Total Commander's search settings.
 
 ## Deliberate deviations (§7.2)
 
-TC hotlist paths such as `%USERPROFILE%\Projects` map to an explicit Helm
+TC hotlist paths such as `%USERPROFILE%\Projects` map to an explicit Quickthorn
 **Dynamic** favorite with `{env:USERPROFILE}/Projects`. Windows Dynamic input
 converts `%VAR%` by default and shows the canonical form before Save; a literal
 Folder favorite keeps `%VAR%` unchanged. Stored templates always use `{env:NAME}`;
@@ -305,7 +305,7 @@ path substitution only, with no shell execution. See
 [Dynamic favorites](user-guide.md#dynamic-favorites) for dates, known folders,
 newest/repo rules, preview, creation limits and v4 rollback.
 
-TC has no learned folder suggestions. Helm's **Suggested folders** are an
+TC has no learned folder suggestions. Quickthorn's **Suggested folders** are an
 opt-in, local-only addition and leave the hotlist's saved order untouched.
 Use the row menu's **Forget** or **Never suggest this folder** to remove a
 suggestion; these actions never use **Shift+Delete**, which retains its
@@ -320,14 +320,14 @@ opens the assigned favorite by stable ID, independent of the current filter.
 These chords mean something different on purpose. TC behavior stays reachable via
 rebind or the vanilla-TC preset where noted.
 
-| Chord | In TC | In Helm | Why |
+| Chord | In TC | In Quickthorn | Why |
 | ----- | ----- | ------- | --- |
 | **Ctrl+F** | FTP connect | Focus the active pane's live quick filter | Modern “find in view” expectation; **Ctrl+S** and **Right Alt / Ctrl+Alt + typing** also open and incrementally narrow the pane like Total Commander's quick filter. Esc clears and returns to the rows. Connections live in the palette / connection manager / hotlist |
 | **Ctrl+L** | Calculate occupied space | **Edit path** inline in the active pane's breadcrumb bar | Browser/Explorer address-bar habit; Enter opens a typed `C:\…` path, Esc returns to the rows. Space already sizes the folder under the cursor. Kept by the vanilla-TC preset (no separate occupied-space command) |
 | **Ctrl+P** | Copy path to command line | **Commands** by default. With `vanilla-tc`, insert the active pane folder in the Command Dock. | The terminal **Commands** screen has a **Search:** field. **Copy Path to Clipboard** (`file.copy_path`) copies exact paths via the desktop palette or context menu. |
-| **Ctrl+Z** | Edit file comment | **Undo latest safe file job** | Helm does not implement TC's `descript.ion` comment editor. The familiar OS undo chord instead undoes the newest file job on a workspace-global, pane-independent list; press it again for older steps. It refuses changed paths, collisions, active work, and unsupported recovery rather than guessing |
+| **Ctrl+Z** | Edit file comment | **Undo latest safe file job** | Quickthorn does not implement TC's `descript.ion` comment editor. The familiar OS undo chord instead undoes the newest file job on a workspace-global, pane-independent list; press it again for older steps. It refuses changed paths, collisions, active work, and unsupported recovery rather than guessing |
 | **Ctrl+Y**, **Ctrl+Shift+Z** | No file redo (TC has no file undo) | **Redo the step you last undid** | The usual OS redo chords. Any new file job clears what can be redone |
-| **Alt+Enter** | Properties (the OS shell dialog) | **Unbound** | `file.properties` reaches the same place from the right-click menu or the palette: it asks the operating system for its own Properties window, exactly as TC's `Alt+Enter` does on Windows. Where there is no OS window to open — an archive member, a remote entry, more than 32 items, or a seat with no Properties route — Helm opens its own bounded dialog and prints the reason instead. Bind `Alt+Enter` to it if you want TC's chord back |
+| **Alt+Enter** | Properties (the OS shell dialog) | **Unbound** | `file.properties` reaches the same place from the right-click menu or the palette: it asks the operating system for its own Properties window, exactly as TC's `Alt+Enter` does on Windows. Where there is no OS window to open — an archive member, a remote entry, more than 32 items, or a seat with no Properties route — Quickthorn opens its own bounded dialog and prints the reason instead. Bind `Alt+Enter` to it if you want TC's chord back |
 | **Alt+F4** | Exit (Windows) | Left to the OS | Window close is a platform convention |
 | **Esc** in the desktop Find dialog | Closes the search dialog (and ends the search) | **Hides** the dialog; the search, its criteria and results stay, and the status bar offers Reopen / Stop | Leaving the dialog must not throw away a running search or its results. Close, the header **×** and a repeated **Alt+F7** behave the same. **Discard search…** in the dialog ends a search for good, after asking. The terminal UI keeps Esc = cancel |
 
@@ -336,40 +336,40 @@ rebind or the vanilla-TC preset where noted.
 ### Archives
 
 Press **F4** on a file inside a writable ZIP, TAR, or TAR.GZ/TGZ, as in Total
-Commander. Helm opens a tracked private copy in your external editor and
+Commander. Quickthorn opens a tracked private copy in your external editor and
 asks before re-packing it by default. It checks the original for changes
 before saving back. Read-only formats such as 7z and RAR still need a manual
 copy-out. See [External editing with F4](user-guide.md#external-editing-with-f4).
 
 For Total Commander's **Encrypt** checkbox, use **Encrypt with a password**
-in Helm's **Pack** dialog. Select ZIP and enter the password twice to create
-an AES-256 ZIP. ZIP file names stay visible. Helm can open existing encrypted
+in Quickthorn's **Pack** dialog. Select ZIP and enter the password twice to create
+an AES-256 ZIP. ZIP file names stay visible. Quickthorn can open existing encrypted
 7z archives, including ones whose file names are hidden. Creation of encrypted
 7z archives is currently unavailable.
 
-Helm asks for a password when you enter a 7z with encrypted headers or try to
+Quickthorn asks for a password when you enter a 7z with encrypted headers or try to
 read a protected file in a ZIP or 7z. A wrong password keeps the masked prompt
 open so you can retry. In a waiting job, you can skip encrypted files or cancel.
-By default, Helm forgets the password when the last tab closes the archive and
+By default, Quickthorn forgets the password when the last tab closes the archive and
 the last job using it finishes. [Archive guide](user-guide.md#password-protected-archives)
 
-If your Total Commander setup uses packer plugins for xz, bzip2 or ISO, Helm
-can open the corresponding TAR archives and ISO 9660 images directly. Helm
+If your Total Commander setup uses packer plugins for xz, bzip2 or ISO, Quickthorn
+can open the corresponding TAR archives and ISO 9660 images directly. Quickthorn
 also browses and packs Zstandard-compressed TAR. See the [Total Commander
-plugin list](https://www.ghisler.com/plugins.htm) and Helm's [format
+plugin list](https://www.ghisler.com/plugins.htm) and Quickthorn's [format
 table](user-guide.md#archives).
 
 ### FTP and WebDAV
 
 Open **Locations** with **Alt+F1** or **Alt+F2** and choose **Connect to server**.
-Use FTPS or WebDAV over HTTPS for encrypted transfers. Helm supports passive
-FTP only. Set up the connection in Helm and enter the password or token at
-sign-in. Helm does not import Total Commander passwords.
+Use FTPS or WebDAV over HTTPS for encrypted transfers. Quickthorn supports passive
+FTP only. Set up the connection in Quickthorn and enter the password or token at
+sign-in. Quickthorn does not import Total Commander passwords.
 
 ### SFTP
 
 On a writable SFTP file, **F4** follows the familiar edit, save, and upload
-workflow. Helm notices saves without waiting for your editor to quit. By
+workflow. Quickthorn notices saves without waiting for your editor to quit. By
 default it asks before uploading. You can opt into automatic upload when the
 original is unchanged, but a detected conflict always requires an explicit
 overwrite. Use the edit-session indicator on desktop or **Alt+E** in the
@@ -379,22 +379,22 @@ local folder first.
 ### As Administrator
 
 For Total Commander’s **As Administrator**, use **Retry with administrator
-rights** on an eligible local access failure. Helm never runs elevated as
-a whole. Review the [remaining actions](user-guide.md#when-helm-is-not-allowed-to-change-a-file)
+rights** on an eligible local access failure. Quickthorn never runs elevated as
+a whole. Review the [remaining actions](user-guide.md#when-quickthorn-is-not-allowed-to-change-a-file)
 before approving the one-shot helper. Undo stops at an elevated change.
 
 ### Find and undo
 
-Total Commander can use Everything for fast name searches on Windows. In Helm,
+Total Commander can use Everything for fast name searches on Windows. In Quickthorn,
 **Alt+F7** starts with **Search folders** by default. To use a running
 Everything index for a covered local folder, choose **Use Everything when
 possible** under **Search method**. **Search folders instead** repeats an
 indexed search directly. For requirements on each platform, see the
 [system index guide](user-guide.md#search-names-with-the-system-index).
 
-**Search archives** in **Alt+F7** mirrors Total Commander's archive-search option: it is off by default and lives on the Find dialog's **Advanced** page (and in `helm-tui`'s Advanced criteria or `helm-cli find --search-archives`). Jumping to, viewing (**F3**), or copying a matched archive member mounts the archive chain on demand; encrypted, corrupt, or limit-truncated archives are reported in the coverage notice instead of skipped silently.
+**Search archives** in **Alt+F7** mirrors Total Commander's archive-search option: it is off by default and lives on the Find dialog's **Advanced** page (and in `quickthorn-tui`'s Advanced criteria or `quickthorn-cli find --search-archives`). Jumping to, viewing (**F3**), or copying a matched archive member mounts the archive chain on demand; encrypted, corrupt, or limit-truncated archives are reported in the coverage notice instead of skipped silently.
 
-Total Commander has no undo for file operations. Helm keeps your last 20 file
+Total Commander has no undo for file operations. Quickthorn keeps your last 20 file
 jobs by default (`ops.undo_max_steps`), so **Ctrl+Z** can step back through
 several of them, newest first, and **Ctrl+Y** or **Ctrl+Shift+Z** redoes a
 move, rename, multi-rename or new folder you just undid. The same undo is available from the

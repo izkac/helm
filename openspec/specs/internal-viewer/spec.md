@@ -191,15 +191,15 @@ one byte in ten is a C0 control other than tab, LF, FF, CR and ESC (or DEL).
 - **WHEN** `view.close` runs
 - **THEN** further viewer window queries fail or report no active viewer
 
-### Requirement: helm-cli drives viewer end-to-end
-`helm-cli` SHALL expose a viewer product path (dedicated `view` / `viewer`
+### Requirement: quickthorn-cli drives viewer end-to-end
+`quickthorn-cli` SHALL expose a viewer product path (dedicated `view` / `viewer`
 subcommand and/or workspace `exec view.*`) that opens a path and prints or
 queries a bounded window (text, hex, or image meta). A fixture-backed e2e
 script MUST prove text windowing, hex mode, image meta, and large-file
 bounded-buffer behaviour (FakeVfs or equivalent).
 
 #### Scenario: CLI text view
-- **WHEN** `helm-cli view` runs on a text fixture
+- **WHEN** `quickthorn-cli view` runs on a text fixture
 - **THEN** expected line content appears in domain output / window query
 
 #### Scenario: CLI hex view
@@ -355,7 +355,7 @@ no document kind.
 - **THEN** the answer reports no document kind
 
 ### Requirement: Viewer text search supports bounded regular expressions
-`ViewerSession` text search SHALL accept `regex: bool` (default `false`) and `case_sensitive: bool`. When `regex = true`, Helm SHALL compile the pattern with linear-time bounds (refusing invalid or over-limit patterns with a typed error before scanning), stream matches across chunks with cancellation support, and return match highlight ranges for the active text window.
+`ViewerSession` text search SHALL accept `regex: bool` (default `false`) and `case_sensitive: bool`. When `regex = true`, Quickthorn SHALL compile the pattern with linear-time bounds (refusing invalid or over-limit patterns with a typed error before scanning), stream matches across chunks with cancellation support, and return match highlight ranges for the active text window.
 
 #### Scenario: Regex search finds matching lines and rejects invalid syntax
 - **WHEN** viewer search runs with `regex = true` and pattern `ERR-[0-9]{3}` over a text file
@@ -379,7 +379,7 @@ When viewing a readable file whose detected `DocumentKind` is Markdown, CSV/TSV,
 
 #### Scenario: Corrupt PDF falls back without crashing
 - **WHEN** `view.open` targets a truncated or encrypted `.pdf` fixture
-- **THEN** Helm reports a typed fallback notice and remains responsive with raw/hex inspection still available
+- **THEN** Quickthorn reports a typed fallback notice and remains responsive with raw/hex inspection still available
 
 ### Requirement: Viewer provides bounded formatted previews for developer config and data files
 

@@ -1,7 +1,7 @@
 # operation-engine Specification
 
 ## Purpose
-Define how Helm queues and executes file operations, reports progress, and resumes jobs after errors, user decisions or an interruption.
+Define how Quickthorn queues and executes file operations, reports progress, and resumes jobs after errors, user decisions or an interruption.
 
 ## Requirements
 
@@ -79,9 +79,9 @@ Latency is bounded by the chunk boundary deliberately: interrupting a write mid-
 ### Requirement: Every operation goes through the VFS
 The engine SHALL perform permanent filesystem create/read/write/delete/rename work through `VfsProvider`, and SHALL NOT call platform filesystem APIs for those operations or branch on which provider it holds.
 
-**Exception — trash:** moving a path into the OS trash, restoring an item out of it, and permanently purging an item from it SHALL go through the `helm-platform` trash port, not through `VfsProvider`. The engine MAY resolve VPaths to OS paths for those calls. It MUST NOT call `VfsProvider::delete` on the trash, restore or purge path.
+**Exception — trash:** moving a path into the OS trash, restoring an item out of it, and permanently purging an item from it SHALL go through the `quickthorn-platform` trash port, not through `VfsProvider`. The engine MAY resolve VPaths to OS paths for those calls. It MUST NOT call `VfsProvider::delete` on the trash, restore or purge path.
 
-**Exception — elevated retry:** the actions of an `ElevatedRetry` job SHALL be performed only by the one-shot helper reached through the `helm-platform` elevation port, never by the engine process and never through `VfsProvider`. The engine MAY resolve local VPaths to OS paths and take identity fingerprints through the local provider to build the request, and MUST NOT perform any of the requested mutations itself.
+**Exception — elevated retry:** the actions of an `ElevatedRetry` job SHALL be performed only by the one-shot helper reached through the `quickthorn-platform` elevation port, never by the engine process and never through `VfsProvider`. The engine MAY resolve local VPaths to OS paths and take identity fingerprints through the local provider to build the request, and MUST NOT perform any of the requested mutations itself.
 
 #### Scenario: The engine runs against an in-memory provider
 - **WHEN** the engine executes non-trash, non-elevated jobs against `FakeVfs`
@@ -323,7 +323,7 @@ The operation engine SHALL accept explicit-source copy/move imports without sync
 - **THEN** submission has returned a job identity and queue queries and navigation can proceed before the probe is released
 
 #### Scenario: Restart before preparation completes
-- **WHEN** Helm restarts with a durable imported request whose preparation did not complete
+- **WHEN** Quickthorn restarts with a durable imported request whose preparation did not complete
 - **THEN** recovery does not report an empty successful job or run mutations without the existing explicit recovery action
 
 #### Scenario: Cancellation during preparation
@@ -512,7 +512,7 @@ An explicit rename SHALL retain its pre-mutation object identity and a successfu
 - **THEN** the original runtime identity cannot be replaced by the new object's identity to justify a cursor landing
 
 ### Requirement: Create-file optionally launches the external editor after clean publish
-`file.create` SHALL accept an optional boolean `open_in_editor`. When omitted, Helm SHALL use `tools.open_created_file_in_editor` (default `false`). When effective `open_in_editor` is `true`, Helm SHALL launch the resolved F4 external editor on the created path only after the create job publishes cleanly. If creation fails or is cancelled, no editor SHALL be launched. If creation succeeds on a non-local provider where external editing is unsupported, creation SHALL remain successful and Helm SHALL surface the typed non-local editor notice.
+`file.create` SHALL accept an optional boolean `open_in_editor`. When omitted, Quickthorn SHALL use `tools.open_created_file_in_editor` (default `false`). When effective `open_in_editor` is `true`, Quickthorn SHALL launch the resolved F4 external editor on the created path only after the create job publishes cleanly. If creation fails or is cancelled, no editor SHALL be launched. If creation succeeds on a non-local provider where external editing is unsupported, creation SHALL remain successful and Quickthorn SHALL surface the typed non-local editor notice.
 
 #### Scenario: Create-and-open launches the configured editor
 - **WHEN** `file.create` runs on a local directory with `name = "draft.txt"` and `open_in_editor = true`
@@ -541,7 +541,7 @@ The operation engine SHALL execute `JobRequest::ChangeAttributes`, `JobRequest::
 - **THEN** the job query returns its filter lists, `verify = true` and its current limit
 
 ### Requirement: Restore and purge from trash are queued jobs
-The engine SHALL accept a trash-restore job request and a trash-purge job request. Each SHALL name a bounded list of trash item references, each made of a key and an identity proof. A restore request SHALL carry a destination: the original path, or a captured local folder. The engine SHALL plan one item per reference and SHALL execute every item through the `helm-platform` trash port.
+The engine SHALL accept a trash-restore job request and a trash-purge job request. Each SHALL name a bounded list of trash item references, each made of a key and an identity proof. A restore request SHALL carry a destination: the original path, or a captured local folder. The engine SHALL plan one item per reference and SHALL execute every item through the `quickthorn-platform` trash port.
 
 These jobs SHALL use the ordinary progress, pause/cancel between items, failure window, checkpoint, journal, crash recovery and listing invalidation. For a restore collision, the item SHALL park through the existing conflict contract and offer Skip, Rename and Fail, never Overwrite. A recovered job SHALL re-verify each remaining item's identity before it acts.
 

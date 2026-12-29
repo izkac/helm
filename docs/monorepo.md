@@ -1,10 +1,10 @@
-# Helm repository layout
+# Quickthorn repository layout
 
 > Where code lives, how the Cargo workspace relates, and day-to-day commands. Companion
 > to [architecture-map.md](architecture-map.md) (conceptual architecture) and
 > [ARCHITECTURE.md](ARCHITECTURE.md) (founding principles).
 >
-> Unlike some multi-package Node trees, **Helm is a real monorepo**: one git repo, one
+> Unlike some multi-package Node trees, **Quickthorn is a real monorepo**: one git repo, one
 > Cargo workspace, atomic API evolution across core and frontends.
 
 ---
@@ -12,22 +12,22 @@
 ## 1. Workspace monorepo
 
 ```
-helm/
+quickthorn/
 ├── docs/                      ← architecture, guides, ADRs, agent index
 │   └── adr/
 ├── crates/
-│   ├── helm-api               ← frontend API types (commands, queries, events)
-│   ├── helm-core              ← session, commands, listing, keymaps, config
-│   ├── helm-vfs               ← VfsProvider + providers
-│   ├── helm-ops               ← operation engine
-│   ├── helm-platform          ← OS-specific integration
-│   ├── helm-vcs               ← Git and SVN through the installed clients
-│   └── helm-testkit           ← FakeVfs, fault injection, fixtures
+│   ├── quickthorn-api               ← frontend API types (commands, queries, events)
+│   ├── quickthorn-core              ← session, commands, listing, keymaps, config
+│   ├── quickthorn-vfs               ← VfsProvider + providers
+│   ├── quickthorn-ops               ← operation engine
+│   ├── quickthorn-platform          ← OS-specific integration
+│   ├── quickthorn-vcs               ← Git and SVN through the installed clients
+│   └── quickthorn-testkit           ← FakeVfs, fault injection, fixtures
 ├── apps/
-│   ├── helm-cli               ← headless client (tests, benches, scripting)
-│   ├── helm-desktop           ← Tauri + SolidJS desktop app
-│   ├── helm-elevate           ← one-shot helper for administrator retry
-│   └── helm-tui               ← ratatui terminal app
+│   ├── quickthorn-cli               ← headless client (tests, benches, scripting)
+│   ├── quickthorn-desktop           ← Tauri + SolidJS desktop app
+│   ├── quickthorn-elevate           ← one-shot helper for administrator retry
+│   └── quickthorn-tui               ← ratatui terminal app
 ├── fixtures/                  ← shared fixture data (e.g. phase0 samples)
 ├── openspec/                  ← specs/ + changes/ (+ archive/)
 ├── AGENTS.md                  ← canonical agent instructions
@@ -38,7 +38,7 @@ helm/
 
 **Why one workspace:** the frontend API evolves atomically — a core change and every
 consumer adaptation land in one reviewable change; one CI pipeline enforces budgets and
-coverage; `helm-testkit` and fixtures are shared without publishing ceremony. The
+coverage; `quickthorn-testkit` and fixtures are shared without publishing ceremony. The
 versioned API preserves the *option* to split a frontend later (ARCHITECTURE decision 10).
 
 ### When we'd revisit
@@ -63,24 +63,24 @@ cargo fmt
 
 ```bash
 # Package-scoped tests (prefer while iterating)
-cargo test -p helm-core
-cargo test -p helm-vfs
-cargo test -p helm-cli
+cargo test -p quickthorn-core
+cargo test -p quickthorn-vfs
+cargo test -p quickthorn-cli
 
 # Run the headless CLI
-cargo run -p helm-cli -- --help
-cargo run -p helm-cli -- ls <path-or-fixture>   # as implemented
+cargo run -p quickthorn-cli -- --help
+cargo run -p quickthorn-cli -- ls <path-or-fixture>   # as implemented
 
 # Coverage (matches CI gates)
-cargo llvm-cov -p helm-core --fail-under-lines 90 --summary-only
-cargo llvm-cov -p helm-vfs --fail-under-lines 90 --summary-only
-cargo llvm-cov -p helm-ops --fail-under-lines 90 --summary-only
-cargo llvm-cov -p helm-platform --fail-under-lines 80 --summary-only
+cargo llvm-cov -p quickthorn-core --fail-under-lines 90 --summary-only
+cargo llvm-cov -p quickthorn-vfs --fail-under-lines 90 --summary-only
+cargo llvm-cov -p quickthorn-ops --fail-under-lines 90 --summary-only
+cargo llvm-cov -p quickthorn-platform --fail-under-lines 80 --summary-only
 ```
 
-Set `HELM_REQUIRE_SVN_TESTS=1` to make the `helm-cli` SVN integration test fail if `svn` or `svnadmin` is missing. Without it, the test skips when either tool is missing.
+Set `QUICKTHORN_REQUIRE_SVN_TESTS=1` to make the `quickthorn-cli` SVN integration test fail if `svn` or `svnadmin` is missing. Without it, the test skips when either tool is missing.
 
-The desktop frontend has its own npm project in `apps/helm-desktop/frontend`
+The desktop frontend has its own npm project in `apps/quickthorn-desktop/frontend`
 (`npm run typecheck`, `npm test`, `npm run build`).
 
 ### CI
@@ -88,7 +88,7 @@ The desktop frontend has its own npm project in `apps/helm-desktop/frontend`
 `.github/workflows/ci.yml` starts only by hand for now; its push and pull-request
 triggers are commented out. It covers Linux, Windows, and macOS: `fmt --check`, clippy
 `-D warnings`, `cargo test --workspace` (minus the coverage-gated crates, whose
-suites run once inside their gate), and per-crate coverage gates. `helm-tui` has
+suites run once inside their gate), and per-crate coverage gates. `quickthorn-tui` has
 no coverage floor.
 
 ### Local VM safeguards
@@ -100,8 +100,8 @@ wait before starting a retry. A yielded or timed-out tool call can leave its
 process tree running. Keep local builds to two workers and tests to two threads:
 
 ```powershell
-cargo test -p helm-core --jobs 2 -- --test-threads=2
-cargo clippy -p helm-core --jobs 2 --all-targets -- -D warnings
+cargo test -p quickthorn-core --jobs 2 -- --test-threads=2
+cargo clippy -p quickthorn-core --jobs 2 --all-targets -- -D warnings
 ```
 
 For persistent machine-local defaults, merge the following into the user's
@@ -143,17 +143,17 @@ When Linux verification was requested and the limits are active, run it from Git
 Bash on the current working tree, uncommitted changes included:
 
 ```bash
-scripts/check-linux.sh                    # helm-platform, helm-vfs, helm-ops tests, then Clippy
-scripts/check-linux.sh helm-ops folders_  # only matching tests of one crate, no Clippy
+scripts/check-linux.sh                    # quickthorn-platform, quickthorn-vfs, quickthorn-ops tests, then Clippy
+scripts/check-linux.sh quickthorn-ops folders_  # only matching tests of one crate, no Clippy
 ```
 
 It refuses to start while WSL sees every processor, builds with two workers and
 stops a hung run after 45 minutes. Its copy and build output stay in
-`~/.cache/helm-linux-check` inside WSL, so only the first run compiles
+`~/.cache/quickthorn-linux-check` inside WSL, so only the first run compiles
 everything; delete that folder to get the space back. Do not compile on Windows
 at the same time.
 
-These safeguards follow the 2026-11-05 host investigation: overlapping Helm test
+These safeguards follow the 2026-11-05 host investigation: overlapping Quickthorn test
 and Clippy commands in WSL traced to the Codex app server inside T3 Code, working
 on `favorite-dynamic-targets`. WSL exposed all twelve CPUs, while Windows CPU
 samples reached 88–98%; there was no observed Linux swap use or OOM event. Cargo
@@ -176,7 +176,7 @@ verification concurrency, but did not establish the cause of the earlier freeze.
 
 - **One change = one coherent outcome.** Don’t mix unrelated crate refactors with an
   unrelated CLI feature in one commit just because they happened together.
-- **Cross-cutting changes are one change.** When `helm-api` or VFS/listing semantics
+- **Cross-cutting changes are one change.** When `quickthorn-api` or VFS/listing semantics
   change, update core, CLI, desktop, TUI, tests, and snapshots together — see
   [../AGENTS.md](../AGENTS.md) § Ecosystem impact.
 - **Agents commit their work; they do not push** unless the user explicitly asks, or a
@@ -190,9 +190,9 @@ verification concurrency, but did not establish the cause of the earlier freeze.
 ## 5. Things to NOT do
 
 - ✗ **Don’t add a second package manager workspace** (npm/pnpm) at the repo root without
-  an ADR — the SolidJS app keeps its own under `apps/helm-desktop/frontend`.
-- ✗ **Don’t let frontends depend on `helm-core` internals** — speak `helm-api` only.
-- ✗ **Don’t put `#[cfg(target_os)]` outside `helm-platform`.**
+  an ADR — the SolidJS app keeps its own under `apps/quickthorn-desktop/frontend`.
+- ✗ **Don’t let frontends depend on `quickthorn-core` internals** — speak `quickthorn-api` only.
+- ✗ **Don’t put `#[cfg(target_os)]` outside `quickthorn-platform`.**
 - ✗ **Don’t serialize unbounded listings** over the desktop IPC bridge.
 - ✗ **Don’t commit secrets** or local env overlays.
 - ✗ **Don’t lower coverage gates** to greenwash empty crates; exemptions are temporary
@@ -204,6 +204,6 @@ verification concurrency, but did not establish the cause of the earlier freeze.
 
 - **One Cargo workspace monorepo:** crates under `crates/`, apps under `apps/`.
 - Build/test/lint from the **root** with `cargo … --workspace` or `-p <name>`.
-- **`helm-cli` is the product loop**: a feature it cannot drive is not finished.
+- **`quickthorn-cli` is the product loop**: a feature it cannot drive is not finished.
 - Cross-cutting API/VFS changes update every consumer in one go.
 - Substantial work flows through **OpenSpec**; decisions per [decisions.md](decisions.md).

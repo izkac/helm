@@ -29,7 +29,7 @@ regression. Implementation begins with failing tests for the reported cases.
 query/results layout, Advanced, running/stopped/empty/error states, a remote
 root, and the fed pane's **Close results → normal folder** transition.
 Controls manipulate synthetic fixtures only. These are proposed compositions,
-not screenshots of Helm or approved replacements for the desktop references.
+not screenshots of Quickthorn or approved replacements for the desktop references.
 
 At a 1280×800 client viewport, use a roughly 1080×700 dialog with a 300px
 criteria column and a flexible results region. Match the refresh's existing
@@ -182,7 +182,7 @@ The user requested the **design and interactive preview first**. The
 [competitor comparison](FIND-RESEARCH.md) records the supplied Total Commander
 screenshots, five other references, priorities and deliberate deferrals.
 This expands order 8a from presentation and lifecycle work into a planned
-search-capability change. It does not implement those features in Helm.
+search-capability change. It does not implement those features in Quickthorn.
 Earlier preservation requirements mean retaining existing behavior by default,
 not restricting the new design to the old argument set.
 
@@ -300,7 +300,7 @@ and saved-name conflicts are interactive states rather than extra static screens
 The preview uses a fixed fixture date and simplified browser text matching; it
 cannot serve as a reference implementation of core regex, timezones or traversal.
 
-Implement through `helm-core`, `helm-api`, CLI, desktop and TUI consumers together.
+Implement through `quickthorn-core`, `quickthorn-api`, CLI, desktop and TUI consumers together.
 Add CLI product loops for multi-root deduplication/exclusion, saved round-trip,
 negative text with a read failure, and refine/sort/page/jump retaining hit identity.
 Use FakeVfs counters to prove excluded folders were never listed and preview /

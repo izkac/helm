@@ -3,7 +3,7 @@
 ## Developer Storage on Windows
 
 Run `node scripts/ci/developer-storage-bench.mjs 200000` with the debug
-`helm-cli` on PATH. The script creates an isolated project, old 4 KiB
+`quickthorn-cli` on PATH. The script creates an isolated project, old 4 KiB
 incremental files and a separate manual policy. It times preview, confirmation
 to first file removal, concurrent status and the complete confirmation.
 It checks that the project manifest survives and removes only its own fixture.
@@ -54,9 +54,9 @@ were taken on the metal, not in a virtual machine.** Both matter; see
 
 ## Full results
 
-`helm-cli bench --entries N`, release build, **7 separate invocations** per size (the subcommand takes one sample per run; the min/median below are across invocations), warm OS cache
+`quickthorn-cli bench --entries N`, release build, **7 separate invocations** per size (the subcommand takes one sample per run; the min/median below are across invocations), warm OS cache
 (the subcommand does an untimed warm-up enumeration before the timed one).
-Fixture: `helm_testkit::materialize_stress_tree` (`stress_{i:06}.dat`, flat).
+Fixture: `quickthorn_testkit::materialize_stress_tree` (`stress_{i:06}.dat`, flat).
 
 | entries | enumerate min / median | re-sort min / median | filter-keystroke min / median |
 |---------|------------------------|----------------------|-------------------------------|
@@ -109,12 +109,12 @@ is what actually pins that.
   filtered vs 46 ms unfiltered, growing 2.0–2.1× per doubling, the same as the
   unfiltered path. Note that neither `enumerate` nor `filter-keystroke` measures
   this — `filter-keystroke` filters an already-settled table. The guard is a
-  deterministic counter test in `helm-core` (`filtered_enumeration_scaling`),
+  deterministic counter test in `quickthorn-core` (`filtered_enumeration_scaling`),
   not a timing threshold.
 
 ### Measurement only: the `newest-file` landing
 
-`helm-cli bench --newest-file` times the one pass the favorite-places `newest-file` landing makes over a settled
+`quickthorn-cli bench --newest-file` times the one pass the favorite-places `newest-file` landing makes over a settled
 listing (`ListingTable::newest_file_in_view`, not the listing build) against a 30 ms target at 100 000 entries. It is
 **not** one of the three budgeted metrics above: `bench --check` does not run it and it cannot fail the process on a
 slow number. It does fail if the pass picks the wrong file or compares a different number of rows than the view holds.
@@ -123,14 +123,14 @@ Numbers and hardware are recorded in
 
 ## Small-file transfer
 
-Run `helm-cli bench --small-files --entries 10000 --iterations 3 --check` in a
+Run `quickthorn-cli bench --small-files --entries 10000 --iterations 3 --check` in a
 release build. `--small-files-root <existing-parent>` places the benchmark's
 fresh, owned temporary tree on the intended volume. Only that temporary tree is
 removed on completion. Each file contains 5,000 deterministic bytes; every output
 is compared in full. Fixture creation and verification are outside the timer;
 durable acceptance, planning and execution are inside it.
 
-The strict floor is **705 files/s**, with `HELM_BENCH_MULTIPLIER` dividing that
+The strict floor is **705 files/s**, with `QUICKTHORN_BENCH_MULTIPLIER` dividing that
 floor for shared runners (3 in CI). Checking requires at least 10,000 files and
 three samples. The fastest elapsed sample judges the gate; JSON also reports
 the median, maximum and individual durations. This supplements the existing
@@ -139,7 +139,7 @@ listing gate and leaves the large-file copy ratio unchanged.
 The main row measures the unlimited copy against the existing throughput
 floor. Each benchmark also runs one copy of the same fixture with staged
 read-back verification. The JSON `verify_on` row reports elapsed seconds, files
-per second and how many files Helm verified. Only the unlimited row is checked
+per second and how many files Quickthorn verified. Only the unlimited row is checked
 against the throughput floor.
 
 Calibration on 2026-11-18: Windows / VMware, 12 logical processors, native NTFS.
@@ -160,7 +160,7 @@ recovered work; they do not compare elapsed time.
 
 ## Space usage
 
-Run `helm-cli bench --space-usage` in a release build to measure the retained
+Run `quickthorn-cli bench --space-usage` in a release build to measure the retained
 folder space-usage scan (`select.calculate_all_dir_sizes`, `WORKERS = 2`,
 `ListOptions { max_workers: Some(0) }`) on two fresh local temporary trees:
 
@@ -186,7 +186,7 @@ Measured on 2026-12-02 (Windows NTFS development VM, release build, `WORKERS = 2
 virtualized NTFS) without starving interactive pane listings, so the worker
 count stays at 2.
 
-Post-change `HELM_BENCH_MULTIPLIER=3 helm-cli bench --check` on the same VM
+Post-change `QUICKTHORN_BENCH_MULTIPLIER=3 quickthorn-cli bench --check` on the same VM
 compared against the pre-change baseline (`openspec/changes/space-usage/bench-baseline.txt`):
 
 | Metric (100 000 entries, release, ×3 VM multiplier) | Pre-change baseline | Post-change | Gate |
@@ -197,7 +197,7 @@ compared against the pre-change baseline (`openspec/changes/space-usage/bench-ba
 
 ## Folder tree
 
-Run `helm-cli bench --folder-tree` in a release build. The scenario builds a
+Run `quickthorn-cli bench --folder-tree` in a release build. The scenario builds a
 temporary local directory with 100,000 files and 2,000 direct subfolders, plus
 a separate 12-level branch. It times `tree.expand` through load completion,
 the first 256-row tree query, and navigation to the deep path through tree
@@ -224,7 +224,7 @@ to the standalone `ListingSession` path.
 | 12-level reveal time | 21.162 ms |
 | Pane listing time and landed entries, tree off | 150.986 ms, 102,000 entries |
 | Pane listing time and landed entries, shared tree | 150.442 ms, 102,000 entries |
-| `HELM_BENCH_MULTIPLIER=3 helm-cli bench --check` | pass: enumerate 204.865 ms (≤ 450 ms), re-sort 6.524 ms (≤ 150 ms), filter-keystroke 6.937 ms (≤ 90 ms) |
+| `QUICKTHORN_BENCH_MULTIPLIER=3 quickthorn-cli bench --check` | pass: enumerate 204.865 ms (≤ 450 ms), re-sort 6.524 ms (≤ 150 ms), filter-keystroke 6.937 ms (≤ 90 ms) |
 
 The shared tree does not change pane listing time: both runs land in about 151 ms.
 
@@ -236,12 +236,12 @@ matches, so every row checks the full rule list. Fixture setup, rule
 compilation and the check that all 200 rows carry the expected slot and rule ID
 are outside the timer.
 
-Seven release invocations of `helm-cli bench --entries 0` on 2026-12-05
+Seven release invocations of `quickthorn-cli bench --entries 0` on 2026-12-05
 (Windows 10 VMware guest, 8 vCPUs on a Xeon E5-2680 v4, rustc 1.95.0)
 measured **1.649 ms minimum**, **1.699 ms median**, and **2.425 ms maximum**
 for the colour window. The fixture size for this metric stays at 200 rows.
 The **5 ms** strict budget leaves about 3× headroom over the fastest sample.
-The full release `HELM_BENCH_MULTIPLIER=3 helm-cli bench --check` run passed
+The full release `QUICKTHORN_BENCH_MULTIPLIER=3 quickthorn-cli bench --check` run passed
 all six budgets, with a colour window of **1.672 ms** against the 15 ms VM gate.
 
 ## History filter
@@ -265,12 +265,12 @@ has problems.
 Each finished job keeps its History filter paths (first source, destination,
 recorded failed items) lower-cased in one string, built when the job settles
 or is recovered. A path filter compares bytes against that string and builds
-nothing per query; a counting test in `helm-ops` (`history_search_tests`)
+nothing per query; a counting test in `quickthorn-ops` (`history_search_tests`)
 guards that. By estimate (not measured), the string costs roughly
 100–250 bytes per job for typical paths, about 10–25 MB for 100,000 jobs,
 plus about two paths per recorded failed item.
 
-Seven release invocations of `helm-cli bench` on 2026-12-06 (Windows 10
+Seven release invocations of `quickthorn-cli bench` on 2026-12-06 (Windows 10
 VMware guest, 8 vCPUs on a Xeon E5-2680 v4, 24 GiB RAM, rustc 1.95.0):
 
 | Metric | Min | Median | Max | Strict budget |
@@ -283,13 +283,13 @@ metrics use the §3 30 ms type-to-filter budget. Before the paths were kept
 per job, the path filter rebuilt and lower-cased every path per query and
 measured 80–92 ms on the same VM.
 
-`HELM_BENCH_MULTIPLIER=3 helm-cli bench --check` (release, same VM and day)
+`QUICKTHORN_BENCH_MULTIPLIER=3 quickthorn-cli bench --check` (release, same VM and day)
 passed all eight budgets: `history-filter-path` 21.812 ms (≤ 90 ms),
 `history-filter-status` 10.020 ms (≤ 90 ms).
 
 ## Trash inventory
 
-Run `helm-cli bench trash-inventory` in a release build (requires the default
+Run `quickthorn-cli bench trash-inventory` in a release build (requires the default
 `dev-fixtures` feature). The scenario seeds a deterministic 150,000-item
 in-memory `FakeTrash` inventory (`TrashFixture::stress(150_000, 42)`), opens a
 Trash tab through `Workspace`, verifies the 100,000-item retention bound
@@ -299,7 +299,7 @@ start / middle / tail, and substring filtering (`dir_07`, 1,536 hits). Like
 `--folder-tree` and `--space-usage`, this is a measurement rather than a
 `bench --check` wall-clock gate; structural invariants (retention cap,
 `WindowLenExceeded`, zero trash I/O on ordinary listings) are asserted in
-`helm-core` integration tests.
+`quickthorn-core` integration tests.
 
 2026-12-06, Windows development VM, release build, one sample (`items = 150,000`, `seed = 42`):
 
@@ -351,7 +351,7 @@ Rules that produced the numbers above, and that a re-calibration should follow:
    change's history was established that way, not by comparing yesterday's
    number to today's.
 3. **Use Criterion for confidence intervals** when the question is "did this
-   change help": `cargo bench -p helm-core --bench listing -- --save-baseline X`
+   change help": `cargo bench -p quickthorn-core --bench listing -- --save-baseline X`
    then `-- --baseline X`. It reports a percentage change with a CI and a
    p-value.
 4. **Prefer a counter to a stopwatch for regression guards.** Anything asserted
@@ -361,14 +361,14 @@ Rules that produced the numbers above, and that a re-calibration should follow:
 
 ## CI enforcement
 
-`helm-cli bench --check` is the gate. It runs the three Phase 1 measurements,
+`quickthorn-cli bench --check` is the gate. It runs the three Phase 1 measurements,
 two listing measurements with Git enabled, the file-colour window measurement and
 the two [History filter](#history-filter) measurements.
 It reports the fastest of three
 samples for each metric and exits non-zero if any exceeds its budget ×
-`HELM_BENCH_MULTIPLIER`.
+`QUICKTHORN_BENCH_MULTIPLIER`.
 
-With Git on `PATH`, run `cargo run --release -p helm-cli -- bench --check`.
+With Git on `PATH`, run `cargo run --release -p quickthorn-cli -- bench --check`.
 The Git measurements reuse the warm 100,000-file fixture in a temporary Git
 worktree with one staged-and-modified file and two untracked files. Git ignores
 the other files, which still count toward the listing. Each sample opens a
@@ -379,7 +379,7 @@ the listing completes are outside the measurements.
 
 On 2026-12-04, a Windows 10 VMware guest (8 vCPUs on a Xeon E5-2680 v4,
 24 GiB RAM, NTFS on C:, rustc 1.95.0) reported the following release results
-for 100,000 files. The gate used `HELM_BENCH_MULTIPLIER=3`.
+for 100,000 files. The gate used `QUICKTHORN_BENCH_MULTIPLIER=3`.
 
 | Metric | Fastest of three | Scaled budget |
 |---|---:|---:|
@@ -387,7 +387,7 @@ for 100,000 files. The gate used `HELM_BENCH_MULTIPLIER=3`.
 | `git-first-window` | 107.267 ms | 450 ms |
 | `git-enumerate` | 404.940 ms | 450 ms |
 
-`HELM_BENCH_MULTIPLIER` exists because GitHub-hosted runners are shared,
+`QUICKTHORN_BENCH_MULTIPLIER` exists because GitHub-hosted runners are shared,
 virtualised, and noisier than any developer machine; enforcing strict budgets
 there would produce a flaky red build, which trains people to ignore the
 benchmark — the failure mode a budget gate exists to prevent. The multiplier is
@@ -401,7 +401,7 @@ catastrophic regressions reliably, and this document catches slow drift.
 ## History
 
 The Phase-1 budgets were written before any real-hardware measurement existed.
-They were first measured against a real filesystem only when `helm-cli bench`
+They were first measured against a real filesystem only when `quickthorn-cli bench`
 landed (task 6.4), which immediately exposed that enumeration was O(n²) —
 100 000 entries projected to **tens of minutes** (36–68 min depending on which datapoint the quadratic is extrapolated from) against a 150 ms budget,
 with every test passing. Five tasks (§7 of the change's task list) took it to
@@ -421,7 +421,7 @@ deferred until this data existed. With 2.5×/2.8×/6.9× headroom, they stand.
 
 ## Dynamic favorites measurement (2026-11-07)
 
-`helm-cli bench --dynamic-targets` is a separate measurement. It does not join
+`quickthorn-cli bench --dynamic-targets` is a separate measurement. It does not join
 `bench --check`, and the 150 / 50 / 30 ms Phase-1 budgets above are unchanged.
 
 On the recorded Windows VMware guest, release profile, 100,000 directory

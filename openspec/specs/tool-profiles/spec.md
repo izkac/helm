@@ -7,7 +7,7 @@ Describe how a tool uses folders as data only: environment variables that resolv
 
 ### Requirement: Profiles are data
 
-A tool profile SHALL be a versioned TOML file with an id, optional detection file names, environment values and folder labels. Users SHALL be able to add a profile or replace a bundled one by id without a Helm release. Only profiles the user activates SHALL contribute environment values.
+A tool profile SHALL be a versioned TOML file with an id, optional detection file names, environment values and folder labels. Users SHALL be able to add a profile or replace a bundled one by id without a Quickthorn release. Only profiles the user activates SHALL contribute environment values.
 
 #### Scenario: User adds a tool
 
@@ -35,7 +35,7 @@ Profiles SHALL NOT contain programs, arguments or hooks; unknown keys SHALL reje
 
 ### Requirement: Profiles are managed from the CLI
 
-`helm-cli managed profiles list` SHALL show every available profile with its description, whether it is active and whether its tool was detected in the given folder. With `--repo`, it SHALL show the profile's advisory folder labels with resolved paths, kinds and existence. These labels SHALL grant no authority over folders. `enable` and `disable` SHALL change the active list with `--json` and `--dry-run` support.
+`quickthorn-cli managed profiles list` SHALL show every available profile with its description, whether it is active and whether its tool was detected in the given folder. With `--repo`, it SHALL show the profile's advisory folder labels with resolved paths, kinds and existence. These labels SHALL grant no authority over folders. `enable` and `disable` SHALL change the active list with `--json` and `--dry-run` support.
 
 #### Scenario: Enable a detected tool
 

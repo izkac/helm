@@ -1,4 +1,4 @@
-# Helm — V2 Plan: The GUI Excellence Release
+# Quickthorn — V2 Plan: The GUI Excellence Release
 
 **Status:** Historical plan (2026-08-02). For current work see [roadmap.md](roadmap.md).
 It was written against `design/gui-redesign`, which is not in this repository.
@@ -9,7 +9,7 @@ only when every MVP exit criterion is green, and it does not redefine MVP scope.
 
 ## 1. What V2 is
 
-**V2 takes Helm's desktop and terminal GUIs from usable to top-notch — state-of-the-art
+**V2 takes Quickthorn's desktop and terminal GUIs from usable to top-notch — state-of-the-art
 UX, excellent discoverability, beautiful aesthetics — without adding any new core
 subsystem.**
 
@@ -19,7 +19,7 @@ frontends (desktop and TUI) feel like one product, and the whole thing looks lik
 was designed in 2026, not inherited from 1996.
 
 V2 is an **engineering-and-design release, not a feature-subsystem release.** The
-flagship subsystems (Helm Index, Ask Helm, Rules, Helm Send, cloud providers,
+flagship subsystems (Quickthorn Index, Ask Quickthorn, Rules, Quickthorn Send, cloud providers,
 sync/compare, tags) are V3+ material, one flagship per release (see §7).
 
 ---
@@ -33,17 +33,17 @@ slice below; changing one requires amending this plan.
 |---|---|---|
 | D1 | V2 is strictly post-MVP; MVP ships first on its existing exit criteria | Folding remaining MVP scope into V2 |
 | D2 | V2 = GUI excellence only; flagship subsystems deferred to V3+, one per release | Bundling a flagship into V2 |
-| D3 | Ask Helm (NL command layer) is **out of V2** — spike-first when its version comes | Committing it to V2 unspiked |
+| D3 | Ask Quickthorn (NL command layer) is **out of V2** — spike-first when its version comes | Committing it to V2 unspiked |
 | D4 | The V2 quality bar covers **both** frontends | Desktop-only polish |
-| D5 | `helm-tui` v1 (MVP-PLAN §6.1, "post-MVP release #1") **merges into V2** — one release, both frontends excellent | Shipping TUI v1 as its own release first |
+| D5 | `quickthorn-tui` v1 (MVP-PLAN §6.1, "post-MVP release #1") **merges into V2** — one release, both frontends excellent | Shipping TUI v1 as its own release first |
 | D6 | Remaining MVP work is a hard prerequisite; the Phase-5/6 deferred chrome (viewer window, quick-view overlay, find-results UI, multi-rename dialog, connection manager UI) is **V2 scope**, per the deferral notes in MVP-PLAN | Pulling deferred chrome back into MVP |
 | D7 | V2 includes a real **visual-identity pass**: icon set, density modes, motion budget, themes — not just polish of the current look | Engineering-only release with taste (Option A) |
-| D8 | **Night Helm is not sacred** — it enters the identity exploration as a candidate and can lose | Treating the current theme as fixed |
+| D8 | **Night Quickthorn is not sacred** — it enters the identity exploration as a candidate and can lose | Treating the current theme as fixed |
 | D9 | Slice order: **a → b → c → d** (§4). Identity pass last so it designs for both frontends at once | Identity-first (would restyle chrome twice) |
 | D10 | No GPU hardware is available (dev is all-VM). Perf gating during V2 is **relative** (regression vs. recorded VM baseline); closing R9 on real hardware is a **V2 release-blocking gate** (§5) | Asserting absolute 60 fps on a software rasteriser — an always-red gate gets ignored |
 | D11 | V2 is **one release**; slices are internal checkpoints. Public pre-releases allowed | Shipping each slice as its own release |
 | D12 | Chrome verdicts: **function-key bar ships, on by default, hideable** (TC precedent; renders the command registry). **No permanent app bar** — menu access (Settings/Help/Themes) lives at the right end of the fn-bar, in the palette, and on F1. *(Superseded 2026-09-08 by `workspace-shell-redesign`: the app-owned toolbar landed, and Settings/Help/Themes and Find moved into it so they survive a hidden shortcut bar. The palette and F1 routes are unchanged.)* **In-app DnD committed; drag-out-to-OS best-effort** per risk R3 | Always-on app bar + hamburger; guaranteed OS drag-out |
-| D13 | **Explicitly OUT of V2** (scope-creep guard, R7): Ask Helm, Helm Index, Rules, Helm Send, cloud providers, sync/compare, tags & collections, drag-out-to-OS guarantees, plugin API, internal editor, any new core subsystem | — |
+| D13 | **Explicitly OUT of V2** (scope-creep guard, R7): Ask Quickthorn, Quickthorn Index, Rules, Quickthorn Send, cloud providers, sync/compare, tags & collections, drag-out-to-OS guarantees, plugin API, internal editor, any new core subsystem | — |
 
 **Amendment A1 (2026-08-06): D6 reversed.** The 2026-08-05 checklist reconciliation
 ([MVP-PLAN §5](MVP-PLAN.md)) surfaced the circularity D6 created: four MVP checklist items
@@ -65,8 +65,8 @@ gate exactly as stated.
 |---|---|
 | **V2-a — Deferred chrome (desktop)** — *moved to MVP as Phase 7 slice 7-iii (amendment A1)* | F3 viewer window; Ctrl+Q quick-view overlay; Alt+F7 find-results panel; Ctrl+M multi-rename dialog; connection manager UI |
 | **V2-b — Discoverability layer (desktop)** | Mouse completeness (click/double-click/Ctrl-Shift select rows, clickable + closable tabs, draggable splitter); function-key bar (D12); column headers with click-to-sort; breadcrumb path bar; location strip (Locations made visible); quick-filter bar; context menu from the command registry; in-app drag & drop; help overlay generated from the live keymap (F1) |
-| **V2-c — helm-tui v1** | Viewer, search UI, connection manager, quick filter, theming within terminal constraints, job panel / progress strip; packaged as a single static binary |
-| **V2-d — Visual identity + polish** | Timeboxed design exploration (2–3 candidates incl. Night Helm; icon-set style; density; motion) → implement the winner on both frontends; motion/micro-interaction pass within the no-motion-on-rows rule; soak |
+| **V2-c — quickthorn-tui v1** | Viewer, search UI, connection manager, quick filter, theming within terminal constraints, job panel / progress strip; packaged as a single static binary |
+| **V2-d — Visual identity + polish** | Timeboxed design exploration (2–3 candidates incl. Night Quickthorn; icon-set style; density; motion) → implement the winner on both frontends; motion/micro-interaction pass within the no-motion-on-rows rule; soak |
 
 ### Out of V2
 
@@ -97,7 +97,7 @@ it). The cheapest possible start, and it exercises the bridge before V2-b leans 
   status, TOFU prompt surface).
 
 **Exit:** every Phase-5/6 workflow completable in the desktop UI; Playwright coverage
-for each; P2 untouched (all still drivable via `helm-cli`); no product logic above
+for each; P2 untouched (all still drivable via `quickthorn-cli`); no product logic above
 `bridge.rs` (existing bridge-purity test stays green).
 
 ### V2-b — Discoverability layer (desktop)
@@ -137,12 +137,12 @@ find) completable **mouse-only and keyboard-only** in the Playwright suite; ever
 command discoverable via at least two surfaces (palette, fn-bar, context menu, help);
 contrast and no-row-motion CI gates stay green.
 
-### V2-c — helm-tui v1
+### V2-c — quickthorn-tui v1
 
 The Phase-3½ skeleton grown to a full daily driver (MVP-PLAN §6.1 scope, merged per
 D5): viewer, search UI, connection manager, quick filter, theming within terminal
 constraints, job panel / progress strip. Single static binary packaging
-(`cargo install helm-tui`, scp-able to a NAS).
+(`cargo install quickthorn-tui`, scp-able to a NAS).
 
 **Foundation, viewer, search, palette, and connections complete (2026-08-13).** The shipped shell
 now has four semantic themes, responsive dual-pane (≥80 columns), active-only (<80), and
@@ -183,7 +183,7 @@ same core code paths as desktop; terminal keymap variant honored.
 - Timeboxed exploration (precedent: `design/signature-theme/`): 2–3 full-identity
   candidates as HTML mockups — palette, icon-set style (hand-drawn consistent set vs.
   adopting an open set, decided in the exploration), density modes, motion language.
-  Night Helm enters as a candidate (D8). User picks.
+  Night Quickthorn enters as a candidate (D8). User picks.
 - Implement the winner across desktop **and** TUI (as far as terminal constraints
   allow); tokens stay role-named; theme system extends, doesn't fork.
 - Motion/micro-interaction pass within the existing budget (chrome only; the
@@ -200,7 +200,7 @@ cut (packaging per MVP Phase 7 pipeline).
 - **P1–P4 hold unchanged.** Budgets, headless-drivability, TC keymap, regression
   contract. New UI surfaces are projections of existing core state over the bridge.
 - **Relative perf gating (D10).** During V2, UI perf is gated as *regression vs. a
-  recorded VM baseline*, not absolute fps — the `HELM_UI_AUTORUN=1` instrument already
+  recorded VM baseline*, not absolute fps — the `QUICKTHORN_UI_AUTORUN=1` instrument already
   measures; V2 adds baseline-compare.
 - **R9 closure is release-blocking.** Before V2 ships, the frame budget must be
   verified on real GPUs (bare-metal Linux, X11 + Wayland, Intel/AMD/NVIDIA). Options
@@ -235,8 +235,8 @@ cut (packaging per MVP Phase 7 pipeline).
 ## 7. Post-V2 horizon (unchanged in substance)
 
 MVP-PLAN §6 survives, minus §6.1 (absorbed into V2-c per D5). Ranked candidates for
-V3+, **one flagship per release** (D2): Helm Index (cross-location search/analytics) →
-Ask Helm (spike-first, D3) → Rules (watched-folder automation) → Helm Send (LAN
+V3+, **one flagship per release** (D2): Quickthorn Index (cross-location search/analytics) →
+Ask Quickthorn (spike-first, D3) → Rules (watched-folder automation) → Quickthorn Send (LAN
 transfer) → remote core over SSH (ADR-0004) → sync/compare → cloud providers →
 tags/collections → portable mode. Each gets its own grilling and plan when its time
 comes.

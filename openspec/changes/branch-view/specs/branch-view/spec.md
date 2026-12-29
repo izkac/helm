@@ -5,7 +5,7 @@ Provides Total Commander-style flattened recursive directory browsing (`Ctrl+B` 
 ## ADDED Requirements
 
 ### Requirement: Branch View flattens descendant files into a bounded tab overlay
-Helm SHALL expose `panel.branch_view_toggle` (rooted at the active tab's current directory) and `panel.branch_view_selected` (rooted at the currently selected subdirectories). Entering Branch View SHALL walk descendant files asynchronously off the listing path without following directory symlink cycles, exposing rows through bounded listing windows while preserving the tab's underlying folder route. Each row SHALL carry its exact `VPath` and `relative_path` from the branch root. Toggling `panel.branch_view_toggle` while active SHALL exit Branch View and restore the tab's underlying folder view.
+Quickthorn SHALL expose `panel.branch_view_toggle` (rooted at the active tab's current directory) and `panel.branch_view_selected` (rooted at the currently selected subdirectories). Entering Branch View SHALL walk descendant files asynchronously off the listing path without following directory symlink cycles, exposing rows through bounded listing windows while preserving the tab's underlying folder route. Each row SHALL carry its exact `VPath` and `relative_path` from the branch root. Toggling `panel.branch_view_toggle` while active SHALL exit Branch View and restore the tab's underlying folder view.
 
 #### Scenario: Ctrl+B lists files from nested subdirectories with relative paths
 - **WHEN** a folder `/proj` contains `top.txt`, `sub/a.txt`, and `sub/deep/b.txt`, and `panel.branch_view_toggle` is dispatched

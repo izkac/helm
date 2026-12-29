@@ -7,7 +7,7 @@ TBD - created by archiving change git-stage-and-worktrees. Update Purpose after 
 
 ### Requirement: Stage and unstage whole files
 
-Helm SHALL stage and unstage marked whole files in a local Git worktree through the installed Git and SHALL show the resulting state from a new scan. Helm SHALL NOT discard, commit or stage partial files.
+Quickthorn SHALL stage and unstage marked whole files in a local Git worktree through the installed Git and SHALL show the resulting state from a new scan. Quickthorn SHALL NOT discard, commit or stage partial files.
 
 #### Scenario: Stage marked files
 
@@ -22,11 +22,11 @@ Helm SHALL stage and unstage marked whole files in a local Git worktree through 
 #### Scenario: Git error
 
 - **WHEN** the index is locked by another process
-- **THEN** Helm reports Git's error with the affected files and changes nothing else
+- **THEN** Quickthorn reports Git's error with the affected files and changes nothing else
 
 ### Requirement: Overwriting staged edits needs confirmation
 
-Before staging files that have both staged and unstaged edits, Helm SHALL name those files and require confirmation, stating that their staged version will be replaced and that Helm cannot undo index changes.
+Before staging files that have both staged and unstaged edits, Quickthorn SHALL name those files and require confirmation, stating that their staged version will be replaced and that Quickthorn cannot undo index changes.
 
 #### Scenario: Declined confirmation
 

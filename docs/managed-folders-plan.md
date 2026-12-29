@@ -7,7 +7,7 @@ OpenSpec change; none of them is committed scope.
 
 Three models (Astra 6.2, Gemini 4 Neon and Muse Wonder Full 1.0) surveyed a real
 developer machine and brainstormed in two rounds. Round one designed a personal setup;
-round two turned it into a Helm feature for any user, OS and toolchain. This page records
+round two turned it into a Quickthorn feature for any user, OS and toolchain. This page records
 where they converged and how their disagreements were settled.
 
 The problem they found on the machine:
@@ -21,7 +21,7 @@ The problem they found on the machine:
 
 ## Product position
 
-Helm does not become a disk cleaner, a daemon or an agent runner. It manages only the
+Quickthorn does not become a disk cleaner, a daemon or an agent runner. It manages only the
 folders a user has explicitly placed under its care, and it treats them as ordinary
 folders that open in a pane.
 
@@ -37,9 +37,9 @@ folders that open in a pane.
 
 | Concept | What it is | Data or code |
 | ------- | ---------- | ------------ |
-| Root | A user-chosen local folder with a stable id and a mode: `observe` (report on what is there) or `allocate` (Helm creates folders in it). Roots must not overlap and must not be a volume root. | Data |
+| Root | A user-chosen local folder with a stable id and a mode: `observe` (report on what is there) or `allocate` (Quickthorn creates folders in it). Roots must not overlap and must not be a volume root. | Data |
 | Kind | A lifetime class with default retention and allowed actions. Built in: `tmp` 1 day, `scratch` 7 days, `worktree` 14 days, `evidence` 30 days, `cache` no age expiry. Users can add kinds. | Data |
-| Lease | `.helm-lease.json` in a managed folder: why it exists and how long to keep it. | Data (open format) |
+| Lease | `.quickthorn-lease.json` in a managed folder: why it exists and how long to keep it. | Data (open format) |
 | Profile | A data file that maps one tool's outputs and environment variables to roots and kinds (cargo, jest, playwright, uv, gradle, a new agent CLI). | Data |
 | Pin | Protects a folder until explicitly unpinned. | Data |
 | Plan | A saved list of exact folders, the action for each, the reasons and the expected space, tied to the config revision that produced it. | Derived |
@@ -48,7 +48,7 @@ folders that open in a pane.
 
 ## Configuration
 
-Files live in Helm's data directory beside `settings.toml`, with committed `.example`
+Files live in Quickthorn's data directory beside `settings.toml`, with committed `.example`
 files and a schema next to each loader. Every file has `version = 1`; unknown keys and
 malformed files are rejected before any action.
 
@@ -58,8 +58,8 @@ malformed files are rejected before any action.
 | User (portable) | `managed.toml` | Root ids, kinds, policy, selected profiles, pins |
 | Machine (not synced) | `managed.local.toml` | Root id → path on this machine |
 | User profiles | `profiles/<id>.toml` | Replace or add profiles by id |
-| Project | `<repo>/.helm/managed.toml` | Labels for folders inside the project |
-| Folder | `.helm-lease.json` | One folder's claim |
+| Project | `<repo>/.quickthorn/managed.toml` | Labels for folders inside the project |
+| Folder | `.quickthorn-lease.json` | One folder's claim |
 
 A root id with no path on this machine is dormant, not an error, so one `managed.toml`
 works on a Windows desktop and a Linux laptop.
@@ -67,7 +67,7 @@ works on a Windows desktop and a Linux laptop.
 **Lower scopes can only add protection.** A project file or a lease can label a folder,
 lengthen retention up to the policy limit, or pin. It can never shorten retention,
 enroll a root, authorise a move, set environment variables or name a program. A cloned
-repository can at most make Helm *report* on folders inside itself. Project files reuse
+repository can at most make Quickthorn *report* on folders inside itself. Project files reuse
 the `project-places` rules: nearest file only, repo-relative literal paths, no `..`, no
 links, bounded size. The report shows which file every effective rule came from.
 
@@ -98,9 +98,9 @@ The owner's Windows machine uses the same shape, with `managed.local.toml` mappi
 `scratch = 'C:\Dev\run'`, `caches = 'C:\Dev\cache'`, and profiles
 `["cargo", "sccache", "jest", "playwright", "pnpm", "uv"]`.
 
-## Extending Helm without code
+## Extending Quickthorn without code
 
-A profile is one data file. Adding a new ecosystem needs no Helm release:
+A profile is one data file. Adding a new ecosystem needs no Quickthorn release:
 
 ```toml
 version = 1
@@ -122,7 +122,7 @@ kind = "cache"
   hook. Pruning a cache with its own tool (for example `cargo sweep`) belongs in user
   commands (`commands.toml`), which are user-only.
 - No code plugins. The only code extension points are internal probe traits in
-  `helm-platform` (process, open file, VCS), reviewed under P4 and never user-loadable.
+  `quickthorn-platform` (process, open file, VCS), reviewed under P4 and never user-loadable.
 
 ## Safety checks
 
@@ -139,19 +139,19 @@ setting can switch them off; config may only add `never_touch` patterns.
 5. No open files. On Windows a failed rename proves this. On Linux and macOS a rename
    succeeds over open files, so the plan reports the check as `best_effort` there.
 6. Git: dirty, unmerged, unpushed or detached-unreachable worktrees are never moved.
-   Helm reports worktrees; it does not remove them.
+   Quickthorn reports worktrees; it does not remove them.
 
-Anything that cannot be checked stays visible in the report with its reason. Helm never
+Anything that cannot be checked stays visible in the report with its reason. Quickthorn never
 kills processes; it lists the ones holding files.
 
 ## The lease format
 
-An open, versioned JSON format that any tool or agent can write without Helm installed.
+An open, versioned JSON format that any tool or agent can write without Quickthorn installed.
 A JSON Schema ships in `docs/`.
 
 ```json
 {
-  "schema": "helm.lease/v1",
+  "schema": "quickthorn.lease/v1",
   "kind": "scratch",
   "producer": "pytest",
   "created": "2026-12-03T08:00:00Z",
@@ -172,11 +172,11 @@ A JSON Schema ships in `docs/`.
 - `retainUntil` is clamped between the kind's default retention and the policy limit. A producer's `pin` is honoured and
   flagged in reports, so over-pinning is visible.
 - Existing folders get a lease only through an explicit `adopt` with a chosen kind.
-  Helm never assigns an expiry to work whose owner is unknown.
+  Quickthorn never assigns an expiry to work whose owner is unknown.
 
 ## Surfaces
 
-`helm-cli managed` drives everything (P2); desktop and TUI are thin views over the same
+`quickthorn-cli managed` drives everything (P2); desktop and TUI are thin views over the same
 core.
 
 | Command | Does |
@@ -187,7 +187,7 @@ core.
 | `restore`, `purge` | Undo a quarantine; permanently delete quarantined folders (explicit) |
 | `new <kind> --why …` | Create a folder with its lease and print the path |
 | `env --shell pwsh\|bash\|zsh\|fish\|json` | Session folder plus profile environment for a shell or agent |
-| `exec -- <argv>` | Run a command with its own session folder; Helm records the exit and kills only its own child tree (Windows job object, POSIX process group) |
+| `exec -- <argv>` | Run a command with its own session folder; Quickthorn records the exit and kills only its own child tree (Windows job object, POSIX process group) |
 | `pin`, `unpin`, `adopt`, `close` | Protect, release, backfill a lease, mark a run finished |
 | `config show\|validate\|add-root\|remove-root\|set\|add-kind\|remove-kind` | Change configuration without editing files; `--json`, and `--dry-run` on every write |
 | `describe --json`, `profiles list\|enable\|disable` | Plain-language description of every setting; turn tools on and off |
@@ -199,10 +199,10 @@ binding changes.
 
 Settings follow [settings-ux.md](settings-ux.md) in full: a guided *Add a managed
 location* flow with a preview, plain words instead of root/kind/lease, inline validation
-with a fix, and labels shared with `describe --json`. LLM agents configure Helm for a
-person through `helm-cli` as described in [agent-settings-guide.md](agent-settings-guide.md).
+with a fix, and labels shared with `describe --json`. LLM agents configure Quickthorn for a
+person through `quickthorn-cli` as described in [agent-settings-guide.md](agent-settings-guide.md).
 
-**No daemon.** The scheduled job runs `managed plan` and writes a report; the next Helm
+**No daemon.** The scheduled job runs `managed plan` and writes a report; the next Quickthorn
 launch shows "N folders ready to quarantine". Unattended quarantine is opt-in per root
 and applies only to closed leases (`ended` set) that pass every check. Scheduled purge
 is opt-in per root and off by default.
@@ -211,11 +211,11 @@ is opt-in per root and off by default.
 
 Nothing in core is specific to one agent.
 
-1. **`helm-cli` on the path:** run `helm-cli managed env` at session start, or wrap the
-   command with `helm-cli managed exec`. `TMP`, `TEMP` and `TMPDIR` point to the session
+1. **`quickthorn-cli` on the path:** run `quickthorn-cli managed env` at session start, or wrap the
+   command with `quickthorn-cli managed exec`. `TMP`, `TEMP` and `TMPDIR` point to the session
    folder; profile variables are set.
 2. **Variables already set** by a parent shell, direnv or CI are honoured.
-3. **No Helm installed:** write `.helm-lease.json` directly; Helm picks it up later.
+3. **No Quickthorn installed:** write `.quickthorn-lease.json` directly; Quickthorn picks it up later.
 
 Docs ship shell helpers, a direnv snippet, example hooks for Claude Code, Codex and
 Cursor (documentation only), and an `AGENTS.md` block: no folders at filesystem roots,
@@ -231,11 +231,11 @@ use `managed new`, one agent per worktree, tests use the session temp folder.
 | 4 | Queued `apply` and Undo, with receipt-based restore, purge, and crash recovery | L | Shipped 2026-12-04 ([archive](../openspec/changes/archive/2026-12-04-managed-folder-quarantine/proposal.md), [ADR-0170](adr/0170-move-managed-folders-through-recoverable-quarantine.md)) |
 | 5 | Managed folders view in desktop and TUI | M | Archived 2026-12-05 ([archive](../openspec/changes/archive/2026-12-05-managed-folders-view/proposal.md), [ADR-0174](adr/0174-review-managed-folders-through-shared-operations.md)) |
 | 6 | `schedule` and the startup report notice (automatic opt-in quarantine & purge per root/type) | S | [managed-folders-schedule](../openspec/changes/archive/2026-12-07-managed-folders-schedule/proposal.md) |
-| 7 | `exec` supervised runs and project `.helm/managed.toml` | M | Shipped 2026-12-07 ([archive](../openspec/changes/archive/2026-12-07-managed-exec-and-project-rules/proposal.md), [ADR-0183](adr/0183-supervise-managed-exec-and-confine-project-rules.md)) |
+| 7 | `exec` supervised runs and project `.quickthorn/managed.toml` | M | Shipped 2026-12-07 ([archive](../openspec/changes/archive/2026-12-07-managed-exec-and-project-rules/proposal.md), [ADR-0183](adr/0183-supervise-managed-exec-and-confine-project-rules.md)) |
 | 8 | Unified single-root setup, automatic tool wiring, initial scan & move/link adoption, and quick access | L | [managed-folders-unified-root](../openspec/changes/archive/2026-12-07-managed-folders-unified-root/proposal.md) |
-| 9 | Agent wiring: user-environment cache variables, Claude Code and shell hooks, opt-in system temp, `managed wiring status/repair/remove`, Tool wiring card and TUI row | M | [managed-agent-wiring](../openspec/changes/archive/2026-12-09-managed-agent-wiring/proposal.md), [ADR-0185](adr/0185-wire-agents-through-the-user-environment.md). Follow-up: ship `helm-cli` in the MSI |
+| 9 | Agent wiring: user-environment cache variables, Claude Code and shell hooks, opt-in system temp, `managed wiring status/repair/remove`, Tool wiring card and TUI row | M | [managed-agent-wiring](../openspec/changes/archive/2026-12-09-managed-agent-wiring/proposal.md), [ADR-0185](adr/0185-wire-agents-through-the-user-environment.md). Follow-up: ship `quickthorn-cli` in the MSI |
 
-Every increment: `FakeVfs` tests that count work, not time, and a `helm-cli` product
+Every increment: `FakeVfs` tests that count work, not time, and a `quickthorn-cli` product
 loop.
 
 ## Settled disagreements
@@ -245,7 +245,7 @@ loop.
 - **No automatic backfill** of old folders (Astra): `adopt` is explicit.
 - **Profiles run no programs** (Astra, Muse) instead of an opt-in pruner in profiles
   (Gemini): cache pruning goes through user commands.
-- **Helm does not remove Git worktrees** (Muse, Astra) in this plan (Gemini proposed
+- **Quickthorn does not remove Git worktrees** (Muse, Astra) in this plan (Gemini proposed
   `git worktree remove`). Revisit after `git-stage-and-worktrees`.
 - **Open files on Linux and macOS** (Gemini): a rename does not prove a folder is idle,
   so the check is reported as `best_effort` there.
@@ -261,7 +261,7 @@ loop.
 
 ## Related changes
 
-- `project-places`: confinement rules reused for `.helm/managed.toml`.
+- `project-places`: confinement rules reused for `.quickthorn/managed.toml`.
 - `space-usage`, `operation-engine`, `operation-undo`, `os-trash`: sizing, queue,
   undo and trash.
 - `user-commands-and-command-bar` (proposed): where cache pruning commands live.

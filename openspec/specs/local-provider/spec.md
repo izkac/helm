@@ -6,7 +6,7 @@ TBD - created by archiving change phase-1-vfs-listing. Update Purpose after arch
 ## Requirements
 
 ### Requirement: Local provider lists real directories
-`helm_vfs::local::LocalProvider` SHALL implement `VfsProvider` over a root `PathBuf`, streaming directory entries with metadata taken from the directory enumeration itself (on Linux an `lstat` per entry, fanned out across a bounded worker pool because it dominates the cost of a large listing; on Windows the attributes, size and times the directory query already returns), with no *second* stat beyond symlink-target resolution, declaring `list`, `metadata`, and `watch` in its capabilities.
+`quickthorn_vfs::local::LocalProvider` SHALL implement `VfsProvider` over a root `PathBuf`, streaming directory entries with metadata taken from the directory enumeration itself (on Linux an `lstat` per entry, fanned out across a bounded worker pool because it dominates the cost of a large listing; on Windows the attributes, size and times the directory query already returns), with no *second* stat beyond symlink-target resolution, declaring `list`, `metadata`, and `watch` in its capabilities.
 
 #### Scenario: Temp dir listed through the trait
 - **WHEN** a test creates files and subdirectories in a temp dir and calls `list` through the `VfsProvider` trait
@@ -152,7 +152,7 @@ segment-bounded cancel checks. Mechanism reporting (e.g. `CopyFileRange`)
 SHALL remain accurate.
 
 #### Scenario: Full-profile gated ratio is green on calibration host
-- **WHEN** `helm-cli soak copy-tree --profile full --check` runs on the
+- **WHEN** `quickthorn-cli soak copy-tree --profile full --check` runs on the
   calibration host with sufficient disk after this change
 - **THEN** the gated large-file throughput ratio is at least 0.95 and the
   scenario outcome is pass (not fail on that metric)

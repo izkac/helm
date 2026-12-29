@@ -6,7 +6,7 @@ TBD - created by archiving change phase-6-multi-rename. Update Purpose after arc
 ## Requirements
 
 ### Requirement: Multi-rename preview is computed in core without writes
-Helm SHALL compute a live multi-rename preview in core from an ordered list of
+Quickthorn SHALL compute a live multi-rename preview in core from an ordered list of
 source basenames and `MultiRenameRules` (a rename mask, search/replace that is
 literal or a regular expression, `[C]` counter with start/step/width, and case
 transform none|upper|lower|title). Preview MUST NOT perform VFS writes. Each
@@ -106,7 +106,7 @@ whole directory.
 - **THEN** the command fails with a typed error and no job is submitted
 
 ### Requirement: Named multi-rename presets persist in a versioned core store
-Helm SHALL persist named `MultiRenameRules` presets in a versioned `multi_rename_presets.toml` store managed by `helm-core`, exposing `file.multi_rename.preset_save`, `file.multi_rename.preset_load`, `file.multi_rename.preset_delete`, and `Query::MultiRenamePresets`. Malformed preset files SHALL fail loudly with typed errors rather than silently overwriting user data.
+Quickthorn SHALL persist named `MultiRenameRules` presets in a versioned `multi_rename_presets.toml` store managed by `quickthorn-core`, exposing `file.multi_rename.preset_save`, `file.multi_rename.preset_load`, `file.multi_rename.preset_delete`, and `Query::MultiRenamePresets`. Malformed preset files SHALL fail loudly with typed errors rather than silently overwriting user data.
 
 #### Scenario: Saved preset reloads identical rename rules
 - **WHEN** a user saves a preset named `"photo-dates"` with mask `[YMD]_[N]_[C].[E]` and later loads `"photo-dates"`
@@ -132,7 +132,7 @@ Files lacking EXIF metadata or containing corrupt EXIF headers MUST NOT panic an
 - **THEN** preview completes without panic and falls back cleanly for the missing EXIF date
 
 ### Requirement: Multi-rename supports editing proposed names in the external editor
-Helm SHALL expose `file.multi_rename.edit_names_begin` (exporting the current ordered proposed basenames to a private temp file and launching the configured F4 editor) and `file.multi_rename.edit_names_import` (loading edited lines back as explicit per-row overrides into the live preview). Import MUST reject mismatched line counts with a typed error, and every imported name MUST pass the same filename validation, collision detection, single-job `MultiRename` apply, and global undo guarantees as rule-generated names.
+Quickthorn SHALL expose `file.multi_rename.edit_names_begin` (exporting the current ordered proposed basenames to a private temp file and launching the configured F4 editor) and `file.multi_rename.edit_names_import` (loading edited lines back as explicit per-row overrides into the live preview). Import MUST reject mismatched line counts with a typed error, and every imported name MUST pass the same filename validation, collision detection, single-job `MultiRename` apply, and global undo guarantees as rule-generated names.
 
 #### Scenario: Edited names import into preview and apply cleanly
 - **WHEN** a 2-file preview is exported, edited to `alpha.txt` and `beta.txt`, imported, and applied

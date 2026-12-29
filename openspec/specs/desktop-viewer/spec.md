@@ -261,7 +261,7 @@ The desktop F3 viewer and `Ctrl+Q` Quick View SHALL provide a regex toggle in th
 The desktop F3 viewer and `Ctrl+Q` Quick View SHALL style every core-reported
 syntax span kind (`keyword`, `comment`, `string`, `number`, `key`, `type`, and
 `operator`) using semantic CSS theme tokens in every shipped theme (dark, light,
-system, and Night Helm).
+system, and Night Quickthorn).
 
 In `Preview` (`Auto`) mode, the shared preview surface SHALL render core's
 structured key-value preview for `.env`/INI/properties files (with clear visual
@@ -280,7 +280,7 @@ Switching to `Text` or `Hex` SHALL always display the raw unmodified file.
 
 #### Scenario: Expanded syntax tokens are themed across all desktop themes
 - **WHEN** a developer file emitting `key`, `type`, and `operator` spans is
-  rendered under dark, light, system, or Night Helm themes
+  rendered under dark, light, system, or Night Quickthorn themes
 - **THEN** each span kind resolves to a defined theme token with legible contrast
   rather than falling back to unstyled text
 

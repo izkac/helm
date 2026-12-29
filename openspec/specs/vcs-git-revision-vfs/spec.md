@@ -7,7 +7,7 @@ TBD - created by archiving change git-revision-browse. Update Purpose after arch
 
 ### Requirement: Open a Git revision as a read-only folder
 
-Helm SHALL open a commit, branch or tag of a local Git worktree as a read-only folder in a pane. A branch or tag SHALL be resolved to a commit ID when opened, and the pane SHALL keep showing that commit. The pane SHALL support listing, viewing, Find, File Diff and copying out, and SHALL refuse every write.
+Quickthorn SHALL open a commit, branch or tag of a local Git worktree as a read-only folder in a pane. A branch or tag SHALL be resolved to a commit ID when opened, and the pane SHALL keep showing that commit. The pane SHALL support listing, viewing, Find, File Diff and copying out, and SHALL refuse every write.
 
 #### Scenario: Open a tag opposite
 
@@ -27,7 +27,7 @@ Helm SHALL open a commit, branch or tag of a local Git worktree as a read-only f
 #### Scenario: Write refused
 
 - **WHEN** the user tries to delete, rename or copy into the revision pane
-- **THEN** Helm refuses with a read-only reason
+- **THEN** Quickthorn refuses with a read-only reason
 
 ### Requirement: Revision entries never invent timestamps
 

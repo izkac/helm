@@ -1,22 +1,22 @@
 # settings-store Specification
 
 ## Purpose
-Define how Helm reads, validates and saves typed user preferences, including defaults for settings absent from an older file.
+Define how Quickthorn reads, validates and saves typed user preferences, including defaults for settings absent from an older file.
 
 ## Requirements
 
 ### Requirement: Settings persist in a versioned, human-readable store
 
-Helm SHALL persist user settings in a typed TOML file named `settings.toml`
+Quickthorn SHALL persist user settings in a typed TOML file named `settings.toml`
 at the platform data directory (the same root `connections.toml` uses). The
 file SHALL carry a top-level integer `version` (currently `1`) and the
-following sections. The schema SHALL live next to the loader in `helm-core`.
+following sections. The schema SHALL live next to the loader in `quickthorn-core`.
 
-- `[ui]` — `theme` (`"system" | "dark" | "light" | "night-helm"`) and
+- `[ui]` — `theme` (`"system" | "dark" | "light" | "night-quickthorn"`) and
   `first_run_seen` (boolean), and `pane_split_percent` (integer 25–75, default `50`),
   and an optional `[ui.column_widths]` table — `ext`, `size`, `modified` (integers 24–640,
   CSS pixels), absent until the desktop's first column resize and not written while absent.
-- `[keymap]` — `preset` (`"helm-default" | "vanilla-tc"`).
+- `[keymap]` — `preset` (`"quickthorn-default" | "vanilla-tc"`).
 - `[tools]` — `editor` (string; empty means automatic resolution through
   `VISUAL`, `EDITOR`, then the supported-platform default).
 - `[viewer]` — `default_mode` (`"auto" | "text" | "hex"`). The set is
@@ -40,7 +40,7 @@ config-UI prerequisite failure.
 
 #### Scenario: Round trip preserves values
 
-- **WHEN** `ui.theme` is set to `night-helm` and `ui.first_run_seen` to
+- **WHEN** `ui.theme` is set to `night-quickthorn` and `ui.first_run_seen` to
   `true`, saved, and loaded again
 - **THEN** both values come back exactly
 
@@ -126,23 +126,23 @@ target, so a crash mid-save cannot leave a truncated `settings.toml`.
 
 ### Requirement: Settings are drivable headless
 
-Every settings read and write SHALL be possible through `helm-cli` without a
+Every settings read and write SHALL be possible through `quickthorn-cli` without a
 running desktop shell (P2). The CLI SHALL expose showing current settings and
 setting individual fields, including every field added to the schema.
 
 #### Scenario: Set and read back via CLI
 
-- **WHEN** `helm-cli` sets `ui.theme` to `night-helm` and then shows settings
-- **THEN** the shown value is `night-helm` and the file on disk contains it
+- **WHEN** `quickthorn-cli` sets `ui.theme` to `night-quickthorn` and then shows settings
+- **THEN** the shown value is `night-quickthorn` and the file on disk contains it
 
 #### Scenario: Every new field is settable and shown
 
-- **WHEN** `helm-cli` sets each newly added field and then shows settings
+- **WHEN** `quickthorn-cli` sets each newly added field and then shows settings
 - **THEN** each value is reported back and present in the file on disk
 
 #### Scenario: An unknown field name is refused
 
-- **WHEN** `helm-cli` is asked to set a field name the schema does not define
+- **WHEN** `quickthorn-cli` is asked to set a field name the schema does not define
 - **THEN** it fails with an error naming the unknown field and writes nothing
 
 ### Requirement: The v1 UI settings carry an optional function-key-bar visibility flag
@@ -168,7 +168,7 @@ settings SHALL serialize the flag alongside the other `ui` fields.
 
 The v1 typed settings store SHALL carry optional boolean fields
 `viewer.wrap_f3` and `viewer.wrap_quick_view`, both defaulting to false when
-absent. Load/save, typed settings query/update, and `helm-cli settings` SHALL
+absent. Load/save, typed settings query/update, and `quickthorn-cli settings` SHALL
 round-trip each field independently. A rejected write MUST leave the prior
 stored values unchanged.
 
@@ -216,7 +216,7 @@ setting SHALL be drivable headless like every other settings field.
 
 The v1 typed settings store SHALL carry an optional boolean field
 `viewer.maximized_f3`, defaulting to false when absent. Load/save, typed
-settings query/update, and `helm-cli settings` SHALL round-trip the field
+settings query/update, and `quickthorn-cli settings` SHALL round-trip the field
 independently of every other setting, and a rejected write MUST leave the
 prior stored value unchanged.
 
@@ -276,7 +276,7 @@ The v1 settings store SHALL carry four optional fields in the `[navigation]` sec
 - `navigation.suggest_removable_folders` (boolean), defaulting to false;
 - `navigation.suggestion_exclusions` (array of strings), defaulting to empty, with at most 64 patterns of at most 512 UTF-8 bytes each.
 
-The fields SHALL be added additively within version 1 without migration. Older files SHALL load with the defaults, and readers unaware of the fields SHALL ignore them. Typed settings query and update, the checked example file and `helm-cli settings` SHALL round-trip each field independently. The CLI SHALL accept the exclusion list as a JSON array of strings. A wrong type, an invalid pattern or an over-bound list SHALL be refused with a typed error naming the key or the entry, and nothing SHALL be written. A saved change that alters the effective suggestion state SHALL trigger the folder-suggestions side effects: deletion when effectively disabled, and purging when exclusions are added.
+The fields SHALL be added additively within version 1 without migration. Older files SHALL load with the defaults, and readers unaware of the fields SHALL ignore them. Typed settings query and update, the checked example file and `quickthorn-cli settings` SHALL round-trip each field independently. The CLI SHALL accept the exclusion list as a JSON array of strings. A wrong type, an invalid pattern or an over-bound list SHALL be refused with a typed error naming the key or the entry, and nothing SHALL be written. A saved change that alters the effective suggestion state SHALL trigger the folder-suggestions side effects: deletion when effectively disabled, and purging when exclusions are added.
 
 #### Scenario: Legacy file loads with suggestion defaults
 - **WHEN** a v1 settings file without the new fields is loaded
@@ -295,18 +295,18 @@ The fields SHALL be added additively within version 1 without migration. Older f
 - **THEN** the setting reads false and no suggestions file is created
 
 ### Requirement: Project places setting persists
-The typed settings store SHALL carry an optional boolean `navigation.project_places` in the `navigation` section, defaulting to `true` when absent. It SHALL be added additively with no migration: files written before the key load with it defaulted, and readers unaware of the key SHALL ignore it without error. Load/save, typed settings query/update and `helm-cli settings` SHALL round-trip the field, and the checked settings example SHALL document it. A rejected write MUST leave the prior stored value unchanged.
+The typed settings store SHALL carry an optional boolean `navigation.project_places` in the `navigation` section, defaulting to `true` when absent. It SHALL be added additively with no migration: files written before the key load with it defaulted, and readers unaware of the key SHALL ignore it without error. Load/save, typed settings query/update and `quickthorn-cli settings` SHALL round-trip the field, and the checked settings example SHALL document it. A rejected write MUST leave the prior stored value unchanged.
 
 #### Scenario: Legacy file loads with project places enabled
 - **WHEN** a settings file without `navigation.project_places` is loaded
 - **THEN** the store reports `project_places = true` and does not fail
 
 #### Scenario: Disabled value round-trips
-- **WHEN** `navigation.project_places` is set to `false` through `helm-cli settings`, saved and reloaded
+- **WHEN** `navigation.project_places` is set to `false` through `quickthorn-cli settings`, saved and reloaded
 - **THEN** the reloaded store reports `project_places = false`
 
 ### Requirement: The v1 settings carry an optional favorite health recording switch
-The versioned settings store SHALL carry an optional `favorites.record_health` boolean that defaults to `true` when absent. It SHALL be added additively within schema version 1 with no migration. Load/save, typed settings query/update, and `helm-cli settings` SHALL round-trip it. Setting it to `false` SHALL clear the recorded health from the favorite state sidecar, keep recorded identities, and stop health recording until it is set to `true` again. Recording then starts from empty health.
+The versioned settings store SHALL carry an optional `favorites.record_health` boolean that defaults to `true` when absent. It SHALL be added additively within schema version 1 with no migration. Load/save, typed settings query/update, and `quickthorn-cli settings` SHALL round-trip it. Setting it to `false` SHALL clear the recorded health from the favorite state sidecar, keep recorded identities, and stop health recording until it is set to `true` again. Recording then starts from empty health.
 
 #### Scenario: Legacy file defaults to recording
 - **WHEN** a v1 settings file without `favorites.record_health` is loaded
@@ -340,9 +340,9 @@ Settings SHALL expose filename quick-search modes for plain typing, Ctrl+Alt typ
 
 ### Requirement: The shell for the command dock is a typed Tools setting
 The settings store SHALL carry an optional `[tools] shell` string. Empty or
-absent means automatic resolution (`HELM_SHELL`, then the platform default). The
+absent means automatic resolution (`QUICKTHORN_SHELL`, then the platform default). The
 value SHALL round-trip through the typed settings query and update command and
-through `helm-cli settings`. Older settings files without the key SHALL load
+through `quickthorn-cli settings`. Older settings files without the key SHALL load
 unchanged.
 
 #### Scenario: Shell setting round-trips
@@ -370,7 +370,7 @@ The settings store SHALL persist `tools.terminal` as one executable path or name
 - **THEN** the reloaded settings first report the full path and subsequently report automatic selection
 
 ### Requirement: Find carries a system-index setting
-The v1 settings store SHALL carry an optional `find.use_system_index` field in the `[find]` section. It accepts `off` or `auto` and defaults to `auto` when absent. It SHALL be added additively within version 1 without migration, and readers unaware of it SHALL ignore it. Load/save, typed settings query/update, the checked settings example and `helm-cli settings` SHALL round-trip it. `helm-cli settings` SHALL support `--json` and `--dry-run` for it. Any other value, including `require`, SHALL be refused with a typed error naming the key, and nothing SHALL be written. Desktop and TUI Settings SHALL label it "Fast name search with the system index". Its one-sentence explanation SHALL say that name searches on this computer's drives use the system index when it covers them, and that results may miss files changed since the index last updated. Settings SHALL show the current backend availability beside it, offer Reset to default (Auto), and be findable by "Everything", "Spotlight", "locate" and "index".
+The v1 settings store SHALL carry an optional `find.use_system_index` field in the `[find]` section. It accepts `off` or `auto` and defaults to `auto` when absent. It SHALL be added additively within version 1 without migration, and readers unaware of it SHALL ignore it. Load/save, typed settings query/update, the checked settings example and `quickthorn-cli settings` SHALL round-trip it. `quickthorn-cli settings` SHALL support `--json` and `--dry-run` for it. Any other value, including `require`, SHALL be refused with a typed error naming the key, and nothing SHALL be written. Desktop and TUI Settings SHALL label it "Fast name search with the system index". Its one-sentence explanation SHALL say that name searches on this computer's drives use the system index when it covers them, and that results may miss files changed since the index last updated. Settings SHALL show the current backend availability beside it, offer Reset to default (Auto), and be findable by "Everything", "Spotlight", "locate" and "index".
 
 #### Scenario: Legacy file keeps its explicit off setting
 - **WHEN** a v1 settings file explicitly specifies `off`
@@ -381,7 +381,7 @@ The v1 settings store SHALL carry an optional `find.use_system_index` field in t
 - **THEN** the store reports `auto` and Find checks eligible roots unless a search asks otherwise
 
 #### Scenario: Dry run then write
-- **WHEN** `helm-cli settings set find.use_system_index off --dry-run --json` runs and is then repeated without `--dry-run`
+- **WHEN** `quickthorn-cli settings set find.use_system_index off --dry-run --json` runs and is then repeated without `--dry-run`
 - **THEN** the dry run reports the change without writing, and the real run persists `off`, which a fresh load reports
 
 #### Scenario: Require is not a stored default
@@ -389,7 +389,7 @@ The v1 settings store SHALL carry an optional `find.use_system_index` field in t
 - **THEN** it fails with a typed error naming the key and the stored file is unchanged
 
 ### Requirement: Folder tree layout is a typed UI setting
-The settings store SHALL carry an optional `[ui] folder_tree` value of `off`, `shared` or `per_pane`, defaulting to `off` when absent. Any other value SHALL fail loading with an error that names the field and lists the allowed values. `tree.panel_cycle` SHALL write the next value through the typed settings command, so desktop, TUI and `helm-cli settings set ui.folder_tree <value>` share one store and one validation. The CLI SHALL report the value with `--json` and SHALL preview a change with `--dry-run` without writing. Frontends SHALL label the setting "Folder tree" with the choices "Off", "One tree for both panes" and "A tree beside each pane", and explain it as "Shows the folders of the current drive or connection beside the panes. Folders are read only when you open them."
+The settings store SHALL carry an optional `[ui] folder_tree` value of `off`, `shared` or `per_pane`, defaulting to `off` when absent. Any other value SHALL fail loading with an error that names the field and lists the allowed values. `tree.panel_cycle` SHALL write the next value through the typed settings command, so desktop, TUI and `quickthorn-cli settings set ui.folder_tree <value>` share one store and one validation. The CLI SHALL report the value with `--json` and SHALL preview a change with `--dry-run` without writing. Frontends SHALL label the setting "Folder tree" with the choices "Off", "One tree for both panes" and "A tree beside each pane", and explain it as "Shows the folders of the current drive or connection beside the panes. Folders are read only when you open them."
 
 #### Scenario: Cycle persists the layout
 - **WHEN** `ui.folder_tree` is absent and `tree.panel_cycle` runs twice, then settings are reloaded
@@ -400,24 +400,24 @@ The settings store SHALL carry an optional `[ui] folder_tree` value of `off`, `s
 - **THEN** loading fails with an error naming `ui.folder_tree` and the allowed values `off`, `shared` and `per_pane`
 
 #### Scenario: Dry run writes nothing
-- **WHEN** `helm-cli settings set ui.folder_tree shared --dry-run --json` runs
+- **WHEN** `quickthorn-cli settings set ui.folder_tree shared --dry-run --json` runs
 - **THEN** the JSON shows the current and proposed values and the settings file is unchanged
 
 ### Requirement: Transfer settings carry a verify default and a global speed limit
 The settings store SHALL carry an optional `[transfer]` table with `verify` (boolean, default `false`) and `speed_limit` (bytes per second, absent means no limit). Missing fields SHALL load as defaults, and files without the table SHALL load unchanged. `speed_limit` SHALL be validated by the same range rule as the engine (64 KiB/s to 100 GiB/s), and an out-of-range value SHALL be a load error naming the field and the allowed range. A saved change to `speed_limit` SHALL be applied to the engine's global limit, and therefore to running transfers, within one chunk. A change to `verify` SHALL affect only transfers built afterwards.
 
-The UI SHALL present them in a "Copy and move" group of Settings → General (desktop and TUI), in plain words: "Verify copies" ("Read each copied file back and compare it before it replaces anything. Copies take about twice as long.") and "Speed limit for all transfers" ("Caps the combined speed of all copies and moves. Applies at once to running transfers."). Both SHALL be searchable by label, by the synonyms "check", "bandwidth" and "throttle", and by id. Each SHALL have Reset to default. Both SHALL be settable through `helm-cli settings set` with `--json` output and `--dry-run`, and SHALL be listed in `docs/agent-settings-guide.md`.
+The UI SHALL present them in a "Copy and move" group of Settings → General (desktop and TUI), in plain words: "Verify copies" ("Read each copied file back and compare it before it replaces anything. Copies take about twice as long.") and "Speed limit for all transfers" ("Caps the combined speed of all copies and moves. Applies at once to running transfers."). Both SHALL be searchable by label, by the synonyms "check", "bandwidth" and "throttle", and by id. Each SHALL have Reset to default. Both SHALL be settable through `quickthorn-cli settings set` with `--json` output and `--dry-run`, and SHALL be listed in `docs/agent-settings-guide.md`.
 
 #### Scenario: Absent table loads defaults
 - **WHEN** a settings file without a `[transfer]` table is loaded
 - **THEN** `transfer.verify` is false, `transfer.speed_limit` is off, and the file is not rewritten
 
 #### Scenario: CLI dry run shows the change without writing
-- **WHEN** `helm-cli settings set transfer.speed_limit 20M --dry-run --json` runs
+- **WHEN** `quickthorn-cli settings set transfer.speed_limit 20M --dry-run --json` runs
 - **THEN** the JSON shows the current and proposed value of 20,971,520 bytes per second in plain words, and the settings file is unchanged
 
 #### Scenario: Out-of-range limit names the fix
-- **WHEN** `helm-cli settings set transfer.speed_limit 1K` runs
+- **WHEN** `quickthorn-cli settings set transfer.speed_limit 1K` runs
 - **THEN** it fails with an error stating the 64 KB/s minimum or "off", and writes nothing
 
 #### Scenario: A saved global limit reaches running jobs
@@ -425,7 +425,7 @@ The UI SHALL present them in a "Copy and move" group of Settings → General (de
 - **THEN** the job's observation reports the 1 MiB/s global limit, and its subsequent chunks wait on that bucket
 
 ### Requirement: History retention is two typed settings
-The settings store SHALL carry an optional `[history]` section with `keep_days` (whole days, 0 to 3650, default 90, where 0 means no age limit) and `keep_jobs` (10 to 100,000, default 1,000). A missing section or field SHALL read as its default. An out-of-range value SHALL be refused with a message naming the allowed range and the setting left unchanged. Saving a lower value SHALL apply the new retention to History at once; a dry run SHALL report how many finished jobs would be removed without saving. Both settings SHALL be readable and writable headless from `helm-cli` with `--json` output, and documented in the agent settings guide.
+The settings store SHALL carry an optional `[history]` section with `keep_days` (whole days, 0 to 3650, default 90, where 0 means no age limit) and `keep_jobs` (10 to 100,000, default 1,000). A missing section or field SHALL read as its default. An out-of-range value SHALL be refused with a message naming the allowed range and the setting left unchanged. Saving a lower value SHALL apply the new retention to History at once; a dry run SHALL report how many finished jobs would be removed without saving. Both settings SHALL be readable and writable headless from `quickthorn-cli` with `--json` output, and documented in the agent settings guide.
 
 #### Scenario: Defaults when absent
 - **WHEN** a settings file has no `[history]` section
@@ -447,18 +447,18 @@ The settings store SHALL carry an optional `[history]` section with `keep_days` 
 - **THEN** core loads `20` and `512`, and updates via `UpdateSettings` persist across reload
 
 ### Requirement: Archive password memory is a typed setting
-The typed settings store SHALL carry an optional `archive.remember_passwords` value in a new `archive` section, with values `while_open` and `until_exit`, defaulting to `while_open` when absent. It SHALL be added additively within schema version 1 with no migration. Load/save, typed settings query/update, and `helm-cli settings` (with `--json` output and a dry run that shows the change before writing) SHALL round-trip it, and the checked settings example SHALL document it. An invalid value SHALL be refused with an actionable error naming the allowed values, leaving the stored value unchanged. Changing the value from `until_exit` to `while_open` SHALL immediately forget passwords of archives that have no mount and no job holding them. The setting stores a preference only; it MUST NOT cause any password to be written to disk.
+The typed settings store SHALL carry an optional `archive.remember_passwords` value in a new `archive` section, with values `while_open` and `until_exit`, defaulting to `while_open` when absent. It SHALL be added additively within schema version 1 with no migration. Load/save, typed settings query/update, and `quickthorn-cli settings` (with `--json` output and a dry run that shows the change before writing) SHALL round-trip it, and the checked settings example SHALL document it. An invalid value SHALL be refused with an actionable error naming the allowed values, leaving the stored value unchanged. Changing the value from `until_exit` to `while_open` SHALL immediately forget passwords of archives that have no mount and no job holding them. The setting stores a preference only; it MUST NOT cause any password to be written to disk.
 
 #### Scenario: Legacy file defaults to while-open
 - **WHEN** a v1 settings file without an `archive` section is loaded
 - **THEN** the store reports `remember_passwords = while_open` and does not fail
 
 #### Scenario: Value round-trips and invalid value is refused
-- **WHEN** `helm-cli settings set archive.remember_passwords until_exit` is saved and reloaded, and then `archive.remember_passwords forever` is attempted
+- **WHEN** `quickthorn-cli settings set archive.remember_passwords until_exit` is saved and reloaded, and then `archive.remember_passwords forever` is attempted
 - **THEN** the reloaded value is `until_exit`, the second write is refused with a message listing `while_open` and `until_exit`, and the stored value stays `until_exit`
 
 #### Scenario: Dry run writes nothing
-- **WHEN** `helm-cli settings set archive.remember_passwords until_exit --dry-run --json` runs
+- **WHEN** `quickthorn-cli settings set archive.remember_passwords until_exit --dry-run --json` runs
 - **THEN** the JSON shows the old and new values and the settings file is unchanged
 
 ### Requirement: Remote edit sync mode and size cap live in Tools settings
@@ -469,38 +469,38 @@ The typed settings store SHALL carry an optional `archive.remember_passwords` va
 - **THEN** core loads `"prompt"` and 67108864 bytes, and updates via `UpdateSettings` persist across reload
 
 ### Requirement: The v1 settings carry an optional elevated-retry offer switch
-The versioned settings store SHALL carry an optional `safety.offer_elevated_retry` boolean that defaults to `true` when absent. It SHALL be added additively within schema version 1 with no migration. Load/save, typed settings query/update and `helm-cli settings` SHALL round-trip it, and the checked settings example SHALL document it. When it is `false`, every failure SHALL report elevation `Ineligible` with reason `DisabledBySetting` and elevated-retry commands SHALL be refused with that reason. A rejected write MUST leave the prior stored value unchanged.
+The versioned settings store SHALL carry an optional `safety.offer_elevated_retry` boolean that defaults to `true` when absent. It SHALL be added additively within schema version 1 with no migration. Load/save, typed settings query/update and `quickthorn-cli settings` SHALL round-trip it, and the checked settings example SHALL document it. When it is `false`, every failure SHALL report elevation `Ineligible` with reason `DisabledBySetting` and elevated-retry commands SHALL be refused with that reason. A rejected write MUST leave the prior stored value unchanged.
 
 #### Scenario: Legacy file defaults to offering
 - **WHEN** a v1 settings file without `safety.offer_elevated_retry` is loaded
 - **THEN** the store reports `offer_elevated_retry = true` and does not fail
 
 #### Scenario: Disabling hides the offer and refuses the command
-- **WHEN** `safety.offer_elevated_retry` is set to `false` through `helm-cli settings` and an access-denied failure is queried and retried with administrator rights
+- **WHEN** `safety.offer_elevated_retry` is set to `false` through `quickthorn-cli settings` and an access-denied failure is queried and retried with administrator rights
 - **THEN** the failure reports `DisabledBySetting` and the retry command is refused without starting a helper
 
 ### Requirement: External VCS quick-actions setting (`vcs.quick_actions`)
 The versioned settings store SHALL carry an optional boolean `vcs.quick_actions` under `[vcs]` that defaults to `true` when absent. It SHALL be added additively within schema version 1 with no migration: older settings files load with `vcs.quick_actions = true`, and readers unaware of the key ignore it without error. `vcs.quick_actions` SHALL be independent of `vcs.git` and `vcs.svn` (turning `vcs.quick_actions` off disables external VCS GUI quick-action detection and launches without affecting CLI status views, and keeping `vcs.git`/`vcs.svn` off does not prevent Tortoise quick actions when `vcs.quick_actions` is `true`).
 
-The desktop and terminal Settings UI SHALL present it in **Settings → Version control** with plain-language wording (**Quick VCS actions** — "Show Commit, Update/Pull, Push, and Show Log actions for installed external Git and SVN tools such as TortoiseGit and TortoiseSVN. Applies immediately."), a **Reset to default** action, and Settings search keywords (`vcs.quick_actions`, `tortoise`, `commit`, `pull`, `push`, `update`, `history`, `log`). `helm-cli settings get/set vcs.quick_actions` SHALL support `--json` and `--dry-run`, and `docs/agent-settings-guide.md` and `crates/helm-core/settings.toml.example` SHALL document it.
+The desktop and terminal Settings UI SHALL present it in **Settings → Version control** with plain-language wording (**Quick VCS actions** — "Show Commit, Update/Pull, Push, and Show Log actions for installed external Git and SVN tools such as TortoiseGit and TortoiseSVN. Applies immediately."), a **Reset to default** action, and Settings search keywords (`vcs.quick_actions`, `tortoise`, `commit`, `pull`, `push`, `update`, `history`, `log`). `quickthorn-cli settings get/set vcs.quick_actions` SHALL support `--json` and `--dry-run`, and `docs/agent-settings-guide.md` and `crates/quickthorn-core/settings.toml.example` SHALL document it.
 
 #### Scenario: Absent `vcs.quick_actions` defaults to true and round-trips
-- **WHEN** Helm loads a v1 `settings.toml` that omits `vcs.quick_actions`
+- **WHEN** Quickthorn loads a v1 `settings.toml` that omits `vcs.quick_actions`
 - **THEN** `vcs.quick_actions` loads as `true`, and saving `vcs.quick_actions = false` persists and reloads as `false` without altering `vcs.git` or `vcs.svn`
 
 #### Scenario: CLI dry-run previews toggling `vcs.quick_actions` without writing
-- **WHEN** `helm-cli settings set vcs.quick_actions false --dry-run --json` runs
+- **WHEN** `quickthorn-cli settings set vcs.quick_actions false --dry-run --json` runs
 - **THEN** it prints `{"field":"vcs.quick_actions","before":true,"value":false,"dry_run":true}` and leaves `settings.toml` untouched
 
 ### Requirement: Pinned toolbar commands persist in settings
-`settings.toml` SHALL support optional `ui.pinned_commands: Vec<String>` (default empty, additive in schema v1, capped and validated against command ID rules), failing fast on invalid entries and reachable from Desktop Settings, Settings search, and `helm-cli settings --dry-run --json`.
+`settings.toml` SHALL support optional `ui.pinned_commands: Vec<String>` (default empty, additive in schema v1, capped and validated against command ID rules), failing fast on invalid entries and reachable from Desktop Settings, Settings search, and `quickthorn-cli settings --dry-run --json`.
 
 #### Scenario: Pinned commands default to empty and persist when updated
 - **WHEN** `ui.pinned_commands` is omitted from `settings.toml`
 - **THEN** core loads an empty list, and updating it via `SetPinnedCommands` or `UpdateSettings` persists across reload
 
 ### Requirement: Thumbnail and column-set preferences live in UI settings
-`settings.toml` SHALL support optional `ui.thumbnail_size` (`small` | `medium` | `large`, default `medium`), `ui.thumbnail_cache_max_mb` (whole MiB, 8 to 1024, default `64`) and `ui.default_column_set` (`default` | `media` | `permissions` | `git`, default `default`). Invalid values SHALL be refused with a fix hint, and each setting SHALL be reachable with `helm-cli settings set … --json --dry-run`.
+`settings.toml` SHALL support optional `ui.thumbnail_size` (`small` | `medium` | `large`, default `medium`), `ui.thumbnail_cache_max_mb` (whole MiB, 8 to 1024, default `64`) and `ui.default_column_set` (`default` | `media` | `permissions` | `git`, default `default`). Invalid values SHALL be refused with a fix hint, and each setting SHALL be reachable with `quickthorn-cli settings set … --json --dry-run`.
 
 #### Scenario: Enrichment settings default safely and persist
 - **WHEN** the settings are omitted from `settings.toml`
@@ -518,7 +518,7 @@ The settings store SHALL default `ui.toolbar_icon_set` to `outline`. With no set
 - **THEN** validation rejects the update without modifying the store
 
 #### Scenario: First start on Windows
-- **WHEN** Helm starts on Windows without a settings file
+- **WHEN** Quickthorn starts on Windows without a settings file
 - **THEN** files use `system`, the toolbar uses `outline`, and saving writes both choices
 
 #### Scenario: Upgrading an existing profile

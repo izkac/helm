@@ -1,0 +1,14 @@
+---
+source: apps/quickthorn-cli/src/favorite_identity_output_tests.rs
+assertion_line: 371
+expression: output
+---
+folder-open: {"relocation":{"status":"offered","favorite_id":"lookup-favorite","candidate":"/moved/reports","token":"0123456789abcdef0123456789abcdef","expires_at":"2026-11-14T12:05:00Z"},"intent":"lookup-0","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":19}
+folder-open: {"relocation":{"status":"in_trash","favorite_id":"lookup-favorite"},"intent":"lookup-1","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":20}
+folder-open: {"relocation":{"status":"not_found","favorite_id":"lookup-favorite","limited_coverage":true},"intent":"lookup-2","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":21}
+folder-open: {"relocation":{"status":"not_found","favorite_id":"lookup-favorite","limited_coverage":false},"intent":"lookup-3","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":22}
+folder-open: {"relocation":{"status":"ambiguous","favorite_id":"lookup-favorite"},"intent":"lookup-4","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":23}
+folder-open: {"relocation":{"status":"volume_unavailable","favorite_id":"lookup-favorite"},"intent":"lookup-5","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":24}
+folder-open: {"relocation":{"status":"volume_mismatch","favorite_id":"lookup-favorite"},"intent":"lookup-6","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":25}
+folder-open: {"relocation":{"status":"timed_out","favorite_id":"lookup-favorite"},"intent":"lookup-7","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":26}
+folder-open: {"relocation":{"status":"busy","favorite_id":"lookup-favorite"},"intent":"lookup-8","status":"failed","tab":7,"error":{"kind":"Vfs","target":"/moved/reports","reason":"original favorite path is missing","action":"Refresh"},"connection_attempt":27}

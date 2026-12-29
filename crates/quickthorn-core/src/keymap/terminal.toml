@@ -1,0 +1,38 @@
+# Terminal keymap variant for quickthorn-tui (Phase 3½).
+#
+# Layers over default.toml via Keymap::layered — adds terminal-safe alternates
+# for chords terminals often cannot deliver, without redefining the base map.
+# F3–F8, Tab, Enter, and Backspace are intentionally absent here so the
+# default bindings survive layering unchanged.
+#
+# MC-style numpad alternates where they match TC muscle memory (ARCHITECTURE
+# §7.2): many terminals lack a distinct numeric keypad.
+
+# Terminal-only UI entry point. Replaces the base map's F2 rename alias
+# (TUI keeps rename on Shift+F6); the TUI job-panel presentation is
+# delivered by the later TUI v1 panel work.
+[[binding]]
+chord = "F2"
+command = "queue.panel_open"
+
+[[binding]]
+chord = "F12"
+command = "ui.pane_details_open"
+
+[[binding]]
+chord = "+"
+command = "select.pattern"
+
+[[binding]]
+chord = "-"
+command = "select.pattern_deselect"
+
+[[binding]]
+chord = "*"
+command = "select.invert"
+
+# Command Dock
+
+[[binding]]
+chord = "Ctrl+O"
+command = "cmdline.focus"

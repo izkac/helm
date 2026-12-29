@@ -1,6 +1,6 @@
 # Favorites storage
 
-Favorites remain in `data_dir()/hotlist.toml`. Desktop/TUI `HELM_HOTLIST_FILE`
+Favorites remain in `data_dir()/hotlist.toml`. Desktop/TUI `QUICKTHORN_HOTLIST_FILE`
 and CLI `--hotlist-store` select the same typed store; the override is an
 explicit file path, with the existing frontend path-resolution rules. A missing
 file means an empty collection. Reading it creates neither a file nor a parent
@@ -8,7 +8,7 @@ directory. A configured malformed or inaccessible file reports its path and
 cause. Desktop keeps the last valid cached page and disables writes until a
 successful refresh; CLI startup reports the typed error.
 
-The checked [example](../crates/helm-core/hotlist.toml.example) is a valid
+The checked [example](../crates/quickthorn-core/hotlist.toml.example) is a valid
 version 2 document followed by commented, valid version 3 and version 4 documents
 (see [Pairs and view presets](#pairs-and-view-presets-version-3) and
 [Dynamic targets](#dynamic-targets-version-4)). Tests load all three through the
@@ -75,11 +75,11 @@ replaced.
 
 **The lowest required version is written.** Dynamic targets require version 4,
 including either side of a pair. Without dynamic targets, a pair or non-empty
-`view` requires version 3; otherwise Helm writes version 2. Helm reads versions
+`view` requires version 3; otherwise Quickthorn writes version 2. Quickthorn reads versions
 1 through 4 and refuses anything newer. Removing the last dynamic target permits
 v3 again; removing every pair and preset as well permits v2 on the next write.
 
-**v2 backup.** Before the first version 3 write over a version 2 file, Helm
+**v2 backup.** Before the first version 3 write over a version 2 file, Quickthorn
 creates `<file>.v2.bak` (for example `hotlist.toml.v2.bak`) holding the version 2
 bytes, and only then replaces the file. If the backup cannot be created, nothing
 is written. An existing `.v2.bak` is left untouched and the write goes ahead:
@@ -88,10 +88,10 @@ backup. The backup therefore holds the file as it was before the first upgrade,
 not before the latest one. The `.v1.bak` migration backup described below is
 unchanged and keeps its identical-or-fail rule.
 
-**Downgrade to an older Helm build (v2 only).** Older builds reject version 3.
+**Downgrade to an older Quickthorn build (v2 only).** Older builds reject version 3.
 Either:
 
-1. Replace or remove every dynamic target, pair and preset in a current Helm.
+1. Replace or remove every dynamic target, pair and preset in a current Quickthorn.
    The next write is version 2, so the older build can read the remaining
    favorites; or
 2. Close every writer and explicitly restore `hotlist.toml.v2.bak` over
@@ -144,7 +144,7 @@ connection for remote targets), not today's concrete result; distinct templates
 that resolve to the same folder remain distinct records.
 
 **Backup before a version raise.** Before replacing an existing v2 or v3 file
-with a higher version, Helm exclusively creates `<file>.v2.bak` or
+with a higher version, Quickthorn exclusively creates `<file>.v2.bak` or
 `<file>.v3.bak`, respectively, containing the prior bytes. A direct v2-to-v4
 raise therefore creates a v2 backup. Backup failure prevents publication. An
 existing regular backup is kept unchanged on a later re-upgrade; a directory at
@@ -155,7 +155,7 @@ is unchanged.
 **Use an older build.** A v3-only reader rejects v4 without changing the file;
 the API version is separate from this store version. To keep pairs and presets,
 replace every dynamic target with a literal target or remove it in a current
-Helm. The next write uses v3 (or v2 when no pair or preset remains). To restore
+Quickthorn. The next write uses v3 (or v2 when no pair or preset remains). To restore
 an earlier document instead, close every writer, preserve the current file, and
 explicitly restore the appropriate existing `.v3.bak` or `.v2.bak`. That backup
 may predate the latest upgrade and loses later metadata edits. This does not
@@ -175,13 +175,13 @@ the original and rollback backup remain. A retry reuses a byte-identical
 backup; a different pre-existing backup is preserved and causes an error.
 
 To roll back, close every writer, keep the v2 file elsewhere, then restore the
-`.v1.bak` to the original path before opening an older Helm build. Older v1
+`.v1.bak` to the original path before opening an older Quickthorn build. Older v1
 builds reject v2. Metadata added after migration is absent from the v1 backup;
 keep the v2 copy if it will be needed again. Destination folders are unaffected.
 
 Transactions reload under a persistent `<file>.lock` OS lock. The wait is
 bounded to 500 ms and desktop performs it outside the workspace mutex. The OS
-releases locks after process exit; Helm does not steal locks by age or unlink a
+releases locks after process exit; Quickthorn does not steal locks by age or unlink a
 live lock inode. Each writer creates its own exclusive PID/sequence temporary
 sibling, writes and synchronizes it, closes it, then atomically replaces the
 destination. Failed writes remove only their own temporary file. Unrelated
@@ -204,7 +204,7 @@ bounded ID/target/revision page; bundled consumers and schema are updated
 together, with no separate transport-version negotiation added.
 
 The desktop observes metadata once per second through the bridge, outside the
-workspace mutex, and emits `helm://favorites` with no store payload. Consumers
+workspace mutex, and emits `quickthorn://favorites` with no store payload. Consumers
 re-query bounded windows; a dirty editor retains its original revision and
 draft until an explicit reload/compare. CLI and other hosts can call
 `hotlist.refresh`. `Favorite` reads one ID and Hotlist's optional text filter

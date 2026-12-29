@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quickthorn folder lease v1",
+  "description": "Save as .quickthorn-lease.json in the direct child folder described by the lease. Quickthorn accepts at most 16384 UTF-8 bytes and rejects duplicate object keys.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "producer",
+    "created"
+  ],
+  "properties": {
+    "schema": {
+      "const": "quickthorn.lease/v1"
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "producer": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "created": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "retainUntil": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string",
+      "description": "Canonical absolute path to this folder. With no path the lease is reported as unbound."
+    },
+    "session": {
+      "type": "string"
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "pidStarted": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ended": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "pin": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

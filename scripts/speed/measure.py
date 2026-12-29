@@ -2,7 +2,7 @@
 import glob,itertools,random
 from managers import *
 from turn import turn
-OUT=os.environ.get('HELM_SPEED_OUT',WORK+'/results.jsonl')
+OUT=os.environ.get('QUICKTHORN_SPEED_OUT',WORK+'/results.jsonl')
 FC,TE=DL+'/fastcopy/FastCopy.exe',DL+'/teracopy/TeraCopy.exe'
 RG,FD,Z,TAR=DL+'/rg/rg.exe',DL+'/fd/fd.exe','C:/Program Files/7-Zip/7z.exe','C:/Windows/System32/tar.exe'
 sh=lambda c:subprocess.run(c,stdout=-3,stderr=-3,shell=isinstance(c,str)).returncode
@@ -210,9 +210,9 @@ JOBS={
  'undo-copy':(undo('copy','tree'),['core','desktop'],3),
  'undo-move':(undo('move','tree',True),['core','desktop'],3),
  'undo-trash':(undo('trash','flat'),['core','desktop'],3)}
-HELM=['core','corefast','cli','clifast','desktop']
+QUICKTHORN=['core','corefast','cli','clifast','desktop']
 def run(job,tools=None,rounds=None):
-    f,T,n=JOBS[job]; tools=[t for t in T if t in (HELM if tools==['helm'] else tools)] if tools else T; e=None
+    f,T,n=JOBS[job]; tools=[t for t in T if t in (QUICKTHORN if tools==['quickthorn'] else tools)] if tools else T; e=None
     if 'everything' in tools: e,_=everything()
     try:
         for r in range(rounds or n):

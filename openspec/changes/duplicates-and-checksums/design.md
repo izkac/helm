@@ -1,6 +1,6 @@
 ## Context
 
-See `proposal.md` — Why and `docs/roadmap.md` R8. `FindSession` (ADR-0041 / ADR-0118) already owns bounded virtual result windows, reusable criteria, and Feed-to-listbox overlays (ADR-0074). `helm-ops` already handles streaming VFS reads, byte progress, cancellation, and atomic publish (ADR-0012).
+See `proposal.md` — Why and `docs/roadmap.md` R8. `FindSession` (ADR-0041 / ADR-0118) already owns bounded virtual result windows, reusable criteria, and Feed-to-listbox overlays (ADR-0074). `quickthorn-ops` already handles streaming VFS reads, byte progress, cancellation, and atomic publish (ADR-0012).
 
 ## Goals / Non-Goals
 

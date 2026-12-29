@@ -1,0 +1,30 @@
+[package]
+name = "quickthorn-testkit"
+version = "0.1.0"
+license.workspace = true
+edition = "2021"
+description = "Quickthorn test harness: fake VFS, fault injection, fixtures"
+autotests = false  # tests/*.rs are modules of tests/integration.rs (see AGENTS.md, "Tests")
+
+[dependencies]
+rustls = "0.23"
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
+percent-encoding = "2"
+quickthorn-core = { path = "../quickthorn-core" }
+quickthorn-platform = { path = "../quickthorn-platform" }
+quickthorn-vfs = { path = "../quickthorn-vfs" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = "0.8"
+thiserror = { workspace = true }
+tempfile = "3"
+
+[dev-dependencies]
+proptest = "1.6"
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

@@ -4,13 +4,13 @@
 LAN service discovery via mDNS/DNS-SD (`_smb._tcp`, `_sftp-ssh._tcp`) behind a portable platform probe, with FakeDiscovery for CI and a headless discover product surface.
 ## Requirements
 ### Requirement: Discovery probe lives behind a portable platform trait
-`helm-platform` SHALL expose LAN service discovery behind a portable
+`quickthorn-platform` SHALL expose LAN service discovery behind a portable
 `DiscoveryProbe` trait that returns a snapshot of discovered services (instance
 name, DNS-SD service type, host, port, optional non-secret TXT map) plus typed
 per-browse errors. Production MAY use a native mDNS/DNS-SD implementation;
 tests and CI MUST be able to inject a fixture-backed fake that never opens
 network sockets. All `#[cfg(target_os)]` / multicast socket code for discovery
-MUST live in `helm-platform`.
+MUST live in `quickthorn-platform`.
 
 #### Scenario: FakeDiscovery returns fixture services
 - **WHEN** a FakeDiscovery probe is loaded with fixture entries for SMB and SFTP
@@ -38,7 +38,7 @@ an explicit timeout and MUST NOT hang indefinitely when the network is silent.
   that instance
 
 ### Requirement: Headless discover product surface
-Helm SHALL expose a discover command in core and `helm-cli`. The registered core
+Quickthorn SHALL expose a discover command in core and `quickthorn-cli`. The registered core
 `locations.discover` command SHALL run the injected discovery probe, deduplicate and
 deterministically sort results, cap the stored candidate set at 128 entries, and replace
 a workspace-owned cached snapshot containing candidates plus typed partial errors. A
@@ -47,7 +47,7 @@ Locations. CI and product loops MUST prove discovery via a fixture/fake probe, n
 multicast.
 
 #### Scenario: CLI discover with fixture
-- **WHEN** `helm-cli discover` runs with a discovery fixture containing one SMB and one SFTP service
+- **WHEN** `quickthorn-cli discover` runs with a discovery fixture containing one SMB and one SFTP service
 - **THEN** both appear in the output and the process exits successfully
 
 #### Scenario: Command publishes a bounded observable snapshot
@@ -64,13 +64,13 @@ multicast.
 
 ### Requirement: Workspace can own bounded continuous discovery
 
-Helm core SHALL offer an opt-in workspace lifecycle that repeatedly invokes the
+Quickthorn core SHALL offer an opt-in workspace lifecycle that repeatedly invokes the
 existing bounded `DiscoveryProbe` browse without holding the workspace command
 lock. It MUST keep at most 128 normalized candidates and 128 typed partial
 errors, MUST replace the queryable snapshot atomically, MUST run at most one
 continuous worker per workspace, and MUST stop the worker when the workspace is
 dropped. Starting this lifecycle MUST NOT change the default one-shot behavior
-of `helm-cli discover`.
+of `quickthorn-cli discover`.
 
 #### Scenario: Late service replaces the cached snapshot
 - **WHEN** an injected probe first returns no services and a later bounded browse returns one SFTP service
@@ -89,7 +89,7 @@ of `helm-cli discover`.
 - **THEN** its worker is signalled, finishes at most its bounded in-flight browse, and performs no later browse
 
 #### Scenario: One-shot CLI remains one-shot
-- **WHEN** `helm-cli discover` runs without a continuous option
+- **WHEN** `quickthorn-cli discover` runs without a continuous option
 - **THEN** it invokes one bounded browse, prints that result, and exits
 
 ### Requirement: Broader LAN discovery merges independent bounded backends
@@ -123,6 +123,6 @@ failure MUST NOT discard successful records from another type or backend.
 - **THEN** the merged snapshot contains one stable record for that identity and endpoint
 
 #### Scenario: CLI remains one bounded merged browse
-- **WHEN** `helm-cli discover` runs without a fixture
+- **WHEN** `quickthorn-cli discover` runs without a fixture
 - **THEN** it invokes the production composite once, prints its merged bounded result, and exits
 

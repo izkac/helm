@@ -7,11 +7,11 @@
 
 export const CANDIDATES = [
   {
-    slug: "night-helm-mk2",
-    label: "A — Night Helm Mk II",
+    slug: "night-quickthorn-mk2",
+    label: "A — Night Quickthorn Mk II",
     tagline: "The shipped signature palette, given the icon language, density behavior, and motion feel it never had.",
     motion: {
-      name: "Steady Helm",
+      name: "Steady Quickthorn",
       ease: "cubic-bezier(0.16, 1, 0.3, 1)",
       entranceY: "4px",
       blurb:

@@ -1,38 +1,38 @@
 <!--INTRO-->
-<p><b>The Helm core is now the fastest, or level with the fastest, in every job on this page. The desktop app is too, in all but two:</b> robocopy copies a single 1 GB file faster (0.8 s against 1.0 s), and Everything finds names faster, because it searches an index it built beforehand (0.09 s against 0.14 s). In the first report, one day earlier, Helm was behind at many marked folders, ZIP files, permanent delete, moving on the same drive and finding names.</p>
+<p><b>The Quickthorn core is now the fastest, or level with the fastest, in every job on this page. The desktop app is too, in all but two:</b> robocopy copies a single 1 GB file faster (0.8 s against 1.0 s), and Everything finds names faster, because it searches an index it built beforehand (0.09 s against 0.14 s). In the first report, one day earlier, Quickthorn was behind at many marked folders, ZIP files, permanent delete, moving on the same drive and finding names.</p>
 <p class="dim">Measured on 24 December 2026 on one Windows 10 computer. Every time is the middle value of at least three runs, unless noted. <a href="speed-comparison-2026-12-23.html">The first report</a></p>
 <!--AFTER-->
 <p class="dim">“About equal” means within 10%. No other product is shown for undo: most of the tools have none, and Explorer's could not be tested safely. For ZIP files, the fastest other product is 7-Zip with compression switched off.</p>
 <!--FINDINGS-->
 <h3>What became faster since the first report</h3><ul>
 <li><b>Many marked folders.</b> Copying 100 marked folders in the app went from 3.4 s to 1.1 s, and moving them to another drive from 6.2 s to 1.8 s. They now take no longer than one folder.</li>
-<li><b>ZIP files.</b> Creating one went from 0.99 s to 0.42 s, and Helm now compresses: 47 MB of source code becomes 17 MB. Unpacking went from 3.2 s to 1.1 s, with undo still possible.</li>
+<li><b>ZIP files.</b> Creating one went from 0.99 s to 0.42 s, and Quickthorn now compresses: 47 MB of source code becomes 17 MB. Unpacking went from 3.2 s to 1.1 s, with undo still possible.</li>
 <li><b>Undo.</b> Undoing a copy of 5,000 files went from 3.3 s to 1.4 s, a move between drives from 7.0 s to 4.2 s, and a trash from 2.7 s to 1.8 s.</li>
 <li><b>Finding names.</b> The app shows the result after 0.14 s instead of 0.43 s.</li>
 <li><b>Deleting for good</b> went from 1.2 s to 0.55 s. Windows' own <code>rmdir</code> needs 0.98 s.</li>
 <li><b>Opening a folder with 100,000 files</b> went from 0.24 s to 0.15 s.</li>
 <li><b>Replacing files</b> is not in the charts, because the other tools keep nothing to undo it with. Copying 5,000 files over existing ones went from 43 s to 4.9 s, and undoing that from 15.9 s to 5.0 s.</li></ul>
 <h3>What is left</h3><ol>
-<li><b>Windows sets the limit for small files.</b> A small test program that only makes the needed Windows calls, with no undo and no progress, copies the same files in 0.65 to 0.9 s. The Helm core needs 1.0 s.</li>
-<li><b>ZIP files are larger than from other tools:</b> 17 MB instead of 12 MB. Helm uses quick compression. 7-Zip needs 1.3 s for the smaller file.</li>
+<li><b>Windows sets the limit for small files.</b> A small test program that only makes the needed Windows calls, with no undo and no progress, copies the same files in 0.65 to 0.9 s. The Quickthorn core needs 1.0 s.</li>
+<li><b>ZIP files are larger than from other tools:</b> 17 MB instead of 12 MB. Quickthorn uses quick compression. 7-Zip needs 1.3 s for the smaller file.</li>
 <li><b>One 1 GB file</b> takes the app about 0.2 s longer than the core.</li>
-<li><b>Short file names.</b> Windows still makes an extra old-style 8.3 name for each file on both drives here. That costs about 30% when small files are created. It is a Windows setting, so Helm does not change it.</li></ol>
+<li><b>Short file names.</b> Windows still makes an extra old-style 8.3 name for each file on both drives here. That costs about 30% when small files are created. It is a Windows setting, so Quickthorn does not change it.</li></ol>
 <!--OVER-->
 <p class="dim">Most jobs cost up to 0.4 s more in the desktop app. A difference of a few hundredths of a second either way is within normal variation.</p>
 <!--TRUST-->
 <ul>
 <li><b>Complete copies.</b> In check runs of copying, moving and deleting with the measured version, every file matched its original byte for byte.</li>
-<li><b>Honest times.</b> A second program watched the disk. For Helm its times agree with the ones here within 0.2 s. TeraCopy spends a further 2 s on starting and closing, and that is included because a user waits for it too.</li>
-<li><b>Same search results.</b> Helm found the same 281 names and 284 files with the text as the other search tools. Tools that list only files find 280 names. PowerShell and <code>dir</code> also match hidden short names, so they return a few more.</li>
+<li><b>Honest times.</b> A second program watched the disk. For Quickthorn its times agree with the ones here within 0.2 s. TeraCopy spends a further 2 s on starting and closing, and that is included because a user waits for it too.</li>
+<li><b>Same search results.</b> Quickthorn found the same 281 names and 284 files with the text as the other search tools. Tools that list only files find 280 names. PowerShell and <code>dir</code> also match hidden short names, so they return a few more.</li>
 <li><b>A slowdown was found and fixed.</b> The first measurement showed that text search in the core had become slower than the day before. The cause was removed, and both searches were measured again with every tool.</li>
 <li><b>Rare stalls.</b> One app copy of 5,000 files took 4.9 s instead of about 1.1 s in a check run. In 24 repeats, one took 2.5 s and the rest 1.1 to 1.6 s. Single slow runs also happened with other tools.</li></ul>
 <!--HOW-->
 <ul>
 <li><b>{runs} timed runs.</b> Each file job started from a fresh set of files, tools ran in random order, and each run waited until the computer was quiet. The result was checked on disk before a time counted.</li>
 <li><b>Computer:</b> Windows 10 (19045) in a VMware virtual machine, 8 processor cores, 24 GB memory, NVMe disk, NTFS, antivirus on. Another computer will give other numbers, and Explorer in particular may do better there.</li>
-<li><b>Helm:</b> version e45d717f2, and 0f3ac19e5 for both searches and for the extra runs of permanent delete and the 1 GB copy. Only the search differs between the two. “Core” is one open session without a window. <code>helm-cli</code> includes starting the program each time.</li>
+<li><b>Quickthorn:</b> version e45d717f2, and 0f3ac19e5 for both searches and for the extra runs of permanent delete and the 1 GB copy. Only the search differs between the two. “Core” is one open session without a window. <code>quickthorn-cli</code> includes starting the program each time.</li>
 <li><b>Other tools:</b> Total Commander 11.58.1 (trial), Double Commander 1.2.12, Far Manager 3.0.6770, FastCopy 5.12.1, TeraCopy 4.0.5, 7-Zip 25.01, Everything 1.4.1, ripgrep 16.0, fd 10.5, and the tools that come with Windows. All used their standard settings.</li>
 <li><b>Newer ripgrep and fd.</b> The first report used ripgrep 15.0 and fd 10.4. On this computer the new versions take almost twice as long to find names (ripgrep 0.29 s against 0.15 s), and ripgrep is faster at text (0.24 s against 0.34 s, measured directly after each other).</li>
-<li><b>File managers:</b> Total Commander, Double Commander and Far were started fresh for each run, while Helm desktop stayed open.</li>
+<li><b>File managers:</b> Total Commander, Double Commander and Far were started fresh for each run, while Quickthorn desktop stayed open.</li>
 <li><b>Fewer than three runs:</b> TeraCopy with the 1 GB file (two runs).</li>
 <li><b>Not measured:</b> Far with the Recycle Bin, opening the huge folder in Explorer and Double Commander, searching in Double Commander, and network drives.</li></ul>

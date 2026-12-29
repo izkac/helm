@@ -48,7 +48,7 @@ Faults SHALL be expressible over a sequence of operations, so a test can specify
 - **THEN** the first three files complete, the fourth fails on its second write, and the remainder of the sequence is unaffected except as the caller decides
 
 ### Requirement: List latency and hang faults for deadline tests
-`helm-testkit` / FakeVfs SHALL support injecting delay or hang behavior on
+`quickthorn-testkit` / FakeVfs SHALL support injecting delay or hang behavior on
 directory `list` (or stream production) so listing-deadline tests can advance an
 injected clock and observe the slow and stalled phases without real network
 mounts.

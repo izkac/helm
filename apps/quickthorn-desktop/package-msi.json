@@ -1,0 +1,10 @@
+{
+  "bundle": {
+    "externalBin": [
+      "../../target/release/quickthorn-elevate",
+      "../../target/release/quickthorn-storage-check",
+      "../../target/release/quickthorn-cli",
+      "../../target/release/quickthorn-tui"
+    ]
+  }
+}

@@ -64,7 +64,7 @@ ADR-0004 keeps a socket between core and frontend possible; a prompt callback is
 - **THEN** the job is still parked and still resolvable
 
 #### Scenario: An answer given before a restart still counts
-- **WHEN** a paused job's parked collision is answered for that item only, and Helm restarts before the job continues
+- **WHEN** a paused job's parked collision is answered for that item only, and Quickthorn restarts before the job continues
 - **THEN** the job stays queued until it is resumed, resuming applies the answer to that item without asking again, and the next collision parks as usual
 
 ### Requirement: Apply-to-all binds the remainder of the job
@@ -248,7 +248,7 @@ what it says.
   exactly one application
 
 ### Requirement: Conditional overwrite replaces only older regular files
-Helm SHALL support OverwriteOlder as a serializable conflict decision and submit-time policy. For copy/move regular-file collisions with known timestamps, it SHALL replace a destination only when its freshly read modification time is strictly earlier than the source's. Equal/newer destinations SHALL be skipped. Missing timestamps, unavailable metadata or unsupported entry types SHALL never authorize replacement. Availability SHALL explain when this answer cannot be offered for the displayed question. Apply-to-all SHALL reevaluate every subsequent collision and remain scoped to the job, including after journal recovery.
+Quickthorn SHALL support OverwriteOlder as a serializable conflict decision and submit-time policy. For copy/move regular-file collisions with known timestamps, it SHALL replace a destination only when its freshly read modification time is strictly earlier than the source's. Equal/newer destinations SHALL be skipped. Missing timestamps, unavailable metadata or unsupported entry types SHALL never authorize replacement. Availability SHALL explain when this answer cannot be offered for the displayed question. Apply-to-all SHALL reevaluate every subsequent collision and remain scoped to the job, including after journal recovery.
 
 #### Scenario: Mixed timestamps under one decision
 - **WHEN** OverwriteOlder applies to destinations older than, equal to, and newer than their source files

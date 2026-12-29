@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Quickthorn",
+  "version": "0.9.1",
+  "identifier": "dev.quickthorn.desktop",
+  "build": {
+    "frontendDist": "frontend/dist",
+    "beforeBuildCommand": "npm ci && npm run build"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Quickthorn",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 480,
+        "resizable": true,
+        "label": "main"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: http://asset.localhost blob:; font-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "Iztok Kacin",
+    "homepage": "https://github.com/izkac/quickthorn",
+    "windows": {
+      "wix": {
+        "upgradeCode": "6817053D-BC3B-53C7-A9D8-49ED79A4EB70"
+      }
+    },
+    "resources": {
+      "../../LICENSE": "LICENSE.txt",
+      "frontend/src/icons/PHOSPHOR-LICENSE": "resources/PHOSPHOR-LICENSE.txt",
+      "resources/THIRD-PARTY-NOTICES.txt": "resources/THIRD-PARTY-NOTICES.txt"
+    },
+    "targets": [
+      "appimage",
+      "deb",
+      "msi",
+      "app",
+      "dmg"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

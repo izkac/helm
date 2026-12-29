@@ -5,16 +5,16 @@ TBD - created by archiving change phase-2a-core-ui-state. Update Purpose after a
 
 ## Requirements
 
-### Requirement: Drive enumeration lives behind portable helm-platform traits
-`helm-platform` SHALL expose drive and mount enumeration behind a portable trait returning, for each entry, a mount root path, a display label, and a volume kind. Volume kind SHALL distinguish at least **system**, **local**, and **network** OS mounts. All `#[cfg(target_os)]` code for this behavior MUST live in `helm-platform`; no other crate may branch on the target OS to enumerate drives.
+### Requirement: Drive enumeration lives behind portable quickthorn-platform traits
+`quickthorn-platform` SHALL expose drive and mount enumeration behind a portable trait returning, for each entry, a mount root path, a display label, and a volume kind. Volume kind SHALL distinguish at least **system**, **local**, and **network** OS mounts. All `#[cfg(target_os)]` code for this behavior MUST live in `quickthorn-platform`; no other crate may branch on the target OS to enumerate drives.
 
 #### Scenario: Enumeration returns the mount roots
 - **WHEN** drive enumeration runs on the host
 - **THEN** it returns at least one entry whose mount root exists and is listable
 
-#### Scenario: No target-os branching outside helm-platform
+#### Scenario: No target-os branching outside quickthorn-platform
 - **WHEN** the workspace is checked for `cfg(target_os)` usage
-- **THEN** drive enumeration branches appear only in `helm-platform`
+- **THEN** drive enumeration branches appear only in `quickthorn-platform`
 
 #### Scenario: Network mounts are classified
 - **WHEN** the OS exposes a network filesystem mount (e.g. NFS/CIFS on Linux, mapped/UNC on Windows) that the probe includes
@@ -64,13 +64,13 @@ Ephemeral FUSE mounts that exist to serve a single application rather than to be
 - **THEN** the snapshot includes only the ext4 root
 
 ### Requirement: CLI can filter enumerated drives by kind
-`helm-cli drives` SHALL accept an optional `--kind` filter
+`quickthorn-cli drives` SHALL accept an optional `--kind` filter
 (`system` | `local` | `network`) that prints only matching entries. An
 optional `--require-network` flag SHALL exit non-zero when no network entries
 remain after filtering (implies network filter when used alone).
 
 #### Scenario: Kind filter narrows output
-- **WHEN** `helm-cli drives --kind network` runs against a probe that has
+- **WHEN** `quickthorn-cli drives --kind network` runs against a probe that has
   system, local, and network roots
 - **THEN** only network roots appear on stdout
 
@@ -105,10 +105,10 @@ A capacity-query failure MUST NOT remove an otherwise successfully enumerated an
 
 ### Requirement: CLI presents drive capacity
 
-`helm-cli drives` SHALL print each matching root with a stable human-readable capacity suffix. Known capacity SHALL state available space and total space; unknown capacity SHALL be explicit. Existing kind and require-network filtering MUST still select the same entries.
+`quickthorn-cli drives` SHALL print each matching root with a stable human-readable capacity suffix. Known capacity SHALL state available space and total space; unknown capacity SHALL be explicit. Existing kind and require-network filtering MUST still select the same entries.
 
 #### Scenario: Known fixture capacity is visible
-- **WHEN** `helm-cli drives` runs against a fixture entry with known total and available bytes
+- **WHEN** `quickthorn-cli drives` runs against a fixture entry with known total and available bytes
 - **THEN** stdout includes that root and an `available free of total` capacity description
 
 #### Scenario: Missing fixture capacity is honest
@@ -159,7 +159,7 @@ Each enumerated drive entry SHALL report media as `fixed`, `removable` or `unkno
 - **Linux:** a mount SHALL be `removable` when its backing block device, or that device's parent disk, reports the kernel removable flag or sits on a USB bus, or when the mount point is under `/media/` or `/run/media/`. It SHALL be `fixed` when the flag reads 0 on a non-USB bus.
 - **macOS:** a local mount under `/Volumes/` that is not the boot volume SHALL be `removable`, and other local mounts `fixed`.
 
-Network-kind entries, and local entries that no source can classify, SHALL report `unknown`. A classification failure SHALL NOT drop the entry or fail enumeration. The pure classifiers SHALL be fixture-testable on every OS. `helm-cli drives` SHALL print the media value for each entry.
+Network-kind entries, and local entries that no source can classify, SHALL report `unknown`. A classification failure SHALL NOT drop the entry or fail enumeration. The pure classifiers SHALL be fixture-testable on every OS. `quickthorn-cli drives` SHALL print the media value for each entry.
 
 #### Scenario: Windows removable and USB drives are removable
 - **WHEN** the Windows classifier is fed a removable-type drive, an optical drive, and a fixed drive whose bus is USB

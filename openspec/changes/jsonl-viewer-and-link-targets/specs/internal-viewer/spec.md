@@ -17,4 +17,4 @@ The viewer SHALL offer a record mode for JSON Lines files that steps through one
 #### Scenario: Copy field path
 
 - **WHEN** the user selects the `host` field inside `request.headers`
-- **THEN** Helm copies `request.headers.host`
+- **THEN** Quickthorn copies `request.headers.host`

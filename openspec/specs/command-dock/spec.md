@@ -1,7 +1,7 @@
 # command-dock Specification
 
 ## Purpose
-The Command Dock is Helm's command line. It runs a shell line in the active
+The Command Dock is Quickthorn's command line. It runs a shell line in the active
 pane's folder with captured, bounded output, navigates the pane for `cd` lines,
 inserts correctly quoted names and paths, and remembers where commands ran.
 
@@ -33,7 +33,7 @@ a bare word that names a folder is shell text.
 
 ### Requirement: Navigation lines move the active pane through the VFS
 A navigate line SHALL change the active tab of the originating pane by the same
-path resolution as other Helm navigation. Relative targets resolve against the
+path resolution as other Quickthorn navigation. Relative targets resolve against the
 pane folder, `cd ..` goes to the parent, `cd -` goes back in tab history, and a
 drive token opens that drive's root. Navigation MUST work in any pane the VFS
 can navigate, including remote and archive panes. A target that does not exist
@@ -59,15 +59,15 @@ another folder.
 
 ### Requirement: The shell is resolved from settings, environment, then platform default
 Core SHALL resolve the shell from the `[tools] shell` setting when it is
-non-empty, otherwise from the `HELM_SHELL` environment variable when it is
+non-empty, otherwise from the `QUICKTHORN_SHELL` environment variable when it is
 non-empty, otherwise from the platform default chain: on Windows `pwsh.exe`,
 then `powershell.exe`, then `cmd.exe`; on other platforms `$SHELL`, then
 `/bin/sh`. The resolved shell's grammar (PowerShell, cmd, or POSIX) SHALL be
 known to core and exposed with the dock state. A configured shell that cannot be
-started SHALL fail with a typed error naming both the setting and `HELM_SHELL`.
+started SHALL fail with a typed error naming both the setting and `QUICKTHORN_SHELL`.
 
 #### Scenario: Setting beats environment
-- **WHEN** `[tools] shell` is `cmd.exe` and `HELM_SHELL` is `pwsh.exe`
+- **WHEN** `[tools] shell` is `cmd.exe` and `QUICKTHORN_SHELL` is `pwsh.exe`
 - **THEN** the resolved shell is `cmd.exe` with cmd grammar
 
 #### Scenario: Unknown shell binary defaults to POSIX grammar off Windows
@@ -160,8 +160,8 @@ recursive `rm` (`-r`, `-R`, `-rf` in any flag order), `rmdir /s`, `rd /s`,
 `dd` with `of=`, `git reset --hard`, and `git clean` with `-f`. A matching line
 submitted without confirmation SHALL fail with a typed confirmation-required
 error. The error names the matched pattern and states that the command runs
-outside Helm Undo. The same line submitted with confirmation SHALL run. Lines
-that do not match SHALL never ask. Run history and Helm Undo SHALL NOT present
+outside Quickthorn Undo. The same line submitted with confirmation SHALL run. Lines
+that do not match SHALL never ask. Run history and Quickthorn Undo SHALL NOT present
 shell runs as undoable.
 
 #### Scenario: Recursive delete asks once
@@ -238,7 +238,7 @@ NOT perform extra file-system I/O.
 
 ### Requirement: Dock state is drivable headless
 Every dock behavior above SHALL be reachable through the wire API and therefore
-through `helm-cli`. `helm-cli run [--path DIR] [--yes] [--terminal] -- <line>`
+through `quickthorn-cli`. `quickthorn-cli run [--path DIR] [--yes] [--terminal] -- <line>`
 SHALL open a headless workspace at `DIR` (default: current directory), submit
 the line, stream the captured stdout and stderr to the matching CLI streams, and
 exit with the run's exit code. A navigate line SHALL print the resulting pane
@@ -248,9 +248,9 @@ supplies the destructive confirmation. `--terminal` uses the external-terminal
 path.
 
 #### Scenario: CLI propagates exit code and output
-- **WHEN** `helm-cli run -- <line>` runs on a local folder with a line that, in the resolved shell's grammar, prints `hi` and exits with code 4
+- **WHEN** `quickthorn-cli run -- <line>` runs on a local folder with a line that, in the resolved shell's grammar, prints `hi` and exits with code 4
 - **THEN** stdout contains `hi` and the process exit code is 4
 
 #### Scenario: CLI refuses destructive line without --yes
-- **WHEN** `helm-cli run -- "rm -rf build"` runs without `--yes`
+- **WHEN** `quickthorn-cli run -- "rm -rf build"` runs without `--yes`
 - **THEN** it exits non-zero with the confirmation-required message and `build` still exists

@@ -3,8 +3,8 @@
 # the filter matched no tests.
 #
 #   scripts/ci/test-module.sh <package> <module> [extra cargo args...]
-#   scripts/ci/test-module.sh helm-vfs hostile_local
-#   scripts/ci/test-module.sh helm-cli crash_recovery --features dev-fixtures
+#   scripts/ci/test-module.sh quickthorn-vfs hostile_local
+#   scripts/ci/test-module.sh quickthorn-cli crash_recovery --features dev-fixtures
 #
 # Why the check: `cargo test <filter>` exits 0 when the filter matches nothing,
 # so a renamed or cfg'd-out module would leave a CI step green over an empty

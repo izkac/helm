@@ -1,17 +1,17 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/helm-api",
-    "crates/helm-core",
-    "crates/helm-vfs",
-    "crates/helm-vcs",
-    "crates/helm-ops",
-    "crates/helm-platform",
-    "crates/helm-testkit",
-    "apps/helm-cli",
-    "apps/helm-desktop",
-    "apps/helm-elevate",
-    "apps/helm-tui",
+    "crates/quickthorn-api",
+    "crates/quickthorn-core",
+    "crates/quickthorn-vfs",
+    "crates/quickthorn-vcs",
+    "crates/quickthorn-ops",
+    "crates/quickthorn-platform",
+    "crates/quickthorn-testkit",
+    "apps/quickthorn-cli",
+    "apps/quickthorn-desktop",
+    "apps/quickthorn-elevate",
+    "apps/quickthorn-tui",
 ]
 
 # Throwaway spikes are deliberately NOT workspace members: they pull heavy,
@@ -59,7 +59,7 @@ debug = false
 
 
 # Shipping release executables: thin LTO enables cross-crate inlining across
-# helm-platform/helm-vfs/helm-ops/helm-core while keeping link time bounded,
+# quickthorn-platform/quickthorn-vfs/quickthorn-ops/quickthorn-core while keeping link time bounded,
 # and symbol stripping shrinks binaries substantially.
 [profile.release]
 lto = "thin"

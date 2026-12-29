@@ -7,12 +7,12 @@ Schedule daily managed-folder maintenance and independent free-space checks for 
 
 ### Requirement: Scheduling is explicit and user-level
 
-Helm SHALL install a scheduled task only when the user runs `managed schedule install`, as the current user, using the operating system's scheduler, with overlapping runs prevented. `managed schedule print` SHALL show the task without installing it, and `remove` SHALL remove only Helm's own task.
+Quickthorn SHALL install a scheduled task only when the user runs `managed schedule install`, as the current user, using the operating system's scheduler, with overlapping runs prevented. `managed schedule print` SHALL show the task without installing it, and `remove` SHALL remove only Quickthorn's own task.
 
 #### Scenario: Print only
 
 - **WHEN** the user runs `managed schedule print`
-- **THEN** Helm shows the scheduler definition and installs nothing
+- **THEN** Quickthorn shows the scheduler definition and installs nothing
 
 ### Requirement: Scheduled runs only report by default
 
@@ -28,7 +28,7 @@ A scheduled run SHALL write a report and SHALL NOT move or delete anything unles
 - **WHEN** `auto_quarantine` is on and an expired session has no end time
 - **THEN** the session is not moved and the report says it is still open
 
-### Requirement: Helm shows the last report at startup
+### Requirement: Quickthorn shows the last report at startup
 
 Desktop and TUI SHALL show a notice from the last scheduled report with the number of folders ready to quarantine, their size, and any low-free-space warning.
 
@@ -43,15 +43,15 @@ Explicit legacy daily scheduling and automatic set-aside and delete options SHAL
 
 #### Scenario: Enable automatic set-aside
 - **WHEN** a user enables automatic set-aside for a legacy location through the CLI
-- **THEN** Helm states which folders it will move and when, and saves only after confirmation with an installed daily check
+- **THEN** Quickthorn states which folders it will move and when, and saves only after confirmation with an installed daily check
 
 #### Scenario: Existing daily check
 - **WHEN** protection is enabled alongside a daily task
-- **THEN** Helm discloses the existing effects separately and leaves the task unchanged
+- **THEN** Quickthorn discloses the existing effects separately and leaves the task unchanged
 
 ### Requirement: Protection runs independently of daily quarantine
 
-With explicit enablement Helm SHALL install and verify a distinct user-level check that runs at least every five minutes while the scheduler is available, even with both UIs closed. It SHALL also evaluate protection at startup and around participating jobs. Overlapping checks SHALL coordinate per volume. The existing daily task, reports and legacy opt-ins SHALL retain their original scope.
+With explicit enablement Quickthorn SHALL install and verify a distinct user-level check that runs at least every five minutes while the scheduler is available, even with both UIs closed. It SHALL also evaluate protection at startup and around participating jobs. Overlapping checks SHALL coordinate per volume. The existing daily task, reports and legacy opt-ins SHALL retain their original scope.
 
 #### Scenario: Healthy steady state
 - **WHEN** a scheduled check sees ample headroom with a fresh inventory and no maintenance due
@@ -59,7 +59,7 @@ With explicit enablement Helm SHALL install and verify a distinct user-level che
 
 #### Scenario: Broken setup
 - **WHEN** installation fails, the task disappears, its command is stale or checks stop succeeding
-- **THEN** Helm identifies the affected drive and missing coverage, shows the last successful check if any and offers a reviewed repair without claiming healthy protection
+- **THEN** Quickthorn identifies the affected drive and missing coverage, shows the last successful check if any and offers a reviewed repair without claiming healthy protection
 
 #### Scenario: Independent disablement
 - **WHEN** protection is turned off on a machine with an existing daily check
@@ -67,7 +67,7 @@ With explicit enablement Helm SHALL install and verify a distinct user-level che
 
 ### Requirement: Space checks have independent health
 
-Helm SHALL measure space and outstanding commitments by physical volume before any inventory walk and publish the result independently of inventory completion. It SHALL keep measurement time, last complete inventory, pending coverage, actual failures and cleanup outcomes distinct. It SHALL keep normal inventory slices shorter than the five-minute cadence and coordinate simultaneous startup, scheduled, manual and job requests without overlapping destructive work. Contention SHALL return current activity without logging a false background failure or clearing a genuine failure. Failed measurements SHALL identify the affected volume and retain the age of the last valid reading.
+Quickthorn SHALL measure space and outstanding commitments by physical volume before any inventory walk and publish the result independently of inventory completion. It SHALL keep measurement time, last complete inventory, pending coverage, actual failures and cleanup outcomes distinct. It SHALL keep normal inventory slices shorter than the five-minute cadence and coordinate simultaneous startup, scheduled, manual and job requests without overlapping destructive work. Contention SHALL return current activity without logging a false background failure or clearing a genuine failure. Failed measurements SHALL identify the affected volume and retain the age of the last valid reading.
 
 #### Scenario: Seven-minute inventory
 - **WHEN** a full inventory would take seven minutes and a second five-minute check falls due before it is complete
@@ -81,7 +81,7 @@ Helm SHALL measure space and outstanding commitments by physical volume before a
 
 #### Scenario: Shortfall during partial inventory
 - **WHEN** one drive falls below its goal during an incomplete scan and another drive is healthy
-- **THEN** Helm prioritizes the affected drive, revalidates known candidates with current permissions and reports the remaining deficit and gaps
+- **THEN** Quickthorn prioritizes the affected drive, revalidates known candidates with current permissions and reports the remaining deficit and gaps
 - **AND** the other drive retains an independent reading and is not cleaned for that shortfall
 
 #### Scenario: One drive is offline

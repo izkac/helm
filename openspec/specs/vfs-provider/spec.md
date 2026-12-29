@@ -36,7 +36,7 @@ The write-side methods SHALL carry **normative semantics** on the trait — atom
 - **THEN** each write-side method states its atomicity, its behaviour when the target exists, and which typed errors it returns — sufficient to implement a new provider without reading an existing one
 
 ### Requirement: VfsName exact round-trip with lossy display
-`helm-vfs` SHALL provide a `VfsName` type retaining a platform-native name with total ordering, exact `as_os_str()` round-trip for operations, and a cached-free `display()` producing lossy UTF-8 for presentation. Native names SHALL be immutable shared values: cloning a captured name SHALL share its native storage instead of allocating another native string. Equality, ordering and hashing SHALL depend on the native value, and a clone SHALL retain that value after its original owner is dropped.
+`quickthorn-vfs` SHALL provide a `VfsName` type retaining a platform-native name with total ordering, exact `as_os_str()` round-trip for operations, and a cached-free `display()` producing lossy UTF-8 for presentation. Native names SHALL be immutable shared values: cloning a captured name SHALL share its native storage instead of allocating another native string. Equality, ordering and hashing SHALL depend on the native value, and a clone SHALL retain that value after its original owner is dropped.
 
 #### Scenario: Exact bytes preserved
 - **WHEN** a `VfsName` is created from a non-UTF-8 `OsStr`
@@ -51,7 +51,7 @@ The write-side methods SHALL carry **normative semantics** on the trait — atom
 - **THEN** equality, total ordering and map-key hashing depend on their native values rather than storage addresses
 
 ### Requirement: MountTable prefix resolution
-`helm-vfs` SHALL provide a `MountTable` that resolves a `VPath` to `(provider, provider-relative VPath)` by longest mount-point prefix. Resolution of a path with no matching mount MUST return a typed error, not panic. The platform-local mount set SHALL be built from `helm-platform` drive enumeration rather than probed by `MountTable` itself, and MUST NOT perform filesystem probing on each resolution call.
+`quickthorn-vfs` SHALL provide a `MountTable` that resolves a `VPath` to `(provider, provider-relative VPath)` by longest mount-point prefix. Resolution of a path with no matching mount MUST return a typed error, not panic. The platform-local mount set SHALL be built from `quickthorn-platform` drive enumeration rather than probed by `MountTable` itself, and MUST NOT perform filesystem probing on each resolution call.
 
 #### Scenario: Longest prefix wins
 - **WHEN** mounts exist at `/` and `/mnt/zip` and `/mnt/zip/photos/a.jpg` is resolved
@@ -61,9 +61,9 @@ The write-side methods SHALL carry **normative semantics** on the trait — atom
 - **WHEN** only a root mount is registered
 - **THEN** any absolute `VPath` resolves to that provider with the full path as relative
 
-#### Scenario: Mount set comes from helm-platform
+#### Scenario: Mount set comes from quickthorn-platform
 - **WHEN** the platform-local mount table is constructed
-- **THEN** its mount roots are those reported by `helm-platform` drive enumeration
+- **THEN** its mount roots are those reported by `quickthorn-platform` drive enumeration
 
 #### Scenario: Resolution does not probe the filesystem
 - **WHEN** many paths are resolved in succession against the platform-local mount table
@@ -151,7 +151,7 @@ only where the resolved backing provider advertises it.
 - **THEN** the facade does not advertise fast copy for that path even if another mounted provider does
 
 ### Requirement: Provider identity resolves with the serving mount
-`helm_vfs::ProviderKind` SHALL be `#[non_exhaustive]` with `Unknown`, `Local`, `Sftp`, `Archive`, and `Virtual`. `VfsProvider::kind()` SHALL have a source-compatible `Unknown` default; production Local/SFTP/archive providers and Fake SHALL override it, with Fake reporting `Virtual`. MountTable SHALL resolve kind with the same longest segment-prefix rule used to resolve the serving provider.
+`quickthorn_vfs::ProviderKind` SHALL be `#[non_exhaustive]` with `Unknown`, `Local`, `Sftp`, `Archive`, and `Virtual`. `VfsProvider::kind()` SHALL have a source-compatible `Unknown` default; production Local/SFTP/archive providers and Fake SHALL override it, with Fake reporting `Virtual`. MountTable SHALL resolve kind with the same longest segment-prefix rule used to resolve the serving provider.
 
 #### Scenario: Longest mount determines provider kind
 - **WHEN** overlapping mounts cover a logical path
@@ -179,7 +179,7 @@ second-resolution mtime alone MUST NOT be treated as sufficient proof.
 ### Requirement: Undo backups are hidden and addressed by exact tag
 Providers SHALL support journal-tagged sibling backup paths needed for safe
 overwrite reversal wherever they advertise overwrite undo. Normal listings
-MUST hide well-formed Helm internal backup entries. Recovery and cleanup MUST
+MUST hide well-formed Quickthorn internal backup entries. Recovery and cleanup MUST
 address the exact recorded tag and MUST NOT delete by prefix or wildcard.
 
 #### Scenario: Backup does not appear in listing

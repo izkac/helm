@@ -17,7 +17,7 @@ clearly production-ready (see ADR-0038).
 | ----- | --- | --------------- | ----- |
 | [`smb2`](https://crates.io/crates/smb2) | ~102 days (created 2026-04-21) | MIT OR Apache-2.0 | Promising pipelined SMB2/3; 0.15.x with same-day churn; ~11k downloads; single maintainer. Meets calendar ≥90d but **not** “clearly viable.” |
 | [`smb`](https://crates.io/crates/smb) | ~540 days | MIT | Older pure-Rust client; sequential I/O (slow transfers per `smb2` author); still 0.x. Compiles in this spike (`compile-check/`). |
-| [`pavao`](https://crates.io/crates/pavao) | ~4 years | MIT on 0.2.16 (earlier GPL-3.0) | Wraps **libsmbclient** — native dep + GPL contamination risk for default Helm binary. Rejected. |
+| [`pavao`](https://crates.io/crates/pavao) | ~4 years | MIT on 0.2.16 (earlier GPL-3.0) | Wraps **libsmbclient** — native dep + GPL contamination risk for default Quickthorn binary. Rejected. |
 
 ## Compile check
 
@@ -37,9 +37,9 @@ fails quickly.”
 ## MVP path
 
 1. User mounts share with the OS (`mount.cifs`, Finder, Map Network Drive, …).
-2. Helm enumerates it as `kind=network` and opens via `locations.open` /
+2. Quickthorn enumerates it as `kind=network` and opens via `locations.open` /
    LocalProvider (listing deadlines already shipped).
-3. Document recipes + thin CLI verify (`helm-cli drives --kind network`,
+3. Document recipes + thin CLI verify (`quickthorn-cli drives --kind network`,
    workspace product loop).
 
 ## Revisit trigger

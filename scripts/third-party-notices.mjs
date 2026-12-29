@@ -1,4 +1,4 @@
-// Writes the licence texts of everything Helm ships into one file.
+// Writes the licence texts of everything Quickthorn ships into one file.
 //
 //   node scripts/third-party-notices.mjs           rewrite the file
 //   node scripts/third-party-notices.mjs --check   fail when it is out of date
@@ -12,9 +12,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const output = path.join(root, 'apps/helm-desktop/resources/THIRD-PARTY-NOTICES.txt');
-const frontend = path.join(root, 'apps/helm-desktop/frontend');
-const shipped = ['helm-desktop', 'helm-tui', 'helm-cli', 'helm-elevate'];
+const output = path.join(root, 'apps/quickthorn-desktop/resources/THIRD-PARTY-NOTICES.txt');
+const frontend = path.join(root, 'apps/quickthorn-desktop/frontend');
+const shipped = ['quickthorn-desktop', 'quickthorn-tui', 'quickthorn-cli', 'quickthorn-elevate'];
 
 // Checked against https://www.gnu.org/licenses/license-list.html. CDLA-Permissive-2.0
 // (certificate data in webpki-roots) is not listed there; it only asks for its text.
@@ -142,9 +142,9 @@ function build() {
 
   const line = '='.repeat(72);
   return [
-    'Third-party software in Helm',
+    'Third-party software in Quickthorn',
     '',
-    'Helm itself is licensed under the GNU General Public License, version 3 only.',
+    'Quickthorn itself is licensed under the GNU General Public License, version 3 only.',
     'It uses the libraries below under their own licences. The list covers Windows,',
     'Linux and macOS, so your copy may not contain all of them. Their source code is',
     'at the address shown, or at crates.io (Rust) and npmjs.com (JavaScript).',

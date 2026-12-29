@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Local listings carry sync-folder placeholder availability
-The local provider SHALL set each entry's availability from the enumeration data it already has. On Windows that is the attributes in the bulk directory record, or in the entry-by-entry fallback. On macOS it is the `st_flags` of the existing per-entry `lstat`. Decoding SHALL be a pure function in `helm-platform`. On Linux every entry SHALL be `Ordinary`. Listing MUST NOT open, read or query an entry, nor issue any extra directory query, to determine availability, and MUST NOT trigger a download of a placeholder's content.
+The local provider SHALL set each entry's availability from the enumeration data it already has. On Windows that is the attributes in the bulk directory record, or in the entry-by-entry fallback. On macOS it is the `st_flags` of the existing per-entry `lstat`. Decoding SHALL be a pure function in `quickthorn-platform`. On Linux every entry SHALL be `Ordinary`. Listing MUST NOT open, read or query an entry, nor issue any extra directory query, to determine availability, and MUST NOT trigger a download of a placeholder's content.
 
 #### Scenario: Windows parity includes availability
 - **WHEN** the Windows bulk reader and entry-by-entry enumeration list the same directory

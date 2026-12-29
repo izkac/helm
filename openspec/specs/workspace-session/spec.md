@@ -6,7 +6,7 @@ TBD - created by archiving change phase-2a-core-ui-state. Update Purpose after a
 ## Requirements
 
 ### Requirement: Workspace holds two pane columns with independent tab strips
-`helm-core` SHALL provide a `Workspace` owning exactly two pane columns (left and right), each owning its own ordered tab strip and an active tab index, plus a workspace-level active side. Each tab SHALL own a typed route and bounded route history. A live File route SHALL own a `ListingSession`, cursor and selection. Network catalogue and Server routes SHALL own their catalogue cursor and query state without a fake file listing. A Trash route SHALL own its trash inventory session, row cursor and selection by item key, without a fake file listing. A Trash route is session-scoped and is not persisted. Switching tabs SHALL restore the route's full state.
+`quickthorn-core` SHALL provide a `Workspace` owning exactly two pane columns (left and right), each owning its own ordered tab strip and an active tab index, plus a workspace-level active side. Each tab SHALL own a typed route and bounded route history. A live File route SHALL own a `ListingSession`, cursor and selection. Network catalogue and Server routes SHALL own their catalogue cursor and query state without a fake file listing. A Trash route SHALL own its trash inventory session, row cursor and selection by item key, without a fake file listing. A Trash route is session-scoped and is not persisted. Switching tabs SHALL restore the route's full state.
 
 #### Scenario: Each column tracks its own active tab
 - **WHEN** the left column's active tab is changed while the right column has two tabs open
@@ -606,10 +606,10 @@ When an activation reapplies the preset in place, the landing SHALL run against 
 - **THEN** no newest-file landing is applied to either listing
 
 ### Requirement: Tabs observe filesystem changes and keep their state
-Tabs SHALL open their listing sessions with watching enabled, so a tab reflects changes made outside Helm rather than going stale until a manual refresh. Providers that do not advertise the watch capability degrade to non-watching behaviour rather than failing. A watch `Rescan` SHALL keep a live tab's cursor and the selection of every entry that still exists.
+Tabs SHALL open their listing sessions with watching enabled, so a tab reflects changes made outside Quickthorn rather than going stale until a manual refresh. Providers that do not advertise the watch capability degrade to non-watching behaviour rather than failing. A watch `Rescan` SHALL keep a live tab's cursor and the selection of every entry that still exists.
 
 #### Scenario: An external change reaches the tab
-- **WHEN** a file is created in a watched tab's directory by something other than Helm
+- **WHEN** a file is created in a watched tab's directory by something other than Quickthorn
 - **THEN** the workspace bus emits a listing event tagged with that tab, without a manual refresh
 
 #### Scenario: Rescan through a live tab keeps the selection

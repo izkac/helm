@@ -1,7 +1,7 @@
 # keymap Specification
 
 ## Purpose
-Defines Helm's keyboard bindings and how core resolves chords to registered commands. It covers the shared default map, frontend variant layers, and validation of binding data.
+Defines Quickthorn's keyboard bindings and how core resolves chords to registered commands. It covers the shared default map, frontend variant layers, and validation of binding data.
 
 ## Requirements
 
@@ -21,9 +21,9 @@ Keymaps SHALL be loaded from TOML data binding a chord to a command id with opti
 - **THEN** loading fails with an error identifying the chord and its location
 
 ### Requirement: Chord resolution happens in core
-Key chord resolution SHALL be performed by `helm-core`, including modifier and named-key parsing and multi-key prefix chords. Frontends forward key events and MUST NOT map keys to behavior themselves.
+Key chord resolution SHALL be performed by `quickthorn-core`, including modifier and named-key parsing and multi-key prefix chords. Frontends forward key events and MUST NOT map keys to behavior themselves.
 
-Until now this was verified only against `helm-cli`, which resolves one chord per invocation and never feels latency. A graphical shell resolves a chord per keystroke, in a render loop, and is therefore the first frontend with a real incentive to cheat — handling arrow keys locally "just for responsiveness" is exactly how a second frontend becomes a rewrite instead of a data file. **If per-keystroke resolution proves too slow, the remedy is a core-side query returning the binding table, never a keymap in the frontend.**
+Until now this was verified only against `quickthorn-cli`, which resolves one chord per invocation and never feels latency. A graphical shell resolves a chord per keystroke, in a render loop, and is therefore the first frontend with a real incentive to cheat — handling arrow keys locally "just for responsiveness" is exactly how a second frontend becomes a rewrite instead of a data file. **If per-keystroke resolution proves too slow, the remedy is a core-side query returning the binding table, never a keymap in the frontend.**
 
 #### Scenario: Modified chord resolves
 - **WHEN** the chord `Ctrl+PgUp` is resolved against the default map
@@ -46,7 +46,7 @@ Until now this was verified only against `helm-cli`, which resolves one chord pe
 - **THEN** it forwards chords to core for resolution and contains no mapping from keys to commands
 
 ### Requirement: Variant layers overlay a base map
-The keymap system SHALL support layering a variant map over a base map, where the variant adds or overrides bindings without redefining the base. This exists so the terminal-safe alternates `helm-tui` needs at Phase 3½ are a data file rather than a code change.
+The keymap system SHALL support layering a variant map over a base map, where the variant adds or overrides bindings without redefining the base. This exists so the terminal-safe alternates `quickthorn-tui` needs at Phase 3½ are a data file rather than a code change.
 
 #### Scenario: Variant adds an alternate chord
 - **WHEN** a variant layer binds an additional chord to a command already bound in the base map
@@ -133,7 +133,7 @@ The default keymap SHALL bind `Shift+F4` to `file.create`. That chord MUST NOT b
 - **THEN** it yields `file.create`
 
 ### Requirement: A terminal keymap variant ships as data
-`helm-core` SHALL ship a terminal keymap variant that layers over the default
+`quickthorn-core` SHALL ship a terminal keymap variant that layers over the default
 Total Commander map, adding or overriding chords that terminals commonly cannot
 deliver and terminal-specific UI entry points without redefining the whole
 base map. It SHALL bind F2 to `queue.panel_open` and F12 to
@@ -272,7 +272,7 @@ The shipped desktop/default keymap SHALL bind Ctrl+F to `ui.quick_filter_open`. 
 - **THEN** it resolves to `ui.quick_filter_open` with no arguments rather than `nav.quick_filter`
 
 ### Requirement: Ctrl+L opens inline path editing
-The shipped desktop/default keymap SHALL bind Ctrl+L to the no-argument UI entry command `ui.path_edit_open` (a documented deviation: TC's Ctrl+L calculates occupied space). The `vanilla-tc` preset keeps it, since Helm has no separate occupied-space command.
+The shipped desktop/default keymap SHALL bind Ctrl+L to the no-argument UI entry command `ui.path_edit_open` (a documented deviation: TC's Ctrl+L calculates occupied space). The `vanilla-tc` preset keeps it, since Quickthorn has no separate occupied-space command.
 
 #### Scenario: Ctrl+L resolves to the path editor
 - **WHEN** core resolves Ctrl+L in the default keymap

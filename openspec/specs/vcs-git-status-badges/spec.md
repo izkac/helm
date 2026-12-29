@@ -22,7 +22,7 @@ When Git integration is enabled, local panes inside a Git worktree SHALL show a 
 #### Scenario: Non-local pane
 
 - **WHEN** a pane shows an SFTP or archive folder
-- **THEN** Helm starts no Git process for it
+- **THEN** Quickthorn starts no Git process for it
 
 ### Requirement: Pane header shows Git state
 
@@ -40,12 +40,12 @@ The pane header SHALL show the branch or detached commit and the current, refres
 
 ### Requirement: Ignored state is computed for visible entries only
 
-Helm SHALL determine ignored state only for entries in the requested windows, in batches, and SHALL NOT list all ignored files of a worktree. Dimming ignored entries SHALL be a separate setting.
+Quickthorn SHALL determine ignored state only for entries in the requested windows, in batches, and SHALL NOT list all ignored files of a worktree. Dimming ignored entries SHALL be a separate setting.
 
 #### Scenario: Large ignored folder
 
 - **WHEN** a worktree has an ignored build folder with a million files and the user browses the root
-- **THEN** Helm checks only the visible root entries and the build folder shows as ignored
+- **THEN** Quickthorn checks only the visible root entries and the build folder shows as ignored
 
 ### Requirement: Pane badges distinguish new entries and status colors
 

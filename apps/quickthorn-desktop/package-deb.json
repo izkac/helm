@@ -1,0 +1,14 @@
+{
+  "bundle": {
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/bin/quickthorn-elevate": "../../target/release/quickthorn-elevate",
+          "/usr/bin/quickthorn-cli": "../../target/release/quickthorn-cli",
+          "/usr/bin/quickthorn-tui": "../../target/release/quickthorn-tui",
+          "/usr/share/polkit-1/actions/org.quickthorn.elevated-retry.policy": "resources/org.quickthorn.elevated-retry.policy"
+        }
+      }
+    }
+  }
+}

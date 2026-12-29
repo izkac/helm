@@ -1,7 +1,7 @@
 # archive-unpack Specification
 
 ## Purpose
-Provides first-class archive extraction (`Alt+F9`) and read-only archive integrity verification (`Alt+Shift+F9`) through the Helm operation engine, CLI, and frontends.
+Provides first-class archive extraction (`Alt+F9`) and read-only archive integrity verification (`Alt+Shift+F9`) through the Quickthorn operation engine, CLI, and frontends.
 
 ## Requirements
 
@@ -21,10 +21,10 @@ The operation engine SHALL accept an `Unpack` job taking one or more archive sou
 - **THEN** the job parks with a conflict question and honours the user's resolution (`Overwrite`, `OverwriteOlder`, `Skip`, or cancel)
 
 ### Requirement: file.unpack exposes unpack from workspace and CLI
-The command registry and workspace SHALL expose `file.unpack` operating on the current selection (or cursor entry when selection is empty), defaulting destination to the inactive pane's current directory. Non-archive sources SHALL be refused cleanly with a typed error before mutating the destination. `helm-cli unpack` SHALL drive the unpack job end-to-end.
+The command registry and workspace SHALL expose `file.unpack` operating on the current selection (or cursor entry when selection is empty), defaulting destination to the inactive pane's current directory. Non-archive sources SHALL be refused cleanly with a typed error before mutating the destination. `quickthorn-cli unpack` SHALL drive the unpack job end-to-end.
 
-#### Scenario: Unpack via helm-cli extracts selected archive
-- **WHEN** `helm-cli unpack archive.zip --dest /out --each-subdir` runs
+#### Scenario: Unpack via quickthorn-cli extracts selected archive
+- **WHEN** `quickthorn-cli unpack archive.zip --dest /out --each-subdir` runs
 - **THEN** `/out/archive/` contains the extracted member files with matching bytes
 
 ### Requirement: TestArchive verifies archive integrity without extracting to disk
@@ -39,7 +39,7 @@ The operation engine and command registry SHALL expose `TestArchive` / `file.arc
 - **THEN** the job reports that member as failed without panicking and without writing to disk
 
 ### Requirement: Parallel random-access local ZIP extraction
-When unpacking a local random-access `.zip` archive whose planned member paths are unique, `helm-ops` SHALL dispatch member extractions in parallel batches up to the destination provider's `parallel_items()` width using worker-local seekable archive handles, preserving atomic staging, conflict policy, journaling, and undo proofs.
+When unpacking a local random-access `.zip` archive whose planned member paths are unique, `quickthorn-ops` SHALL dispatch member extractions in parallel batches up to the destination provider's `parallel_items()` width using worker-local seekable archive handles, preserving atomic staging, conflict policy, journaling, and undo proofs.
 
 #### Scenario: Multi-file local ZIP unpacks in parallel batches
 - **WHEN** a local `.zip` archive with distinct member paths is unpacked to a local destination

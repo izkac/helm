@@ -1,0 +1,32 @@
+[package]
+name = "quickthorn-api"
+version = "0.2.0"
+license.workspace = true
+edition = "2021"
+description = "Quickthorn frontend API types: commands, queries, events"
+autotests = false  # tests/*.rs are modules of tests/integration.rs (see AGENTS.md, "Tests")
+
+[dependencies]
+derive_more = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+zeroize = "1.9"
+
+[dev-dependencies]
+insta = { workspace = true }
+
+# Group 7: quickthorn-api had no [lints] section before this change. Its
+# production code has never used unwrap/expect/panic (it is plain
+# serializable data plus a handful of infallible constructors), so opting
+# into the same workspace-wide unwrap_used/expect_used/panic denial
+# quickthorn-core already carries costs nothing today and keeps the two crates on
+# the same no-panic-in-production discipline (`docs/ARCHITECTURE.md` §8.5)
+# as this codebase adds real logic here later. `clippy.toml`'s
+# `allow-*-in-tests` still exempts `#[cfg(test)]` code.
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/integration.rs"

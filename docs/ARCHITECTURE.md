@@ -1,7 +1,7 @@
-# Helm — Founding Architecture
+# Quickthorn — Founding Architecture
 
 **Status:** Founding document, v1.0 (2026-07-23)
-**Scope:** This document defines the vision, non-negotiable principles, technology choices, and system architecture of Helm. It is the reference against which design decisions are judged. Changes to the *Founding Principles* section require deliberate, documented justification.
+**Scope:** This document defines the vision, non-negotiable principles, technology choices, and system architecture of Quickthorn. It is the reference against which design decisions are judged. Changes to the *Founding Principles* section require deliberate, documented justification.
 
 **Agent companions** (prefer these for day-to-day orientation; this file remains authoritative for P1–P4, budgets, keymap, and reliability): [architecture-map.md](architecture-map.md) · [monorepo.md](monorepo.md) · [tech-stack.md](tech-stack.md) · [AGENT-INDEX.md](AGENT-INDEX.md) · [../AGENTS.md](../AGENTS.md).
 
@@ -9,18 +9,18 @@
 
 ## 1. Vision
 
-Helm is a modern, cross-platform, dual-pane file manager in the spirit of Total Commander — but focused, cleaner, and better looking. It is not a feature-parity clone. Total Commander's value is its keyboard-driven working model and its "everything is a directory" abstraction; Helm keeps that soul and sheds the accumulated sprawl.
+Quickthorn is a modern, cross-platform, dual-pane file manager in the spirit of Total Commander — but focused, cleaner, and better looking. It is not a feature-parity clone. Total Commander's value is its keyboard-driven working model and its "everything is a directory" abstraction; Quickthorn keeps that soul and sheds the accumulated sprawl.
 
 Target platforms: Linux, Windows, macOS — all first-class from day 1.
 
-**What Helm is:**
+**What Quickthorn is:**
 
 - Keyboard-first. The mouse always works, but every workflow is complete without it.
 - Dual-pane, tabbed, with a background operation queue.
 - One consistent abstraction: local disks, archives, and (later) remote systems are all browsable directories.
 - Fast. Perceived speed is a feature, measured and enforced (see §3).
 
-**What Helm is not:**
+**What Quickthorn is not:**
 
 - A file manager with a plugin marketplace bolted on before the core is excellent.
 - An Electron-style everything-app.
@@ -46,20 +46,20 @@ Consequences:
 
 ### P2 — Headless backend, swappable frontend
 
-The backend (**helm-core**) can do *everything* and can be run and tested headless, **from day 1**. The frontend is a replaceable client.
+The backend (**quickthorn-core**) can do *everything* and can be run and tested headless, **from day 1**. The frontend is a replaceable client.
 
 Consequences:
 
-- **All product logic lives in `helm-core`**: navigation, selection semantics, VFS, file operations, search, configuration, keybinding resolution, history, session state. If a behavior can be described without pixels, it belongs in core.
+- **All product logic lives in `quickthorn-core`**: navigation, selection semantics, VFS, file operations, search, configuration, keybinding resolution, history, session state. If a behavior can be described without pixels, it belongs in core.
 - The frontend is a **thin view layer**: it renders state, forwards input, and owns nothing but presentation concerns (layout, theming, animation).
 - Core is exposed through a **versioned frontend API** (§6) — a well-defined boundary of commands, queries, and event streams. Any client that speaks this API is a valid frontend.
-- **`helm-cli` exists from day 1** as living proof of headlessness: a scriptable client used for integration tests, benchmarks, and debugging. If a feature can't be driven from `helm-cli`, it isn't finished.
-- **Two shipping frontends are planned from the start**: `helm-desktop` (Tauri) and `helm-tui` (ratatui, for bash/ssh sessions and servers). The TUI consumes core **in-process** — same Rust binary, no IPC — which is why the frontend API is Rust-native types first and serialization second. A second real frontend keeps P2 honest in a way a CLI alone cannot.
+- **`quickthorn-cli` exists from day 1** as living proof of headlessness: a scriptable client used for integration tests, benchmarks, and debugging. If a feature can't be driven from `quickthorn-cli`, it isn't finished.
+- **Two shipping frontends are planned from the start**: `quickthorn-desktop` (Tauri) and `quickthorn-tui` (ratatui, for bash/ssh sessions and servers). The TUI consumes core **in-process** — same Rust binary, no IPC — which is why the frontend API is Rust-native types first and serialization second. A second real frontend keeps P2 honest in a way a CLI alone cannot.
 - Tests target core directly. UI tests only cover presentation.
 
 ### P3 — Total Commander keybindings by default
 
-For the most important commands, Helm uses Total Commander's bindings so a TC user can switch with their muscle memory intact. We deviate **only** when a TC binding genuinely doesn't make sense today and a clearly better alternative exists — and every deviation is recorded in the deviation table (§7.2).
+For the most important commands, Quickthorn uses Total Commander's bindings so a TC user can switch with their muscle memory intact. We deviate **only** when a TC binding genuinely doesn't make sense today and a clearly better alternative exists — and every deviation is recorded in the deviation table (§7.2).
 
 Consequences:
 
@@ -69,21 +69,21 @@ Consequences:
 
 ### P4 — Nothing ever regresses: excellent coverage and a dedicated core test harness
 
-Helm is a tool people trust with their files. Excellent test coverage and a purpose-built testing harness for the Rust core are founding stones: once a behavior works, it stays working, and reliability is engineered — not hoped for.
+Quickthorn is a tool people trust with their files. Excellent test coverage and a purpose-built testing harness for the Rust core are founding stones: once a behavior works, it stays working, and reliability is engineered — not hoped for.
 
 Consequences:
 
-- **A dedicated harness crate, `helm-testkit`** (§8.1), exists from day 1 and is treated as a product in its own right: deterministic in-memory filesystems, fault injection, scenario fixtures, and crash-safety simulation for the operation engine.
+- **A dedicated harness crate, `quickthorn-testkit`** (§8.1), exists from day 1 and is treated as a product in its own right: deterministic in-memory filesystems, fault injection, scenario fixtures, and crash-safety simulation for the operation engine.
 - **Every bug fix ships with a regression test that failed first.** The test references the issue; the fix without the test does not merge. The regression suite only ever grows.
 - **Coverage is measured and gated** on the core crates (§8.4) — with the explicit understanding that coverage is a floor, not the goal; property tests, fault injection, and mutation testing are what make the tests *mean* something.
-- **Core has a no-panic policy** (§8.5): a panic in `helm-core`, `helm-vfs`, or `helm-ops` is by definition a bug. All fallible paths return typed errors; `unwrap`/`expect` are lint-denied outside tests.
+- **Core has a no-panic policy** (§8.5): a panic in `quickthorn-core`, `quickthorn-vfs`, or `quickthorn-ops` is by definition a bug. All fallible paths return typed errors; `unwrap`/`expect` are lint-denied outside tests.
 - **Correctness under failure is tested, not assumed**: I/O errors, disk-full, permission denials, and process death mid-operation are first-class test scenarios, because that is exactly when a file manager must not lose data.
 
 ---
 
 ## 3. Performance Budgets
 
-Budgets are measured on mid-range hardware, release builds, warm OS cache unless stated. The reference machine, the measured numbers, and the measurement rules are recorded in [benchmarks.md](benchmarks.md) — read it before claiming a budget is met or missed. Enforced in CI by `helm-cli bench --check` (budget × `HELM_BENCH_MULTIPLIER`); the Criterion benches are the calibration instrument and run in CI as a smoke gate only, so they enforce nothing on their own.
+Budgets are measured on mid-range hardware, release builds, warm OS cache unless stated. The reference machine, the measured numbers, and the measurement rules are recorded in [benchmarks.md](benchmarks.md) — read it before claiming a budget is met or missed. Enforced in CI by `quickthorn-cli bench --check` (budget × `QUICKTHORN_BENCH_MULTIPLIER`); the Criterion benches are the calibration instrument and run in CI as a smoke gate only, so they enforce nothing on their own.
 
 | Metric | Budget |
 |---|---|
@@ -100,7 +100,7 @@ Budgets are measured on mid-range hardware, release builds, warm OS cache unless
 
 Rules of engagement:
 
-The named small-file case (`helm-cli bench --small-files --entries 10000
+The named small-file case (`quickthorn-cli bench --small-files --entries 10000
 --iterations 3 --check`) has a strict floor of **705 files/s**, using 5KB files,
 the durable production engine and complete output verification. The shared-runner
 multiplier applies as for the listing gates. This is a Windows VM calibration;
@@ -121,9 +121,9 @@ See [small-file measurements](benchmarks.md#small-file-transfer).
 | Core / backend | **Rust** (workspace of crates) | Performance ceiling, memory safety, first-class async, superb ecosystem for fs/archives/watching. Serves P1 and P2 directly. |
 | Desktop shell | **Tauri 2** | ~10 MB binaries, low RAM vs Electron, Rust-native backend boundary, good OS integration surface (menus, tray, DnD). |
 | Frontend | **SolidJS + TypeScript** | Fine-grained reactivity with minimal overhead — the best fit for a high-frequency virtualized list. (Svelte is the accepted fallback; the choice is intentionally low-stakes because of P2.) |
-| Terminal frontend | **ratatui** | Second frontend (`helm-tui`) for bash/ssh and headless servers — pure Rust, consumes core in-process, pairs naturally with the remote/NAS story (run Helm *on* the NAS). |
+| Terminal frontend | **ratatui** | Second frontend (`quickthorn-tui`) for bash/ssh and headless servers — pure Rust, consumes core in-process, pairs naturally with the remote/NAS story (run Quickthorn *on* the NAS). |
 | Styling | CSS with design tokens | Theming (light/dark/custom) as data; no heavyweight UI framework. |
-| Testing | `cargo test`, Criterion, `helm-cli`-driven integration tests, Playwright for the webview | Core logic tested headless per P2. |
+| Testing | `cargo test`, Criterion, `quickthorn-cli`-driven integration tests, Playwright for the webview | Core logic tested headless per P2. |
 | Archives | `zip`, `sevenz-rust`, `unrar` bindings, `tar`/`flate2` | Behind the VFS trait; implementation swappable per format. |
 | FS watching | `notify` crate | Debounced, per-pane subscriptions. |
 | Remote (later) | `russh`/`russh-sftp` | A VFS provider like any other. |
@@ -140,14 +140,14 @@ See [small-file measurements](benchmarks.md#small-file-transfer).
 ┌─────────────────────────────────────────────────────────┐
 │  Frontends (swappable clients)                          │
 │  ┌──────────────────┐ ┌───────────┐ ┌────────────────┐  │
-│  │ helm-desktop      │ │ helm-cli  │ │ helm-tui       │  │
+│  │ quickthorn-desktop      │ │ quickthorn-cli  │ │ quickthorn-tui       │  │
 │  │ (Tauri + SolidJS) │ │ headless  │ │ (terminal/ssh) │  │
 │  └────────┬─────────┘ └─────┬─────┘ └───────┬────────┘  │
 └───────────┼─────────────────┼───────────────┼───────────┘
             │    Frontend API (versioned: commands,        │
             │    queries, event streams)  — §6             │
 ┌───────────┴─────────────────┴───────────────┴───────────┐
-│  helm-core (the product)                                │
+│  quickthorn-core (the product)                                │
 │  ┌───────────────┐ ┌──────────────┐ ┌────────────────┐  │
 │  │ Session/State │ │ Command      │ │ Keymap         │  │
 │  │ panes, tabs,  │ │ registry     │ │ resolution     │  │
@@ -166,7 +166,7 @@ See [small-file measurements](benchmarks.md#small-file-transfer).
 └──────────────────────────┬──────────────────────────────┘
                            │
               ┌────────────┴────────────┐
-              │ helm-platform            │
+              │ quickthorn-platform            │
               │ per-OS integration:      │
               │ drives/mounts, trash,    │
               │ elevation, xattrs,       │
@@ -176,26 +176,26 @@ See [small-file measurements](benchmarks.md#small-file-transfer).
 
 ### 5.1 Repository and crate layout
 
-**Helm is a monorepo**: one repository, one Cargo workspace, containing core crates, all frontends (including the TypeScript app inside `apps/helm-desktop`), benchmarks, fixtures, and docs. Rationale: the frontend API (§6) evolves atomically — a core change and every consumer's adaptation land in one reviewable commit, so the API snapshot guard and the P4 regression contract can actually be enforced; one CI pipeline runs the whole budget/coverage gauntlet; `helm-testkit` and fixtures are shared without publishing ceremony. The versioned API boundary is what preserves the *option* to split a frontend out later — but until a concrete need exists (e.g. a community frontend with its own release cadence), splitting only adds drift risk.
+**Quickthorn is a monorepo**: one repository, one Cargo workspace, containing core crates, all frontends (including the TypeScript app inside `apps/quickthorn-desktop`), benchmarks, fixtures, and docs. Rationale: the frontend API (§6) evolves atomically — a core change and every consumer's adaptation land in one reviewable commit, so the API snapshot guard and the P4 regression contract can actually be enforced; one CI pipeline runs the whole budget/coverage gauntlet; `quickthorn-testkit` and fixtures are shared without publishing ceremony. The versioned API boundary is what preserves the *option* to split a frontend out later — but until a concrete need exists (e.g. a community frontend with its own release cadence), splitting only adds drift risk.
 
 ```
-helm/
+quickthorn/
 ├── docs/
 ├── crates/
-│   ├── helm-core       # session, commands, listing engine, keymaps, config
-│   ├── helm-vfs        # VfsProvider trait + local + archive providers
-│   ├── helm-ops        # operation engine (queue, progress, conflicts)
-│   ├── helm-platform   # OS-specific integration behind portable traits
-│   ├── helm-api        # frontend API types: commands, queries, events (serde)
-│   └── helm-testkit    # test harness: fake VFS, fault injection, fixtures (§8.1)
+│   ├── quickthorn-core       # session, commands, listing engine, keymaps, config
+│   ├── quickthorn-vfs        # VfsProvider trait + local + archive providers
+│   ├── quickthorn-ops        # operation engine (queue, progress, conflicts)
+│   ├── quickthorn-platform   # OS-specific integration behind portable traits
+│   ├── quickthorn-api        # frontend API types: commands, queries, events (serde)
+│   └── quickthorn-testkit    # test harness: fake VFS, fault injection, fixtures (§8.1)
 ├── apps/
-│   ├── helm-desktop    # Tauri shell + SolidJS frontend (first frontend)
-│   ├── helm-tui        # ratatui terminal frontend for bash/ssh (second frontend)
-│   └── helm-cli        # headless client: scripting, integration tests, benches
+│   ├── quickthorn-desktop    # Tauri shell + SolidJS frontend (first frontend)
+│   ├── quickthorn-tui        # ratatui terminal frontend for bash/ssh (second frontend)
+│   └── quickthorn-cli        # headless client: scripting, integration tests, benches
 └── benches/            # cross-crate benchmark harness + fixture generators
 ```
 
-Dependency rule: `helm-api` depends on nothing internal; everything else may depend on it. `helm-core` never depends on Tauri or any UI concern. Frontends depend only on `helm-api` (over IPC) — never on core internals.
+Dependency rule: `quickthorn-api` depends on nothing internal; everything else may depend on it. `quickthorn-core` never depends on Tauri or any UI concern. Frontends depend only on `quickthorn-api` (over IPC) — never on core internals.
 
 ### 5.2 The VFS layer
 
@@ -221,7 +221,7 @@ Design commitments:
 - **Listings are streams**, not vectors — partial results render immediately on slow providers.
 - **Capabilities, not lowest common denominator.** Providers declare what they support (watch, write, permissions, symlinks); core and UI adapt rather than assume. A capability flag is an **obligation**: reported `true` means the operation honours the trait's documented contract, reported `false` means it returns `Unsupported` having changed nothing.
 - **Reads and writes are streaming handles**, sync and object-safe (ADR-0005). A write handle accepts bytes incrementally, reports how many it accepted, and publishes only on an explicit completion step — dropping it abandons the write. **Atomic publish is a provider obligation**: a destination is never observable at its final name until its content is complete (§8.5), and the *mechanism* belongs to the provider, since only it knows where a same-filesystem temporary lives.
-- **`rename` over an existing destination is refused by default** (`VfsError::AlreadyExists`), not silently replaced. Platforms split here — POSIX clobbers, Windows refuses — so Helm specifies the safe side and lets a caller opt into replacement via `RenameOptions::overwrite`, which is race-free in a way check-then-act is not.
+- **`rename` over an existing destination is refused by default** (`VfsError::AlreadyExists`), not silently replaced. Platforms split here — POSIX clobbers, Windows refuses — so Quickthorn specifies the safe side and lets a caller opt into replacement via `RenameOptions::overwrite`, which is race-free in a way check-then-act is not.
 - Providers are the extension point for the future (SFTP, cloud, trash-as-directory). The trait is designed once, carefully, and versioned conservatively — this is P1's "extendibility as a founding stone" made concrete.
 
 ### 5.3 The listing engine
@@ -245,7 +245,7 @@ File operations are jobs in a persistent queue, never blocking calls:
 - Undo receipts record only completed semantic effects for copy, move, rename, multi-rename, create-file, mkdir, pack, and exactly restorable trash. Permanent delete and every incomplete inverse are explicit unavailable barriers; undo never skips them to reach an older action.
 - `file.undo` preflights strong result proofs and collision guards, durably spends a Ready slot, and submits one ordinary reverse job. Changed output, occupied restore paths, stale receipts, and unsupported providers refuse without force-overwrite or damage to current data.
 
-### 5.5 helm-platform
+### 5.5 quickthorn-platform
 
 All OS-specific behavior lives behind portable traits here: drive/mount enumeration, trash (freedesktop spec / Recycle Bin / macOS Trash), elevation (UAC / polkit), Windows long paths and NTFS attributes, macOS quarantine flags, file associations and "open with", shell drag-and-drop bridging. Nothing outside this crate is allowed a `#[cfg(target_os)]`.
 
@@ -253,7 +253,7 @@ All OS-specific behavior lives behind portable traits here: drive/mount enumerat
 
 ## 6. Frontend API (the P2 boundary)
 
-The contract between core and any frontend, defined as types in `helm-api`:
+The contract between core and any frontend, defined as types in `quickthorn-api`:
 
 - **Commands** — imperative, fire-and-forget-or-await: `execute(command_id, args)`. Everything a user can do is a named command in the registry (`panel.switch`, `file.copy`, `tab.new`, `nav.parent`, …). Keybindings, menus, and the command palette are all just different ways to invoke the same registry.
 - **Queries** — synchronous-feeling reads: `query_window`, `query_job_status`, `query_session`, and one bounded global `UndoInfo` (`Empty`, `Busy`, `Ready`, or `Unavailable`). Small, bounded payloads only.
@@ -262,10 +262,10 @@ The contract between core and any frontend, defined as types in `helm-api`:
 
 Rules:
 
-- The API is **versioned**; `helm-cli` and the desktop frontend are both ordinary consumers.
+- The API is **versioned**; `quickthorn-cli` and the desktop frontend are both ordinary consumers.
 - Payloads are bounded by design — no API call can return an unbounded listing (P1 meets P2: this is what keeps Tauri IPC off the hot path).
-- Transport is pluggable: in-process for Tauri and `helm-cli`, remote over SSH stdio later (§6.1). The API types don't know the transport.
-- **Definition of done for any feature:** it can be exercised end-to-end through `helm-cli` against a headless core, with tests.
+- Transport is pluggable: in-process for Tauri and `quickthorn-cli`, remote over SSH stdio later (§6.1). The API types don't know the transport.
+- **Definition of done for any feature:** it can be exercised end-to-end through `quickthorn-cli` against a headless core, with tests.
 
 ### 6.1 Deployment topologies — remote core (ADR-0004)
 
@@ -275,9 +275,9 @@ second is a committed future direction; the third is MVP Phase 5.
 1. **In-process** (MVP): desktop, TUI, and CLI link core directly — the API is Rust
    types first, serialization second.
 2. **Remote core** (post-MVP, ADR-0004): core runs on a headless box as
-   `helm serve --stdio`, launched via `ssh host helm serve`; the local frontend is a
+   `quickthorn serve --stdio`, launched via `ssh host quickthorn serve`; the local frontend is a
    thin renderer over the same commands/queries/events. SSH provides auth, encryption,
-   and connection lifecycle — Helm opens no ports and implements no TLS. All listing,
+   and connection lifecycle — Quickthorn opens no ports and implements no TLS. All listing,
    sorting, and file operations run server-side; a server-to-server copy never
    transits the network, and the op queue survives the client disconnecting.
 3. **Remote VFS provider** (MVP Phase 5): core runs locally; SFTP/SMB providers mount
@@ -303,7 +303,7 @@ forecloses them — full rationale in ADR-0004):
   over plain ssh, in-process on the server. Remote core waits until the desktop app
   is solid.
 
-**The standing MVP-era obligation** is one review question on every `helm-api`
+**The standing MVP-era obligation** is one review question on every `quickthorn-api`
 addition: *"could this call cross a socket?"* No handles, no shared memory, no
 same-process callbacks.
 
@@ -337,7 +337,7 @@ therefore mechanically enforced rather than aspirational.
 | `Shift+F4` | Create new file and edit |
 | `F5` | Copy selection to other pane |
 | `F6` | Move/rename selection to other pane |
-| `Shift+F6` | Rename in place (`F2` is a Helm alias, see §7.2) |
+| `Shift+F6` | Rename in place (`F2` is a Quickthorn alias, see §7.2) |
 | `F7` | New directory |
 | `F8` / `Del` | Delete (to trash; `Shift` = permanent) |
 | `Ctrl+F8` | Toggle the active tab's in-pane folder tree. Enter opens in the other pane. |
@@ -378,24 +378,24 @@ pane, `Ctrl+X` cuts files. Scoped picker actions keep their own bindings.
 
 Per P3, deviations only where the TC binding no longer makes sense, each with rationale — and the TC behavior remains reachable:
 
-| Key | TC meaning | Helm meaning | Rationale |
+| Key | TC meaning | Quickthorn meaning | Rationale |
 |---|---|---|---|
 | `Ctrl+Shift+F5` | Create shortcut | Create filesystem links | Uses the opposite pane for links usable by scripts and applications. Windows shell shortcuts are separate. |
 | `Ctrl+F` | FTP connect | Filter/find in current panel | Three decades of convention now say Ctrl+F = find. FTP-era default serves almost nobody; connections move to the command palette and hotlist. |
 | `Ctrl+P` | Copy path to command line | Command palette by default | The `vanilla-tc` overlay binds `cmdline.insert_dir` to insert the pane folder in the dock. The desktop palette and context menu also offer clipboard copy (`file.copy_path`). |
-| `Ctrl+Z` | Edit file comment | Global file-operation undo | Helm does not implement TC's `descript.ion` comment editor. The familiar OS undo chord instead invokes `file.undo`, one pane-independent step guarded against active work, changed outputs, collisions, and unsupported recovery. |
+| `Ctrl+Z` | Edit file comment | Global file-operation undo | Quickthorn does not implement TC's `descript.ion` comment editor. The familiar OS undo chord instead invokes `file.undo`, one pane-independent step guarded against active work, changed outputs, collisions, and unsupported recovery. |
 | `F2` | Re-read panel | Rename in place (alias of `Shift+F6`) | Windows Explorer, Directory Opus and Double Commander users reach for `F2` to rename; refresh stays on `Ctrl+R`. The `vanilla-tc` overlay maps `F2` back to `nav.refresh`. |
-| `Ctrl+L` | Calculate occupied space | Edit the path bar inline (`ui.path_edit_open`) | Browser/Explorer convention for typing a path. Folder sizes stay on `Space`, so the TC behavior remains reachable; `vanilla-tc` keeps `Ctrl+L` because Helm has no separate occupied-space command. |
+| `Ctrl+L` | Calculate occupied space | Edit the path bar inline (`ui.path_edit_open`) | Browser/Explorer convention for typing a path. Folder sizes stay on `Space`, so the TC behavior remains reachable; `vanilla-tc` keeps `Ctrl+L` because Quickthorn has no separate occupied-space command. |
 | `Alt+F4` | Exit (Windows) | Left to the OS | The OS owns window-close conventions per platform. |
 | `Esc` in Find (desktop) | Closes Find Files, ending the search | Hides the Find dialog; the search keeps running with Reopen/Stop in the status bar; **Discard search** ends it | A long search should survive a glance at the panes, and closing a dialog should not throw away results (workspace-find-redesign, 2026-09-30). Stop search and Discard search keep ending it explicitly; the TUI keeps Esc = cancel. |
 
-Everything is rebindable: keymaps are data files mapping chords → command IDs, with the TC-compatible map as the shipped default. A "vanilla TC" overlay restores deviated bindings where Helm has the corresponding command (`Ctrl+F`, `Ctrl+P` and `F2`). It cannot restore TC's `Ctrl+Z` file-comment editor because Helm does not implement file comments.
+Everything is rebindable: keymaps are data files mapping chords → command IDs, with the TC-compatible map as the shipped default. A "vanilla TC" overlay restores deviated bindings where Quickthorn has the corresponding command (`Ctrl+F`, `Ctrl+P` and `F2`). It cannot restore TC's `Ctrl+Z` file-comment editor because Quickthorn does not implement file comments.
 
-**Terminal keymap variant.** Terminals cannot deliver every desktop chord (`Alt+F1` is often taken by the DE or terminal emulator, `Num +`/`Num −` may not exist, some emulators swallow `Ctrl+PgUp`). Because bindings are data resolved in core, `helm-tui` ships a keymap *variant* — same command IDs, terminal-safe alternates layered over the TC map (e.g. `Alt+F1` → also `Ctrl+D d`, `Num +` → also `+`) — following Midnight Commander conventions where they already match TC muscle memory. The variant overrides the base map's `F2` rename alias with the data-driven `queue.panel_open` entry point; the TUI now projects it as the full-screen job panel. F3–F8, Tab, Enter, and Backspace, the heart of the contract, work in every terminal.
+**Terminal keymap variant.** Terminals cannot deliver every desktop chord (`Alt+F1` is often taken by the DE or terminal emulator, `Num +`/`Num −` may not exist, some emulators swallow `Ctrl+PgUp`). Because bindings are data resolved in core, `quickthorn-tui` ships a keymap *variant* — same command IDs, terminal-safe alternates layered over the TC map (e.g. `Alt+F1` → also `Ctrl+D d`, `Num +` → also `+`) — following Midnight Commander conventions where they already match TC muscle memory. The variant overrides the base map's `F2` rename alias with the data-driven `queue.panel_open` entry point; the TUI now projects it as the full-screen job panel. F3–F8, Tab, Enter, and Backspace, the heart of the contract, work in every terminal.
 
 ### 7.3 The command palette
 
-Not a TC feature, but Helm's answer to TC's discoverability problem: every registry command is searchable and executable from one fuzzy-matching palette, which also displays each command's current binding. The palette is how users discover the keymap instead of reading a manual.
+Not a TC feature, but Quickthorn's answer to TC's discoverability problem: every registry command is searchable and executable from one fuzzy-matching palette, which also displays each command's current binding. The palette is how users discover the keymap instead of reading a manual.
 
 ---
 
@@ -403,7 +403,7 @@ Not a TC feature, but Helm's answer to TC's discoverability problem: every regis
 
 Testing is not a phase or a percentage — it is infrastructure. This section defines the harness, the test taxonomy, the gates, and the reliability policies that make "nothing ever regresses" enforceable.
 
-### 8.1 `helm-testkit` — the core test harness
+### 8.1 `quickthorn-testkit` — the core test harness
 
 A first-class crate, maintained with the same care as the product, providing:
 
@@ -417,32 +417,32 @@ A first-class crate, maintained with the same care as the product, providing:
 
 | Layer | What | Tools |
 |---|---|---|
-| Unit | Pure core logic: selection semantics, `VPath` resolution, sort/filter, conflict policy, keymap resolution | `cargo test` + `helm-testkit` |
+| Unit | Pure core logic: selection semantics, `VPath` resolution, sort/filter, conflict policy, keymap resolution | `cargo test` + `quickthorn-testkit` |
 | Property-based | Invariants that must hold for *all* inputs: path round-tripping (`parse(display(p)) == p`), sort stability and totality, filter ⊆ listing, selection ops compose, copy-then-verify equality | `proptest` |
-| Snapshot | `helm-api` payload shapes, listing-engine output for fixture trees, CLI output | `insta` |
+| Snapshot | `quickthorn-api` payload shapes, listing-engine output for fixture trees, CLI output | `insta` |
 | Fuzzing | Everything that parses untrusted bytes: archive headers, config/keymap files, path strings | `cargo-fuzz`, corpus in-repo, run continuously in CI |
-| Integration | Full user workflows driven through **`helm-cli` against a headless core** — the P2 boundary is the test boundary | temp dirs + fixtures, all 3 OSes |
+| Integration | Full user workflows driven through **`quickthorn-cli` against a headless core** — the P2 boundary is the test boundary | temp dirs + fixtures, all 3 OSes |
 | Real-filesystem matrix | Provider validation on actual FS semantics: case-insensitive (APFS/NTFS) vs sensitive (ext4), long paths on Windows, xattrs, permissions, symlinks | CI matrix + nightly |
-| Benchmarks | Every budget in §3, plus per-subsystem microbenches | Criterion + `helm-cli` |
+| Benchmarks | Every budget in §3, plus per-subsystem microbenches | Criterion + `quickthorn-cli` |
 | Soak / stress | Nightly: hours-long operation queues, watch storms (10k events/s), memory growth over 10k navigations (leak detection), copy of 1M-file trees | nightly CI job |
 | UI | Rendering and input forwarding only — never product logic | Playwright vs Tauri webview |
 
 ### 8.3 The regression contract
 
 - **Every bug fix lands with a test that reproduces the bug and failed before the fix.** The test names the issue. No exceptions — this is what makes "nothing ever regresses" literal rather than aspirational.
-- **The `helm-api` surface is snapshot-guarded.** Any change to API types diffs against the committed schema snapshot; breaking changes require a version bump and an explicit snapshot update in the same PR. Frontends can never be broken silently.
+- **The `quickthorn-api` surface is snapshot-guarded.** Any change to API types diffs against the committed schema snapshot; breaking changes require a version bump and an explicit snapshot update in the same PR. Frontends can never be broken silently.
 - **Benchmarks are regression tests** (§3): a budget violation fails CI exactly like a failing assertion.
 - **Mutation testing** (`cargo-mutants`) runs on a schedule against the core crates. Surviving mutants are triaged: either a missing test gets written or the code is dead and gets deleted. This is how we test the tests.
 
 ### 8.4 Coverage policy
 
 - Line + branch coverage via `cargo llvm-cov`, reported on every PR.
-- **Gates: ≥ 90% on `helm-core`, `helm-vfs`, `helm-ops`; ≥ 80% on `helm-platform`** (some paths are only reachable on specific OS/hardware). Gates ratchet: they may rise, never fall.
+- **Gates: ≥ 90% on `quickthorn-core`, `quickthorn-vfs`, `quickthorn-ops`; ≥ 80% on `quickthorn-platform`** (some paths are only reachable on specific OS/hardware). Gates ratchet: they may rise, never fall.
 - Coverage is a floor, not a target. A PR that games coverage with assertion-free tests fails review; mutation testing (§8.3) exists to catch exactly this.
 
 ### 8.5 Reliability policies
 
-- **No panics in core.** `helm-core`, `helm-vfs`, `helm-ops` deny `unwrap`/`expect`/`panic!` via Clippy lints (allowed in tests). All fallible paths return typed errors (`thiserror`); every error carries enough context to be actionable in the UI ("what failed, on which file, why, what now").
+- **No panics in core.** `quickthorn-core`, `quickthorn-vfs`, `quickthorn-ops` deny `unwrap`/`expect`/`panic!` via Clippy lints (allowed in tests). All fallible paths return typed errors (`thiserror`); every error carries enough context to be actionable in the UI ("what failed, on which file, why, what now").
 - **`unsafe` is exceptional and Miri-clean.** Each `unsafe` block requires a `SAFETY:` comment and is covered by tests that run under Miri in CI. If the count grows beyond a handful, that's an architecture smell to revisit.
 - **Data-safety invariants** are stated and mechanically checked by the harness: a destination file is never visible at its final name until its content is complete and flushed (write-to-temp + rename); delete-to-trash is verified recoverable; a cancelled operation leaves no orphaned partial state; source is never modified by a copy.
 - **Crash reporting with consent**: panics in the shell/frontend (where they can occur) produce local crash reports the user can inspect and choose to submit. Core telemetry does not exist; reliability data comes from tests, not surveillance.
@@ -461,12 +461,12 @@ A first-class crate, maintained with the same care as the product, providing:
 
 Phases gate on the founding principles, not on dates:
 
-1. **Foundation** — workspace scaffolding, `helm-api`, VFS trait + local provider, listing engine, **`helm-testkit` with `FakeVfs` and fault injection**, benchmark harness with budgets in CI, coverage gates, `helm-cli` listing/navigating headless. *Exit: 100k-entry budgets green, headless navigation proven, harness + gates enforcing P1/P4 in CI.*
+1. **Foundation** — workspace scaffolding, `quickthorn-api`, VFS trait + local provider, listing engine, **`quickthorn-testkit` with `FakeVfs` and fault injection**, benchmark harness with budgets in CI, coverage gates, `quickthorn-cli` listing/navigating headless. *Exit: 100k-entry budgets green, headless navigation proven, harness + gates enforcing P1/P4 in CI.*
 2. **The panel** — Tauri shell, virtualized dual panes over windowed queries, TC keymap layer, tabs, selection model. *Exit: scrolling/sort/filter budgets green in the real UI; a TC user can navigate blind.*
-3. **Operations** — operation engine, copy/move/delete with queue UI, conflicts, trash via helm-platform. *Exit: full F5/F6/F7/F8 workflows via both UI and `helm-cli`.*
+3. **Operations** — operation engine, copy/move/delete with queue UI, conflicts, trash via quickthorn-platform. *Exit: full F5/F6/F7/F8 workflows via both UI and `quickthorn-cli`.*
 4. **Archives & search** — zip/7z/tar/rar providers (enter, unpack, pack), Alt+F7 search, F3 viewer. *Exit: archives indistinguishable from directories.*
 5. **Polish & reach** — multi-rename, hotlist/history, themes, command palette maturity, installers/signing/notarization.
-6. **Extension** — SFTP provider, sync tools, remote core serve mode (`helm serve --stdio` over SSH, ADR-0004 — caveats there gate the build), and a considered public plugin story — designed *after* the core has proven the interfaces.
+6. **Extension** — SFTP provider, sync tools, remote core serve mode (`quickthorn serve --stdio` over SSH, ADR-0004 — caveats there gate the build), and a considered public plugin story — designed *after* the core has proven the interfaces.
 
 ---
 
@@ -476,15 +476,15 @@ Phases gate on the founding principles, not on dates:
 |---|---|---|
 | 1 | Rust core, Tauri 2 shell, SolidJS frontend | Adopted (founding) |
 | 2 | Performance budgets enforced in CI from day 1 | Adopted (founding, P1) |
-| 3 | Headless core + versioned frontend API + `helm-cli` from day 1 | Adopted (founding, P2) |
+| 3 | Headless core + versioned frontend API + `quickthorn-cli` from day 1 | Adopted (founding, P2) |
 | 4 | TC-compatible default keymap with documented deviations | Adopted (founding, P3) |
 | 5 | Windowed listing queries; no unbounded payloads over IPC | Adopted (founding) |
-| 6 | All OS-specific code confined to `helm-platform` | Adopted (founding) |
-| 7 | `helm-testkit` harness: FakeVfs, fault injection, crash-safety simulation | Adopted (founding, P4) |
+| 6 | All OS-specific code confined to `quickthorn-platform` | Adopted (founding) |
+| 7 | `quickthorn-testkit` harness: FakeVfs, fault injection, crash-safety simulation | Adopted (founding, P4) |
 | 8 | Regression contract: every bug fix ships with a failed-first test; coverage gates ratchet up only | Adopted (founding, P4) |
 | 9 | No-panic policy in core crates; typed errors everywhere; `unsafe` requires Miri-clean tests | Adopted (founding, P4) |
 | 10 | Monorepo: one repository, one workspace, all frontends included; the versioned API preserves the option to split later | Adopted (founding) |
-| 11 | `helm-tui` (ratatui) is the committed second frontend, consuming core in-process; TUI skeleton lands during MVP as P2 proof, full TUI is the first post-MVP release | Adopted |
+| 11 | `quickthorn-tui` (ratatui) is the committed second frontend, consuming core in-process; TUI skeleton lands during MVP as P2 proof, full TUI is the first post-MVP release | Adopted |
 | 12 | Remote core over SSH stdio is a supported future topology, distinct from remote VFS providers; MVP keeps every API addition socket-clean ([ADR-0004](adr/0004-remote-core-topology-ssh-stdio.md)) | Adopted |
 | 13 | Commands are string-identified in a core registry with typed argument schemas; the registry snapshot makes the P3 keymap contract a CI gate ([ADR-0009](adr/0009-string-command-ids-with-snapshotted-registry.md)) | Adopted |
 | 14 | The frontend API is addressed by opaque tab ids and held to transport neutrality — plain data only, events invalidation-shaped ([ADR-0010](adr/0010-tab-addressed-transport-neutral-api.md)) | Adopted |
@@ -495,7 +495,7 @@ Phases gate on the founding principles, not on dates:
 | 19 | One write-side conformance suite runs against every provider; platform differences are declared expectations, never omitted cases ([ADR-0015](adr/0015-one-conformance-suite-over-every-provider.md)) | Adopted |
 | 20 | Faults are scheduled — effect × target × trigger — deterministic and composable across a sequence; crash simulation is abandon-and-inspect ([ADR-0016](adr/0016-faults-are-scheduled-and-deterministic.md)) | Adopted |
 | 21 | The desktop shell renders and core decides; the IPC bridge forwards to core dispatch and implements nothing ([ADR-0017](adr/0017-the-shell-renders-core-decides.md)) | Adopted |
-| 22 | Frontend wire types are generated from `helm-api`'s schema snapshot on every build, never hand-written or committed ([ADR-0018](adr/0018-frontend-types-are-generated-from-the-api-snapshot.md)) | Adopted |
+| 22 | Frontend wire types are generated from `quickthorn-api`'s schema snapshot on every build, never hand-written or committed ([ADR-0018](adr/0018-frontend-types-are-generated-from-the-api-snapshot.md)) | Adopted |
 | 23 | A graphical frontend is gated by an automated run that drives the real window; frame budgets are measured everywhere and enforced only on hardware declared trustworthy ([ADR-0019](adr/0019-a-gui-is-gated-by-driving-it.md)) | Adopted |
 
 Future significant decisions get an entry here or a linked ADR under `docs/adr/`.

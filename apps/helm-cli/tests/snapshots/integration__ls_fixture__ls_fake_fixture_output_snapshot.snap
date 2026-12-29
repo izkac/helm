@@ -1,7 +1,0 @@
----
-source: apps/helm-cli/tests/ls_fixture.rs
-assertion_line: 25
-expression: out
----
-docs
-readme.txt

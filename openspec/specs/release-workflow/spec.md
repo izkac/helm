@@ -5,7 +5,7 @@ TBD - created by archiving change phase-7-packaging. Update Purpose after archiv
 ## Requirements
 ### Requirement: Tag-driven draft GitHub Release with installers
 The repository SHALL provide `.github/workflows/release.yml` that runs on pushes
-of version tags matching `v*.*.*`, builds `helm-desktop` installers on Linux,
+of version tags matching `v*.*.*`, builds `quickthorn-desktop` installers on Linux,
 Windows, and macOS, and attaches the resulting artifacts to a **draft** GitHub
 Release for that tag.
 

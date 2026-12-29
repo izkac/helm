@@ -1,21 +1,21 @@
 //! R9 spike backend.
 //!
-//! Serves windowed rows shaped like `helm_api::Row` over the Tauri IPC bridge,
+//! Serves windowed rows shaped like `quickthorn_api::Row` over the Tauri IPC bridge,
 //! so the spike measures **both** open risks at once:
 //!
 //! - **R9** — can WebKitGTK composite a virtualized 100k-row list at 60 fps?
 //! - **R2** — does a windowed query stay under the 5 ms IPC roundtrip budget?
 //!
 //! Rows are synthetic on purpose. The question is rendering and transport
-//! cost, not listing cost, and `helm-core` already has its own 100k benchmark
-//! (`helm-cli bench`). Pulling core in here would add a variable and prove
+//! cost, not listing cost, and `quickthorn-core` already has its own 100k benchmark
+//! (`quickthorn-cli bench`). Pulling core in here would add a variable and prove
 //! nothing extra.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
 
-/// Same field set and types as `helm_api::Row`, so payload size per row —
+/// Same field set and types as `quickthorn_api::Row`, so payload size per row —
 /// which is what the IPC budget actually cares about — is representative.
 #[derive(Serialize, Clone)]
 struct Row {

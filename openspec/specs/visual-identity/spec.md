@@ -4,7 +4,7 @@
 The V2-d identity decision and its artifacts: candidate mockups, the comparison method (icon size, density, motion, contrast), and the recorded pick that downstream implementation changes must honor. Decision record: design/identity/DECISION.md.
 ## Requirements
 ### Requirement: Three full-identity candidates
-The exploration SHALL produce exactly three full-identity candidates — Night Helm
+The exploration SHALL produce exactly three full-identity candidates — Night Quickthorn
 evolved, Signal evolved, and one new direction — each rendered by a shared
 data-driven generator (`design/identity/build.mjs`) onto a replica of the current
 V2-b desktop shell. Each candidate SHALL demonstrate a complete role-token palette

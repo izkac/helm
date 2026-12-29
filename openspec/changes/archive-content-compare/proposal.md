@@ -5,7 +5,7 @@ Developers compare build artifacts: yesterday's release ZIP against today's, or 
 ## What Changes
 
 - A **Compare archives by content** command takes two selected archives, or an archive and a folder, and starts a Directory Sync comparison of their contents with content comparison on and dates ignored.
-- Members Helm cannot read (encrypted, unsupported compression) are reported as unverified, never as equal.
+- Members Quickthorn cannot read (encrypted, unsupported compression) are reported as unverified, never as equal.
 - The comparison is read-only. Applying a sync plan from it follows the existing preview rules, and archive targets stay read-only where the archive provider is read-only.
 
 Checksum manifests are covered by the separate `duplicates-and-checksums` change.
@@ -18,6 +18,6 @@ Checksum manifests are covered by the separate `duplicates-and-checksums` change
 
 ## Impact
 
-- `helm-core` command that resolves archive roots and calls `sync.start`; archive provider error classification.
-- `helm-api` additive command and unverified classification (snapshot update).
-- Desktop, TUI and `helm-cli sync` entry; docs.
+- `quickthorn-core` command that resolves archive roots and calls `sync.start`; archive provider error classification.
+- `quickthorn-api` additive command and unverified classification (snapshot update).
+- Desktop, TUI and `quickthorn-cli sync` entry; docs.

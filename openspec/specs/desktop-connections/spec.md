@@ -9,7 +9,7 @@ Define how desktop users add, open and manage remote locations, review connectio
 A registered ui-category command SHALL open the connection manager overlay from the
 command palette (no default chord). The overlay SHALL use a searchable saved list and selected-record detail view, showing
 nickname, kind, host, and kind-specific fields (SFTP: port, username, remote root;
-SMB: share), plus a connected indicator. SFTP detail SHALL show credential-on-file state sourced from the wire query. SMB rows SHALL NOT show a Helm credential badge.
+SMB: share), plus a connected indicator. SFTP detail SHALL show credential-on-file state sourced from the wire query. SMB rows SHALL NOT show a Quickthorn credential badge.
 A malformed connections store SHALL surface through the shell's diagnostics pattern,
 never as a silently empty list.
 
@@ -19,7 +19,7 @@ never as a silently empty list.
 
 #### Scenario: SMB row lists without a credential badge
 - **WHEN** a saved SMB connection is in the list
-- **THEN** the row shows nickname, smb kind, host, and share and no Helm password badge
+- **THEN** the row shows nickname, smb kind, host, and share and no Quickthorn password badge
 
 #### Scenario: Malformed store is diagnosed
 - **WHEN** the connections file is malformed on disk

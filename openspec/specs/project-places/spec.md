@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Lets a folder offer shared, navigation-only shortcuts through a checked-in `.helm/places.toml` while a pane works anywhere under it, treating that file as untrusted data confined to its project root.
+Lets a folder offer shared, navigation-only shortcuts through a checked-in `.quickthorn/places.toml` while a pane works anywhere under it, treating that file as untrusted data confined to its project root.
 
 ## Requirements
 
 ### Requirement: Project files are discovered with bounded local work off the warm path
-Core SHALL look for a project places file when a pane's active folder changes through successful navigation, tab switch or session restore. Discovery SHALL run only for folders served by the local provider whose typed location is Local or System; remote, archive, virtual, unknown and network-classified folders SHALL report a not-applicable status without any provider call. Starting at the active folder, core SHALL examine at most 32 folders (the folder and its ancestors), never treating the filesystem root or a drive root as a project root, and SHALL stop at the nearest folder containing a `.helm` entry that holds `places.toml`. A discovery SHALL make at most 64 non-following metadata calls and at most one read of at most 64 KiB plus one byte. Discovery SHALL run asynchronously without holding the workspace lock during provider I/O, with at most 2 concurrent discovery workers per workspace, the newest request per pane superseding older ones, and a 2-second deadline after which the pane reports an unavailable status. Opening a picker and running a folder query SHALL read only cached discovery results and SHALL make zero provider calls.
+Core SHALL look for a project places file when a pane's active folder changes through successful navigation, tab switch or session restore. Discovery SHALL run only for folders served by the local provider whose typed location is Local or System; remote, archive, virtual, unknown and network-classified folders SHALL report a not-applicable status without any provider call. Starting at the active folder, core SHALL examine at most 32 folders (the folder and its ancestors), never treating the filesystem root or a drive root as a project root, and SHALL stop at the nearest folder containing a `.quickthorn` entry that holds `places.toml`. A discovery SHALL make at most 64 non-following metadata calls and at most one read of at most 64 KiB plus one byte. Discovery SHALL run asynchronously without holding the workspace lock during provider I/O, with at most 2 concurrent discovery workers per workspace, the newest request per pane superseding older ones, and a 2-second deadline after which the pane reports an unavailable status. Opening a picker and running a folder query SHALL read only cached discovery results and SHALL make zero provider calls.
 
 #### Scenario: Nested folder finds its project root
-- **WHEN** a pane navigates to `/work/helm/crates/core/src` and only `/work/helm/.helm/places.toml` exists
-- **THEN** the pane's project root becomes `/work/helm` and its places are available without the navigation waiting for discovery
+- **WHEN** a pane navigates to `/work/quickthorn/crates/core/src` and only `/work/quickthorn/.quickthorn/places.toml` exists
+- **THEN** the pane's project root becomes `/work/quickthorn` and its places are available without the navigation waiting for discovery
 
 #### Scenario: Remote folder does no discovery work
 - **WHEN** a pane navigates into an SFTP, archive or network-classified folder
@@ -30,18 +30,18 @@ Core SHALL look for a project places file when a pane's active folder changes th
 - **THEN** the pane reports an unavailable project status, listing and file operations continue, and later requests do not start more than 2 concurrent discovery workers
 
 ### Requirement: The nearest project file wins
-The nearest folder whose `.helm` entry holds `places.toml` SHALL be the only project for a pane; ancestor project files SHALL NOT be merged with it. A nearest file that is malformed, oversized or refused SHALL still be the pane's project, contributing zero entries and diagnostics, and SHALL NOT fall back to an outer project. A `.helm` directory without `places.toml` SHALL NOT make its folder a project root.
+The nearest folder whose `.quickthorn` entry holds `places.toml` SHALL be the only project for a pane; ancestor project files SHALL NOT be merged with it. A nearest file that is malformed, oversized or refused SHALL still be the pane's project, contributing zero entries and diagnostics, and SHALL NOT fall back to an outer project. A `.quickthorn` directory without `places.toml` SHALL NOT make its folder a project root.
 
 #### Scenario: Inner project hides the outer one
-- **WHEN** both `/work/mono/.helm/places.toml` and `/work/mono/pkg/.helm/places.toml` exist and a pane is in `/work/mono/pkg/src`
+- **WHEN** both `/work/mono/.quickthorn/places.toml` and `/work/mono/pkg/.quickthorn/places.toml` exist and a pane is in `/work/mono/pkg/src`
 - **THEN** only the `pkg` project's places are offered and the section names `pkg`
 
 #### Scenario: Malformed inner file does not fall back
 - **WHEN** the nearest project file is malformed and an outer valid project file exists
 - **THEN** the pane shows the inner project's diagnostics with no entries and no outer entries
 
-#### Scenario: Unrelated .helm folder is ignored
-- **WHEN** a folder contains `.helm/` without `places.toml`
+#### Scenario: Unrelated .quickthorn folder is ignored
+- **WHEN** a folder contains `.quickthorn/` without `places.toml`
 - **THEN** discovery continues to the next ancestor
 
 ### Requirement: The project file has a strict, bounded, navigation-only schema
@@ -87,7 +87,7 @@ A `target` SHALL be either exactly `.` (the project root) or a literal `/`-separ
 - **THEN** the entry is offered, and activating it reports the missing folder without changing the pane
 
 ### Requirement: Links cannot redirect project places outside the root
-Discovery SHALL use non-following metadata and SHALL accept only a real `.helm` directory and a regular `places.toml` file; a symbolic link, junction or other link-type (name-surrogate) reparse point at either, or a special file, SHALL make the project invalid with a diagnostic, and reading SHALL NOT follow a final link or block on a special file. Storage placeholders that are not links, such as cloud-synced files, SHALL be treated as ordinary files and folders. Before activating a project place, core SHALL re-resolve the entry against the pane's current cached project and check every folder from the first target segment to the target with non-following metadata (at most 32 calls, off the workspace lock). Any symbolic link, junction, other link-type reparse point or non-directory component SHALL refuse activation with a typed link-refused error and leave every pane, tab, selection and history unchanged. The project root itself MAY be reached through a link chosen by the user's own navigation; only components below the root are checked.
+Discovery SHALL use non-following metadata and SHALL accept only a real `.quickthorn` directory and a regular `places.toml` file; a symbolic link, junction or other link-type (name-surrogate) reparse point at either, or a special file, SHALL make the project invalid with a diagnostic, and reading SHALL NOT follow a final link or block on a special file. Storage placeholders that are not links, such as cloud-synced files, SHALL be treated as ordinary files and folders. Before activating a project place, core SHALL re-resolve the entry against the pane's current cached project and check every folder from the first target segment to the target with non-following metadata (at most 32 calls, off the workspace lock). Any symbolic link, junction, other link-type reparse point or non-directory component SHALL refuse activation with a typed link-refused error and leave every pane, tab, selection and history unchanged. The project root itself MAY be reached through a link chosen by the user's own navigation; only components below the root are checked.
 
 #### Scenario: Symlink to a private folder is refused
 - **WHEN** a place targets `out` and `out` is a symbolic link to `~/.ssh`
@@ -97,16 +97,16 @@ Discovery SHALL use non-following metadata and SHALL accept only a real `.helm` 
 - **WHEN** a place's intermediate folder is an NTFS junction
 - **THEN** activation is refused the same way as a symbolic link
 
-#### Scenario: Linked .helm folder is not read
-- **WHEN** `.helm` is a symbolic link to another folder
+#### Scenario: Linked .quickthorn folder is not read
+- **WHEN** `.quickthorn` is a symbolic link to another folder
 - **THEN** discovery reads nothing through it, the project is invalid with a link diagnostic, and browsing continues
 
 #### Scenario: Root reached through the user's own link
-- **WHEN** the user navigated to `/home/me/work/helm` where `work` is a symbolic link, and a place targets `docs`
-- **THEN** activation opens logical `/home/me/work/helm/docs` because no component below the root is a link
+- **WHEN** the user navigated to `/home/me/work/quickthorn` where `work` is a symbolic link, and a place targets `docs`
+- **THEN** activation opens logical `/home/me/work/quickthorn/docs` because no component below the root is a link
 
 ### Requirement: Discovery results are cached with explicit invalidation
-Core SHALL keep a session-only, in-memory discovery cache of at most 512 folder records and at most 16 parsed project files, evicting least recently used records, and SHALL never persist it. A cached record older than 30 seconds SHALL be revalidated on the next active-folder change that uses it, not on picker opening or search. A parsed file SHALL be reused while its non-following metadata (object identity where available, size and modification time) is unchanged. Records SHALL be invalidated when an existing folder watch reports a change to a `.helm` entry or to `places.toml`, when the reload command runs, and when the project places setting changes. Each pane SHALL expose one status: disabled, not applicable, pending, none, active (root, file and entry count), invalid (root, file and diagnostics) or unavailable (reason).
+Core SHALL keep a session-only, in-memory discovery cache of at most 512 folder records and at most 16 parsed project files, evicting least recently used records, and SHALL never persist it. A cached record older than 30 seconds SHALL be revalidated on the next active-folder change that uses it, not on picker opening or search. A parsed file SHALL be reused while its non-following metadata (object identity where available, size and modification time) is unchanged. Records SHALL be invalidated when an existing folder watch reports a change to a `.quickthorn` entry or to `places.toml`, when the reload command runs, and when the project places setting changes. Each pane SHALL expose one status: disabled, not applicable, pending, none, active (root, file and entry count), invalid (root, file and diagnostics) or unavailable (reason).
 
 #### Scenario: Edited file is picked up on reload
 - **WHEN** a teammate's change adds a place and the user runs reload
@@ -131,12 +131,12 @@ The typed setting `navigation.project_places` SHALL control discovery and SHALL 
 - **WHEN** the setting is enabled again while a pane is inside a project
 - **THEN** that pane's status moves from disabled through pending to active
 
-### Requirement: Helm treats project files as read-only shared data
-Helm SHALL NOT create, modify, rename or delete `.helm` or `places.toml`. Adding a project place to favorites SHALL write only the personal favorites store, saving the entry's resolved absolute target with the project label as its initial label through the favorites Add semantics; the saved favorite SHALL be independent of the project file afterwards. Showing the places file SHALL only navigate. Project entries SHALL NOT carry quick-key slots, key bindings, commands or view presets.
+### Requirement: Quickthorn treats project files as read-only shared data
+Quickthorn SHALL NOT create, modify, rename or delete `.quickthorn` or `places.toml`. Adding a project place to favorites SHALL write only the personal favorites store, saving the entry's resolved absolute target with the project label as its initial label through the favorites Add semantics; the saved favorite SHALL be independent of the project file afterwards. Showing the places file SHALL only navigate. Project entries SHALL NOT carry quick-key slots, key bindings, commands or view presets.
 
 #### Scenario: Copied favorite outlives the project file
 - **WHEN** a project place is added to favorites and the project file is later deleted
-- **THEN** the favorite remains with its target and label, and the project file was never written by Helm
+- **THEN** the favorite remains with its target and label, and the project file was never written by Quickthorn
 
 #### Scenario: Adding an already-saved target reveals it
 - **WHEN** a project place's target is already a favorite and the user adds it to favorites
