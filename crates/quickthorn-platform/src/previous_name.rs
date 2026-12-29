@@ -94,6 +94,7 @@ fn rename_inside(new: &Path) -> io::Result<()> {
             for (was, now) in [
                 ("night-helm", "night-quickthorn"),
                 ("helm-default", "quickthorn-default"),
+                ("helm", "quickthorn"), // context_menu
             ] {
                 for quote in ['"', '\''] {
                     after = after.replace(
@@ -231,7 +232,7 @@ mod tests {
         fs::write(old.join("helm-cli.exe"), "program").unwrap();
         fs::write(
             old.join("settings.toml"),
-            "[ui]\ntheme = \"night-helm\"\nstart = 'S:/Projects/helm'\n[keymap]\npreset = 'helm-default'\n",
+            "[ui]\ntheme = \"night-helm\"\nstart = 'S:/Projects/helm'\ncontext_menu = \"helm\"\n[keymap]\npreset = 'helm-default'\n",
         )
         .unwrap();
         // Left by a build that never finished a first start.
@@ -249,7 +250,7 @@ mod tests {
         );
         assert_eq!(
             fs::read_to_string(new.join("settings.toml")).unwrap(),
-            "[ui]\ntheme = \"night-quickthorn\"\nstart = 'S:/Projects/helm'\n[keymap]\npreset = 'quickthorn-default'\n"
+            "[ui]\ntheme = \"night-quickthorn\"\nstart = 'S:/Projects/helm'\ncontext_menu = \"quickthorn\"\n[keymap]\npreset = 'quickthorn-default'\n"
         );
         assert_eq!(
             fs::read_to_string(new.join("settings.toml.before-move")).unwrap(),
