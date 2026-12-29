@@ -38,11 +38,15 @@ pub fn take_over() -> Result<(), String> {
         if daily {
             let _ = store.set_schedule(true);
         }
-        let _ = store.protect(&StorageRequest {
+        let mut repair = StorageRequest {
             action: StorageAction::Repair,
-            yes: true,
+            dry_run: true,
             ..Default::default()
-        });
+        };
+        if let Ok(preview) = store.protect(&repair) {
+            (repair.dry_run, repair.yes, repair.plan) = (false, true, preview.plan);
+            let _ = store.protect(&repair);
+        }
     }
     previous_name::finish(&new).map_err(problem)
 }

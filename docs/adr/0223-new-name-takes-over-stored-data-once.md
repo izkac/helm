@@ -43,3 +43,6 @@ stay. Lines that must keep the old name say "previous name".
   the hidden `.helm-undo-v1.*` copies stay where they are. Undo of copies, moves,
   renames and deletes still works.
 - A Linux or macOS schedule set up by the Helm preview has to be removed by hand.
+- Shell and Claude Code hooks that Helm installed call `helm-cli` and do nothing
+  once it is gone. Setting up tool wiring again adds the new ones; the old block
+  in a shell profile can be deleted.
