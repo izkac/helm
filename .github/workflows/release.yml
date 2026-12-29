@@ -171,6 +171,7 @@ jobs:
             - **Helm is now called Quickthorn.** The program is the same, with a new name and icon. Finish running jobs and close Helm before you install it. The first start takes over your settings, favorites, jobs and passwords.
             - **Commands have new names:** `quickthorn-cli` and `quickthorn-tui`. Variables that started with `HELM_` now start with `QUICKTHORN_`, and a `.helm` folder in a project is now `.quickthorn`.
             - **Undo works while a USB stick or disc image is connected.** Before, one connected drive that was not NTFS turned undo off on all drives. Steps from 0.9.1 and older can still be undone while the same NTFS drives are connected.
+            - **The Linux files start on Ubuntu 22.04 and 24.04.** The 0.9.1 files needed 26.04. Thanks to Acktarius for finding out why.
             - **Faster copying over SFTP**, most of all to servers far away.
             - Security updates in the SFTP library.
 
