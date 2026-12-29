@@ -1,6 +1,6 @@
 [package]
 name = "quickthorn-desktop"
-version = "0.9.1"
+version = "0.9.2"
 license.workspace = true
 edition = "2021"
 description = "Quickthorn desktop shell: a Tauri window over the headless core"

@@ -163,15 +163,12 @@ jobs:
           releaseBody: |
             **Quickthorn is a fast, careful two-pane file manager with undo, Git and full keyboard control.** See the [front page](${{ github.server_url }}/${{ github.repository }}#readme) for pictures and a comparison.
 
-            ### What's new in 0.9.1
+            ### What's new in 0.9.2
 
-            - **Network folders work with more servers.** Copy, move and folder sync no longer stop on servers that do not identify their files the usual Windows way.
-            - **Folder sync accepts `\\server\share` folders.** It still checks every file before it replaces or deletes it.
-            - **Type a network address as the destination.** `\\server\share` works even when it is not open in Quickthorn, and capital letters do not matter.
-            - **Network folders show their free space.**
-            - **Clearer error messages**, with what to do next when Quickthorn cannot retry.
-            - **The version is easy to find:** at the bottom left of Settings, or with `quickthorn-cli --version`.
-            - Long errors no longer run over the progress bar in the queue.
+            - **Helm is now called Quickthorn.** The program is the same, with a new name and icon. Finish running jobs and close Helm before you install it. The first start takes over your settings, favorites, jobs and passwords.
+            - **Commands have new names:** `quickthorn-cli` and `quickthorn-tui`. Variables that started with `HELM_` now start with `QUICKTHORN_`, and a `.helm` folder in a project is now `.quickthorn`.
+            - **Faster copying over SFTP**, most of all to servers far away.
+            - Security updates in the SFTP library.
 
             ### Which file do I need?
 
