@@ -2080,6 +2080,24 @@ still be browsed and restored from Quickthorn's **Trash** view below. The disabl
 Undo control explains these limits; successful rename or trash remains
 successful, and Quickthorn does not substitute weaker safety checks.
 
+#### When undo is off on every drive
+
+On Windows, Quickthorn currently checks all connected drives together before it undoes
+anything. One drive that is not NTFS turns Undo off **everywhere**, also for files that
+never left an NTFS drive. This can be an exFAT or FAT32 USB stick, a mounted disc image
+(ISO), or a mapped network drive.
+
+- **Steps from before** stay on the list, but Undo refuses them until the set of drives
+  is the same as when you made them.
+- **Steps made while such a drive is connected can never be undone.** They also stop
+  Undo from reaching the older steps behind them, even after you remove the drive.
+
+An open archive or remote connection also changes what Quickthorn checks, so Undo can
+be unavailable while one is open.
+
+Before work you may want to undo, disconnect such drives and restart Quickthorn. If you
+cannot, make a copy of the files first.
+
 ### Redo
 
 **Ctrl+Y** and **Ctrl+Shift+Z** run `file.redo` (**Redo File Operation** in

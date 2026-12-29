@@ -35,7 +35,7 @@ Copies 5,000 small files in 1.3 seconds. Opens a folder with 100,000 files in 0.
 
 **↩️ Undo for files**
 
-<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes back copies, moves, renames and deletes to the Recycle Bin. It keeps the last 20 steps, even after a restart.
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes back copies, moves, renames and deletes to the Recycle Bin. It keeps the last 20 steps, even after a restart. On Windows, [every drive must be NTFS](docs/user-guide.md#when-undo-is-off-on-every-drive).
 
 </td>
 <td width="33%" valign="top">
@@ -104,6 +104,10 @@ A fast file manager is only useful if you can trust it with your files.
 
 - **Changed your mind? Undo.** If Quickthorn cannot undo something safely, because a
   file has changed since, it says why and leaves your files alone.
+- **Know when undo is off.** On Windows, one connected drive that is not NTFS, such as
+  an exFAT USB stick or a mounted disc image, currently turns undo off **on all
+  drives**. What you do in that time cannot be undone later either. See
+  [the limits](docs/user-guide.md#when-undo-is-off-on-every-drive).
 - **Nothing is replaced behind your back.** When a file already exists, Quickthorn
   asks. Before a folder sync, you see every file it will copy, replace or remove.
 - **Copies can be checked.** Turn on **Verify** and Quickthorn compares checksums
