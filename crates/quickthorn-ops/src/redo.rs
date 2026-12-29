@@ -122,7 +122,7 @@ pub(crate) fn preflight_created_directories(
             continue;
         };
         let refuse = |reason| Err(ReversePreflightError::Refused { item_index, reason });
-        if target.provider() != provider_identity {
+        if !provider_identity.owns(target) {
             return refuse(ReverseRefusal::ProviderIdentityMismatch);
         }
         let path = target.path();
@@ -161,7 +161,7 @@ pub(crate) fn create_directory(
     provider_identity: &ProviderIdentity,
     provider: &dyn VfsProvider,
 ) -> ReverseItemOutcome {
-    if target.provider() != provider_identity {
+    if !provider_identity.owns(target) {
         return ReverseItemOutcome::Refused(ReverseRefusal::ProviderIdentityMismatch);
     }
     match provider.mkdir(target.path()) {

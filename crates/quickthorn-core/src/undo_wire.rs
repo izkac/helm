@@ -130,10 +130,11 @@ fn from_trash_restore(error: quickthorn_platform::trash::TrashRestoreError) -> R
 
 /// Project the engine's undo and redo stacks onto their bounded wire shape.
 pub(crate) fn undo_info(engine: &quickthorn_ops::Engine) -> UndoInfo {
-    let undo = top_of_stack(engine.undo_status(), "Nothing to undo");
-    let redo = top_of_stack(engine.redo_status(), "Nothing to redo");
-    let undo_entries = engine.undo_stack_summary();
-    let redo_entries = engine.redo_stack_summary();
+    let (undo_status, redo_status) = (engine.undo_status(), engine.redo_status());
+    let undo_entries = with_status_of_top(engine.undo_stack_summary(), &undo_status);
+    let redo_entries = with_status_of_top(engine.redo_stack_summary(), &redo_status);
+    let undo = top_of_stack(undo_status, "Nothing to undo");
+    let redo = top_of_stack(redo_status, "Nothing to redo");
     UndoInfo {
         state: undo.state,
         source_job_id: undo.source_job_id,
@@ -148,6 +149,18 @@ pub(crate) fn undo_info(engine: &quickthorn_ops::Engine) -> UndoInfo {
         undo_stack: stack_entries(undo_entries),
         redo_stack: stack_entries(redo_entries),
     }
+}
+
+/// The list with the reason why its top cannot be used now, such as a drive that
+/// is not connected. The stack itself only knows what was recorded.
+fn with_status_of_top(
+    mut entries: Vec<EngineUndoEntry>,
+    status: &EngineUndoStatus,
+) -> Vec<EngineUndoEntry> {
+    if let (Some(top), EngineUndoStatus::Unavailable(now)) = (entries.first_mut(), status) {
+        *top = EngineUndoEntry::Unavailable(now.clone());
+    }
+    entries
 }
 
 /// One stack's top, in the four fields both directions share.

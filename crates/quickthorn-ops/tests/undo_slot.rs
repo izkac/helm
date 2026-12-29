@@ -69,7 +69,9 @@ fn reopening_under_a_different_provider_identity_is_unavailable() {
         panic!("a receipt from another provider must not be ready");
     };
     assert_eq!(descriptor.source_job_id(), job);
-    assert!(descriptor.reason().contains("different storage provider"));
+    assert!(descriptor
+        .reason()
+        .contains("needs the drive this step was made on"));
     assert!(vfs.metadata(&path("/created.txt")).is_ok());
 }
 

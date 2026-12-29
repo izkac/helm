@@ -146,7 +146,7 @@ pub(super) fn submit(engine: &Engine, direction: Direction) -> Result<JobId> {
         .unwrap_or_else(PoisonError::into_inner);
     let provider_identity = admission(shared).map_err(|error| direction.error(error))?;
     let mut stack = lock(direction.stack(shared));
-    let (receipt, plan) = ready_plan(shared, &stack, direction, provider_identity)
+    let (receipt, plan) = ready_plan(shared, &stack, direction, &provider_identity)
         .map_err(|error| direction.error(error))?;
 
     let id = JobId::new(shared.next_id.fetch_add(1, Ordering::Relaxed));
@@ -189,7 +189,7 @@ fn job_record(
 }
 
 /// Busy, persistence and provider-identity checks both directions share.
-fn admission(shared: &Shared) -> std::result::Result<&ProviderIdentity, UndoSubmitError> {
+fn admission(shared: &Shared) -> std::result::Result<ProviderIdentity, UndoSubmitError> {
     if any_unfinished(shared) {
         return Err(UndoSubmitError::Busy);
     }
@@ -252,13 +252,13 @@ fn identity_reason(direction: Direction, issue: ProviderIdentityIssue) -> String
         ProviderIdentityIssue::Unconfigured => {
             format!("{} requires a stable storage identity", direction.label())
         }
-        ProviderIdentityIssue::Changed => issue.reason().to_owned(),
+        ProviderIdentityIssue::Changed | ProviderIdentityIssue::Drive => issue.reason().to_owned(),
     }
 }
 
 fn foreign_provider(direction: Direction) -> String {
     format!(
-        "{} record belongs to a different storage provider",
+        "{} needs the drive this step was made on. It is not connected, or another one took its place",
         direction.label()
     )
 }
@@ -308,7 +308,7 @@ pub(super) fn status(shared: &Shared, direction: Direction) -> EngineUndoStatus 
             ));
         }
     };
-    if let Some(cached) = stack.cached_ready_check(direction.cache_tag(), key, provider_identity) {
+    if let Some(cached) = stack.cached_ready_check(direction.cache_tag(), key, &provider_identity) {
         return match cached {
             Ok(()) => EngineUndoStatus::Ready(descriptor),
             Err(reason) => EngineUndoStatus::Unavailable(UndoUnavailable::new(
@@ -322,7 +322,7 @@ pub(super) fn status(shared: &Shared, direction: Direction) -> EngineUndoStatus 
     let result = match stack.top_ref() {
         TopRef::Ready(receipt) => match direction.plan(receipt) {
             Ok(plan) => {
-                if reverse_plan_matches_provider(&plan, provider_identity) {
+                if reverse_plan_matches_provider(&plan, &provider_identity) {
                     Ok(())
                 } else {
                     Err(foreign_provider(direction))
@@ -335,7 +335,7 @@ pub(super) fn status(shared: &Shared, direction: Direction) -> EngineUndoStatus 
     stack.set_cached_ready_check(
         direction.cache_tag(),
         key,
-        provider_identity.clone(),
+        provider_identity,
         result.clone(),
     );
     match result {

@@ -12383,17 +12383,14 @@ fn open_engine(
     let journal = quickthorn_ops::Journal::open_with(dir.join("queue.jsonl"), policy)
         .map_err(|err| CliError::Msg(err.to_string()))?;
     let provider = workspace.vfs_provider();
-    let provider_identity = provider.stable_undo_identity();
+    let provider_identity = quickthorn_ops::ProviderIdentity::of(&*provider);
     let sink = workspace.job_event_sink();
     // Default trash is OsTrash inside Engine::open; tests inject FakeTrash via
     // `QueueSession::open_with_trash` so 4.2 can settle without a real bin.
     let engine = match provider_identity {
-        Some(identity) => quickthorn_ops::Engine::open_with_provider_identity(
-            provider,
-            quickthorn_ops::ProviderIdentity::new(identity),
-            journal,
-            sink,
-        ),
+        Some(identity) => {
+            quickthorn_ops::Engine::open_with_provider_identity(provider, identity, journal, sink)
+        }
         None => quickthorn_ops::Engine::open(provider, journal, sink),
     }
     .map_err(|err| CliError::Msg(err.to_string()))?

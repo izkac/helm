@@ -2080,23 +2080,19 @@ still be browsed and restored from Quickthorn's **Trash** view below. The disabl
 Undo control explains these limits; successful rename or trash remains
 successful, and Quickthorn does not substitute weaker safety checks.
 
-#### When undo is off on every drive
+#### Where Undo works
 
-On Windows, Quickthorn currently checks all connected drives together before it undoes
-anything. One drive that is not NTFS turns Undo off **everywhere**, also for files that
-never left an NTFS drive. This can be an exFAT or FAT32 USB stick, a mounted disc image
-(ISO), or a mapped network drive.
+On Windows, Undo works on NTFS drives. It does not work on a drive of another kind,
+such as an exFAT or FAT32 USB stick, or on a network drive. Such a drive does not
+affect Undo on your other drives, whether it is connected or not.
 
-- **Steps from before** stay on the list, but Undo refuses them until the set of drives
-  is the same as when you made them.
-- **Steps made while such a drive is connected can never be undone.** They also stop
-  Undo from reaching the older steps behind them, even after you remove the drive.
-
-An open archive or remote connection also changes what Quickthorn checks, so Undo can
-be unavailable while one is open.
-
-Before work you may want to undo, disconnect such drives and restart Quickthorn. If you
-cannot, make a copy of the files first.
+- **A step made on a drive that is not connected waits.** Undo says that it needs the
+  drive. Connect it again and Undo goes on. Until then, the older steps behind it wait
+  too, because Undo goes back one step at a time.
+- **A different drive under the same letter is not touched.** Undo knows that it is not
+  the drive the step was made on.
+- **Steps from version 0.9.1 and older** can be undone only while the same NTFS drives
+  are connected as when you made them.
 
 ### Redo
 

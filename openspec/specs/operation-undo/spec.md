@@ -69,6 +69,17 @@ path, infer identity from a filename, or offer a force-overwrite path.
 - **WHEN** a new entry occupies the original source path after a move
 - **THEN** undo refuses before moving the destination entry and both entries remain untouched
 
+### Requirement: One drive never decides undo for another
+Every recorded effect SHALL carry the identity of the drive its path is on, and Undo SHALL compare it with the drive that serves the path now. A drive that cannot prove its identity, is not connected or was replaced SHALL block only the steps made on it, with a plain reason. A step recorded by version 0.9.1 or older, which carries one identity for all drives together, SHALL be undone only while the same proven drives are present (ADR-0224). The step list MUST show the newest step as unavailable whenever Undo would refuse it for its drive.
+
+#### Scenario: A FAT stick leaves undo on NTFS alone
+- **WHEN** a drive that is not NTFS is connected before the program starts, or connected or removed while it runs
+- **THEN** steps on NTFS drives, made before, during or after, can still be undone, and a step on the other drive is unavailable with a reason
+
+#### Scenario: A different drive in the same place is not touched
+- **WHEN** a step was made on a drive and another drive now has its place
+- **THEN** Undo refuses that step and changes nothing, and works again once the first drive is back
+
 ### Requirement: Undo runs once as a journaled reverse job
 `file.undo` SHALL durably pop the top ready undo entry and submit one reverse job through the ordinary operation engine. The reverse job SHALL use ordinary progress, checkpoint, error, event, crash-recovery, and listing-invalidation contracts. Upon clean completion with a provable forward inverse, the engine SHALL push a redo entry onto the global redo stack; if the reverse cannot be safely redone, redo SHALL report an honest unavailable reason. Any new ordinary mutating job SHALL clear the redo stack and reclaim redo-only backups.
 

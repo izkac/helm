@@ -3983,6 +3983,8 @@ struct Shared {
 enum ProviderIdentityIssue {
     Unconfigured,
     Changed,
+    /// The drive cannot prove which storage it is.
+    Drive,
 }
 
 impl ProviderIdentityIssue {
@@ -3990,6 +3992,7 @@ impl ProviderIdentityIssue {
         match self {
             Self::Unconfigured => "Undo requires a stable storage identity",
             Self::Changed => "Storage locations changed since this action",
+            Self::Drive => "Undo does not work on this drive",
         }
     }
 }
@@ -4001,18 +4004,27 @@ impl ProviderIdentityIssue {
 /// without implementing `stable_undo_identity`; that remains supported. Once
 /// a provider has minted a live token, however, losing or changing it must
 /// fail closed because paths may now route to different storage.
+///
+/// Where drives are told apart, each one fails on its own: a drive that came,
+/// went or changed says nothing about the others.
 fn validated_provider_identity(
     shared: &Shared,
-) -> std::result::Result<&ProviderIdentity, ProviderIdentityIssue> {
+) -> std::result::Result<ProviderIdentity, ProviderIdentityIssue> {
     let configured = shared
         .provider_identity
         .as_ref()
         .ok_or(ProviderIdentityIssue::Unconfigured)?;
+    if configured.is_per_drive() {
+        return ProviderIdentity::of(&*shared.provider)
+            .filter(ProviderIdentity::is_per_drive)
+            .map(|live| live.unchanged_since(configured))
+            .ok_or(ProviderIdentityIssue::Changed);
+    }
     match shared.provider.stable_undo_identity() {
         Some(live) if live != configured.as_str() => Err(ProviderIdentityIssue::Changed),
-        Some(_) => Ok(configured),
+        Some(_) => Ok(configured.clone()),
         None if shared.require_live_provider_identity => Err(ProviderIdentityIssue::Changed),
-        None => Ok(configured),
+        None => Ok(configured.clone()),
     }
 }
 
@@ -4261,25 +4273,24 @@ fn bind_item_mutations<'identity>(
         ) {
             continue;
         }
-        let identity = match provider_identity {
-            Ok(identity) => identity.clone(),
+        let path = match &mutation {
+            ItemMutation::LinkCreated { target, .. }
+            | ItemMutation::Created { target, .. }
+            | ItemMutation::Replaced { target, .. } => target,
+            ItemMutation::Relocated { to, .. } | ItemMutation::ManagedRelocated { to, .. } => to,
+            ItemMutation::Trashed { original, .. } => original,
+            ItemMutation::CrossVolumeSourceRemoved { source, .. } => source,
+            ItemMutation::ObservedEntry { .. } | ItemMutation::RecreatedParents { .. } => continue,
+            ItemMutation::Irreversible { reason } => {
+                facts.unavailable_reasons.push(reason.clone());
+                continue;
+            }
+        };
+        let identity = match provider_identity
+            .and_then(|identity| identity.at(path).ok_or(ProviderIdentityIssue::Drive))
+        {
+            Ok(identity) => identity,
             Err(issue) => {
-                let path = match &mutation {
-                    ItemMutation::LinkCreated { target, .. }
-                    | ItemMutation::Created { target, .. }
-                    | ItemMutation::Replaced { target, .. } => target,
-                    ItemMutation::Relocated { to, .. }
-                    | ItemMutation::ManagedRelocated { to, .. } => to,
-                    ItemMutation::Trashed { original, .. } => original,
-                    ItemMutation::CrossVolumeSourceRemoved { source, .. } => source,
-                    ItemMutation::ObservedEntry { .. } | ItemMutation::RecreatedParents { .. } => {
-                        continue
-                    }
-                    ItemMutation::Irreversible { reason } => {
-                        facts.unavailable_reasons.push(reason.clone());
-                        continue;
-                    }
-                };
                 facts.unavailable_reasons.push(format!(
                     "{} changed, but {}",
                     path.display(),
@@ -4619,7 +4630,11 @@ fn resolve_cross_volume_removals(
             kept.push(mutation);
             continue;
         };
-        let Ok(identity) = provider_identity else {
+        let Some(identity) = provider_identity
+            .as_ref()
+            .ok()
+            .and_then(|identity| identity.at(&source))
+        else {
             kept.push(ItemMutation::Irreversible {
                 reason: format!(
                     "{} was permanently deleted and has no inverse",
@@ -4860,24 +4875,24 @@ fn reverse_plan_matches_provider(plan: &ReversePlan, identity: &ProviderIdentity
     plan.items().iter().all(|item| match item {
         ReversePlanItem::RemoveLink { target, .. }
         | ReversePlanItem::RemoveCreated { target, .. }
-        | ReversePlanItem::CreateDirectory { target } => target.provider() == identity,
+        | ReversePlanItem::CreateDirectory { target } => identity.owns(target),
         ReversePlanItem::Relocate {
             source,
             destination,
             ..
-        } => source.provider() == identity && destination.provider() == identity,
+        } => identity.owns(source) && identity.owns(destination),
         ReversePlanItem::RestoreReplaced { target, backup, .. } => {
-            target.provider() == identity && backup.destination().provider() == identity
+            identity.owns(target) && identity.owns(backup.destination())
         }
-        ReversePlanItem::RestoreTrashed { original, .. } => original.provider() == identity,
+        ReversePlanItem::RestoreTrashed { original, .. } => identity.owns(original),
         ReversePlanItem::RestoreCrossVolumeMove {
             from, to, backup, ..
         } => {
-            from.provider() == identity
-                && to.provider() == identity
+            identity.owns(from)
+                && identity.owns(to)
                 && backup
                     .as_ref()
-                    .is_none_or(|b| b.destination().provider() == identity)
+                    .is_none_or(|b| identity.owns(b.destination()))
         }
     })
 }
@@ -5258,11 +5273,11 @@ fn attempt_pending_backup_cleanups(shared: &Arc<Shared>, backups: &[BackupOwners
 
 fn discard_owned_backup(
     shared: &Arc<Shared>,
-    provider_identity: &std::result::Result<&ProviderIdentity, ProviderIdentityIssue>,
+    provider_identity: &std::result::Result<ProviderIdentity, ProviderIdentityIssue>,
     ownership: &BackupOwnership,
 ) -> Result<()> {
     let provider_identity = match provider_identity {
-        Ok(identity) => *identity,
+        Ok(identity) => identity,
         Err(issue) => {
             let err = OpsError::InvalidRequest {
                 message: format!("{}; exact backup cleanup retained", issue.reason()),
@@ -5280,12 +5295,11 @@ fn discard_owned_backup(
             return Err(err);
         }
     };
-    if ownership.destination().provider() != provider_identity {
+    if !provider_identity.owns(ownership.destination()) {
         let err = OpsError::InvalidRequest {
             message: format!(
-                "backup cleanup provider {} does not match engine provider {}",
-                ownership.destination().provider().as_str(),
-                provider_identity.as_str()
+                "backup cleanup provider {} does not match the storage there now",
+                ownership.destination().provider().as_str()
             ),
         };
         remember_backup_cleanup_failure(
@@ -5551,7 +5565,9 @@ impl Engine {
                 let owner = &backup.ownership;
                 owner.source_job_id().get() == id
                     && backup.state != BackupState::Published
-                    && provider_identity.as_ref() == Some(owner.destination().provider())
+                    && provider_identity
+                        .as_ref()
+                        .is_some_and(|identity| identity.owns(owner.destination()))
                     && in_flight_items
                         .get(&id)
                         .is_some_and(|items| items.contains(&owner.item_index()))
@@ -8893,7 +8909,7 @@ impl JobExecutionCache {
     fn new(shared: &Shared, request: Option<&JobRequest>) -> Self {
         let has_journal = lock(&shared.journal).is_some();
         let revision = shared.provider.routing_revision();
-        let identity = validated_provider_identity(shared).cloned();
+        let identity = validated_provider_identity(shared);
         let local_zip_indices =
             engine_unpack::build_parallel_zip_indices(shared.provider.as_ref(), request);
         Self {
@@ -8922,7 +8938,7 @@ impl JobExecutionCache {
                 return guard.1.clone();
             }
         }
-        let fresh = validated_provider_identity(shared).cloned();
+        let fresh = validated_provider_identity(shared);
         let mut guard = lock(&self.identity);
         if guard.0 != revision {
             *guard = (revision, fresh.clone());

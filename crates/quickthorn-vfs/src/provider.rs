@@ -2095,6 +2095,17 @@ pub trait SyncDirectory {
     ) -> Result<()>;
 }
 
+/// What [`VfsProvider::undo_identities`] reports.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UndoIdentities {
+    /// Every mount and its identity. `None` where the storage claims undo but
+    /// cannot prove which storage it is, such as a FAT drive.
+    pub drives: Vec<(VPath, Option<String>)>,
+    /// The one identity of all drives together that versions up to 0.9.1
+    /// recorded. It only serves to recognise their steps.
+    pub all_drives: String,
+}
+
 /// Central VFS abstraction (ARCHITECTURE §5.2).
 ///
 /// Required methods: [`list`](Self::list), [`metadata`](Self::metadata),
@@ -2247,6 +2258,14 @@ pub trait VfsProvider {
     /// operation engine must then leave strong undo disabled rather than
     /// inventing a shared identity.
     fn stable_undo_identity(&self) -> Option<String> {
+        None
+    }
+
+    /// The identity of each drive behind a provider that serves several, so
+    /// that one drive never decides whether undo works on another. `None` for
+    /// a provider that is a single storage: [`Self::stable_undo_identity`]
+    /// says it all.
+    fn undo_identities(&self) -> Option<UndoIdentities> {
         None
     }
 

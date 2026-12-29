@@ -338,6 +338,39 @@ fn strip_mount_prefix(path: &VPath, prefix: &[crate::name::VfsName]) -> Option<V
     }
 }
 
+/// What identifies one mount for undo.
+struct UndoMount {
+    at: VPath,
+    path: Vec<u8>,
+    requires_identity: bool,
+    kind: &'static str,
+    identity: Option<String>,
+}
+
+impl UndoMount {
+    fn is_proven(&self) -> bool {
+        self.identity.is_some() || !self.requires_identity
+    }
+}
+
+fn undo_token(name: &str, domain: &[u8], mounts: &[UndoMount]) -> String {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(domain);
+    for mount in mounts {
+        hash_field(&mut hasher, &mount.path);
+        hash_field(&mut hasher, mount.kind.as_bytes());
+        hash_field(
+            &mut hasher,
+            mount
+                .identity
+                .as_deref()
+                .unwrap_or("unavailable")
+                .as_bytes(),
+        );
+    }
+    format!("{name}:{}", hasher.finalize().to_hex())
+}
+
 fn encode_vpath(path: &VPath) -> Vec<u8> {
     let mut encoded = Vec::new();
     for segment in path.segments() {
@@ -699,42 +732,37 @@ impl MountedProvider {
         Ok(provider.kind())
     }
 
-    fn mounted_undo_identity(&self) -> Option<String> {
+    /// Every mount in a fixed order. Empty when one place is mounted twice,
+    /// which leaves open what a path there means.
+    fn undo_mounts(&self) -> Vec<UndoMount> {
         let mut mounts = self.with_table(|table| {
             table
                 .mounts
                 .iter()
                 .map(|mount| {
                     let capabilities = mount.provider.capabilities();
-                    let identity = mount.provider.stable_undo_identity();
-                    (
-                        encode_vpath(&mount.at),
-                        capabilities.strong_mutation_proof || capabilities.undo_backup,
-                        provider_kind_label(mount.provider.kind()),
-                        identity,
-                    )
+                    UndoMount {
+                        at: mount.at.clone(),
+                        path: encode_vpath(&mount.at),
+                        requires_identity: capabilities.strong_mutation_proof
+                            || capabilities.undo_backup,
+                        kind: provider_kind_label(mount.provider.kind()),
+                        identity: mount.provider.stable_undo_identity(),
+                    }
                 })
                 .collect::<Vec<_>>()
         });
-        mounts.sort_by(|left, right| left.0.cmp(&right.0));
-        if mounts.is_empty() || mounts.windows(2).any(|pair| pair[0].0 == pair[1].0) {
-            return None;
+        mounts.sort_by(|left, right| left.path.cmp(&right.path));
+        if mounts.windows(2).any(|pair| pair[0].path == pair[1].path) {
+            mounts.clear();
         }
+        mounts
+    }
 
-        let mut hasher = blake3::Hasher::new();
-        hasher.update(b"helm-mounted-undo-provider-v1");
-        for (path, requires_identity, kind, identity) in mounts {
-            if requires_identity && identity.is_none() {
-                return None;
-            }
-            hash_field(&mut hasher, &path);
-            hash_field(&mut hasher, kind.as_bytes());
-            hash_field(
-                &mut hasher,
-                identity.as_deref().unwrap_or("unavailable").as_bytes(),
-            );
-        }
-        Some(format!("mounted-v1:{}", hasher.finalize().to_hex()))
+    fn mounted_undo_identity(&self) -> Option<String> {
+        let mounts = self.undo_mounts();
+        (!mounts.is_empty() && mounts.iter().all(UndoMount::is_proven))
+            .then(|| undo_token("mounted-v1", b"helm-mounted-undo-provider-v1", &mounts))
     }
 
     fn with_table<R>(&self, f: impl FnOnce(&MountTable) -> R) -> R {
@@ -926,6 +954,28 @@ impl VfsProvider for MountedProvider {
 
     fn stable_undo_identity(&self) -> Option<String> {
         self.mounted_undo_identity()
+    }
+
+    fn undo_identities(&self) -> Option<crate::provider::UndoIdentities> {
+        let mut mounts = self.undo_mounts();
+        if mounts.is_empty() {
+            return None;
+        }
+        let drives = mounts
+            .iter()
+            .map(|mount| {
+                let token = mount
+                    .is_proven()
+                    .then(|| undo_token("drive-v1", b"undo-drive-v1", std::slice::from_ref(mount)));
+                (mount.at.clone(), token)
+            })
+            .collect();
+        // Older versions recorded nothing while an unproven drive was there.
+        mounts.retain(UndoMount::is_proven);
+        Some(crate::provider::UndoIdentities {
+            drives,
+            all_drives: undo_token("mounted-v1", b"helm-mounted-undo-provider-v1", &mounts),
+        })
     }
 
     fn routing_revision(&self) -> u64 {

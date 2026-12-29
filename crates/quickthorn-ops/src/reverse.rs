@@ -625,7 +625,7 @@ fn preflight_alone(
 ) -> Result<(), ReversePreflightError> {
     match item {
         ReversePlanItem::RemoveCreated { target, proof, .. } => {
-            if target.provider() != provider_identity {
+            if !provider_identity.owns(target) {
                 return Err(ReversePreflightError::Refused {
                     item_index,
                     reason: ReverseRefusal::ProviderIdentityMismatch,
@@ -667,7 +667,7 @@ fn preflight_alone(
             result_relocated_first,
             ..
         } => {
-            if target.provider() != provider_identity || backup.destination() != target {
+            if !provider_identity.owns(target) || backup.destination() != target {
                 return Err(ReversePreflightError::Refused {
                     item_index,
                     reason: ReverseRefusal::ProviderIdentityMismatch,
@@ -701,7 +701,7 @@ fn preflight_alone(
             }
         }
         ReversePlanItem::RestoreTrashed { original, receipt } => {
-            if original.provider() != provider_identity {
+            if !provider_identity.owns(original) {
                 return Err(ReversePreflightError::Refused {
                     item_index,
                     reason: ReverseRefusal::ProviderIdentityMismatch,
@@ -757,8 +757,8 @@ fn preflight_alone(
             backup,
             ..
         } => {
-            if from.provider() != provider_identity
-                || to.provider() != provider_identity
+            if !provider_identity.owns(from)
+                || !provider_identity.owns(to)
                 || backup.as_ref().is_some_and(|b| b.destination() != to)
             {
                 return Err(ReversePreflightError::Refused {
@@ -874,7 +874,7 @@ fn preflight_reverse_plan_impl(
         let found = found.next().flatten();
         match item {
             ReversePlanItem::RemoveLink { target, .. } => {
-                if target.provider() != provider_identity {
+                if !provider_identity.owns(target) {
                     return Err(ReversePreflightError::Refused {
                         item_index,
                         reason: ReverseRefusal::ProviderIdentityMismatch,
@@ -891,8 +891,8 @@ fn preflight_reverse_plan_impl(
                 identity,
                 ..
             } => {
-                if source.provider() != provider_identity
-                    || destination.provider() != provider_identity
+                if !provider_identity.owns(source)
+                    || !provider_identity.owns(destination)
                     || source.provider() != destination.provider()
                 {
                     return Err(ReversePreflightError::Refused {
@@ -1028,7 +1028,7 @@ pub(crate) fn execute_reverse_item_impl(
             crate::redo::create_directory(target, provider_identity, provider)
         }
         ReversePlanItem::RemoveLink { target, guard } => {
-            if target.provider() != provider_identity {
+            if !provider_identity.owns(target) {
                 return ReverseItemOutcome::Refused(ReverseRefusal::ProviderIdentityMismatch);
             }
             match provider.remove_link_guarded(target.path(), guard) {
@@ -1042,7 +1042,7 @@ pub(crate) fn execute_reverse_item_impl(
             }
         }
         ReversePlanItem::RemoveCreated { target, proof, tag } => {
-            if target.provider() != provider_identity {
+            if !provider_identity.owns(target) {
                 return ReverseItemOutcome::Refused(ReverseRefusal::ProviderIdentityMismatch);
             }
             match provider.delete_if_proof_matches(target.path(), DeleteMode::Single, proof, tag) {
@@ -1068,8 +1068,8 @@ pub(crate) fn execute_reverse_item_impl(
             identity,
             guard_tag,
         } => {
-            if source.provider() != provider_identity
-                || destination.provider() != provider_identity
+            if !provider_identity.owns(source)
+                || !provider_identity.owns(destination)
                 || source.provider() != destination.provider()
             {
                 return ReverseItemOutcome::Refused(ReverseRefusal::ProviderIdentityMismatch);
@@ -1116,7 +1116,7 @@ pub(crate) fn execute_reverse_item_impl(
             rollback_tag,
             result_relocated_first,
         } => {
-            if target.provider() != provider_identity || backup.destination() != target {
+            if !provider_identity.owns(target) || backup.destination() != target {
                 return ReverseItemOutcome::Refused(ReverseRefusal::ProviderIdentityMismatch);
             }
             if *result_relocated_first {
@@ -1191,7 +1191,7 @@ pub(crate) fn execute_reverse_item_impl(
             }
         }
         ReversePlanItem::RestoreTrashed { original, receipt } => {
-            if original.provider() != provider_identity {
+            if !provider_identity.owns(original) {
                 return ReverseItemOutcome::Refused(ReverseRefusal::ProviderIdentityMismatch);
             }
             if mode == ReverseExecutionMode::RecoveredCheckpointed {
@@ -1257,8 +1257,8 @@ fn execute_restore_cross_volume_move(
     mode: ReverseExecutionMode,
     folders: &quickthorn_platform::file_batch::FolderBatch,
 ) -> ReverseItemOutcome {
-    if from.provider() != provider_identity
-        || to.provider() != provider_identity
+    if !provider_identity.owns(from)
+        || !provider_identity.owns(to)
         || backup.is_some_and(|b| b.destination() != to)
     {
         return ReverseItemOutcome::Refused(ReverseRefusal::ProviderIdentityMismatch);

@@ -3,9 +3,11 @@
 //! These types describe what a completed job changed. They do not inspect the
 //! filesystem, select the global undo slot, or execute an inverse.
 
+use std::sync::Arc;
+
 use quickthorn_api::JobId;
 use quickthorn_platform::trash::TrashReceipt;
-use quickthorn_vfs::{MutationProof, UndoBackupTag, VPath, VfsName};
+use quickthorn_vfs::{MutationProof, UndoBackupTag, VPath, VfsName, VfsProvider};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// Current serialized [`UndoReceipt`] envelope version.
@@ -39,17 +41,88 @@ fn record_effect_history_visit(count: usize) {
 /// guesses provider identity from a path or from [`quickthorn_vfs::ProviderKind`].
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct ProviderIdentity(String);
+pub struct ProviderIdentity {
+    token: String,
+    /// Set only on the live identity of a provider that serves several drives:
+    /// `token` is then the one older versions recorded for all of them. Never
+    /// stored; an effect keeps the token of the drive its path is on.
+    #[serde(skip)]
+    drives: Option<Arc<Vec<(VPath, Option<String>)>>>,
+}
+
+/// The token of a path no mount serves, such as an address of a network share.
+const UNMOUNTED: &str = "unmounted-v1";
 
 impl ProviderIdentity {
     /// Store a provider-minted identity without normalization.
     pub fn new(identity: impl Into<String>) -> Self {
-        Self(identity.into())
+        Self {
+            token: identity.into(),
+            drives: None,
+        }
+    }
+
+    /// The live identity of `provider`, or `None` if it has none.
+    pub fn of(provider: &dyn VfsProvider) -> Option<Self> {
+        match provider.undo_identities() {
+            Some(live) => Some(Self {
+                token: live.all_drives,
+                drives: Some(Arc::new(live.drives)),
+            }),
+            None => provider.stable_undo_identity().map(Self::new),
+        }
+    }
+
+    /// Whether drives are told apart.
+    pub(crate) fn is_per_drive(&self) -> bool {
+        self.drives.is_some()
+    }
+
+    /// The identity of the drive `path` is on, or `None` if that drive cannot
+    /// prove which one it is.
+    pub(crate) fn at(&self, path: &VPath) -> Option<Self> {
+        let Some(drives) = &self.drives else {
+            return Some(self.clone());
+        };
+        drives
+            .iter()
+            .filter(|(at, _)| path.segments().starts_with(at.segments()))
+            .max_by_key(|(at, _)| at.segments().len())
+            .map_or_else(|| Some(UNMOUNTED.to_owned()), |(_, token)| token.clone())
+            .map(Self::new)
+    }
+
+    /// Whether `effect` was recorded on the storage that serves its path now.
+    pub(crate) fn owns(&self, effect: &EffectPath) -> bool {
+        self.at(&effect.path).is_some_and(|here| {
+            here == effect.provider || (self.is_per_drive() && self.token == effect.provider.token)
+        })
+    }
+
+    /// `self`, which is live, without the drives that are no longer the ones
+    /// `opened` found at the same place.
+    pub(crate) fn unchanged_since(mut self, opened: &Self) -> Self {
+        let (Some(live), Some(before)) = (&mut self.drives, &opened.drives) else {
+            return self;
+        };
+        let changed = |(at, token): &(VPath, Option<String>)| {
+            before
+                .iter()
+                .any(|(was_at, was)| was_at == at && was.is_some() && was != token)
+        };
+        if live.iter().any(changed) {
+            for drive in Arc::make_mut(live) {
+                if changed(drive) {
+                    drive.1 = None;
+                }
+            }
+        }
+        self
     }
 
     /// Exact provider identity text supplied by its producer.
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.token
     }
 }
 
@@ -175,8 +248,16 @@ impl BackupOwnership {
 }
 
 impl EffectPath {
-    /// Bind `path` to its provider identity.
+    /// Bind `path` to its provider identity, or to that of its own drive.
     pub fn new(provider: ProviderIdentity, path: VPath) -> Self {
+        let provider = if provider.is_per_drive() {
+            // No token matches the empty one, so such an effect stays refused.
+            provider
+                .at(&path)
+                .unwrap_or_else(|| ProviderIdentity::new(""))
+        } else {
+            provider
+        };
         Self { provider, path }
     }
 

@@ -87,6 +87,7 @@ mod trash_group;
 mod trash_jobs;
 mod trash_reversal;
 mod undo_large_copies;
+mod undo_per_drive;
 mod undo_queue;
 mod undo_receipt;
 mod undo_slot;
