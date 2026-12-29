@@ -1,7 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 32 32" role="img" aria-labelledby="title">
-  <title id="title">Quickthorn — Thorn Q for 32 pixels and smaller</title>
-  <!-- Heavier ring and thorn, almost no margin: thin parts vanish at 16 pixels. -->
-  <rect width="32" height="32" rx="7" fill="#1d5240"/>
-  <circle cx="15" cy="15" r="9" fill="none" stroke="#fbfaf6" stroke-width="4"/>
-  <path d="M16.5 16.5C21 17 25.500 21 28.500 28.500C21 25.500 17 21 16.500 16.500Z" fill="#ff8296" stroke="#1d5240" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 48 48" role="img" aria-labelledby="title">
+  <title id="title">Quickthorn — Stem for 32 pixels and smaller</title>
+  <!-- A wider stem whose edges land on whole pixels at 24, the size of a Windows taskbar icon. -->
+  <defs>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#4db2ff"/><stop offset="1" stop-color="#1467e6"/></linearGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#2f7bff"/><stop offset="1" stop-color="#0d43c4"/></linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#fff"/><stop offset="1" stop-color="#d5eaff"/></linearGradient>
+    <clipPath id="tile"><rect width="48" height="48" rx="7"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path d="M0 0H24V48H0Z" fill="url(#left)"/>
+    <path d="M24 0H48V48H24Z" fill="url(#right)"/>
+    <path d="M20 0H28V2C29 10 38 12 44 23C37 20 30 20 28 27V48H20V46C19 38 10 36 4 25C11 28 18 28 20 21Z" fill="url(#stem)"/>
+  </g>
 </svg>

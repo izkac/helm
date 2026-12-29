@@ -31,9 +31,8 @@ every candidate palette at the real sizes (14 px rows, 16 px chrome).
   inherit no legacy exemption).
 - `DECISION.md` — written at pick time: winning identity, icon-set decision,
   rationale, R9 hardware plan. The input contract for `v2-d-implement-identity`.
-- `app-icon.svg` — the Thorn Q app icon: a ring with a short thorn for the tail
-  of the Q, on dark green. `app-icon-small.svg` is its heavier drawing for 32 px
-  and less. The shipped icons in `apps/quickthorn-desktop/icons/` are
+- `app-icon.svg` — the Stem app icon: two blue panes with a white thorny stem
+  between them. `app-icon-small.svg` is its heavier drawing for 32 px and less. The shipped icons in `apps/quickthorn-desktop/icons/` are
   rendered from them. See [packaging instructions](../../docs/packaging.md#app-icon)
   for regeneration, including the frontend favicon.
 - `icons/` — comparison assets, mockup-use only (never imported by the app):

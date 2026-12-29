@@ -2,11 +2,14 @@
 
 ## App icon — 2026-12-29
 
-With the new product name the user chose the **Thorn Q**: an even ring with a
-short, slim thorn for the tail of the Q. [`app-icon.svg`](app-icon.svg) and its
-heavier small-size drawing [`app-icon-small.svg`](app-icon-small.svg) are the
-sources of every shipped icon. It replaces the Split H mark of 2026-09-08, which
-stood for the old name. Workspace colours and Phosphor action icons do not change.
+With the new product name the user chose the **Stem**: two blue panes, and between
+them a white stem with one thorn to each side, because files go both ways.
+[`app-icon.svg`](app-icon.svg) and its heavier small-size drawing
+[`app-icon-small.svg`](app-icon-small.svg) are the sources of every shipped icon.
+It keeps the blues of the Split H mark of 2026-09-08, which stood for the old name.
+A dark green Thorn Q was tried first and dropped the same day, before any release:
+it looked dull, and its dark tile looked small on a dark taskbar. Colour therefore
+runs to the very edge. Workspace colours and Phosphor action icons do not change.
 
 The V2-d decision below remains the historical record of the earlier selection.
 

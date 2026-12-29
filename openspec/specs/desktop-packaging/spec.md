@@ -20,7 +20,7 @@ The desktop app SHALL ship icon assets under `apps/quickthorn-desktop/icons/` th
 satisfy Tauri's bundler requirements for Linux, Windows, and macOS (including
 formats such as `.icns` / sized PNGs as required by the configured Tauri
 version), derived from the canonical product artwork already in the tree.
-The canonical artwork SHALL be the selected Thorn Q mark at
+The canonical artwork SHALL be the selected Stem mark at
 `design/identity/app-icon.svg`, with its heavier drawing in
 `design/identity/app-icon-small.svg` for icons of 32 pixels and less. Every shipped app-icon size and native icon
 container SHALL derive from these sources, including the frontend favicon.
@@ -28,7 +28,7 @@ container SHALL derive from these sources, including the frontend favicon.
 #### Scenario: Selected app mark reaches every packaging surface
 - **WHEN** desktop application and installer artifacts are built
 - **THEN** the window icon, Linux launcher icons, Windows executable and installer
-  icons, and macOS application icon use the Thorn Q
+  icons, and macOS application icon use the Stem
 - **AND** the frontend browser favicon uses the same canonical artwork
 
 #### Scenario: Bundler does not fail for missing icons

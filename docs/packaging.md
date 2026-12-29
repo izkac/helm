@@ -60,11 +60,12 @@ cargo tauri build
 
 ## App icon
 
-The app icon is the **Thorn Q** (2026-12-29): a ring with a short thorn for the
-tail of the Q. Its editable source is
+The app icon is the **Stem** (2026-12-29): two blue panes, and between them a white
+stem with one thorn to each side. Its editable source is
 [`design/identity/app-icon.svg`](../design/identity/app-icon.svg). Icons of 32
-pixels and less come from `app-icon-small.svg` beside it, with a heavier ring and
-thorn, because thin parts vanish at that size.
+pixels and less come from `app-icon-small.svg` beside it, with a wider stem,
+because thin parts vanish at that size. Both fill the whole square with bright
+colour, so the icon looks as big as its neighbours on the taskbar.
 Tauri's `bundle.icon` list supplies the default window icon and the Linux,
 Windows, and macOS bundle/installer icons. The release workflow uses that same
 configuration; it has no separate installer artwork override.

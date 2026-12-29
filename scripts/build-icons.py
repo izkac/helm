@@ -2,7 +2,7 @@
 """Rebuild every app icon from design/identity: python scripts/build-icons.py
 
 Needs the Tauri CLI (cargo install tauri-cli) and Pillow. Icons of 32 pixels
-and less come from app-icon-small.svg, whose lines are heavier.
+and less come from app-icon-small.svg, whose stem is wider.
 """
 import shutil
 import subprocess
