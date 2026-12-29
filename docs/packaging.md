@@ -132,7 +132,7 @@ Do not place a helper in a user-writable directory to enable it.
 
 | Trigger | Behavior |
 | ------- | -------- |
-| Push tag `v*.*.*` | Matrix build (ubuntu / windows / macos) → **draft** GitHub Release with installer artifacts |
+| Push tag `v*.*.*` | Matrix build (Ubuntu 22.04 / windows / macos) → **draft** GitHub Release with installer artifacts |
 | `workflow_dispatch` | Same matrix build → upload **workflow** artifacts only (no GitHub Release) |
 
 Draft Releases are intentional: humans review assets before publishing. The

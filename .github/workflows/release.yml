@@ -41,7 +41,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Linux programs run on the Ubuntu they were built on and on newer ones, so
+        # build on the oldest we support. `ubuntu-latest` moved to 26.04, and its
+        # packages did not start on 22.04 or 24.04 ("GLIBC_2.43 not found").
+        os: [ubuntu-22.04, windows-latest, macos-latest]
 
     steps:
       - name: Checkout
@@ -51,7 +54,7 @@ jobs:
       # (patchelf, libfuse2, xdg-utils). APPIMAGELAUNCHER_DISABLE avoids
       # AppImageLauncher intercepting linuxdeploy on hosts that ship it.
       - name: Install Tauri system dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -176,7 +179,7 @@ jobs:
             | System | Status | File |
             | --- | --- | --- |
             | Windows 10 and 11, 64-bit | **Ready to use** | `.msi` |
-            | Linux, 64-bit | Preview | `.deb` or `.AppImage` |
+            | Linux, 64-bit (Ubuntu 22.04 or newer) | Preview | `.deb` or `.AppImage` |
             | macOS, Apple chips | Preview | `.dmg` |
 
             A preview has the same features, but few people have used it on a real computer yet.
@@ -248,3 +251,48 @@ jobs:
           foreach ($exe in 'quickthorn-elevate.exe','quickthorn-cli.exe','quickthorn-tui.exe','quickthorn-storage-check.exe') {
             if (!$dirs[$exe] -or $dirs[$exe] -ne $dirs['quickthorn-desktop.exe']) { throw "Missing or misplaced $exe" }
           }
+
+  # Start both Linux packages on every Ubuntu we promise. A package that is built
+  # but does not start is only found by a user otherwise (pull request #1).
+  start-linux:
+    name: start (${{ matrix.os }})
+    needs: release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-amd64-*
+          merge-multiple: true
+      - name: Start the AppImage and the .deb
+        run: |
+          set -euo pipefail
+          deb=$(realpath "$(find . -name '*.deb' -print -quit)")
+          app=$(realpath "$(find . -name '*.AppImage' -print -quit)")
+          chmod +x "$app"
+          # An old copy of this library inside the AppImage breaks newer graphics drivers.
+          "$app" --appimage-extract >/dev/null
+          test -z "$(find squashfs-root -name 'libwayland-client*')"
+
+          starts() {
+            echo "== $1"
+            code=0
+            timeout 30 xvfb-run -a "$1" >start.log 2>&1 || code=$?
+            pkill quickthorn-desk || true
+            cat start.log
+            # 124 means it was still running after 30 seconds. The page can die alone.
+            if [ "$code" != 124 ] || grep -E 'GLIBC_|EGL_BAD|Aborting|panicked' start.log; then
+              echo "::error::$1 did not start (exit code $code)"
+              return 1
+            fi
+          }
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgbm1
+          # First, so that nothing the .deb installs can hide a missing library.
+          APPIMAGE_EXTRACT_AND_RUN=1 starts "$app"
+          sudo apt-get install -y "$deb"
+          quickthorn-cli --version
+          starts quickthorn-desktop

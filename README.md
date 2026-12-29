@@ -163,7 +163,7 @@ Quickthorn is new: versions start at **0.9** and become 1.0 once it has proven i
 | System | Status | File |
 | --- | --- | --- |
 | **Windows** 10 and 11, 64-bit | **Ready to use** | `.msi` installer |
-| **Linux**, 64-bit | Preview | `.deb` or `.AppImage` |
+| **Linux**, 64-bit (Ubuntu 22.04 or newer) | Preview | `.deb` or `.AppImage` |
 | **macOS**, Apple chips | Preview | `.dmg` |
 
 **[Get it from the releases page](https://github.com/izkac/quickthorn/releases)**
@@ -189,8 +189,10 @@ time. On Windows, choose **More info**, then **Run anyway**.
 
 ## Build it yourself
 
-You need [Rust](https://rustup.rs) and Node.js 22. On Linux, also install the
-packages listed in [Running Quickthorn](docs/running-quickthorn.md).
+You need a current stable [Rust](https://rustup.rs) and Node.js 22. If you already
+have Rust, run `rustup update stable` first: older versions cannot build Quickthorn.
+On Linux, also install the packages listed in
+[Running Quickthorn](docs/running-quickthorn.md).
 
 ```bash
 # desktop app
