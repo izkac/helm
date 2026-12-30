@@ -1674,10 +1674,7 @@ fn favorites_6_6_completion_stays_local_and_does_not_navigate() {
     app.handle_resize(100, 24);
     let before = pane_facts(&app, PaneSide::Left);
     open_picker(&mut app);
-    let mut explicit = parent.display().to_string().replace('/', "\\");
-    if !explicit.ends_with('\\') {
-        explicit.push('\\');
-    }
+    let explicit = format!("{}{}", parent.display(), std::path::MAIN_SEPARATOR);
     type_text(&mut app, &explicit);
     app.handle_key(press(KeyCode::Char('i'), KeyModifiers::CONTROL));
     let mut last = String::new();

@@ -39,6 +39,14 @@ fn entered(text: &str, scope: TemplateScope, policy: NativeVariablePolicy) -> Dy
     prepare_dynamic_template_input(text, scope, policy, &NoLookup)
         .expect_err("invalid entered text")
 }
+/// Read literally, a Unix `${NAME}` holds an unknown `{NAME}` token itself.
+fn literal_offset(input: &str, token: &str) -> u32 {
+    let at = match input.find("${") {
+        Some(dollar) => dollar + 1,
+        None => input.find(token).expect("fixture token"),
+    };
+    at as u32
+}
 fn local_cases() -> Vec<String> {
     vec![
         format!("/é/😀/{}/{{YYYY}}", reference("ROOT")),
@@ -71,7 +79,7 @@ fn entered_offsets_after_native_references_multiple_references_escapes_and_unico
                 TemplateScope::Local,
                 NativeVariablePolicy::Literal
             )),
-            expected
+            literal_offset(&input, token)
         );
     }
 }
@@ -197,10 +205,7 @@ fn canonical_parser_store_and_save_offsets_and_successful_parsed_offsets_are_unc
         )
         .expect_err("store parses canonical bytes");
     let stored = canonical_failure(CoreError::from(failure));
-    assert_eq!(
-        stored["offset"],
-        input.find("{YYYY}").expect("stored token") as u32
-    );
+    assert_eq!(stored["offset"], literal_offset(&input, "{YYYY}"));
     assert_eq!(stored["record_id"], "invalid");
     assert!(!store.path().exists());
     let mut ws = workspace();

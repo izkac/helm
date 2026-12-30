@@ -240,7 +240,8 @@ fn policy(dir: &Path) -> Result<Policy> {
             s.reserve == 0
                 || !s.path.is_absolute()
                 || s.path.parent().is_none()
-                || super::is_volume_root(&s.path)
+                // A folder that is gone looks like one here. `Scope::verify` reports it.
+                || (s.path.exists() && super::is_volume_root(&s.path))
                 || s.path
                     .components()
                     .any(|c| matches!(c, std::path::Component::ParentDir))

@@ -26595,7 +26595,12 @@ record_recent_folders = false
                 .expect("test path fits a terminal width")
                 .max(80);
             let headers = render_buffer(&mut app, header_width, 24);
-            assert_eq!(buffer_text(&headers).matches(&path).count(), 2);
+            // The command line at the bottom shows the folder too.
+            let top: String = buffer_text(&headers)
+                .chars()
+                .take(usize::from(header_width) * 2)
+                .collect();
+            assert_eq!(top.matches(&path).count(), 2);
             assert!(matches!(
                 app.handle_chord(Chord::from_str("F7").expect("F7")),
                 FeedOutcome::NeedsName { .. }
@@ -26624,15 +26629,20 @@ record_recent_folders = false
         );
         move_active_cursor_to_name(&mut narrow, "alpha.txt");
         // One pane at 60 columns; a long temp root is clipped from the end, so
-        // count a prefix every pane title still shows.
+        // count a prefix every pane title still shows. The command line at the
+        // bottom shows the folder too.
         let path_head: String = path.chars().take(20).collect();
+        let titles = |screen: &str| {
+            let top: String = screen.chars().take(60 * 2).collect();
+            top.matches(&path_head).count()
+        };
         let narrow_left = buffer_text(&render_buffer(&mut narrow, 60, 20));
         assert!(narrow_left.contains("[L active]"));
-        assert_eq!(narrow_left.matches(&path_head).count(), 1);
+        assert_eq!(titles(&narrow_left), 1);
         narrow.handle_chord(Chord::from_str("Tab").expect("Tab"));
         let narrow_right = buffer_text(&render_buffer(&mut narrow, 60, 20));
         assert!(narrow_right.contains("[R active]"));
-        assert_eq!(narrow_right.matches(&path_head).count(), 1);
+        assert_eq!(titles(&narrow_right), 1);
 
         let minimum = buffer_text(&render_buffer(&mut narrow, 20, 5));
         assert!(minimum.contains("Terminal too small"));
@@ -34199,6 +34209,10 @@ record_recent_folders = false
         let fixture = fixture();
         let target = fixture.path().join("alpha.txt");
         let mut app = open_app(fixture.path());
+        super::trash_route_tests::attach_fake_trash(
+            &app,
+            std::sync::Arc::new(quickthorn_platform::trash::FakeTrash::new()),
+        );
         app.execute_command("cursor.to", serde_json::json!({ "index": 1 }))
             .expect("cursor to alpha.txt");
 

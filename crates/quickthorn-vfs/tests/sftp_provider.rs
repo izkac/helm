@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use quickthorn_vfs::sftp_fixture::{FixtureNode, FixtureServer, FIXTURE_PASS, FIXTURE_USER};
 use quickthorn_vfs::{
-    DeleteMode, FileType, ListOptions, RenameOptions, SftpConnectOptions, SftpConnection,
-    SftpProvider, StagingTag, VPath, VfsError, VfsProvider, WriteOptions,
+    CheckVerdict, DeleteMode, FileType, ListOptions, RenameOptions, SftpConnectOptions,
+    SftpConnection, SftpProvider, StagingTag, VPath, VfsError, VfsProvider, WriteOptions,
 };
 
 fn vp(path: &str) -> VPath {
@@ -969,24 +969,26 @@ fn sftp_publish_after_reconnect_succeeds_when_rename_already_committed() {
         .write_all(payload)
         .expect("write all bytes into staging");
 
-    // Simulate the rename committing on the server while the client later
-    // observes Timeout: move staging → dest on the fixture FS before finish.
-    let staging = std::fs::read_dir(server.root_path())
-        .expect("read_dir")
-        .map(|e| e.expect("entry"))
-        .find(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .starts_with(".quickthorn-staging.")
-        })
-        .expect("staging must exist after write");
-    std::fs::rename(staging.path(), server.root_path().join("committed.bin"))
-        .expect("simulate server-side committed rename");
-
-    server.disconnect_clients();
-
+    // Simulate the rename committing on the server while the client observes
+    // Timeout. It is sent only once the server confirmed every byte, so do it
+    // after the check that waits for that.
+    let commit_and_disconnect = || {
+        let staging = std::fs::read_dir(server.root_path())
+            .expect("read_dir")
+            .map(|e| e.expect("entry"))
+            .find(|e| {
+                e.file_name()
+                    .to_string_lossy()
+                    .starts_with(".quickthorn-staging.")
+            })
+            .expect("staging must exist after write");
+        std::fs::rename(staging.path(), server.root_path().join("committed.bin"))
+            .expect("simulate server-side committed rename");
+        server.disconnect_clients();
+        Ok(())
+    };
     handle
-        .finish()
+        .finish_after_check_before_publish(|_| Ok(CheckVerdict::Match), commit_and_disconnect)
         .expect("finish after reconnect must succeed when dest already published");
 
     let mut reader = provider

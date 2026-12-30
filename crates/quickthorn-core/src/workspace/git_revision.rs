@@ -1014,6 +1014,8 @@ mod tests {
             repo.root.join(".git/quickthorn-test-settings.toml"),
         ));
         ws.set_git_enabled(true).unwrap();
+        // Without a saved session the panes open at `/`, a real folder on Unix.
+        ws.navigate(PaneSide::Left, root_vpath.clone()).unwrap();
         ws.open_git_revision("pinned-branch", None).unwrap();
         ws.flush_session().unwrap();
 

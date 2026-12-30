@@ -28,6 +28,14 @@ Opening an existing journal in the desktop MUST NOT automatically resume an inte
 - **WHEN** the user dispatches `ResumeRecovered` for an interrupted job
 - **THEN** execution restarts after its last completed item, with the interrupted item redone from its start
 
+#### Scenario: A kill while a plan is being written
+- **WHEN** the process is killed after a job's submission is recorded but before its complete plan is, and the queue is reopened and resumed
+- **THEN** the job is planned again before it runs, an undo or redo is submitted again from its receipt, and no job completes having run only part of a plan
+
+#### Scenario: A kill before the first record
+- **WHEN** the process is killed after creating the journal file but before writing anything to it
+- **THEN** the empty file opens as a new queue
+
 ### Requirement: The checkpoint is the item boundary
 A checkpoint SHALL be recorded when an item completes, and the journal SHALL NOT claim durable progress within an item. Checkpoints are identified by item index: when several items of one job are in flight they MAY complete in any order, and resume SHALL start at the lowest-indexed item not recorded as complete and SHALL NOT execute again any item recorded as complete, whatever its index.
 
