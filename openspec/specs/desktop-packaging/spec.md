@@ -24,12 +24,20 @@ The canonical artwork SHALL be the selected Stem mark at
 `design/identity/app-icon.svg`, with its heavier drawing in
 `design/identity/app-icon-small.svg` for icons of 32 pixels and less. Every shipped app-icon size and native icon
 container SHALL derive from these sources, including the frontend favicon.
+Linux window and launcher icons SHALL draw the mark at 28/32 of the canvas with a
+transparent margin, so it matches its taskbar neighbours; Windows icons SHALL fill
+the canvas.
 
 #### Scenario: Selected app mark reaches every packaging surface
 - **WHEN** desktop application and installer artifacts are built
 - **THEN** the window icon, Linux launcher icons, Windows executable and installer
   icons, and macOS application icon use the Stem
 - **AND** the frontend browser favicon uses the same canonical artwork
+
+#### Scenario: Linux icon is the same size as its neighbours
+- **WHEN** Quickthorn runs or is installed on Linux
+- **THEN** its window and launcher icons leave a clear margin of 1/16 of the canvas
+  on each side
 
 #### Scenario: Bundler does not fail for missing icons
 - **WHEN** a release or local `tauri build` runs on a supported OS with
