@@ -49,7 +49,7 @@ export function FolderLine(props: Omit<LineProps, "label" | "title"> & {
     <LinePath><Show when={row().dynamic} fallback={props.source === "project" && row().project ? row().project!.relative_target : folderDisplayPath(row().path)}>{dynamic => <DynamicTemplate template={dynamic().template} />}</Show></LinePath>
     <Cues warning={recordedFailureLabel(row().health) ?? (row().availability.kind === "repair" ? "Needs repair" : null)} notes={[
       props.source === "open_tabs" && row().switch_tab ? (row().switch_tab!.pane === "left" ? "Left pane" : "Right pane") : null,
-      row().favorite_id ? (props.typed ? row().group : null) : props.source === "project" ? row().group : props.source === "favorites" ? originLabel(row()) : connectionLabel(row()),
+      props.source === "project" ? row().group : row().favorite_id ? (props.typed ? row().group : null) : props.source === "favorites" ? originLabel(row()) : connectionLabel(row()),
       row().alias ? "@" + row().alias : null, row().quick_key ? `${props.keyModifier}+${row().quick_key}` : null]} />
   </Line>;
 }

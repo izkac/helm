@@ -144,13 +144,15 @@ export interface FolderPickerState {
   /** Why a group opened nothing: each attempted entry's typed cause. */
   groupFailure?: GroupNothingOpened | null;
   /** A group larger than one activation opens, awaiting the user's confirmation. */
+  /** Counts the user's own moves of the highlight: each brings the highlighted row into view. */
+  moves: number;
   truncation?: { groupId: string; name: string; eligible: number; limit: number } | null;
 }
 
 /** Holds one bounded result window; query revisions and ranking belong to core. */
 export class FolderPickerController {
   #state: FolderPickerState = {
-    text: "", source: "favorites", page: null, selectedId: null, position: null, selectionMissing: false,
+    text: "", source: "favorites", page: null, selectedId: null, position: null, moves: 0, selectionMissing: false,
     loading: false, opening: false, error: null, refusal: null, progress: null,
   };
   #read = 0;
@@ -347,6 +349,7 @@ export class FolderPickerController {
       index = 0;
     }
     this.#kept = { kind: "folder", id: row.id, row }; this.#around = page.offset + index;
+    this.#handover = null;
     this.#change({ page, selectedId: row.id, position: page.offset + index, selectionMissing: false, ...patch });
   }
   #change(patch: Partial<FolderPickerState>): void {
@@ -396,8 +399,9 @@ export class FolderPickerController {
     this.#retireDetails(changed);
     if (changed) this.#retry = null;
     const failure = keepFailure && !changed && !!(previous.failedRowId || previous.failedPair || previous.refusal || previous.groupFailure);
-    this.#change({ text, source, loading: true, ...(failure ? {} : { error: null, refusal: null, groupFailure: null }), aliasChanged: false, ...(changed ? { progress: null } : {}) });
-    const wanted = () => preserveSelection ? this.#state.selectedId ?? this.#retainedSelectionId : null;
+    this.#change({ text, source, loading: true, ...(failure ? {} : { error: null, refusal: null, groupFailure: null }), aliasChanged: false, ...(changed ? { progress: null, truncation: null } : {}) });
+    if (!preserveSelection || changed) this.#handover = null;
+    const wanted = () => preserveSelection ? this.#handover ?? this.#state.selectedId ?? this.#retainedSelectionId : null;
     try {
       for (let attempt = 0; ; attempt++) try {
         const start = !preserveSelection || changed ? 0 : previous.page && this.#around >= previous.page.offset && this.#around < previous.page.offset + WINDOW ? previous.page.offset : this.#around - WINDOW / 2;
@@ -434,7 +438,7 @@ export class FolderPickerController {
         const item = found ? pickerItems(page)[found.position - page.offset] ?? null : null;
         // A missing id stays unselected so Enter cannot open a different row.
         // The same id is selected again when a later refresh brings it back.
-        this.#retainedSelectionId = id !== null && !item ? id : null;
+        this.#retainedSelectionId = id !== null && !item ? id : null; this.#handover = null;
         this.#keep(item, found?.position ?? null, page);
         this.#change({ page, selectedId: item?.id ?? null, position: item ? found!.position : null, selectionMissing: this.#retainedSelectionId !== null, loading: false,
           ...(failure && this.#retainedSelectionId !== null ? { error: null, refusal: null } : {}) });
@@ -444,11 +448,13 @@ export class FolderPickerController {
       if (read === this.#read) this.#change({ loading: false, refusal: null, failedRowId: null, failedPair: null, error: error instanceof Error ? error.message : String(error) });
     }
   }
+  /** The result that a finished change hands the highlight to, until the list with it arrives. */
+  #handover: string | null = null;
   /** The group of the selected result, to find its heading if that group is folded elsewhere. */
   #keptGroup: string | null = null;
   #keep(item: PickerItem | null, position: number | null, page: FolderSearchWindow | null): void {
     this.#kept = item;
-    if (position === null) return;
+    if (position === null) { this.#keptGroup = null; return; }
     this.#around = position; this.#keptGroup = sectionAt(page, position)?.id ?? null;
   }
 
@@ -457,10 +463,7 @@ export class FolderPickerController {
     if (this.#state.relocation?.submitting || this.#relocationPoll) { this.#refreshAfterRelocation = true; return; }
     // A durable mutation can explicitly hand selection to its returned owner.
     // Retain that id if an intervening pending page does not contain it yet.
-    if (selectedId !== undefined) {
-      this.#retainedSelectionId = selectedId;
-      this.#change({ selectedId: null, position: null, selectionMissing: true });
-    }
+    if (selectedId !== undefined) this.#handover = selectedId;
     await this.search(this.#state.text, this.#state.source, true, keepFailure);
   }
   select(id: string): void {
@@ -472,10 +475,10 @@ export class FolderPickerController {
   #choose(position: number): void {
     const page = this.#state.page!, item = pickerItems(page)[position - page.offset]!, id = item.id;
     this.#keep(item, position, page);
-    this.#retainedSelectionId = null;
+    this.#retainedSelectionId = this.#handover = null;
     this.#retry = null;
     this.#retireDetails();
-    this.#change({ selectedId: id, position, selectionMissing: false, error: null, refusal: null, progress: null, failedPair: null, failedRowId: null, groupFailure: null });
+    this.#change({ selectedId: id, position, moves: this.#state.moves + 1, selectionMissing: false, error: null, refusal: null, progress: null, failedPair: null, failedRowId: null, groupFailure: null });
     const row = this.selected(), pair = this.selectedPair();
     if (row?.dynamic?.class === "no_io") void this.preview();
     if (pair) for (const side of ["left", "right"] as const) if (pair[side].dynamic?.class === "no_io") void this.preview(side);
@@ -554,6 +557,8 @@ export class FolderPickerController {
     let target = Math.max(0, Math.min(last, position));
     // A heading is never last and never next to another open heading.
     if (!this.#canSelect(target)) target += direction < 0 && target > 0 ? -1 : 1;
+    // The view follows the highlight, so a scrolled-to part is no longer wanted.
+    this.#visible = null;
     if (pickerItems(page)[target - page.offset]) {
       if (this.#target !== null) { this.#target = null; this.#change({ loading: false }); }
       this.#choose(target);
@@ -592,6 +597,10 @@ export class FolderPickerController {
         const { total } = outlineOf(this.#state.page!);
         const page = await this.#window(read, Math.min(want - WINDOW / 2, total - WINDOW), this.#state.page!.revision);
         if (!page) return;
+        // The wish can change while its window loads, also to something already here.
+        const wish = this.#target ?? this.#visible;
+        if (wish === null) return;
+        if (wish !== want && !pickerItems(page)[wish - page.offset]) continue;
         this.#change({ page });
         const target = this.#target;
         if (target !== null && pickerItems(page)[target - page.offset]) { this.#target = null; this.#change({ loading: false }); this.#choose(target); }
@@ -618,14 +627,22 @@ export class FolderPickerController {
   async foldAll(folded: boolean): Promise<void> { await this.#fold({ folded, all: true }, !!this.selectedGroup()); }
   async #fold(args: { folded: boolean; group_ids?: string[]; all?: boolean }, holdsSelection: boolean): Promise<void> {
     if (this.#state.text.trim() || this.#state.loading || this.#state.opening || this.#state.creationPrompt || this.#state.relocation?.submitting) return;
-    const own = this.selectedGroup(), read = this.#read;
+    const own = this.selectedGroup(), read = ++this.#read;
+    this.#target = this.#visible = null; this.#filling = -1;
+    this.#change({ loading: true });
     try {
       await execute("hotlist.fold_groups", args);
+      if (!this.#alive) return;
+      if (read !== this.#read) {
+        // The user went on. Only a Favorites list read before the fold is now out of date.
+        if (this.#state.source === "favorites" && !this.#state.text.trim()) await this.refresh(undefined, true);
+        return;
+      }
       // The heading stands for the group: folding lands on it, and opening it
       // lands on its first entry.
       const heading = holdsSelection && own && (args.folded || own.folded) ? groupItemId(own.id!) : undefined;
-      if (this.#alive && !this.#state.text.trim()) await this.refresh(heading);
-    } catch (error) { if (this.#alive && read === this.#read) this.#change({ error: error instanceof Error ? error.message : String(error) }); }
+      await this.refresh(heading);
+    } catch (error) { if (this.#alive && read === this.#read) this.#change({ loading: false, error: error instanceof Error ? error.message : String(error) }); }
   }
   cancelOpening(): void { this.#opening?.abort(); this.#retireActivation(); }
   dispose(): void {

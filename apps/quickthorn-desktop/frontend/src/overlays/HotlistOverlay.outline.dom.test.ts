@@ -46,7 +46,7 @@ beforeEach(() => {
     return send(c);
   });
 });
-afterEach(() => { dispose?.(); dispose = undefined; document.body.replaceChildren(); vi.unstubAllGlobals(); });
+afterEach(() => { dispose?.(); dispose = undefined; document.body.replaceChildren(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 async function mount(keymapRevision: () => number = () => 0) {
   const host = document.body.appendChild(document.createElement("div"));
@@ -107,6 +107,13 @@ it("follows the live shortcut: a rebind moves the view key, and a chord that ope
   await key(input, "j", { ctrlKey: true }); expect(view()).toBe("open_tabs");
 });
 
+it("a two-step shortcut is not a view key and is not offered as one", async () => {
+  bindings = [{ chord: "Ctrl+K, F", args: null }]; const input = await mount();
+  await key(input, "k", { ctrlKey: true }); await key(input, "f");
+  expect(view()).toBe("favorites");
+  expect(document.querySelector(".favorites-picker__hints")?.textContent).not.toContain("Recent");
+});
+
 it("offers Project only for an active or invalid project, and marks the invalid one in words", async () => {
   project = "pending"; await mount(); expect(views()).not.toContain("project"); dispose!(); document.body.replaceChildren();
   project = "invalid"; await mount();
@@ -164,8 +171,25 @@ it("puts other matches under Not in favorites with their origin, and can save th
   expect(names()).toEqual(["Not in favorites", "test", "test-data"]); expect(selected()).toBe("test");
   expect(document.querySelector(".favorites-picker__empty")?.textContent).toBe("No favorite matches.");
   expect(cues("test")).toEqual(["Recent"]); expect(cues("test-data")).toEqual(["Project"]);
+  // Core gives the saved folder the new favorite's ID.
+  const listed = reply!;
+  const send = boundary.send.getMockImplementation()!;
+  boundary.send.mockImplementation(async (c: any) => {
+    if (c.Execute?.id !== "hotlist.add") return send(c);
+    reply = (page, args) => { const next = listed(page, args); return { ...next, rows: next.rows.map(row => row.id === "recent:t" ? { ...row, id: "saved", favorite_id: "saved" } : row) }; };
+    return { FavoriteMutation: { changed: true, record_id: "saved", revision: "2", undo_token: null } };
+  });
   labelled("More folder actions")!.click(); await settle();
-  expect(labelled("Add to favorites")).toBeDefined();
+  labelled("Add to favorites")!.click(); await settle();
+  expect(boundary.send.mock.calls.map(([c]) => c.Execute).find(c => c?.id === "hotlist.add")?.args.record).toMatchObject({ name: "test" });
+  expect(selected()).toBe("test");
+  expect(document.body.textContent).not.toContain("no longer available");
+});
+
+it("the Project view names the project's group, also for a place that is already a favorite", async () => {
+  project = "active"; details = { alpha: { group: "Tools", project: { project_root: "/work/box", relative_target: "alpha" } as unknown as FolderSearchRow["project"] } };
+  await mount(); document.querySelector<HTMLButtonElement>('[data-view="project"]')!.click(); await settle();
+  expect(cues("alpha")).toEqual(["Tools"]);
 });
 });
 
@@ -271,6 +295,71 @@ it("reaches the last group of 1,000 favorites while never holding more than 200 
   const gaps = [...document.querySelectorAll<HTMLElement>(".favorites-picker__gap")].map(gap => Number(gap.style.getPropertyValue("--positions")));
   expect(gaps[0]! + lines().length + gaps[1]!).toBe(1040);
   expect(document.querySelector(".favorites-picker__paging")).toBeNull();
+});
+
+/** jsdom has no layout: every line is 28 pixels high in a 280 pixel list. */
+function layout() {
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) { return this.classList.contains("favorites-picker__line") ? 28 : 0; });
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) { return this.classList.contains("favorites-picker__results") ? 280 : 0; });
+}
+const thousand = () => fakeOutline({ ungrouped: [], groups: Array.from({ length: 40 }, (_, g) => ({ id: `g${g}`, name: `Group ${g}`, entries: Array.from({ length: 25 }, (_, n) => `g${g}-${n}`) })) });
+async function scrollTo(position: number) {
+  const results = document.querySelector<HTMLElement>(".favorites-picker__results")!;
+  results.scrollTop = position * 28; results.dispatchEvent(new Event("scroll")); await settle(); return results;
+}
+
+it("keeps the heading of a group that starts above the loaded part, and it folds that group", async () => {
+  layout(); core = thousand(); await mount(); await scrollTo(610);
+  // Loaded from position 514: entry 19 of Group 19, whose heading is at 494.
+  const top = lines()[0]!;
+  expect(top.querySelector(".favorites-picker__line-name")?.textContent).toBe("Group 19");
+  top.click(); await settle();
+  expect(folds()).toEqual([{ folded: true, group_ids: ["g19"] }]);
+  expect(document.activeElement).toBe(document.querySelector('[data-testid="favorites-search"]'));
+});
+
+it("Home comes back from a scrolled-away list, also when the first favorite was selected all along", async () => {
+  layout(); core = thousand(); const input = await mount(), results = await scrollTo(600);
+  expect(selected()).toBeUndefined();
+  await key(input, "Home");
+  expect(selected()).toBe("g0-0"); expect(results.scrollTop).toBe(0);
+});
+
+it("a refresh or a fold while scrolled away keeps showing that part of the list", async () => {
+  layout(); core = thousand(); await mount(); await scrollTo(600);
+  const shown = () => names().includes("g23-10");
+  expect(shown()).toBe(true);
+  core.revision += 1; boundary.invalidated(); await settle(); expect(shown()).toBe(true);
+  line("Group 26").click(); await settle(); expect(shown()).toBe(true);
+});
+
+it("an arrow pressed while End still loads counts from the end", async () => {
+  core = thousand(); core.data.ungrouped.push("solo"); const input = await mount();
+  press(input, "End"); press(input, "ArrowUp"); await settle();
+  expect(selected()).toBe("g39-23");
+});
+
+it("the Open menu opens the highlighted favorite's group as tabs, and Shift+F10 opens it on a folded heading", async () => {
+  core.fold({ folded: true, group_ids: ["media"] });
+  const input = await mount(); await key(input, "ArrowDown"); await key(input, "ArrowDown"); expect(selected()).toBe("Media");
+  await key(input, "F10", { shiftKey: true });
+  const open = [...document.querySelectorAll<HTMLButtonElement>(".favorites-picker__menu button")].find(b => b.textContent === "Open Media as tabs (2)")!;
+  open.click(); await settle();
+  expect(boundary.send.mock.calls.map(([c]) => c.Execute).find(c => c?.id === "hotlist.open_group")?.args).toMatchObject({ group_id: "media" });
+});
+
+it("the question about a large group holds the keyboard until it is answered, and another view drops it", async () => {
+  core = thousand(); const input = await mount(), ask = () => document.querySelector('[role="alertdialog"]');
+  line("Group 0").querySelector<HTMLButtonElement>(".favorites-picker__tabs")!.click(); await settle();
+  expect(ask()).not.toBeNull();
+  for (const [name, init] of [["d", { ctrlKey: true }], ["F10", { shiftKey: true }], ["ArrowDown", {}]] as const) await key(document.activeElement!, name, init);
+  expect(view()).toBe("favorites"); expect(selected()).toBe("g0-0"); expect(document.querySelector(".favorites-picker__menu")).toBeNull();
+  expect(ask()!.contains(document.activeElement)).toBe(true);
+  await key(document.activeElement!, "Escape");
+  expect(ask()).toBeNull(); expect(document.activeElement).toBe(input); expect(cancelled).not.toHaveBeenCalled();
+  line("Group 0").querySelector<HTMLButtonElement>(".favorites-picker__tabs")!.click(); await settle();
+  document.querySelector<HTMLButtonElement>('[data-view="recent"]')!.click(); await settle();
+  expect(view()).toBe("recent"); expect(ask()).toBeNull();
 });
 
 it("an outside insertion keeps the highlighted favorite", async () => {

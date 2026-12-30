@@ -38,10 +38,9 @@ dialog.favorites-picker::backdrop { background: transparent; }
 /* One line per result, all the same height: the parts of a long list that are not loaded are gaps of that height. */
 .favorites-picker__line { display: flex; align-items: center; gap: var(--space-3); height: var(--line-height); box-sizing: border-box; padding-inline: var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-base); white-space: nowrap; cursor: pointer; }
 .favorites-picker__gap { height: calc(var(--positions) * var(--line-height)); }
-.favorites-picker__line--in { padding-left: calc(var(--space-3) + var(--chrome-icon) + var(--space-2)); }
 .favorites-picker__line:hover { background: var(--row-hover); }
 .favorites-picker__line-name { flex: 0 0 34%; box-sizing: border-box; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.favorites-picker__line--in .favorites-picker__line-name { flex-basis: calc(34% - var(--chrome-icon) - var(--space-2)); }
+.favorites-picker__line--in .favorites-picker__line-name { padding-left: calc(var(--chrome-icon) + var(--space-2)); }
 /* Right-to-left only to put the ellipsis in front: the folder's own end of the path stays visible. */
 .favorites-picker__line-path { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; color: var(--text-secondary); font: var(--text-sm) var(--font-mono); }
 .favorites-picker__line-pair { display: flex; flex: 1 1 0; gap: var(--space-2); min-width: 0; color: var(--text-secondary); }

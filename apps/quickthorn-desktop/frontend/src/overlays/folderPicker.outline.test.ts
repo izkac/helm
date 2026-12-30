@@ -190,6 +190,85 @@ it("a refused fold says why and changes nothing", async () => {
   expect(state.selectedId).toBe("g0-3");
 });
 
+/** Holds the next list reply until released. */
+function holdReply() {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  boundary.query.mockImplementationOnce(async (request: { FolderSearch: { query: FolderSearchArgs } }) => {
+    asked.push(request.FolderSearch.query);
+    const late = core.search(request.FolderSearch.query); await held; return { FolderSearch: late };
+  });
+  return release;
+}
+/** Holds the next fold until released. */
+function holdFold() {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  boundary.execute.mockImplementationOnce(async (_id: string, args: { folded: boolean; group_ids?: string[] }) => { await held; core.fold(args); return null; });
+  return release;
+}
+
+it("a fold that finishes after the view changed leaves the new view alone", async () => {
+  await controller.search("", "favorites");
+  controller.move(6);
+  const release = holdFold(), fold = controller.fold(true);
+  await controller.search("", "recent");
+  release(); await fold; await settle();
+  expect(state).toMatchObject({ source: "recent", selectedId: "loose-0", selectionMissing: false, loading: false });
+});
+
+it("a fold that finishes after returning to Favorites is shown there", async () => {
+  await controller.search("", "favorites");
+  controller.move(6);
+  const release = holdFold(), fold = controller.fold(true);
+  await controller.search("", "recent");
+  await controller.search("", "favorites");
+  release(); await fold; await settle();
+  expect(state.page!.outline!.sections.find(section => section.id === "g0")?.folded).toBe(true);
+});
+
+it("folding never says the selected folder is gone", async () => {
+  const seen: boolean[] = [];
+  controller = new FolderPickerController(context, next => { state = next; seen.push(next.selectionMissing); });
+  await controller.search("", "favorites");
+  controller.move(6);
+  await controller.fold(true);
+  await controller.fold(false);
+  expect(state.selectedId).toBe("g0-0");
+  expect(seen).not.toContain(true);
+});
+
+it("a favorite that disappeared does not hand the highlight to its group on a later fold", async () => {
+  await controller.search("", "favorites");
+  controller.move(4);
+  expect(state.selectedId).toBe("g0-1");
+  core.data.groups[0]!.entries.splice(1, 1); core.revision += 1;
+  await controller.refresh();
+  expect(state.selectionMissing).toBe(true);
+  await controller.fold(true, "g0");
+  expect(state).toMatchObject({ selectedId: null, selectionMissing: true });
+});
+
+it("Home before End has loaded wins: the late window does not push out the highlighted row", async () => {
+  await controller.search("", "favorites");
+  const release = holdReply();
+  controller.move(Infinity);
+  controller.move(-Infinity);
+  release(); await settle();
+  expect(state).toMatchObject({ selectedId: "loose-0", loading: false });
+  expect(state.page!.offset).toBe(0);
+});
+
+it("moving the highlight while a scrolled-to part loads keeps the highlighted row loaded", async () => {
+  await controller.search("", "favorites");
+  const release = holdReply();
+  controller.show(500, 520);
+  controller.move(1);
+  release(); await settle();
+  expect(state.selectedId).toBe("loose-1");
+  expect(state.page!.offset).toBe(0);
+});
+
 it("offers Favorites, Recent and Open tabs, then Project and Suggested when they have something", () => {
   expect(folderViews(false, false).map(view => view.id)).toEqual(["favorites", "recent", "open_tabs"]);
   expect(folderViews(true, true).map(view => view.id)).toEqual(["favorites", "recent", "open_tabs", "project", "suggested"]);

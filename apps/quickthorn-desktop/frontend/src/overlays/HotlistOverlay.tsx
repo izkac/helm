@@ -56,7 +56,7 @@ export interface HotlistOverlayProps {
   onSuggestionSettings?: () => void;
   onOpenQueue?: (job?: number) => void;
 }
-const EMPTY: FolderPickerState = { text: "", source: "favorites", page: null, selectedId: null, position: null, selectionMissing: false, loading: true, opening: false, error: null, refusal: null, progress: null };
+const EMPTY: FolderPickerState = { text: "", source: "favorites", page: null, selectedId: null, position: null, moves: 0, selectionMissing: false, loading: true, opening: false, error: null, refusal: null, progress: null };
 export function HotlistOverlay(props: HotlistOverlayProps) {
   const [liveBindings] = createResource(() => props.keymapRevision ?? 0, () => loadPickerBindings().catch(() => undefined));
   const transferKeys = new PickerTransferKeys();
@@ -106,7 +106,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
   let dialog: HTMLDialogElement | undefined, search: HTMLInputElement | undefined;
   let menuElement: HTMLDivElement | undefined, footer: HTMLElement | undefined;
   let results: HTMLDivElement | undefined, list: HTMLUListElement | undefined;
-  let relocationElement: HTMLDivElement | undefined, removeElement: HTMLDivElement | undefined;
+  let relocationElement: HTMLDivElement | undefined, removeElement: HTMLDivElement | undefined, truncationElement: HTMLDivElement | undefined;
   let relocationMutation: FavoriteMutationResult | undefined;
   let relocationOpenKey: string | undefined;
   let currentRead = 0;
@@ -146,7 +146,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
   }
   // Keyed, so a background refresh of the same list never undoes the user's own scrolling.
   // A failed open is part of the key: its message takes room.
-  const revealKey = createMemo(() => { const page = state().page; return [explicit() ? selectedOption() : state().selectedId, page?.text, page?.source, state().error].join("\n"); });
+  const revealKey = createMemo(() => { const page = state().page; return [explicit() ? selectedOption() : state().selectedId, page?.text, page?.source, state().error, state().moves].join("\n"); });
   createEffect(on(revealKey, revealSelected));
   /** Keep the part of the list on screen loaded. */
   function onScroll() {
@@ -155,6 +155,8 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
     const first = Math.floor((results.scrollTop - list.offsetTop) / line);
     controller?.show(first, first + Math.ceil(results.clientHeight / line));
   }
+  // A list read again starts around the highlight, which can be far from what is on screen.
+  createEffect(on(() => state().loading, loading => { if (!loading) queueMicrotask(() => { if (alive) onScroll(); }); }));
   const busy = () => !!state().creationPrompt || !!state().relocation?.visible || !!state().relocation?.submitting || state().opening || saving() || transferPending() || transferOpen();
   // Buttons here disable themselves while their action runs, which drops
   // focus to the page body; hand it back to the search field when the action
@@ -340,8 +342,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
     close(); props.onSuggestionSettings?.();
   }
   function openRowMenu() {
-    const row = controller?.selected();
-    if (!row || busy() || !context()) return;
+    if (!controller?.selectedItem() || busy() || !context()) return;
     setMenu("open");
     queueMicrotask(() => menuElement?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus());
   }
@@ -371,7 +372,8 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
       if (!result || !("FavoriteMutation" in result)) throw new Error("expected a persisted favorite result");
       if (!alive) return;
       setFeedback(result.FavoriteMutation);
-      await controller?.refresh(); await refreshCurrent(); await refreshSuggestions();
+      // The row takes the favorite's ID, except an open tab, which keeps its own.
+      await controller?.refresh(state().source === "open_tabs" ? undefined : result.FavoriteMutation.record_id ?? undefined); await refreshCurrent(); await refreshSuggestions();
     } catch (error) {
       if (alive) setRowError({ id: row.id, message: error instanceof Error ? error.message : String(error) });
     } finally { if (alive) { setSaving(false); search?.focus(); } }
@@ -520,6 +522,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
     setMenu(false); setActionError(null);
     if (group.eligible > GROUP_TAB_LIMIT) controller.askGroupTruncation(group); else void runGroup(group.id, false);
   }
+  function cancelTruncation() { controller?.cancelGroupTruncation(); search?.focus(); }
   async function addBothPanes() {
     const captured = context();
     if (busy() || !captured || !store()?.mutations_available) return;
@@ -692,6 +695,12 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
       else if (event.key === "Tab") trapTabFocus(removeElement, event);
       return;
     }
+    if (state().truncation) {
+      if (event.key === "Escape") { event.preventDefault(); cancelTruncation(); }
+      else if (event.key === "Tab") trapTabFocus(truncationElement, event);
+      else if (!(event.target instanceof HTMLButtonElement && (event.key === "Enter" || event.key === " "))) event.preventDefault();
+      return;
+    }
     // F2 renames and Delete removes the selected favorite. The picker
     // reserves both keys (no picker binding can take them); Delete acts only
     // when it would not edit the search text: caret at the end, no selection.
@@ -721,7 +730,6 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
     if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && !explicit()) {
       event.preventDefault(); openRowMenu(); return;
     }
-    if (event.key === "Escape" && state().truncation) { event.preventDefault(); controller?.cancelGroupTruncation(); search?.focus(); return; }
     if (event.key === "Escape") { transferKeys.reset(); event.preventDefault(); stepBack(); return; }
     const chord = chordFromEvent(event) ?? "";
     if (!event.repeat && chord === bindings()?.pair_current_tabs) { event.preventDefault(); void activatePair({ mode: "current_tabs", swap: false }); return; }
@@ -750,8 +758,9 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
           event.preventDefault(); if (!event.repeat) void controller?.fold(!group.folded); return;
         }
       }
-      const current = explicit() ? rows.findIndex(row => row.getAttribute("aria-selected") === "true") : state().position ?? -1;
-      const count = explicit() ? rows.length : state().page ? outlineOf(state().page!).total : 0;
+      // The controller adds a step to where the highlight is going and keeps it in the list; here the list has no ends.
+      const current = explicit() ? rows.findIndex(row => row.getAttribute("aria-selected") === "true") : 1e6;
+      const count = explicit() ? rows.length : 2e6;
       const next = paletteKeyIndex(current, count, event.key, { ctrlKey: event.ctrlKey, filterActive: text().length > 0,
         pageStep: palettePageStep(results?.clientHeight ?? 0, Math.max(0, ...rows.map(row => row.offsetHeight))) });
       if (next !== null) {
@@ -840,7 +849,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
           <Show when={explicit()} fallback={<>
             <li role="presentation" class="favorites-picker__gap" style={{ "--positions": before() }} />
             <Show when={above()}>{section => <GroupLine id={"above-" + section().id} section={section()} selected={false} pane={context()?.source.pane ?? "left"} disabled={busy()}
-              onToggle={() => void controller?.fold(true, section().id!)} onOpenTabs={() => openGroupAsTabs(section())} />}</Show>
+              onToggle={() => { void controller?.fold(true, section().id!); search?.focus(); }} onOpenTabs={() => openGroupAsTabs(section())} />}</Show>
             <For each={items().map(item => item.id)}>{(id, index) => {
               const item = () => items()[index()]!, selected = () => id === state().selectedId;
               const line = () => ({ id: optionId(id), selected: selected(), indent: sectionAt(state().page, state().page!.offset + index())?.kind === "group" });
@@ -857,7 +866,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
                     <li role="presentation"><p class="favorites-picker__row-error" role="alert" data-testid={row().project ? "project-row-error" : "suggestion-row-error"}>{message()}</p></li>}</Show></>}</Show>
                 <Show when={item()?.kind === "pair" && (item() as { pair: FolderSearchPairRow }).pair}>{pair =>
                   <PairLine {...line()} pair={pair()} typed={typed()} keyModifier={bindings()?.quick_key_modifier}
-                    onOpen={() => open(!!pair().left.dynamic || !!pair().right.dynamic)} onMenu={() => { controller?.select(id); setMenu("open"); }} />}</Show>
+                    onOpen={() => open(!!pair().left.dynamic || !!pair().right.dynamic)} onMenu={() => { controller?.select(id); openRowMenu(); }} />}</Show>
               </>;
             }}</For>
             <li role="presentation" class="favorites-picker__gap" style={{ "--positions": after() }} /></>}>
@@ -883,10 +892,10 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
         </ul>
         <Show when={state().groupFailure ? failure() : null}>{model => <div class="favorites-picker__failure" role="alert" data-testid="place-failure">
           <PlaceOutcome model={model()} onConnection={() => {}} /></div>}</Show>
-        <Show when={state().truncation}>{ask => <div class="favorites-picker__confirm" role="alertdialog" aria-modal="false" aria-label="Open group as tabs">
+        <Show when={state().truncation}>{ask => <div ref={truncationElement} class="favorites-picker__confirm" role="alertdialog" aria-modal="false" aria-label="Open group as tabs">
           <p>Only the first {ask().limit} of {ask().eligible} folders in {ask().name} will open as tabs in the {paneName(context()?.source.pane ?? "left")}.</p>
           <button type="button" class="shell-overlay__btn shell-overlay__btn--primary" disabled={busy()} ref={element => queueMicrotask(() => element.focus())} onClick={() => void runGroup(ask().groupId, true)}>Open first {ask().limit}</button>
-          <button type="button" class="shell-overlay__btn" onClick={() => { controller?.cancelGroupTruncation(); search?.focus(); }}>Cancel</button>
+          <button type="button" class="shell-overlay__btn" onClick={cancelTruncation}>Cancel</button>
         </div>}</Show>
         <Show when={removing()}>{favorite => <div ref={removeElement} class="favorites-picker__confirm" role="alertdialog" aria-modal="false" aria-label="Remove favorite" data-testid="favorite-remove-confirm">
           <p>Remove the favorite “{favorite().name}”? The folder itself is not touched.</p>

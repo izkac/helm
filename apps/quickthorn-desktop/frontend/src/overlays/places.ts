@@ -10,7 +10,7 @@ import { query } from "../api";
 import { execute } from "../coreCommandGateway";
 import { CoreError } from "../coreError";
 import type {
-  ApiErrorKind, DynamicPairExpectation, DynamicResolutionProgress, FavoritePairSideRow, FavoriteViewPreset, FolderOpenContext, FolderSearchPairRow, FolderSearchWindow, GroupOpenResult,
+  ApiErrorKind, DynamicPairExpectation, DynamicResolutionProgress, FavoritePairSideRow, FavoriteViewPreset, FolderOpenContext, FolderSearchPairRow, GroupOpenResult,
   PairOpenMode, PairOpenResult, PairSide, PaneSide, PlaceAvailability, PlaceCommandState, UndoOpenResult,
 } from "../generated/api";
 
@@ -175,18 +175,4 @@ export async function undoOpen(): Promise<UndoOpenResult> {
 
 export async function loadPlaceAvailability(groupId?: string): Promise<PlaceAvailability> {
   return result(await query({ PlaceAvailability: groupId ? { group_id: groupId } : {} }), "PlaceAvailability");
-}
-
-/** Folders and pairs page independently at the same offset; another page exists when either has more. */
-export function hasMorePages(page: FolderSearchWindow): boolean {
-  return page.more || page.offset + (page.pairs?.length ?? 0) < (page.pairs_total ?? 0);
-}
-export function needsPager(page: FolderSearchWindow, pageLength: number): boolean {
-  return page.offset > 0 || page.total > pageLength || (page.pairs_total ?? 0) > pageLength || hasMorePages(page);
-}
-/** The visible window of each list that has results, with its own total. */
-export function pagerSummary(page: FolderSearchWindow): string {
-  const part = (label: string, shown: number, total: number) => shown > 0 ? `${label} ${page.offset + 1}–${page.offset + shown} of ${total}` : null;
-  return [part("Folders", page.rows.length, page.total), part("Pairs", page.pairs?.length ?? 0, page.pairs_total ?? 0)].filter(Boolean).join(" · ")
-    || `Nothing on this page of ${Math.max(page.total, page.pairs_total ?? 0)}`;
 }
