@@ -1,0 +1,21 @@
+{
+  "change": "favorites-only-picker",
+  "notApplicable": null,
+  "steps": [
+    {
+      "name": "CLI: outline, fold, reopen, find and open an unsaved folder",
+      "cmd": "scripts/ci/test-module.sh quickthorn-cli favorites_outline",
+      "timeoutMs": 1800000
+    },
+    {
+      "name": "Terminal: release binary over a PTY, folding survives a restart",
+      "cmd": "cargo build -p quickthorn-tui --release --jobs 2 && python3 apps/quickthorn-tui/tests/favorites-picker-pty.py target/release/quickthorn-tui",
+      "timeoutMs": 1800000
+    },
+    {
+      "name": "Desktop: native favorites-only picker spec",
+      "cmd": "cd apps/quickthorn-desktop/frontend && QUICKTHORN_DESKTOP_BIN=../../../target/release/quickthorn-desktop npm run test:e2e -- e2e/favorites-only-picker-native.spec.ts",
+      "timeoutMs": 1800000
+    }
+  ]
+}

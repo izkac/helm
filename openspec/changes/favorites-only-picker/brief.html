@@ -1,0 +1,49 @@
+<!-- forge-brief-specs-hash:8c654872a73e08cd -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Favorites-only Ctrl+D picker</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:46rem;margin:2.5rem auto;padding:0 1rem;color:#1d2530;background:#fff}h1{font-size:1.7rem;line-height:1.2}h2{font-size:1.2rem;margin:2.2rem 0 .5rem}li{margin:.35rem 0}kbd{border:1px solid #b9c1cc;border-radius:4px;padding:0 .35em;font:inherit;font-size:.9em}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.45rem .6rem .45rem 0;border-bottom:1px solid #dde2e8}</style></head><body>
+<h1>Ctrl+D shows your favorites, and only your favorites</h1>
+<h2>In short</h2>
+<p>Today the favorites list mixes saved folders with recent ones and repeats labels on every row. After this change it lists only what you saved, one line each, under your own groups. Recent folders and open tabs are one key away.</p>
+<h2>What you'll get</h2>
+<ul>
+<li>With 3 favorites, a small list of 3 rows. With 30, your groups as headings. With 200, the same list, plus groups you can fold away.</li>
+<li>Groups you fold stay folded after a restart. Quickthorn never folds one for you.</li>
+<li>Typing searches all favorites, including those in folded groups. A matching folder you never saved appears below, under "Not in favorites".</li>
+<li>Smooth scrolling instead of Previous and Next pages.</li>
+<li>The same list in the desktop app, the terminal app and the command line.</li>
+</ul>
+<h2>How it works</h2>
+<p>The shared core builds the list once: groups, order, folds and search results. The desktop and terminal apps only draw the part you can see. The folds are kept in a small file of their own, so your favorites file does not change.</p>
+<h2>What changes for you</h2>
+<table><tr><th>Key</th><th>What it does in the picker</th></tr>
+<tr><td><kbd>Ctrl+D</kbd> again</td><td>Shows recent folders, then open tabs, then Project and Suggested if you have them, then favorites again. It no longer closes the picker; <kbd>Esc</kbd> does.</td></tr>
+<tr><td><kbd>Left</kbd> / <kbd>Right</kbd></td><td>Fold or unfold a group, while the search field is empty.</td></tr>
+<tr><td><kbd>Ctrl+Up</kbd> / <kbd>Ctrl+Down</kbd></td><td>Jump to the previous or next group.</td></tr></table>
+<ul>
+<li>The "All" view is gone from the pickers.</li>
+<li>"Add both panes as pair" moves into the menu beside "Add current folder".</li>
+<li>The small Favorites menu in the toolbar no longer lists recent or suggested folders.</li>
+<li>Project folders and suggestions are no longer listed under favorites. They get their own tabs, and typing still finds them.</li>
+</ul>
+<h2>One difference from the mockup</h2>
+<p>The mockup showed at most five folders under "Not in favorites". The real one shows every match. With the "All" view gone, a sixth match, such as a saved server, could not be reached otherwise.</p>
+<h2>Risks</h2>
+<ul>
+<li>If you mostly use <kbd>Ctrl+D</kbd> to jump to recent folders, you need one more key press or a few letters.</li>
+<li>If another Quickthorn window is open, it sees a newly folded group only after it reloads favorites or restarts.</li>
+<li>The picker has many existing tests. Those that describe the old mixed list will be rewritten; the rest must keep passing.</li>
+</ul>
+<h2>Not included</h2>
+<p>Groups inside groups, sorting by use, smarter filtering of recent folders, and any change to the Manage favorites window or to the folder suggestions shown when copying.</p>
+<h2>The work</h2>
+<ol>
+<li>Build the grouped list in the core (4 tasks)</li>
+<li>Remember folded groups, with a command-line test (3)</li>
+<li>Clean up the small toolbar menu (2)</li>
+<li>Desktop: views, scrolling, rows and folding (4)</li>
+<li>Desktop: actions, error states and help (3)</li>
+<li>Terminal app (3)</li>
+<li>Guides, full-app tests and a check against the mockup (3)</li>
+</ol>
+</body></html>

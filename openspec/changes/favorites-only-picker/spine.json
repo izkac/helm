@@ -1,0 +1,51 @@
+{
+  "change": "favorites-only-picker",
+  "notApplicable": null,
+  "rows": [
+    {
+      "capability": "Grouped outline and favorites-first search",
+      "library": "crates/quickthorn-core/src/workspace/folders.rs",
+      "runtimeOwner": "Query::FolderSearch dispatch with outline requested",
+      "writes": "Typed outline reply; resolved destination opens in the captured pane",
+      "reads": "Cached favorites, groups, folds, recents, tabs, project places, suggestions, connections",
+      "uiConsumer": "Desktop and terminal pickers, quickthorn-cli query folders",
+      "evidence": "Tasks 1.2-1.4 and 2.3"
+    },
+    {
+      "capability": "Remembered group folding",
+      "library": "crates/quickthorn-core fold-state store",
+      "runtimeOwner": "hotlist.fold_groups command dispatch",
+      "writes": "<favorites stem>-view.toml",
+      "reads": "Loaded favorite groups and the same file at store load",
+      "uiConsumer": "Desktop and terminal pickers, quickthorn-cli exec",
+      "evidence": "Tasks 2.1-2.3: fresh-process fold and requery"
+    },
+    {
+      "capability": "Quick menu without recents and suggestions",
+      "library": "crates/quickthorn-core/src/workspace/folders.rs folder_quick_menu",
+      "runtimeOwner": "Quick-menu query dispatch",
+      "writes": "Typed quick-menu reply",
+      "reads": "Cached favorites and project places",
+      "uiConsumer": "Desktop toolbar menu, terminal quick menu, CLI query",
+      "evidence": "Tasks 3.1-3.2"
+    },
+    {
+      "capability": "Desktop picker views, folding and windowed list",
+      "library": "apps/quickthorn-desktop/frontend/src/overlays",
+      "runtimeOwner": "HotlistOverlay opened by hotlist.go, toolbar and pane star",
+      "writes": "Navigation, tabs and fold command calls",
+      "reads": "Core outline windows",
+      "uiConsumer": "Desktop picker",
+      "evidence": "Tasks 4.1-5.3 and native spec 7.2"
+    },
+    {
+      "capability": "Terminal picker views and folding",
+      "library": "apps/quickthorn-tui/src/favorites.rs",
+      "runtimeOwner": "Terminal hotlist.go handling",
+      "writes": "Navigation and fold command calls",
+      "reads": "Core outline windows",
+      "uiConsumer": "Terminal picker",
+      "evidence": "Tasks 6.1-6.3 real-PTY check"
+    }
+  ]
+}
