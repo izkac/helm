@@ -3383,7 +3383,7 @@ impl Journal {
             preserve_replayed_acknowledgements(&read.records, &mut acknowledged);
             proofs.prune(acknowledged);
         }
-        let existed = path.exists();
+        let unwritten = is_unwritten(&path);
         // Replay discards a torn tail; remove those same bytes before writing
         // anything new, or the tail would swallow the next version/job record.
         // Trim through its own write handle: on Windows an append-only handle
@@ -3429,7 +3429,7 @@ impl Journal {
         if read.discarded_tail || read.needs_separator {
             journal.sync()?;
         }
-        if !existed {
+        if unwritten {
             journal.format = DEFERRED_FORMAT_VERSION;
             journal.append(&Record::Version(DEFERRED_FORMAT_VERSION))?;
         } else if read.format_version < DEFERRED_FORMAT_VERSION {
@@ -5145,8 +5145,14 @@ fn check_undo_record(record: &Record, format_version: u32, path: &Path) -> Resul
     Ok(())
 }
 
+/// Whether no record was ever written at `path`. A kill between creating the
+/// file and writing its version leaves it empty.
+fn is_unwritten(path: &Path) -> bool {
+    !path.exists() || std::fs::metadata(path).is_ok_and(|file| file.is_file() && file.len() == 0)
+}
+
 fn read_records_through(path: &Path, limit: Option<u64>, max_format: u32) -> Result<ReadRecords> {
-    if !path.exists() {
+    if is_unwritten(path) {
         return Ok(ReadRecords {
             records: Vec::new(),
             format_version: DEFERRED_FORMAT_VERSION,
@@ -5744,6 +5750,8 @@ fn fold(records: Vec<Record>) -> Recovered {
     let mut reviewed_jobs = BTreeSet::new();
     let mut preserved_relocations = BTreeSet::new();
     let mut dismissed_jobs = BTreeSet::new();
+    // Jobs whose plan no record has committed yet.
+    let mut unplanned = BTreeSet::new();
 
     for record in records {
         match record {
@@ -5773,6 +5781,7 @@ fn fold(records: Vec<Record>) -> Recovered {
                 ..
             } => {
                 last_id = last_id.max(job);
+                unplanned.insert(job);
                 let exact = request.is_exact();
                 if reviewed {
                     reviewed_jobs.insert(job);
@@ -6037,6 +6046,7 @@ fn fold(records: Vec<Record>) -> Recovered {
                 filter_counts,
                 ..
             } => {
+                unplanned.remove(&job);
                 if let Some(entry) = jobs.get_mut(&job) {
                     // Both submission writers emit every Item before syncing
                     // ScanCoverage. Keep that complete original plan when the
@@ -6195,6 +6205,7 @@ fn fold(records: Vec<Record>) -> Recovered {
                 }
             }
             Record::Planned { job, filter_counts } => {
+                unplanned.remove(&job);
                 if let Some(entry) = jobs.get_mut(&job) {
                     entry.deferred_scan = false;
                     entry.filter_counts = filter_counts;
@@ -6633,10 +6644,21 @@ fn fold(records: Vec<Record>) -> Recovered {
             }
         }
     }
+    // A kill inside one submission leaves part of a plan, or none of it. Running
+    // that would report a job as completed that did only part of its work. An
+    // undo or redo is planned from its receipt, so the engine submits it again
+    // from the still prepared stack entry.
+    jobs.retain(|id, entry| {
+        !(unplanned.contains(id) && entry.request.is_reverse() && !entry.state.is_terminal())
+    });
     let mut in_flight_items = BTreeMap::new();
     for (id, entry) in &mut jobs {
         if reviewed_jobs.contains(id) && !entry.state.is_terminal() {
             entry.state = JobState::Cancelled;
+        }
+        // Everything else is scanned again before it runs.
+        if unplanned.contains(id) && !entry.state.is_terminal() {
+            entry.deferred_scan = true;
         }
         if entry.request.has_exact_target() {
             for item in &mut entry.items {
