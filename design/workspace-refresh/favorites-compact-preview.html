@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Favorites picker: compact, grouped, favorites only</title>
+<style>
+/* Mockup only. Colors, type and radii copied from styles/tokens.css (night-quickthorn). All folders are made up. */
+:root {
+  --surface-base: oklch(0.1951 0.0259 247); --surface-raised: oklch(0.2167 0.0254 246.7); --surface-sunken: oklch(0.1864 0.0237 246.6);
+  --surface-hover: oklch(0.2593 0.0259 248.9); --border-subtle: oklch(0.285 0.0223 251.3); --border-strong: oklch(0.3787 0.0209 251.1);
+  --text-1: oklch(0.9627 0.0051 247.9); --text-2: oklch(0.68 0.0089 253.9);
+  --selection-bg: oklch(0.4462 0.1848 261.8); --selection-text: oklch(0.9715 0.0028 308.4);
+  --accent-q: oklch(0.6857 0.1235 82.9); --attention: oklch(0.72 0.15 50);
+  --action: oklch(0.6105 0.1758 259.5); --action-hover: oklch(0.6505 0.1758 259.5); --action-ink: oklch(0.186 0.024 247);
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--ui); }
+button { font: inherit; cursor: pointer; white-space: nowrap; }
+.demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; color: var(--foreground, #222); font-size: 14px; }
+.demo__set { display: inline-flex; border: 1px solid var(--border, #bbb); border-radius: 8px; overflow: hidden; }
+.demo__set button { border: 0; border-left: 1px solid var(--border, #bbb); background: transparent; color: inherit; padding: 6px 12px; }
+.demo__set button:first-child { border-left: 0; }
+.demo__set button[aria-pressed="true"] { background: var(--foreground, #222); color: var(--background, #fff); }
+.note { margin: 0 0 12px; min-height: 2.8em; font-size: 14px; line-height: 1.4; color: var(--muted-foreground, #666); max-width: 72ch; }
+.stage { background: var(--surface-sunken); border-radius: 10px; padding: 20px 16px; min-height: 690px; color: var(--text-1); font-size: 14px; }
+.stage ::selection { background: var(--selection-bg); color: var(--selection-text); }
+.picker { position: relative; width: min(600px, 100%); margin: 0 auto; background: var(--surface-base); border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--border-subtle), 0 12px 32px oklch(0 0 0 / .3); display: flex; flex-direction: column; }
+.picker button:focus-visible, .picker input:focus-visible, .demo button:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.head { padding: 12px 16px 0; border-bottom: 1px solid var(--border-subtle); }
+.title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.title h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.dim { color: var(--text-2); }
+svg { width: 14px; height: 14px; fill: currentColor; flex: none; display: block; }
+.search { width: 100%; padding: 7px 8px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-base); color: var(--text-1); font: 14px var(--ui); caret-color: var(--accent-q); }
+.search::placeholder { color: var(--text-2); opacity: 1; }
+.views { display: flex; align-items: center; gap: 4px; margin: 8px 0; }
+.views button, .plain { border: 0; border-radius: 4px; background: transparent; color: var(--text-2); padding: 4px 8px; }
+.views button:hover, .plain:hover { background: var(--surface-hover); color: var(--text-1); }
+.views button[aria-pressed="true"] { background: var(--surface-hover); color: var(--text-1); font-weight: 600; }
+.views .n { font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.views .fold { margin-left: auto; font-size: 13px; }
+.list { overflow-y: auto; max-height: 452px; padding: 4px; margin: 0; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; position: relative; }
+.row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) auto; --name: 200px; align-items: center; gap: 12px; height: 28px; padding: 0 12px; border-radius: 4px; cursor: pointer; }
+.row.in { padding-left: 30px; grid-template-columns: calc(var(--name) - 18px) minmax(0, 1fr) auto; }
+.row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .name { font-size: 15px; }
+.row .path { font: 13px var(--mono); color: var(--text-2); }
+.row .cue { display: flex; gap: 10px; justify-content: flex-end; font-size: 13px; color: var(--text-2); }
+.row .warn { color: var(--attention); display: inline-flex; gap: 4px; align-items: center; }
+.row:hover, .group:hover { background: var(--surface-hover); }
+.row[aria-selected="true"], .group[aria-selected="true"] { background: var(--selection-bg); color: var(--selection-text); }
+[aria-selected="true"] :is(.path, .cue, .warn, .n, .tabs) { color: inherit; }
+.group { position: sticky; top: -4px; z-index: 1; display: flex; align-items: center; gap: 8px; height: 28px; margin-top: 4px; padding: 0 12px; background: var(--surface-base); border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.group .n { font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.group .tabs { margin-left: auto; border: 0; background: transparent; color: var(--text-2); font-size: 13px; padding: 2px 4px; border-radius: 4px; visibility: hidden; }
+.group:hover .tabs, .group[aria-selected="true"] .tabs, .group .tabs:focus-visible { visibility: visible; }
+.group .tabs:hover { text-decoration: underline; text-underline-offset: 3px; }
+.group svg { width: 11px; height: 11px; }
+.split { display: flex; align-items: center; gap: 10px; height: 30px; margin-top: 6px; padding: 0 12px; font-size: 13px; color: var(--text-2); }
+.split::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
+.empty { margin: 0; padding: 10px 12px; color: var(--text-2); }
+.foot { padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); }
+.detail { display: flex; gap: 12px; justify-content: space-between; margin: 0 0 10px; font-size: 13px; color: var(--text-2); min-height: 18px; }
+.detail .full { font-family: var(--mono); overflow-wrap: anywhere; color: var(--text-1); }
+.detail .state { flex: none; }
+.acts { display: flex; align-items: center; gap: 8px; }
+.join { position: relative; display: inline-flex; gap: 2px; }
+.btn { height: 30px; padding: 0 12px; border: 1px solid var(--border-subtle); border-radius: 6px; background: transparent; color: var(--text-1); }
+.btn:hover { background: var(--surface-hover); }
+.btn.main { border-color: transparent; background: var(--action); color: var(--action-ink); font-weight: 600; }
+.btn.main:hover { background: var(--action-hover); }
+.btn.sq { padding: 0 8px; }
+.picker[inert] .btn { padding: 0 9px; } .picker[inert] .acts { gap: 5px; font-size: 13.5px; }
+.link { border: 0; background: transparent; color: var(--accent-q); text-decoration: underline; text-underline-offset: 4px; padding: 4px; }
+.right { margin-left: auto; }
+.menu { position: absolute; bottom: calc(100% + 6px); z-index: 3; width: max-content; min-width: 230px; padding: 6px; display: grid; background: var(--surface-raised); border-radius: 6px; box-shadow: 0 0 0 1px var(--border-subtle), 0 12px 32px oklch(0 0 0 / .4); }
+.menu[hidden] { display: none; }
+.menu button { display: flex; justify-content: space-between; gap: 20px; border: 0; border-radius: 4px; background: transparent; color: var(--text-1); text-align: left; padding: 6px 8px; }
+.menu button:hover, .menu button:focus-visible { background: var(--surface-hover); }
+.menu .k { color: var(--text-2); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; font-size: 13px; color: var(--text-2); }
+.said { width: min(600px, 100%); margin: 12px auto 0; min-height: 20px; color: var(--accent-q); font-size: 14px; }
+/* Today's picker */
+.old { height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 4px; }
+.old:first-child { background: var(--selection-bg); }
+.old div { flex: 1; min-width: 0; font-size: 15px; } .old div span { display: block; font: 14px var(--mono); color: var(--text-2); margin-top: 3px; }
+.old:first-child div span { color: inherit; }
+.old b { font-weight: 400; font-size: 13px; text-align: right; }
+@media (max-width: 520px) { .row { --name: 128px; gap: 8px; } .views .fold { display: none; } .stage { padding: 12px 8px; } .acts { flex-wrap: wrap; } .detail { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div class="demo"><span id="show-label">Show</span>
+  <div class="demo__set" role="group" aria-labelledby="show-label">
+    <button data-n="0">Today</button><button data-n="3">3 favorites</button><button data-n="30">30</button><button data-n="200">200</button>
+  </div>
+</div>
+<p class="note" id="note"></p>
+<div class="stage"><div id="root"></div><p class="said" id="said" role="status"></p></div>
+<script>
+const P = {"star": "M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z", "dir": "M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z", "caretDown": "M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z", "caretRight": "M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z", "close": "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z", "warning": "M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"};
+const icon = n => `<svg viewBox="0 0 256 256" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const f = (name, path, group, x = {}) => ({ name, path, group, ...x });
+
+const three = [f("temp", "~/temp", "", { key: 1 }), f("Downloads", "~/Downloads", "", { key: 2 }), f("quickthorn", "~/Projects/quickthorn", "", { key: 3, alias: "qt", open: "Open in left tab" })];
+const thirty = [
+  ...three,
+  f("API server", "~/Projects/shop/api", "Work", { key: 4, alias: "api" }), f("Web shop", "~/Projects/shop/web", "Work", { key: 5 }), f("Shop: code and build", "~/Projects/shop/web ↔ ~/builds/shop", "Work", { pair: true }),
+  f("Design assets", "~/Projects/shop/design", "Work"), f("Invoices", "~/Documents/work/invoices", "Work"), f("Contracts", "~/Documents/work/contracts", "Work"), f("src", "~/Projects/client-a/src", "Work"), f("src", "~/Projects/client-b/src", "Work"), f("Meeting notes", "~/Documents/work/notes", "Work"),
+  f("Web logs", "sftp://web-1/var/log", "Servers", { alias: "logs" }), f("Web config", "sftp://web-1/etc/nginx", "Servers"), f("Staging site", "sftp://staging/srv/site", "Servers"), f("Database backups", "sftp://db-1/backups", "Servers"), f("Office share", "smb://office/shared", "Servers"), f("Deploy scripts", "sftp://build/opt/deploy", "Servers"),
+  f("Photos", "~/Pictures", "Media", { key: 6 }), f("Camera import", "~/Pictures/import", "Media"), f("Music", "~/Music", "Media"), f("Videos", "~/Videos", "Media"), f("Old camera card", "/media/card/DCIM", "Media", { missing: true }), f("Wallpapers", "~/Pictures/wallpapers", "Media"),
+  f("Config", "~/.config", "System"), f("Fonts", "~/.local/share/fonts", "System"), f("Themes", "~/.themes", "System"), f("Start menu entries", "~/.local/share/applications", "System"), f("Host settings", "/etc", "System"), f("Logs", "/var/log", "System"),
+];
+const more = { "Client projects": [20, "~/Projects/clients"], "Open source": [18, "~/Projects/oss"], "Research": [18, "~/Documents/research"], "Courses": [16, "~/Documents/courses"], "Photos by year": [22, "~/Pictures/years"], "Backups": [16, "/mnt/backup"], "Virtual machines": [14, "~/vms"], "Archive 2024": [22, "/mnt/archive/2024"], "Archive 2025": [24, "/mnt/archive/2025"] };
+const words = ["Aurora", "Birch", "Cobalt", "Delta", "Ember", "Fjord", "Granite", "Harbor", "Indigo", "Juniper", "Kestrel", "Lumen", "Maple", "Nimbus", "Orchid", "Pine", "Quartz", "River", "Summit", "Tundra", "Umber", "Violet", "Willow", "Zephyr"];
+const many = [...thirty];
+for (const [g, [n, root]] of Object.entries(more)) for (let i = 0; i < n; i++) {
+  const name = g === "Photos by year" ? String(2026 - i) : words[i];
+  many.push(f(name, `${root}/${name.toLowerCase()}`, g));
+}
+const sets = { 3: three, 30: thirty, 200: many };
+const recents = [f("Projects", "~/Projects"), f("home", "~"), f("Desktop", "~/Desktop"), f("test", "~/temp/test", "", { open: "Open in right tab" }), f("release-notes", "~/Projects/quickthorn/docs/release-notes"), f("shop", "~/Projects/shop"), f("nginx", "/etc/nginx")];
+const tabs = [f("quickthorn", "~/Projects/quickthorn", "", { open: "Left pane", tab: true }), f("test", "~/temp/test", "", { open: "Right pane", tab: true })];
+const notes = {
+  0: "Today: 3 favorites run straight into 5 recent folders. Two lines per folder, and labels on every row.",
+  3: "Only your 3 favorites, in a dialog that shrinks to fit. Press Ctrl+D again for recent folders. Try typing “test”, which is not a favorite.",
+  30: "Same list, with your groups as headings. Try typing “src”: the paths tell the two apart. Left and Right arrows fold and unfold a group.",
+  200: "Here most groups are folded, as you might leave them, and they stay that way next time. Try “Unfold all”, Ctrl+Down to jump by group, or type “birch”.",
+};
+
+let n = 3, view = "fav", text = "", sel = 0, items = [], folded = new Set(), menu = "";
+const root = document.getElementById("root"), said = document.getElementById("said");
+const say = t => { said.textContent = t; };
+const groupsOf = list => [...new Set(list.map(r => r.group).filter(Boolean))];
+
+function score(r, q) {
+  const name = r.name.toLowerCase(), all = `${name} ${r.alias ? "@" + r.alias : ""} ${(r.group || "").toLowerCase()} ${r.path.toLowerCase()}`;
+  const parts = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!parts.every(p => all.includes(p))) return -1;
+  const p = parts[0];
+  return name === p || r.alias === p ? 0 : name.startsWith(p) ? 1 : name.split(/\W+/).some(w => w.startsWith(p)) ? 2 : name.includes(p) ? 3 : (r.group || "").toLowerCase().includes(p) ? 4 : 5;
+}
+const find = (list, q) => list.map((r, i) => [score(r, q), i, r]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+
+/** Everything the list shows, in order. Only entries with `stop` take the highlight. */
+function build() {
+  const favs = sets[n], q = text.trim();
+  if (view !== "fav") { const src = view === "recent" ? recents : tabs; return (q ? find(src, q) : src).map(r => ({ t: "row", r, stop: true })); }
+  if (q) {
+    const hit = find(favs, q), saved = new Set(favs.map(r => r.path));
+    const other = find([...recents, ...tabs].filter((r, i, a) => !saved.has(r.path) && a.findIndex(o => o.path === r.path) === i), q).slice(0, 5);
+    return [...(hit.length ? hit.map(r => ({ t: "row", r, stop: true, found: true })) : [{ t: "empty", s: other.length ? "No favorite matches." : "Nothing matches. You can also type a full folder path." }]),
+      ...(other.length ? [{ t: "split", s: "Not in favorites" }, ...other.map(r => ({ t: "row", r, stop: true, other: true }))] : [])];
+  }
+  const out = favs.filter(r => !r.group).map(r => ({ t: "row", r, stop: true }));
+  for (const g of groupsOf(favs)) {
+    const kids = favs.filter(r => r.group === g), shut = folded.has(g);
+    out.push({ t: "group", g, count: kids.length, shut, stop: shut });
+    if (!shut) out.push(...kids.map(r => ({ t: "row", r, stop: true, inside: true })));
+  }
+  return out;
+}
+/** Shorten from the front so the parent folder that tells twins apart stays visible. */
+const short = p => p.length <= 34 || p.includes("↔") ? p : "…/" + p.split("/").slice(-2).join("/");
+
+function rowHtml(it, i) {
+  const on = i === sel;
+  if (it.t === "split") return `<div class="split" role="presentation">${it.s}</div>`;
+  if (it.t === "empty") return `<p class="empty">${it.s}</p>`;
+  if (it.t === "group") return `<div class="group" role="option" id="o${i}" data-i="${i}" aria-selected="${on}" aria-expanded="${!it.shut}">${icon(it.shut ? "caretRight" : "caretDown")}<span>${esc(it.g)}</span><span class="n">${it.count}</span><button class="tabs" tabindex="-1" data-tabs="${esc(it.g)}">Open as tabs</button></div>`;
+  const r = it.r, cue = [];
+  if (r.missing) cue.push(`<span class="warn">${icon("warning")}Missing</span>`);
+  if (it.found && r.group) cue.push(`<span>${esc(r.group)}</span>`);
+  if (it.other) cue.push(`<span>${r.open || "Recent"}</span>`);
+  if (view === "tabs") cue.push(`<span>${r.open}</span>`);
+  if (r.alias) cue.push(`<span>@${r.alias}</span>`);
+  if (r.key && view === "fav") cue.push(`<span>Alt+${r.key}</span>`);
+  return `<div class="row${it.inside ? " in" : ""}" role="option" id="o${i}" data-i="${i}" aria-selected="${on}"><span class="name">${esc(r.name)}</span><span class="path">${esc(short(r.path))}</span><span class="cue">${cue.join("")}</span></div>`;
+}
+function frame() {
+  if (n === 0) { today(); return; }
+  root.innerHTML = `<div class="picker" role="dialog" aria-labelledby="t">
+    <div class="head"><div class="title"><h2 id="t">Favorites</h2><span class="dim">Left pane</span><button class="plain" data-do="close" aria-label="Close">${icon("close")}</button></div>
+      <input class="search" id="q" role="combobox" aria-expanded="true" aria-controls="list" aria-label="Search favorites" placeholder="Search favorites, or type a path or @alias" autocomplete="off" spellcheck="false">
+      <div class="views" id="views"></div></div>
+    <div class="list" id="list" role="listbox" aria-label="Folders"></div>
+    <div class="foot"><p class="detail" id="detail"></p>
+      <div class="acts"><span class="join"><button class="btn" data-do="add">Add current folder</button><button class="btn sq" data-menu="add" aria-label="More ways to add" aria-expanded="false">${icon("caretDown")}</button>
+          <span class="menu" id="m-add" style="left:0" hidden><button data-say="Would save both panes as a pair.">Add both panes as pair</button></span></span>
+        <button class="link" data-say="Would open Manage favorites.">Manage favorites</button>
+        <span class="join right"><button class="btn main" data-do="open">Open</button><button class="btn sq" data-menu="open" aria-label="More folder actions" aria-expanded="false">${icon("caretDown")}</button>
+          <span class="menu" id="m-open" style="right:0" hidden></span></span></div>
+      <p class="keys" id="keys"></p></div></div>`;
+  document.getElementById("q").value = text;
+  draw(true);
+}
+function draw(reset) {
+  items = build();
+  if (reset || !items[sel]?.stop) sel = items.findIndex(x => x.stop);
+  const favs = sets[n], gs = groupsOf(favs), list = document.getElementById("list");
+  const tab = (id, label, count) => `<button data-view="${id}" aria-pressed="${view === id}">${label}<span class="n">${count}</span></button>`;
+  document.getElementById("views").innerHTML = tab("fav", "Favorites", favs.length) + tab("recent", "Recent", recents.length) + tab("tabs", "Open tabs", tabs.length)
+    + (gs.length > 1 && view === "fav" && !text.trim() ? `<button class="fold" data-do="foldall">${folded.size === gs.length ? "Unfold all" : folded.size ? "Unfold all" : "Fold all"}</button>` : "");
+  list.innerHTML = items.length ? items.map(rowHtml).join("") : `<p class="empty">Nothing here matches.</p>`;
+  mark();
+  const next = { fav: "Recent", recent: "Open tabs", tabs: "Favorites" }[view];
+  document.getElementById("keys").innerHTML = ["Enter · Open", "Ctrl+Enter · New tab", "Alt+Enter · Other pane", `Ctrl+D · ${next}`].map(k => `<span>${k}</span>`).join("");
+}
+function mark() {
+  const list = document.getElementById("list"), it = items[sel], r = it?.r;
+  list.querySelectorAll('[aria-selected="true"]').forEach(e => e.setAttribute("aria-selected", "false"));
+  const el = document.getElementById("o" + sel); el?.setAttribute("aria-selected", "true");
+  document.getElementById("q").setAttribute("aria-activedescendant", el ? "o" + sel : "");
+  if (el) { const top = el.offsetTop, head = 30; if (top < list.scrollTop + head) list.scrollTop = sel <= 1 ? 0 : top - head; else if (top + 32 > list.scrollTop + list.clientHeight) list.scrollTop = top + 32 - list.clientHeight; }
+  document.getElementById("detail").innerHTML = r ? `<span class="full">${esc(r.path)}</span><span class="state">${r.missing ? "Folder not found" : r.open || ""}</span>` : it?.t === "group" ? `<span>${esc(it.g)}, ${it.count} favorites. Enter unfolds.</span>` : "";
+  const g = it?.g || r?.group;
+  document.getElementById("m-open").innerHTML = [["Open in new tab", "Ctrl+Enter"], ["Open in other pane", "Alt+Enter"], ["Copy selection here…", "F5"], ["Move selection here…", "F6"], ...(g ? [[`Open “${g}” as tabs`, ""]] : []), ["Copy path", ""], ...(view === "fav" && !it?.other ? [["Rename…", "F2"], ["Remove favorite…", "Del"]] : [["Add to favorites", ""]])]
+    .map(([a, k]) => `<button data-say="Would run: ${esc(a)}">${esc(a)}<span class="k">${k}</span></button>`).join("");
+}
+function step(d, group) {
+  let i = sel;
+  if (group) { // first stop of the previous / next group
+    const starts = items.map((x, k) => k === 0 || x.t === "group" || x.t === "split" ? k : -1).filter(k => k >= 0).map(k => items.findIndex((x, j) => j >= k && x.stop));
+    const t = d > 0 ? starts.find(k => k > sel) : starts.filter(k => k < sel).pop();
+    if (t >= 0) { sel = t; mark(); } return;
+  }
+  for (let left = Math.abs(d); left; left--) { let k = i; do k += Math.sign(d); while (items[k] && !items[k].stop); if (!items[k]) break; i = k; }
+  sel = i; mark();
+}
+function fold(g, shut) {
+  shut ? folded.add(g) : folded.delete(g); draw();
+  const at = items.findIndex(x => x.g === g); sel = shut ? at : at + 1; mark();
+}
+function go(how) {
+  const it = items[sel]; if (!it) return;
+  if (it.t === "group") { how === "new" ? say(`Would open “${it.g}” as tabs.`) : fold(it.g, false); return; }
+  say(it.r.tab ? `Would switch to the ${it.r.name} tab.` : `Would open ${it.r.path} in ${{ new: "a new tab", other: "the other pane" }[how] || "the left pane"}.`);
+}
+function setView(v) { view = v; draw(true); document.getElementById("list").scrollTop = 0; focusQ(); }
+function focusQ() { document.getElementById("q")?.focus({ preventScroll: true }); }
+function openMenu(id) { menu = menu === id ? "" : id; for (const m of ["add", "open"]) { document.getElementById("m-" + m).hidden = m !== menu; root.querySelector(`[data-menu="${m}"]`).setAttribute("aria-expanded", String(m === menu)); } if (menu) document.querySelector(`#m-${menu} button`)?.focus({ preventScroll: true }); }
+function foldAll() { folded = folded.size ? new Set() : new Set(groupsOf(sets[n])); draw(true); document.getElementById("list").scrollTop = 0; }
+
+function today() {
+  const rows = [["star", "temp", "~/temp", "Favorite · Recent"], ["star", "Downloads", "~/Downloads", "Favorite · Recent"], ["star", "quickthorn", "~/Projects/quickthorn", "Favorite · Recent · Open in left tab"], ["dir", "Projects", "~/Projects", "Recent"], ["dir", "home", "~", "Recent"], ["dir", "Desktop", "~/Desktop", "Recent"], ["dir", "test", "~/temp/test", "Recent · Open in right tab"], ["dir", "release-notes", "~/Projects/quickthorn/docs/release-notes", "Recent"]];
+  root.innerHTML = `<div class="picker" inert><div class="head"><div class="title"><h2>Favorites &amp; folders</h2><span class="dim">Left pane</span><span class="dim">${icon("close")}</span></div><input class="search" aria-label="Search" placeholder="Search favorites, enter a path or @alias/sub"><div class="views"><button aria-pressed="true">All</button><button>Favorites</button><button>Recent</button><button>Open tabs</button></div></div>
+    <div class="list">${rows.map(([i, a, p, b]) => `<div class="old">${icon(i)}<div>${a}<span>${p}</span></div><b>${b}</b></div>`).join("")}</div>
+    <div class="foot"><p class="detail"><span class="full">~/temp</span></p><div class="acts"><button class="btn">Add current folder</button><button class="btn">Add both panes as pair</button><button class="link">Manage favorites</button><span class="join right"><button class="btn main">Open</button><button class="btn sq" aria-label="More">${icon("caretDown")}</button></span></div><p class="keys"><span>Enter · Open</span><span>Ctrl+Enter · New tab</span><span>Alt+Enter · Other pane</span><span>Ctrl+D · Favorites</span></p></div></div>`;
+}
+function show(k) {
+  n = k; view = "fav"; text = ""; menu = ""; say("");
+  folded = new Set(k === 200 ? groupsOf(many).filter(g => g !== "Work") : []);
+  document.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n === k)));
+  document.getElementById("note").textContent = notes[k];
+  frame();
+}
+document.querySelector(".demo").addEventListener("click", e => { const b = e.target.closest("[data-n]"); if (b) { show(+b.dataset.n); focusQ(); } });
+root.addEventListener("input", e => { if (e.target.id === "q") { text = e.target.value; say(""); draw(true); document.getElementById("list").scrollTop = 0; } });
+root.addEventListener("click", e => {
+  const b = e.target.closest("button"), line = e.target.closest("[data-i]");
+  if (b?.dataset.menu) return openMenu(b.dataset.menu);
+  if (menu) openMenu(menu);
+  if (b?.dataset.tabs) say(`Would open “${b.dataset.tabs}” as tabs.`);
+  else if (b?.dataset.view) return setView(b.dataset.view);
+  else if (b?.dataset.say) say(b.dataset.say);
+  else if (b?.dataset.do === "foldall") foldAll();
+  else if (b?.dataset.do === "open") go();
+  else if (b?.dataset.do === "add") say("Saved the current folder. Edit and Undo appear here right after saving.");
+  else if (b?.dataset.do === "close") say("Would close the picker.");
+  else if (line) { sel = +line.dataset.i; const it = items[sel]; if (it.t === "group") fold(it.g, !it.shut); else { mark(); go(); } }
+  focusQ();
+});
+root.addEventListener("keydown", e => {
+  if (n === 0) return;
+  const k = e.key, empty = !text, it = items[sel], g = it?.g || (it?.inside && it.r.group);
+  const act = fn => { e.preventDefault(); fn(); };
+  if (e.ctrlKey && k.toLowerCase() === "d") return act(() => setView({ fav: "recent", recent: "tabs", tabs: "fav" }[view]));
+  if (k === "Escape") return act(() => menu ? (openMenu(menu), focusQ()) : text ? (text = "", document.getElementById("q").value = "", draw(true)) : say("Would close the picker."));
+  if (menu && (k === "ArrowDown" || k === "ArrowUp")) return act(() => { const all = [...document.querySelectorAll(`#m-${menu} button`)]; all[(all.indexOf(document.activeElement) + (k === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); });
+  if (e.target.id !== "q") return;
+  if (k === "ArrowDown" || k === "ArrowUp") return act(() => step(k === "ArrowDown" ? 1 : -1, e.ctrlKey));
+  if (k === "PageDown" || k === "PageUp") return act(() => step(k === "PageDown" ? 14 : -14));
+  if (k === "Enter") return act(() => go(e.ctrlKey ? "new" : e.altKey ? "other" : ""));
+  if (e.altKey && /^[1-9]$/.test(k)) return act(() => { const r = sets[n].find(r => r.key === +k); say(r ? `Would open ${r.path} in the left pane.` : `No favorite on Alt+${k}.`); });
+  if (empty && view === "fav" && !e.altKey && !e.shiftKey && !e.ctrlKey) {
+    if (k === "ArrowLeft" && g && !it.shut) return act(() => fold(g, true));
+    if (k === "ArrowRight" && it?.shut) return act(() => fold(g, false));
+  }
+});
+show(+(new URLSearchParams(location.search).get("n") ?? 30) || 30);
+</script>
+</body>
+</html>
