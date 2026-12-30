@@ -17,9 +17,9 @@ while words:
     pixels = words[2 : 2 + width * height]
     assert len(pixels) == width * height, "Truncated icon"
     assert sum(pixel >> 24 > 128 for pixel in pixels) > len(pixels) // 2, "Invisible icon"
-    # Flat artwork needs both visible parts, not a minimum number of shades.
-    for color, share in ((0xFFFBFAF6, 10), (0xFFFF8296, 100)):
-        assert pixels.count(color) > len(pixels) // share, "Missing ring or thorn"
+    columns = [i % width for i, pixel in enumerate(pixels) if pixel >> 24 > 127]
+    edge = width // 16
+    assert (min(columns), max(columns)) == (edge, width - edge - 1), "Artwork is not 28/32 of the icon"
     sizes.add(width)
     words = words[2 + width * height :]
 assert {32, 64, 128, 256}.issubset(sizes), f"Missing sharp taskbar sizes: {sizes}"

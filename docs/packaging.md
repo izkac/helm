@@ -65,7 +65,12 @@ stem with one thorn to each side. Its editable source is
 [`design/identity/app-icon.svg`](../design/identity/app-icon.svg). Icons of 32
 pixels and less come from `app-icon-small.svg` beside it, with a wider stem,
 because thin parts vanish at that size. Both fill the whole square with bright
-colour, so the icon looks as big as its neighbours on the taskbar.
+colour, so the icon looks as big as its neighbours on the Windows taskbar.
+
+Linux taskbars draw icons at full canvas size, and their usual icons keep a margin.
+So Linux has its own set in `icons/linux/`: the same drawings at 28 of 32 pixels, the
+size Firefox has there. `tauri.linux.conf.json` replaces the icon list with that set.
+
 Tauri's `bundle.icon` list supplies the default window icon and the Linux,
 Windows, and macOS bundle/installer icons. The release workflow uses that same
 configuration; it has no separate installer artwork override.
