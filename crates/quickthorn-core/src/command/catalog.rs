@@ -495,6 +495,8 @@ fn build_phase2a_commands() -> Vec<CommandMeta> {
         // default chord: Ctrl+Z stays file Undo and Ctrl+D the picker.
         CommandMeta::new::<quickthorn_api::HotlistOpenGroupArgs>(CommandId::new("hotlist.open_group"), "Open Favorite Group as Tabs", Category::Hotlist, None)
             .with_description("Open every folder in a favorites group (bookmarks, hotlist) as tabs in this pane, at most 16."),
+        CommandMeta::new::<quickthorn_api::HotlistFoldGroupsArgs>(CommandId::new("hotlist.fold_groups"), "Fold Favorite Groups", Category::Hotlist, None)
+            .with_description("Fold or unfold groups in the Favorites picker (bookmarks, hotlist); it is remembered on this machine and never changes your favorites."),
         CommandMeta::new::<NoArgs>(CommandId::new("hotlist.undo_open"), "Undo Open", Category::Hotlist, None)
             .with_description("Close the tabs the last favorite pair or group opened in both panes and return to the previous tabs."),
         CommandMeta::new::<NoArgs>(CommandId::new("hotlist.refresh"), "Refresh Favorites", Category::Hotlist, None),

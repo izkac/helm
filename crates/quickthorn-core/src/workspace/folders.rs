@@ -261,6 +261,7 @@ impl Candidate {
                 identity: None,
                 project: None,
                 dynamic: None,
+                alias: None,
                 alias_token: None,
                 bindings: Vec::new(),
                 destination: None,
@@ -785,6 +786,9 @@ impl Workspace {
             query.text.hash(&mut hash);
             (query.mode as u8).hash(&mut hash);
             (query.source as u8).hash(&mut hash);
+            if query.outline {
+                "outline".hash(&mut hash);
+            }
             let revision = format!("aliases:{:016x}", hash.finish());
             if query
                 .expected_revision
@@ -819,6 +823,7 @@ impl Workspace {
                         initial: None,
                         sections: Vec::new(),
                         items: Vec::new(),
+                        fold_diagnostic: self.fold_diagnostic(),
                     }),
                 },
                 None,
@@ -930,7 +935,7 @@ impl Workspace {
         } else {
             self.project_places.search_cache(project_pane)
         };
-        for place in project_cache.places {
+        for place in &project_cache.places {
             let target = favorite_local_target(&place.destination);
             let provenance = quickthorn_api::ProjectPlaceProvenance {
                 project_root: quickthorn_api::VPathRepr::new(place.root.display()),
@@ -941,7 +946,7 @@ impl Workspace {
                 if candidate.row.favorite_id.is_some() && candidate.row.project.is_none() {
                     candidate.row.project = Some(provenance);
                     candidate.project_order = Some(place.order);
-                    push_project_fields(candidate, &place);
+                    push_project_fields(candidate, place);
                 }
                 continue;
             }
@@ -955,7 +960,7 @@ impl Workspace {
             candidate.project_order = Some(place.order);
             candidate.row.group = place.group.clone();
             candidate.row.project = Some(provenance);
-            push_project_fields(&mut candidate, &place);
+            push_project_fields(&mut candidate, place);
             identities.insert(target, index);
             candidates.push(candidate);
         }
@@ -1122,10 +1127,19 @@ impl Workspace {
             }
             suggestion_today.hash(&mut hash);
         }
-        // Only an outline depends on folding; other replies keep their revision.
+        // An outline is read in pages, so its revision covers every input. Other
+        // replies keep the revision bytes they always had.
         if query.outline {
             "outline".hash(&mut hash);
             self.favorite_state.folded.hash(&mut hash);
+            invoking.hash(&mut hash);
+            (project_cache.state.status as u8).hash(&mut hash);
+            project_cache.state.revision.hash(&mut hash);
+            for place in &project_cache.places {
+                (&place.root, &place.relative_target).hash(&mut hash);
+                (&place.label, &place.group).hash(&mut hash);
+                (&place.destination, place.order).hash(&mut hash);
+            }
         }
         let revision = format!("folders:{:016x}", hash.finish());
         if query
@@ -1169,6 +1183,9 @@ impl Workspace {
                 row.dynamic = entry.dynamic;
                 row.favorite_id = Some(entry.id);
                 row.alias_token = entry.alias_token;
+                if query.outline {
+                    row.alias = record.alias.clone();
+                }
                 row.view = entry.view;
                 if row.switch_tab.is_none() {
                     row.quick_key = entry.quick_key;
@@ -1253,6 +1270,7 @@ impl Workspace {
                 initial: laid_out.initial,
                 sections: laid_out.sections,
                 items,
+                fold_diagnostic: self.fold_diagnostic(),
             };
             (rows, pairs, Some(outline), more)
         } else {

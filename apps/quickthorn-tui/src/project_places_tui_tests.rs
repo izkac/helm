@@ -52,6 +52,7 @@ fn project_row() -> FolderSearchRow {
             relative_target: "target/release".into(),
         }),
         dynamic: None,
+        alias: None,
         alias_token: None,
         bindings: Vec::new(),
         destination: None,

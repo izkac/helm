@@ -50,6 +50,7 @@ mod favorite_places_cli;
 mod favorite_places_remote;
 mod favorites_interchange;
 mod favorites_interchange_dispatch;
+mod favorites_outline;
 mod favorites_quick_access;
 mod file_activate_product;
 mod file_colors_product_loop;

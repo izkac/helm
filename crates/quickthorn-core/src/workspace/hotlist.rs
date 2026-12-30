@@ -6,6 +6,7 @@ use quickthorn_api::{
 use quickthorn_vfs::VPath;
 
 use crate::error::{CoreError, Result};
+use crate::favorite_fold_store::{FavoriteFoldDiagnostic, FavoriteFoldStore, FavoriteFolds};
 use crate::favorites::{favorite_local_path, invalid, validate_place};
 use crate::{FavoriteError, FavoriteSnapshot, HotlistStore};
 
@@ -21,6 +22,10 @@ pub(super) struct FavoriteState {
     pub(super) alias_quick_keys: Vec<quickthorn_api::FavoriteQuickKey>,
     /// Groups the user folded; every other group is open.
     pub(super) folded: std::collections::BTreeSet<String>,
+    /// Folds that could not be saved. They last for this session and go out
+    /// with the next change.
+    unsaved_folds: std::collections::BTreeMap<String, bool>,
+    fold_diagnostic: Option<FavoriteFoldDiagnostic>,
     saved_folders:
         std::collections::HashMap<quickthorn_api::FavoriteTarget, quickthorn_api::SavedFolderState>,
     #[cfg(test)]
@@ -113,6 +118,45 @@ impl FavoriteState {
     }
 }
 
+impl FavoriteState {
+    /// Take the folds read from disk, with this session's unsaved ones on top.
+    fn adopt_folds(&mut self, folds: FavoriteFolds) {
+        // An unreadable file says nothing about which groups are folded.
+        if matches!(
+            folds.diagnostic,
+            None | Some(FavoriteFoldDiagnostic::Corrupt { .. })
+        ) {
+            self.folded = folds.folded;
+            crate::favorite_fold_store::apply(&mut self.folded, &self.unsaved_folds);
+        }
+        if folds.diagnostic.is_some() || self.unsaved_folds.is_empty() {
+            self.fold_diagnostic = folds.diagnostic;
+        }
+    }
+
+    /// Returns whether any group changed on screen.
+    fn finish_fold(
+        &mut self,
+        changes: std::collections::BTreeMap<String, bool>,
+        saved: std::result::Result<FavoriteFolds, FavoriteFoldDiagnostic>,
+    ) -> bool {
+        let before = self.folded.clone();
+        match saved {
+            Ok(folds) => {
+                self.unsaved_folds.clear();
+                self.folded = folds.folded;
+                self.fold_diagnostic = folds.diagnostic;
+            }
+            Err(diagnostic) => {
+                crate::favorite_fold_store::apply(&mut self.folded, &changes);
+                self.unsaved_folds = changes;
+                self.fold_diagnostic = Some(diagnostic);
+            }
+        }
+        self.folded != before
+    }
+}
+
 struct FavoriteUndo {
     token: String,
     revision: String,
@@ -142,9 +186,24 @@ enum FavoriteWriteAction {
         stamp: Option<Option<crate::favorite_store::FavoriteFileStamp>>,
         force: bool,
     },
+    Fold {
+        changes: std::collections::BTreeMap<String, bool>,
+        /// Group IDs of the live cache.
+        known: std::collections::HashSet<String>,
+        live_revision: String,
+    },
+}
+
+enum FoldOutcome {
+    Loaded(FavoriteFolds),
+    Changed {
+        changes: std::collections::BTreeMap<String, bool>,
+        saved: std::result::Result<FavoriteFolds, FavoriteFoldDiagnostic>,
+    },
 }
 
 pub struct FavoriteWriteOutcome {
+    folds: Option<FoldOutcome>,
     state: Option<
         std::result::Result<
             crate::favorite_health_recorder::Completion,
@@ -167,6 +226,7 @@ impl FavoriteWriteOutcome {
             undo_token: None,
         };
         Self {
+            folds: None,
             // Import does no target I/O; identity is captured on first open.
             state: None,
             snapshot: Some(snapshot),
@@ -192,6 +252,7 @@ impl FavoriteWriteOutcome {
             undo_token: None,
         };
         Self {
+            folds: None,
             state: None,
             snapshot: Some(snapshot),
             previous: None,
@@ -213,6 +274,7 @@ impl FavoriteWriteOutcome {
             capture_error.map_or(loaded, Err)
         });
         Self {
+            folds: None,
             state,
             snapshot: Some(snapshot),
             previous: Some(std::sync::Arc::new(previous)),
@@ -243,6 +305,7 @@ impl FavoriteWrite {
                             capture_changed_targets(reader.as_ref(), &route, &previous, &snapshot);
                     }
                     Ok(FavoriteWriteOutcome {
+                        folds: None,
                         state: None,
                         snapshot: Some(snapshot),
                         previous: result.changed.then(|| std::sync::Arc::new(previous)),
@@ -268,6 +331,7 @@ impl FavoriteWrite {
                         undo_token: None,
                     };
                     Ok(FavoriteWriteOutcome {
+                        folds: None,
                         state: None,
                         snapshot: Some(snapshot),
                         previous: None,
@@ -301,6 +365,9 @@ impl FavoriteWrite {
                         undo_token: None,
                     };
                     Ok(FavoriteWriteOutcome {
+                        folds: Some(FoldOutcome::Loaded(
+                            FavoriteFoldStore::for_favorites(&self.store).load(),
+                        )),
                         state: None,
                         snapshot,
                         previous: None,
@@ -308,6 +375,29 @@ impl FavoriteWrite {
                         refresh_base: Some(live_revision),
                         stamp: Some(stamp),
                     })
+                }
+                FavoriteWriteAction::Fold {
+                    changes,
+                    known,
+                    live_revision,
+                } => {
+                    let result = FavoriteMutationResult {
+                        revision: live_revision,
+                        record_id: None,
+                        changed: true,
+                        undo_token: None,
+                    };
+                    let saved = save_folds(&self.store, &changes, &known);
+                    // Favorites did not change, so nothing else is refreshed.
+                    return Ok(FavoriteWriteOutcome {
+                        folds: Some(FoldOutcome::Changed { changes, saved }),
+                        state: None,
+                        snapshot: None,
+                        previous: None,
+                        result,
+                        refresh_base: None,
+                        stamp: None,
+                    });
                 }
             };
         if let Ok(outcome) = &mut outcome {
@@ -318,6 +408,33 @@ impl FavoriteWrite {
         }
         outcome
     }
+}
+
+/// Drops IDs of removed groups. The live cache can be older than the file, so
+/// an ID it does not know is checked against the saved favorites first.
+fn save_folds(
+    favorites: &HotlistStore,
+    changes: &std::collections::BTreeMap<String, bool>,
+    known: &std::collections::HashSet<String>,
+) -> std::result::Result<FavoriteFolds, FavoriteFoldDiagnostic> {
+    let store = FavoriteFoldStore::for_favorites(favorites);
+    let keep = if store.load().folded.iter().all(|id| known.contains(id)) {
+        None
+    } else {
+        favorites
+            .load_observed()
+            .ok()
+            .map(|(snapshot, _)| group_ids(&snapshot))
+    };
+    store.update(changes, keep.as_ref())
+}
+
+fn group_ids(snapshot: &FavoriteSnapshot) -> std::collections::HashSet<String> {
+    snapshot
+        .groups()
+        .iter()
+        .map(|group| group.id.clone())
+        .collect()
 }
 
 fn capture_changed_targets(
@@ -438,9 +555,11 @@ impl Workspace {
             Ok((loaded, stamp)) => {
                 self.favorite_health
                     .attach(crate::favorite_state_store::FavoriteStateStore::for_favorites(&store));
+                let folds = FavoriteFoldStore::for_favorites(&store).load();
                 self.hotlist = loaded;
                 self.hotlist_store = Some(store);
                 self.favorite_state = FavoriteState::default();
+                self.favorite_state.adopt_folds(folds);
                 self.favorite_state.index_snapshot(&self.hotlist);
                 self.favorite_state.stamp = Some(stamp);
                 self.invalidate_saved_folder_chrome();
@@ -498,32 +617,49 @@ impl Workspace {
         &mut self,
         args: quickthorn_api::HotlistFoldGroupsArgs,
     ) -> Result<bool> {
+        let write = self.prepare_favorite_fold(args)?;
+        self.finish_favorite_write(write.perform())
+            .map(|result| result.changed)
+    }
+
+    fn prepare_favorite_fold(
+        &self,
+        args: quickthorn_api::HotlistFoldGroupsArgs,
+    ) -> Result<FavoriteWrite> {
         if args.all == !args.group_ids.is_empty() {
             return Err(invalid("group_ids", "name groups, or set `all`").into());
         }
-        let groups = self.hotlist.groups();
-        if let Some(id) = args
-            .group_ids
-            .iter()
-            .find(|id| !groups.iter().any(|group| group.id == **id))
-        {
+        if args.group_ids.len() > crate::MAX_FAVORITE_GROUPS {
+            return Err(invalid("group_ids", "name at most 256 groups, or set `all`").into());
+        }
+        let known = group_ids(&self.hotlist);
+        if let Some(id) = args.group_ids.iter().find(|id| !known.contains(*id)) {
             return Err(FavoriteError::NotFound { id: id.clone() }.into());
         }
         let ids: Vec<String> = if args.all {
-            groups.iter().map(|group| group.id.clone()).collect()
+            known.iter().cloned().collect()
         } else {
             args.group_ids
         };
-        let folded = &mut self.favorite_state.folded;
-        let mut changed = false;
-        for id in ids {
-            changed |= if args.folded {
-                folded.insert(id)
-            } else {
-                folded.remove(&id)
-            };
-        }
-        Ok(changed)
+        let mut changes = self.favorite_state.unsaved_folds.clone();
+        changes.extend(ids.into_iter().map(|id| (id, args.folded)));
+        Ok(FavoriteWrite {
+            store: self.favorite_store()?,
+            state_reader: None,
+            capture_route: self.favorite_capture_route(),
+            action: FavoriteWriteAction::Fold {
+                changes,
+                known,
+                live_revision: self.hotlist.revision(),
+            },
+        })
+    }
+
+    pub(super) fn fold_diagnostic(&self) -> Option<String> {
+        self.favorite_state
+            .fold_diagnostic
+            .as_ref()
+            .map(ToString::to_string)
     }
 
     pub fn hotlist_store(&self) -> Option<&HotlistStore> {
@@ -600,6 +736,10 @@ impl Workspace {
         if let Some(error) = &self.favorite_state.diagnostic {
             return Err(error.clone().into());
         }
+        self.favorite_store()
+    }
+
+    fn favorite_store(&self) -> Result<HotlistStore> {
         self.hotlist_store
             .clone()
             .ok_or_else(|| CoreError::HotlistIo {
@@ -840,15 +980,8 @@ impl Workspace {
 
     /// Hosts may check metadata between edits; folder search never calls this.
     pub fn prepare_favorites_refresh_if_changed(&self, force: bool) -> Result<FavoriteWrite> {
-        let store = self
-            .hotlist_store
-            .clone()
-            .ok_or_else(|| CoreError::HotlistIo {
-                path: "<hotlist store>".into(),
-                reason: "no hotlist store configured".into(),
-            })?;
         Ok(FavoriteWrite {
-            store,
+            store: self.favorite_store()?,
             state_reader: self.favorite_health_flush_handle(),
             capture_route: self.favorite_capture_route(),
             action: FavoriteWriteAction::Refresh {
@@ -877,6 +1010,15 @@ impl Workspace {
             }
         };
         let mut result = outcome.result;
+        let folds = match outcome.folds {
+            Some(FoldOutcome::Changed { changes, saved }) => {
+                result.changed = self.favorite_state.finish_fold(changes, saved);
+                self.favorite_state.last_result = Some(result.clone());
+                return Ok(result);
+            }
+            Some(FoldOutcome::Loaded(folds)) => Some(folds),
+            None => None,
+        };
         if outcome
             .refresh_base
             .as_ref()
@@ -926,6 +1068,9 @@ impl Workspace {
         if let Some(state) = outcome.state {
             self.favorite_health.finish_load(state, &self.hotlist);
         }
+        if let Some(folds) = folds {
+            self.favorite_state.adopt_folds(folds);
+        }
         self.favorite_state.stamp = outcome.stamp;
         self.favorite_state.diagnostic = None;
         self.favorite_state.last_result = Some(result.clone());
@@ -965,6 +1110,7 @@ impl Workspace {
     ) -> Result<Option<FavoriteWrite>> {
         if id != "hotlist.add"
             && id != "hotlist.refresh"
+            && id != "hotlist.fold_groups"
             && !matches!(
                 id,
                 "hotlist.edit"
@@ -990,6 +1136,11 @@ impl Workspace {
                 )
                 .map(Some),
             "hotlist.refresh" => self.prepare_favorites_refresh().map(Some),
+            "hotlist.fold_groups" => self
+                .prepare_favorite_fold(
+                    serde_json::from_value(args.clone()).map_err(invalid_arguments)?,
+                )
+                .map(Some),
             _ => {
                 let args: FavoriteMutationArgs =
                     serde_json::from_value(args.clone()).map_err(invalid_arguments)?;

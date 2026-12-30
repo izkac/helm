@@ -868,6 +868,9 @@ pub struct FolderSearchRow {
     /// Saved template and class only; opening or highlighting does not resolve it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dynamic: Option<crate::DynamicTargetObservation>,
+    /// A favorite's alias, for a caller that asked for an outline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alias: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alias_token: Option<AliasTokenObservation>,
     /// Live shortcuts for this row's canonical favorite ID, if any.
@@ -1236,6 +1239,10 @@ pub struct FolderOutline {
     /// The positions of this page, starting at the window's `offset`.
     #[schemars(length(max = 200))]
     pub items: Vec<FolderOutlineItem>,
+    /// Why folded groups could not be read or saved; folding still works until
+    /// Quickthorn closes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fold_diagnostic: Option<String>,
 }
 
 /// A run of entries. `group` and `elsewhere` sections start with a heading;
@@ -1256,9 +1263,9 @@ pub struct FolderOutlineSection {
     pub folded: bool,
 }
 
-// `ungrouped`: favorites outside any group. `group`: one saved group.
-// `matches`: favorites that match typed text. `elsewhere`: matching folders
-// that are not favorites. `results`: any other source, in its own order.
+/// `ungrouped`: favorites outside any group. `group`: one saved group.
+/// `matches`: favorites that match typed text. `elsewhere`: matching folders
+/// that are not favorites. `results`: any other source, in its own order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum FolderOutlineSectionKind {
@@ -1751,6 +1758,7 @@ pub struct FavoriteCommandContracts {
     pub add: HotlistAddArgs,
     pub go: HotlistGoCommandArgs,
     pub open_group: HotlistOpenGroupArgs,
+    pub fold_groups: HotlistFoldGroupsArgs,
     pub mutate: FavoriteMutationArgs,
     pub resolve: FolderResolveArgs,
     pub open: FolderOpenArgs,

@@ -7,9 +7,9 @@
 
 ## 2. Remembered folding
 
-- [ ] 2.1 Test, then implement, the `<stem>-view.toml` store with a checked example, using the existing lock and atomic-replace helpers. Verify with tests for a missing, malformed, oversized and newer file, a failed write, dropping IDs of removed groups, keeping IDs when favorites failed to load, and two processes folding different groups.
-- [ ] 2.2 Register `hotlist.fold_groups` and connect it to the outline and its revision. Verify with catalog snapshot and dispatch tests: fold, unfold, all, repeat without a write, unknown ID changes nothing, and favorites file bytes and revision unchanged.
-- [ ] 2.3 Add the CLI product loop in `apps/quickthorn-cli/tests/favorites_outline.rs` with fresh processes: save grouped favorites and visit other folders, query the outline, fold, reopen, query again, search text that matches an unsaved folder, open it and assert the pane's listing. Verify the test fails when folding or the second section is disabled.
+- [x] 2.1 Test, then implement, the `<stem>-view.toml` store with a checked example, using the existing lock and atomic-replace helpers. Verify with tests for a missing, malformed, oversized and newer file, a failed write, dropping IDs of removed groups, keeping IDs when favorites failed to load, and two processes folding different groups.
+- [x] 2.2 Register `hotlist.fold_groups` and connect it to the outline and its revision. Verify with catalog snapshot and dispatch tests: fold, unfold, all, repeat without a write, unknown ID changes nothing, and favorites file bytes and revision unchanged.
+- [x] 2.3 Add the CLI product loop in `apps/quickthorn-cli/tests/favorites_outline.rs` with fresh processes: save grouped favorites and visit other folders, query the outline, fold, reopen, query again, search text that matches an unsaved folder, open it and assert the pane's listing. Verify the test fails when folding or the second section is disabled.
 
 ## 3. Quick menu without recents
 

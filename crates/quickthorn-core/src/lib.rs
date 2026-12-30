@@ -13,6 +13,7 @@ mod dynamic_targets;
 mod error;
 mod explicit_paths;
 mod favorite_capture;
+pub mod favorite_fold_store;
 mod favorite_health;
 pub mod favorite_health_recorder;
 pub mod favorite_identity;

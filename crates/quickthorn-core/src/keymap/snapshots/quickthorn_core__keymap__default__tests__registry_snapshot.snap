@@ -9046,6 +9046,36 @@ expression: rendered
     "bindings": []
   },
   {
+    "id": "hotlist.fold_groups",
+    "args_schema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "description": "Fold or unfold favorite groups in the pickers. Name groups by ID, or set `all`; exactly one of the two. Favorites themselves are not changed.",
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "folded": {
+          "type": "boolean"
+        },
+        "group_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256,
+          "type": "array"
+        }
+      },
+      "required": [
+        "folded"
+      ],
+      "title": "HotlistFoldGroupsArgs",
+      "type": "object"
+    },
+    "binding_args_schema": null,
+    "bindings": []
+  },
+  {
     "id": "hotlist.go",
     "args_schema": {
       "$schema": "http://json-schema.org/draft-07/schema#",

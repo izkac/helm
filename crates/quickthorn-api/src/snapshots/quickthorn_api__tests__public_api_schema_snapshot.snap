@@ -11997,6 +11997,7 @@ expression: rendered
         "cancel",
         "complete",
         "create_missing_folder",
+        "fold_groups",
         "go",
         "mutate",
         "open",
@@ -12016,6 +12017,9 @@ expression: rendered
         },
         "create_missing_folder": {
           "$ref": "#/definitions/HotlistCreateMissingFolderArgs"
+        },
+        "fold_groups": {
+          "$ref": "#/definitions/HotlistFoldGroupsArgs"
         },
         "go": {
           "$ref": "#/definitions/HotlistGoCommandArgs"
@@ -18784,6 +18788,13 @@ expression: rendered
         "total"
       ],
       "properties": {
+        "fold_diagnostic": {
+          "description": "Why folded groups could not be read or saved; folding still works until Quickthorn closes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "initial": {
           "description": "Position to highlight first; none when nothing can be selected.",
           "type": [
@@ -18933,6 +18944,7 @@ expression: rendered
       }
     },
     "FolderOutlineSectionKind": {
+      "description": "`ungrouped`: favorites outside any group. `group`: one saved group. `matches`: favorites that match typed text. `elsewhere`: matching folders that are not favorites. `results`: any other source, in its own order.",
       "type": "string",
       "enum": [
         "ungrouped",
@@ -19657,6 +19669,13 @@ expression: rendered
         "target"
       ],
       "properties": {
+        "alias": {
+          "description": "A favorite's alias, for a caller that asked for an outline.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "alias_token": {
           "anyOf": [
             {
@@ -22278,6 +22297,29 @@ expression: rendered
           ]
         }
       }
+    },
+    "HotlistFoldGroupsArgs": {
+      "description": "Fold or unfold favorite groups in the pickers. Name groups by ID, or set `all`; exactly one of the two. Favorites themselves are not changed.",
+      "type": "object",
+      "required": [
+        "folded"
+      ],
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "folded": {
+          "type": "boolean"
+        },
+        "group_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 256
+        }
+      },
+      "additionalProperties": false
     },
     "HotlistGoArgs": {
       "type": "object",

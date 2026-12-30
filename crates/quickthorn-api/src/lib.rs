@@ -12434,6 +12434,11 @@ mod tests {
                     context: Some(context.clone()),
                     accept_truncation: true,
                 },
+                fold_groups: HotlistFoldGroupsArgs {
+                    folded: true,
+                    group_ids: vec!["group-work".into()],
+                    all: false,
+                },
                 mutate: FavoriteMutationArgs {
                     native_variables: NativeVariablePolicy::default(),
                     expected_revision: "1:content".into(),
@@ -12699,6 +12704,7 @@ mod tests {
                     identity: None,
                     project: None,
                     dynamic: None,
+                    alias: Some("src".into()),
                     alias_token: None,
                     bindings: vec!["Meta+H".into()],
                     destination: None,
@@ -12784,6 +12790,7 @@ mod tests {
                         FolderOutlineItem::Folder { row: 0 },
                         FolderOutlineItem::Pair { pair: 0 },
                     ],
+                    fold_diagnostic: None,
                 }),
             }),
             command: Command::Execute {

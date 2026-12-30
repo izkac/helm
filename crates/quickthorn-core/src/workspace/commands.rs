@@ -1016,6 +1016,10 @@ fn attach_handlers(registry: &mut Registry<Workspace>) -> Result<()> {
         CommandId::new("hotlist.open_group"),
         |ws, args| ws.open_group_tabs(args).map(|_| ()),
     )?;
+    registry.attach_handler::<quickthorn_api::HotlistFoldGroupsArgs, _>(
+        CommandId::new("hotlist.fold_groups"),
+        |ws, args| ws.fold_favorite_groups(args).map(|_| ()),
+    )?;
     registry.attach_handler::<NoArgs, _>(CommandId::new("hotlist.undo_open"), |ws, NoArgs| {
         ws.undo_place_open().map(|_| ())
     })?;

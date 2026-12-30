@@ -50,6 +50,7 @@ mod favorite_binding_writes;
 mod favorite_durable_identity;
 mod favorite_dynamic_inputs;
 mod favorite_dynamic_targets;
+mod favorite_folds;
 mod favorite_health_runtime;
 mod favorite_health_settings;
 mod favorite_places_baseline;

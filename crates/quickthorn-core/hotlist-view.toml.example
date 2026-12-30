@@ -1,0 +1,7 @@
+# Favorite groups you folded in the Favorites picker, on this machine only.
+# Quickthorn writes this file as hotlist-view.toml beside hotlist.toml.
+# Groups not listed here are open. Deleting the file opens every group.
+# At most 256 group IDs; favorites and their file are never changed by it.
+# This sample folds the Work group of hotlist.toml.example.
+version = 1
+folded_groups = ["group-work"]

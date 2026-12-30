@@ -78,6 +78,7 @@ fn positions_and_sections_have_typed_wire_forms() {
             FolderOutlineItem::Folder { row: 0 },
             FolderOutlineItem::Pair { pair: 0 },
         ],
+        fold_diagnostic: None,
     };
     let wire = serde_json::to_value(&outline).expect("encode");
     assert_eq!(
