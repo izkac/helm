@@ -60,7 +60,7 @@ export and backups leave it out, and folding does not change the favorites
 revision.
 
 A missing file means nothing is folded. A damaged one is set aside as
-`hotlist-view.toml.corrupt` when you next fold a group, and the pickers say so. A
+`hotlist-view.toml.corrupt` as soon as it is read, and the pickers say so. A
 file from a newer Quickthorn is left alone: folding still works until you close
 Quickthorn, but is not saved. Deleting the file only unfolds every group. Another
 running window sees a fold after **Refresh Favorites** or a restart. Older versions
