@@ -203,8 +203,8 @@ Do not treat a green packaging workflow as proof that soak passed.
 for a **published** release. Copy them to `manifests/i/izkac/Quickthorn/<version>/` in a fork of
 [winget-pkgs](https://github.com/microsoft/winget-pkgs), check them with
 `winget validate --manifest <folder>` and `winget install --manifest <folder>`, and open
-one pull request per version. The publisher in `tauri.conf.json` must stay: a different
-"Quickthorn" by "Quickthorn" is in winget, and winget matches installed programs by name and publisher.
+one pull request per version. The publisher in `tauri.conf.json` must stay the same,
+because winget matches installed programs by name and publisher.
 
 ## Licenses and source code
 
