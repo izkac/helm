@@ -3805,7 +3805,8 @@ fn open_workspace_from_session(
 /// so navigating into it trips the session first-batch deadline under
 /// [`quickthorn_core::SystemClock`] without a real NFS/FUSE mount. Parent `/`
 /// lists normally. Workspace `open_session`'s metadata probe still runs —
-/// FakeVfs `metadata` is not hung.
+/// FakeVfs `metadata` is not hung, except on `/<hang_name>/held`, which holds
+/// an open before it has a session.
 // The early `return` is only the last statement when dev-fixtures is off.
 #[cfg_attr(not(feature = "dev-fixtures"), allow(clippy::needless_return))]
 fn open_workspace_pair_with_hang_list(
@@ -3844,12 +3845,18 @@ fn open_workspace_pair_with_hang_list(
         let vfs = FakeVfs::builder()
             .dir("/")
             .dir(&hung_path)
+            .dir(&format!("{hung_path}/held"))
             .file("/sibling.txt", 1)
             .build();
         // Gate stays closed for the process lifetime — FaultRule holds its own
         // HangGate clone inside the schedule.
         let (rule, _gate) = FaultRule::hang(OpKind::List);
         vfs.schedule(rule.on_path(&hang_vp));
+        // Opening a folder reads its metadata before it lists anything.
+        let held =
+            VPath::parse(&format!("{hung_path}/held")).map_err(|e| CliError::Msg(e.to_string()))?;
+        let (rule, _gate) = FaultRule::hang(OpKind::Metadata);
+        vfs.schedule(rule.on_path(&held));
 
         let mut mounts = MountTable::new();
         mounts.mount(VPath::from_segments(Vec::new()), Arc::new(vfs));

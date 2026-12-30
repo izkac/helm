@@ -1,7 +1,7 @@
 //! Read-only Git revision VFS provider backed by `git ls-tree -z --long` and
 //! a long-lived `git cat-file --batch` worker (ADR-0203).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Stdio};
@@ -756,6 +756,10 @@ impl GitRevisionProvider {
             cancel,
         ) {
             Ok(out) => out,
+            Err(err) if err.to_string().contains("promisor remote") => {
+                list_partial_tree(&self.resolved.repo_root, &tree_spec, cancel)
+                    .map_err(io_to_vfs)?
+            }
             Err(err) => return Err(self.classify_ls_tree_error(path, err, cancel)),
         };
 
@@ -1065,6 +1069,86 @@ impl VfsProvider for GitRevisionProvider {
             self.read_blob_streaming(&display, &entry.oid)
         }
     }
+}
+
+/// `ls-tree --long` for a partial clone. Some Git versions end that command at
+/// the first blob the clone lacks, where others print its size as `BAD`.
+fn list_partial_tree(
+    repo_root: &Path,
+    tree_spec: &str,
+    cancel: &AtomicBool,
+) -> io::Result<Vec<u8>> {
+    let objects = run_git_no_fetch(
+        repo_root,
+        &[
+            "rev-list",
+            "--objects",
+            "--no-walk",
+            "--missing=print",
+            "--filter=tree:2",
+            tree_spec,
+        ],
+        cancel,
+    )?;
+    let missing: HashSet<&[u8]> = objects
+        .split(|&byte| byte == b'\n')
+        .filter_map(|line| line.strip_prefix(b"?"))
+        .collect();
+
+    let tree = run_git_no_fetch(repo_root, &["ls-tree", "-z", tree_spec], cancel)?;
+    let mut records = Vec::new();
+    let mut present = Vec::new();
+    for record in tree.split(|&byte| byte == 0).filter(|r| !r.is_empty()) {
+        let tab = record
+            .iter()
+            .position(|&byte| byte == b'\t')
+            .ok_or_else(invalid_record)?;
+        let (meta, name) = record.split_at(tab);
+        let mut fields = meta.split(|&byte| byte == b' ').skip(1);
+        let (kind, oid) = fields
+            .next()
+            .zip(fields.next())
+            .ok_or_else(invalid_record)?;
+        let is_blob = kind == b"blob";
+        if is_blob && !missing.contains(oid) {
+            present.extend_from_slice(oid);
+            present.push(b'\n');
+        }
+        records.push((meta, name, oid, is_blob));
+    }
+
+    let sizes = if present.is_empty() {
+        Vec::new()
+    } else {
+        crate::git_no_fetch(
+            repo_root,
+            &["cat-file", "--batch-check=%(objectname) %(objectsize)"],
+            cancel,
+            Some(present),
+        )?
+    };
+    let sizes: HashMap<&[u8], &[u8]> = sizes
+        .split(|&byte| byte == b'\n')
+        .filter_map(|line| {
+            let space = line.iter().position(|&byte| byte == b' ')?;
+            Some((&line[..space], &line[space + 1..]))
+        })
+        .collect();
+
+    let mut long = Vec::new();
+    for (meta, name, oid, is_blob) in records {
+        let size: &[u8] = if is_blob {
+            sizes.get(oid).copied().unwrap_or(b"BAD")
+        } else {
+            b"-"
+        };
+        long.extend_from_slice(meta);
+        long.push(b' ');
+        long.extend_from_slice(size);
+        long.extend_from_slice(name);
+        long.push(0);
+    }
+    Ok(long)
 }
 
 fn parse_ls_tree(raw: &[u8]) -> VfsResult<Vec<CachedEntry>> {

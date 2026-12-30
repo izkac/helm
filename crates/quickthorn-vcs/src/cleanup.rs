@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use super::{git_with_input, invalid_record, parse, path};
+use super::{git_no_fetch, invalid_record, parse, path};
 
 #[derive(Debug, Default)]
 pub struct CleanupState {
@@ -18,14 +18,13 @@ pub fn cleanup_state(tree: &Path, cancel: &AtomicBool) -> io::Result<CleanupStat
     let run_with_input = |arguments: &[&str], input| {
         let mut args = vec![
             "--no-optional-locks",
-            "--no-lazy-fetch",
             "--git-dir=.git",
             "--work-tree=.",
             "-c",
             "core.fsmonitor=false",
         ];
         args.extend_from_slice(arguments);
-        git_with_input(tree, &args, cancel, input, None)
+        git_no_fetch(tree, &args, cancel, input)
     };
     let run = |arguments: &[&str]| run_with_input(arguments, None);
     // Git status can run a clean or process filter for tracked paths.

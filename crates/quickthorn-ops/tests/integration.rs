@@ -75,6 +75,7 @@ mod runner_effects;
 mod sftp_cross_mount;
 mod split_combine;
 mod throughput_probe;
+mod torn_submission;
 mod transfer_filter;
 mod transfer_journal;
 mod transfer_observation;

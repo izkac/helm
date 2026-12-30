@@ -29,7 +29,6 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -39,7 +38,10 @@ use quickthorn_ops::{
     Journal, ProviderIdentity, RecoveredUndo, RelocationIdentity, UndoEffect, UndoOrigin,
     UndoReceipt,
 };
-use quickthorn_vfs::{LocalProvider, MutationProof, UndoBackupTag, VPath, VfsError, VfsProvider};
+use quickthorn_vfs::{
+    Capabilities, GuardedRelocationOutcome, LocalProvider, Metadata, MutationProof, ProviderKind,
+    UndoBackupTag, VPath, VfsError, VfsProvider,
+};
 
 const FILES: usize = 5;
 const SIZE: usize = 400_000;
@@ -145,32 +147,86 @@ fn record_reverse_submission(root: &Path, receipt: &UndoReceipt, reverse_job: Jo
     journal.sync_data().expect("sync reverse submission");
 }
 
+/// A local disk that reports itself held, then waits for the kill, when undo
+/// asks it to move `/first.txt` back.
+struct HeldAtSecondStep {
+    inner: Arc<LocalProvider>,
+    marker: PathBuf,
+}
+
+impl VfsProvider for HeldAtSecondStep {
+    fn kind(&self) -> ProviderKind {
+        self.inner.kind()
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.inner.capabilities()
+    }
+
+    fn metadata(&self, path: &VPath) -> quickthorn_vfs::Result<Metadata> {
+        self.inner.metadata(path)
+    }
+
+    fn metadata_no_follow(&self, path: &VPath) -> quickthorn_vfs::Result<Metadata> {
+        self.inner.metadata_no_follow(path)
+    }
+
+    fn supports_guarded_relocation(&self, from: &VPath, to: &VPath) -> bool {
+        self.inner.supports_guarded_relocation(from, to)
+    }
+
+    fn inspect_relocation_identity(
+        &self,
+        path: &VPath,
+        recorded: &str,
+    ) -> quickthorn_vfs::Result<String> {
+        self.inner.inspect_relocation_identity(path, recorded)
+    }
+
+    fn relocate_if_identity_matches(
+        &self,
+        from: &VPath,
+        to: &VPath,
+        identity: &str,
+        guard_tag: &UndoBackupTag,
+    ) -> quickthorn_vfs::Result<GuardedRelocationOutcome> {
+        if *from == vp("/first.txt") {
+            std::fs::write(&self.marker, INVERSE_ITEM).expect("write checkpoint marker");
+            loop {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+        self.inner
+            .relocate_if_identity_matches(from, to, identity, guard_tag)
+    }
+}
+
 fn hold_at_undo_checkpoint(root: &Path, checkpoint: &str) {
     let receipt = crash_receipt(root);
     if checkpoint == INVERSE_ITEM {
         let identity = crash_provider_identity(root);
         let provider = Arc::new(LocalProvider::new(root.to_path_buf()));
-        std::fs::write(root.join("first.txt"), b"first").expect("write first");
         std::fs::write(root.join("second.txt"), b"second-before-kill").expect("write second");
+        let identity_of_second = provider
+            .capture_relocation_identity(&vp("/second.txt"))
+            .map(|token| RelocationIdentity::new(token).expect("valid identity"))
+            .expect("second identity");
         let inverse_receipt = UndoReceipt::new(
             JobId::new(82),
             UndoOrigin::Copy,
             902,
             vec![
-                UndoEffect::Created {
-                    target: EffectPath::new(identity.clone(), vp("/first.txt")),
-                    proof: provider
-                        .capture_mutation_proof(&vp("/first.txt"))
-                        .expect("first proof"),
-                },
-                // A move never runs side by side with another item.
+                // One file moved twice. Undoing the first move needs the second
+                // undone, so the two never run side by side.
                 UndoEffect::Relocated {
                     from: EffectPath::new(identity.clone(), vp("/original.txt")),
+                    to: EffectPath::new(identity.clone(), vp("/first.txt")),
+                    identity: identity_of_second.clone(),
+                },
+                UndoEffect::Relocated {
+                    from: EffectPath::new(identity.clone(), vp("/first.txt")),
                     to: EffectPath::new(identity.clone(), vp("/second.txt")),
-                    identity: provider
-                        .capture_relocation_identity(&vp("/second.txt"))
-                        .map(|token| RelocationIdentity::new(token).expect("valid identity"))
-                        .expect("second identity"),
+                    identity: identity_of_second,
                 },
             ],
         );
@@ -179,24 +235,16 @@ fn hold_at_undo_checkpoint(root: &Path, checkpoint: &str) {
             .record_undo_ready(&inverse_receipt)
             .expect("record ready");
 
-        // submit_undo emits once when it publishes the reverse job. The next
-        // event follows the first durably synced inverse Finished record. Hold
-        // the worker in that callback so SIGKILL cannot race into item two.
-        let events = Arc::new(AtomicUsize::new(0));
-        let sink_events = Arc::clone(&events);
-        let marker = root.join(CHECKPOINT_HELD);
+        // The second step starts after the first is journaled. Hold it there,
+        // before it touches anything.
         let engine = Engine::open_with_provider_identity(
-            provider as Arc<_>,
+            Arc::new(HeldAtSecondStep {
+                inner: provider,
+                marker: root.join(CHECKPOINT_HELD),
+            }) as Arc<_>,
             identity,
             Journal::open(root.join("queue.jsonl")).expect("reopen journal"),
-            move |_| {
-                if sink_events.fetch_add(1, Ordering::SeqCst) == 1 {
-                    std::fs::write(&marker, INVERSE_ITEM).expect("write checkpoint marker");
-                    loop {
-                        std::thread::sleep(Duration::from_millis(50));
-                    }
-                }
-            },
+            |_| {},
         )
         .expect("open reverse engine");
         let _reverse = engine.submit_undo().expect("submit actual reverse job");

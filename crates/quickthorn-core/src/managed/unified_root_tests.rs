@@ -138,6 +138,7 @@ fn by_kind_apply_and_restore_round_trip() {
         serde_json::to_vec(&lease).unwrap(),
     )
     .unwrap();
+    quickthorn_testkit::age_folder(&expired).unwrap();
 
     let plan_path = tmp.path().join("plan.json");
     let plan = store.plan(Some("main"), Some(&plan_path)).unwrap();

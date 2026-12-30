@@ -56,6 +56,8 @@ fn proof_required_fast_copy_proves_large_and_small_files() {
             provider.mutation_proof_matches(&destination, &proof),
             Ok(true)
         );
+        // Same bytes, so only the change time tells them apart. Let its clock tick.
+        std::thread::sleep(std::time::Duration::from_millis(50));
         fs::write(dir.path().join("large-dest.bin"), &large).expect("rewrite");
         assert_eq!(
             provider.mutation_proof_matches(&destination, &proof),

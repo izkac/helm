@@ -720,6 +720,9 @@ fn assert_transfer_native_owner(suggestion: bool) {
                 key(&mut app, KeyCode::Char(ch));
             }
         }
+        // A check still running at the last key makes the next one wait for a
+        // later turn of the event loop.
+        pump_until(&mut app, |app| screen(app).contains("Resolving target:"));
         done_tx
             .send(app)
             .unwrap_or_else(|_| panic!("UI owner disappeared"));

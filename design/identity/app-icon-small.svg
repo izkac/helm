@@ -1,15 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 48 48" role="img" aria-labelledby="title">
   <title id="title">Quickthorn — Stem for 32 pixels and smaller</title>
   <!-- A wider stem whose edges land on whole pixels at 24, the size of a Windows taskbar icon. -->
+  <!-- The stem is tinted at both ends so the tile stays whole on a white background. -->
   <defs>
-    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#4db2ff"/><stop offset="1" stop-color="#1467e6"/></linearGradient>
-    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#2f7bff"/><stop offset="1" stop-color="#0d43c4"/></linearGradient>
-    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#fff"/><stop offset="1" stop-color="#d5eaff"/></linearGradient>
-    <clipPath id="tile"><rect width="48" height="48" rx="7"/></clipPath>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="48"><stop stop-color="#4fb3ff"/><stop offset="1" stop-color="#1c74ee"/></linearGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="48" y2="48"><stop stop-color="#2f7bff"/><stop offset="1" stop-color="#0d42c2"/></linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#bcd9ff"/><stop offset=".12" stop-color="#dcebff"/><stop offset=".36" stop-color="#fff"/><stop offset=".64" stop-color="#fff"/><stop offset=".88" stop-color="#dcebff"/><stop offset="1" stop-color="#bcd9ff"/></linearGradient>
+    <clipPath id="tile"><rect width="48" height="48" rx="8"/></clipPath>
   </defs>
   <g clip-path="url(#tile)">
     <path d="M0 0H24V48H0Z" fill="url(#left)"/>
     <path d="M24 0H48V48H24Z" fill="url(#right)"/>
-    <path d="M20 0H28V2C29 10 38 12 44 23C37 20 30 20 28 27V48H20V46C19 38 10 36 4 25C11 28 18 28 20 21Z" fill="url(#stem)"/>
+    <path d="M20 0H28V2C28 10.5 38 12 43 22.5C36 19.5 28 20 28 27V48H20V46C20 37.5 10 36 5 25.5C12 28.5 20 28 20 21Z" fill="url(#stem)"/>
   </g>
 </svg>

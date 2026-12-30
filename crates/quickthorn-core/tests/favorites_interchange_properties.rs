@@ -364,7 +364,8 @@ proptest! {
         #[cfg(unix)]
         {
             use std::os::unix::ffi::OsStrExt;
-            if std::str::from_utf8(&bytes).is_ok_and(|text| text.chars().any(char::is_control)) {
+            // A control character is refused even beside bytes that are not UTF-8.
+            if String::from_utf8_lossy(&bytes).chars().any(char::is_control) {
                 prop_assert_eq!(parsed.entries[0].reason, Some(Reason::InvalidTarget));
             } else {
                 let Some(ImportTarget::Typed(place)) = &parsed.entries[0].primary else { return Err(TestCaseError::fail("native bytes lost")); };

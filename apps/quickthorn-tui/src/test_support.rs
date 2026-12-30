@@ -31,6 +31,7 @@ use std::sync::Arc;
 
 use quickthorn_core::managed::ManagedStore;
 use quickthorn_core::Clock;
+use quickthorn_platform::drives::{DriveCache, DriveProbe, DriveSnapshot, VolumeKind};
 use quickthorn_testkit::env::{env_lock, scoped_var};
 use tempfile::TempDir;
 
@@ -237,6 +238,21 @@ pub(crate) fn open_isolated_app_with_connections_error(root: &Path, reason: &str
     )
 }
 
+/// This computer's own drives, without the network shares mounted on it.
+/// A share that shows up part-way through a test adds rows to location lists
+/// and outdates the favorites picker's results.
+struct WithoutNetworkShares(DriveCache);
+
+impl DriveProbe for WithoutNetworkShares {
+    fn probe(&self) -> DriveSnapshot {
+        let mut snapshot = self.0.refresh();
+        snapshot
+            .entries
+            .retain(|entry| entry.kind != VolumeKind::Network && entry.smb_identity.is_none());
+        snapshot
+    }
+}
+
 #[derive(Default)]
 struct StartupFixture<'a> {
     queue: Option<&'a Path>,
@@ -315,6 +331,9 @@ fn open_inner(root: &Path, startup: StartupFixture<'_>) -> IsolatedApp {
     .expect("open");
     shell.with_workspace_mut(|ws, _| {
         ws.set_managed_store(ManagedStore::at(stores.path().join("managed")));
+        ws.set_drive_cache(DriveCache::new(Box::new(WithoutNetworkShares(
+            DriveCache::native(),
+        ))));
     });
     drop(_credentials_var);
     drop(_suggestions_trace_var);

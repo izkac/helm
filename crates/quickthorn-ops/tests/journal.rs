@@ -693,6 +693,31 @@ fn trailing_bytes_that_are_not_a_record_are_ignored() {
     assert_eq!(engine_at(&vfs, &dir).jobs().len(), before);
 }
 
+/// The file exists before its first record does. A kill in between must not
+/// leave a queue that no later start can open.
+#[test]
+fn a_journal_killed_before_its_first_record_opens_as_a_new_one() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("queue.jsonl");
+    std::fs::write(&path, "").expect("write");
+    assert!(quickthorn_ops::replay(&path)
+        .expect("replay")
+        .jobs
+        .is_empty());
+
+    let vfs = ten_files();
+    let id = {
+        let engine = engine_at(&vfs, &dir);
+        let id = engine
+            .submit(JobSpec::new(copy_all(), ConflictPolicy::Fail))
+            .expect("submit");
+        assert_eq!(engine.wait(id), Some(JobState::Completed));
+        id
+    };
+    assert!(journal_text(&dir).starts_with("{\"Version\":3}\n"));
+    assert!(engine_at(&vfs, &dir).job(id).is_some());
+}
+
 #[test]
 fn a_file_that_is_not_a_queue_journal_is_refused_rather_than_guessed_at() {
     let dir = tempfile::tempdir().expect("tempdir");

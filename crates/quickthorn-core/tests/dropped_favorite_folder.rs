@@ -411,10 +411,11 @@ fn dropped_retained_folder_borrows_listed_facts_without_stealing_transfer() {
 fn failed_favorite_persistence_retains_inspected_draft_for_retry() {
     let (mut ws, provider, directory, _store) = native_fixture();
     let blocked = directory.path().join("blocked");
-    std::fs::write(&blocked, b"file").expect("blocked parent");
     let store = FavoriteStore::at(blocked.join("hotlist.toml"));
     ws.attach_hotlist_store(store.clone())
         .expect("missing store");
+    // Unix refuses to look inside a file, so the file comes after the attach.
+    std::fs::write(&blocked, b"file").expect("blocked parent");
     let draft = prepare(
         &mut ws,
         json!({"kind":"external","paths":[native("folder")]}),

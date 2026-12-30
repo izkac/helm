@@ -252,10 +252,12 @@ fn opens_linked_root(mode: FolderOpenMode) {
     let listing = file.query_window(0, 50);
     assert!(listing.complete, "the destination listing must complete");
     let names: BTreeSet<_> = listing.rows.iter().map(|row| row.name.as_str()).collect();
-    assert_eq!(
-        names,
-        BTreeSet::from(["..", ".quickthorn", "src", "witness.txt"])
-    );
+    let mut expected = BTreeSet::from(["..", "src", "witness.txt"]);
+    // A leading dot hides a name on Unix only.
+    if cfg!(windows) {
+        expected.insert(".quickthorn");
+    }
+    assert_eq!(names, expected);
     assert_eq!(workspace.active_side(), PaneSide::Left);
     if mode != FolderOpenMode::Current {
         assert_eq!(

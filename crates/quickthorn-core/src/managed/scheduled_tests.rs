@@ -49,6 +49,7 @@ fn write_expired_folder(
     )
     .unwrap();
     fs::write(folder.join("payload.txt"), format!("payload-{name}")).unwrap();
+    quickthorn_testkit::age_folder(&folder).unwrap();
     folder
 }
 

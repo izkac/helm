@@ -277,6 +277,7 @@ layout = "by-kind"
             false,
         )
         .expect("unpin by-kind child");
+    quickthorn_testkit::age_folder(&expired_dir).unwrap();
     let plan = store.plan(Some("unified"), None).expect("plan unpinned");
     let expired_row = plan
         .folders
@@ -1657,6 +1658,7 @@ fn run_scheduled_auto_quarantines_closed_tmp_skips_protected_and_auto_purges() {
         )
         .unwrap();
         fs::write(dir.join("payload.txt"), b"expired-data").unwrap();
+        quickthorn_testkit::age_folder(&dir).unwrap();
         canonical
     };
 
@@ -1700,7 +1702,7 @@ fn run_scheduled_auto_quarantines_closed_tmp_skips_protected_and_auto_purges() {
                     .expect("open engine"),
             ))
         };
-    let trash = quickthorn_platform::trash::OsTrash::new();
+    let trash = quickthorn_platform::trash::FakeTrash::new();
 
     // 1. Default policy (auto_quarantine off): moves nothing, counts expired folders as ready.
     let default_report = store

@@ -1,5 +1,6 @@
 //! Quickthorn test harness utilities.
 
+mod aged;
 pub mod archive_fixtures;
 mod clock;
 pub mod conformance;
@@ -17,6 +18,7 @@ mod stress;
 pub mod suggestions_corpus;
 mod trash_fixture;
 
+pub use aged::age_folder;
 pub use clock::TestClock;
 pub use dynamic_inputs::{FakeEnvLookup, FakeKnownFolders, FakeLocalCalendar};
 pub use fake_vfs::{

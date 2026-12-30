@@ -1,15 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 48 48" role="img" aria-labelledby="title">
   <title id="title">Quickthorn — Stem</title>
   <!-- Colour runs to the very edge: a dark rim disappears on a dark taskbar and makes the icon look smaller. -->
+  <!-- The stem is tinted at both ends so the tile stays whole on a white background. -->
   <defs>
-    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#4db2ff"/><stop offset="1" stop-color="#1467e6"/></linearGradient>
-    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#2f7bff"/><stop offset="1" stop-color="#0d43c4"/></linearGradient>
-    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#fff"/><stop offset="1" stop-color="#d5eaff"/></linearGradient>
-    <clipPath id="tile"><rect width="48" height="48" rx="8"/></clipPath>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="48"><stop stop-color="#4fb3ff"/><stop offset="1" stop-color="#1c74ee"/></linearGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="48" y2="48"><stop stop-color="#2f7bff"/><stop offset="1" stop-color="#0d42c2"/></linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#c9e1ff"/><stop offset=".12" stop-color="#e4f0ff"/><stop offset=".36" stop-color="#fff"/><stop offset=".64" stop-color="#fff"/><stop offset=".88" stop-color="#e4f0ff"/><stop offset="1" stop-color="#c9e1ff"/></linearGradient>
+    <clipPath id="tile"><rect width="48" height="48" rx="9.5"/></clipPath>
   </defs>
   <g clip-path="url(#tile)">
     <path d="M0 0H24V48H0Z" fill="url(#left)"/>
     <path d="M24 0H48V48H24Z" fill="url(#right)"/>
-    <path d="M21 0H27V3C28 11 37 13 43 23C36 20 29 20 27 26V48H21V45C20 37 11 35 5 25C12 28 19 28 21 22Z" fill="url(#stem)"/>
+    <path d="M21 0H27V3C27 11.5 37.5 12.5 42.5 22.5C35 19.5 27 20 27 27V48H21V45C21 36.5 10.5 35.5 5.5 25.5C13 28.5 21 28 21 21Z" fill="url(#stem)"/>
   </g>
 </svg>

@@ -85,6 +85,15 @@ fn native(name: &str) -> String {
         format!("${{{name}}}")
     }
 }
+/// A native reference to keep as text. Read literally, a Unix `${NAME}` would
+/// itself hold a `{NAME}` token.
+fn native_text(name: &str) -> String {
+    if cfg!(windows) {
+        native(name)
+    } else {
+        format!("${name}")
+    }
+}
 struct Live {
     child: Child,
     input: Option<ChildStdin>,
@@ -293,7 +302,7 @@ fn entered_input_shows_canonical_and_undefined_names_before_failed_save_then_sav
     let literal_text = format!(
         "{}/{}-{{yyyy}}",
         f.root.display(),
-        native("CLI_UNDEFINED_NAME")
+        native_text("CLI_UNDEFINED_NAME")
     );
     let literal = FavoriteRecord::folder("", "Literal policy", template(&literal_text));
     cli.record(
@@ -605,7 +614,9 @@ fn group_nowait_has_caller_owned_exact_status_and_cancel_while_provider_is_block
     let mut record = FavoriteRecord::folder(
         "",
         "Blocked",
-        quickthorn_core::favorite_local_target(&quickthorn_vfs::VPath::parse("/blocked").unwrap()),
+        quickthorn_core::favorite_local_target(
+            &quickthorn_vfs::VPath::parse("/blocked/held").unwrap(),
+        ),
     );
     record.group_id = Some(group_id.clone());
     f.add(record);
@@ -642,7 +653,7 @@ fn edits_preserve_hydrated_canonical_pair_side_and_metadata_while_converting_onl
     let kept = format!(
         "{}/{}-{{yyyy}}",
         f.root.display(),
-        native("CLI_UNDEFINED_KEPT")
+        native_text("CLI_UNDEFINED_KEPT")
     );
     let mut record = FavoriteRecord {
         id: String::new(),
