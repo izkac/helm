@@ -1488,14 +1488,28 @@ query pane-chrome left
 ```
 
 The first prints `folder-quick-menu: <json>` from the captured pane/tab's cached
-model: up to 12 deduped favorites in saved group order, five eligible session
-recents, a separate Project section of up to 12 rows when available, a complete
+model: up to 12 deduped favorites in saved group order, a separate Project section of up to 12 rows when available, a complete
 assigned digit-to-ID slot map and omitted counts. It does
 not activate that pane, list a provider or connect to a remote. More opens the
-full picker with All/empty query in the frontends. The second exposes
+full picker with Favorites and an empty query in the frontends. The second exposes
 `saved_folder` for the current typed folder (saved, unavailable or null).
 `hotlist.quick_menu` has no default binding; Ctrl+D remains the full picker.
 The Project section's More action opens the full picker filtered to Project.
+
+`query folders` with `"outline":true` returns the list both pickers draw: every
+group heading with its count and position, the folders and pairs of this page, and
+which row to highlight first. `offset` and `len` then count headings too.
+`hotlist.fold_groups` folds groups by ID, or all of them:
+
+```text
+query folders {"source":"favorites","text":"","outline":true,"len":50}
+exec hotlist.fold_groups {"folded":true,"group_ids":["GROUP_ID"]}
+exec hotlist.fold_groups {"folded":false,"all":true}
+```
+
+The first prints `folders: <json>`. Without `outline`, and with `"source":"all"`,
+the query answers as it did before; `all` is for scripts and the pickers do not
+show it. Folded groups are kept [next to the favorites file](favorites-store.md#folded-groups).
 
 Queue observation uses that same `query-api` / `command` grammar — no new stdin
 verb and no new `quickthorn-cli` subcommand. Against a live in-process job:
@@ -2080,7 +2094,9 @@ modifier combination a terminal may not send:
 | Where | Key | Action |
 | ----- | --- | ------ |
 | Picker, pair row | Enter / F3 / F4 (PgUp/PgDn page a detail taller than the screen) | Open in new tabs / in the current tabs / swapped (each side's target in full, wrapped, with its preset) |
-| Picker, group row | Enter, then y or n | Open group as tabs; a group over 16 folders asks first and `y` opens the first 16 |
+| Picker | F2, or the picker's own shortcut again | Next view: Favorites, Recent, Open tabs, then Project and Suggested when there is something to show |
+| Picker, in a group | Left / Right or Enter / Ctrl+Up, Ctrl+Down | Fold the group / unfold the folded heading / previous or next group. On a pair with a dynamic side, Left and Right choose the side |
+| Picker, in a group | Ctrl+G, then y or n | Open group as tabs; a group over 16 folders asks first and `y` opens the first 16 |
 | Picker | F7 / F8 | Add both panes as a pair / Undo open |
 | Manager | F2 F3 F4 F5 F6 F7 (PgUp/PgDn page a long detail) | Side of a pair / Sort / Hidden files / Newest file / View filter (type, Enter keeps) / Swap sides; Ctrl+S saves the draft, F8 adds both panes |
 
@@ -4084,6 +4100,7 @@ Total Commander keymap and are snapshot-guarded in CI (ADR-0009).
 | `file.open_system` | — (document card button) | `{"path":"…"?}` — hand a local file to the OS default handler, detached (cursor file if `path` omitted); refuses without spawning for a non-OS-mapped path (remote/archive) or a missing target |
 | `file.activate` | `Enter` | Optional `{"index","generation","source_id","pane","tab"}` like `select.context_prepare`. Current row if omitted. Directories / synthetic parents / allowlisted archives navigate once; a platform-runnable launches; an ordinary local file reuses `file.open_system`. Unrelated marks are not opened. Stale click, missing path, missing handler, permission/spawn failure, unsupported runnable, or a non-OS-mapped remote/archive member: typed refusal, no spawn. See the runnable matrix below. |
 | `hotlist.add` / `hotlist.go` | — / `Ctrl+D` | Add a captured folder, a typed record, or (`both_panes` with `expected_revision`) both panes' folders as a pair, returning persisted ID/revision/changed/Undo. Go by stable ID (a pair takes `pair_mode`/`swap`; `side` only picks a destination), or legacy name only when unique; captured pane/tab/route guards apply. Desktop opens Favorites & folders |
+| `hotlist.fold_groups` | — | Fold or unfold groups in the pickers: `{"folded":bool,"group_ids":["…"]}` or `{"folded":bool,"all":true}`, never both. Remembered on this machine; favorites and their revision do not change. An unknown group is refused |
 | `hotlist.edit` / `.remove` / `.reorder` / `.group_save` / `.group_remove` / `.group_reorder` / `.undo` | — | Typed `mutation` plus required `expected_revision`. Metadata only; stale revisions and alias/slot conflicts refuse without changing disk folders |
 | `hotlist.open_group` / `hotlist.undo_open` | — / — | Open a favorites group as at most 16 tabs in the invoking pane (`{"group_id","context"?,"accept_truncation"?}`) / close what the last pair or group activation opened. No default chord (Ctrl+Z stays file Undo); see *Favorite places* in §3 |
 | `hotlist.refresh` / `.manage_open` | — | Explicit store reload / desktop manager entrance; normal cached queries perform no store reads |
@@ -4292,8 +4309,8 @@ immediately, and saved entries remain available after restarting the app. A
 bad hotlist file does not block browsing; its exact load error appears with
 the other configuration diagnostics.
 
-The picker renders one bounded Rust-ranked window, with Favorites/Project/Recent/Open
-tabs sources, explicit native/relative/remote paths, current/new/other/other-new
+The picker renders one bounded outline from Rust, with Favorites, Recent, Open
+tabs, Project and Suggested views, explicit native/relative/remote paths, current/new/other/other-new
 tab actions, Copy path and stable quick keys. The manager protects dirty drafts
 and uses expected store revisions. The desktop checks external store metadata
 once per second outside its workspace mutex and emits `quickthorn://favorites` as a
@@ -4648,7 +4665,8 @@ cargo run --release -p quickthorn-tui -- /some/directory   # defaults to the wor
 `QUICKTHORN_HOTLIST_FILE` to a full file path. `Ctrl+D` opens the Favorites picker.
 The manager is a separate screen.
 
-The terminal picker shows the same [Project places](#project-places) section,
+The terminal picker draws the same groups, views and order as the desktop, and
+the same [Project places](#project-places) view,
 root name, relative targets, groups and Project markers as the desktop. Pending
 or invalid discovery uses a quiet status line with diagnostics and Show file
 for invalid data; the TUI never discovers or reads project files itself.

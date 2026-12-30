@@ -188,7 +188,7 @@ for(const operation of ["Copy","Move"] as const)test(`05 picker ${operation} use
   await page!.waitForFunction('document.activeElement === document.querySelector("[data-testid=favorites-search]")',20000);
   records.cancelReturnedSearchFocus=true;
   await expect(page!.getByTestId("favorites-search")).toHaveValue("archive");
-  await expect(page!.locator('#favorites-results [aria-selected="true"] .favorites-picker__name')).toHaveText("Archive");
+  await expect(page!.locator('#favorites-results [aria-selected="true"] .favorites-picker__line-name')).toHaveText("Archive");
   await noJobs();
   // The picker retained its Open menu and invoking pane after cancellation.
   await nativeKeyInput({key:operation==="Copy"?"F5":"F6"});

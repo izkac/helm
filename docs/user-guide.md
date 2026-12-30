@@ -81,9 +81,10 @@ menu for the left / right pane. Each tab keeps the sort order you choose as you 
 folders. **Ctrl+R** refreshes the active pane and keeps its current sort order.
 Changes made by other programs appear on their own. On Windows drives inside WSL
 (`/mnt/c`) that can take a few seconds, because Quickthorn has to look for them there.
-**Ctrl+D** opens Favorites & folders (Total Commander's directory hotlist).
-Search saved places, recent folders, open
-tabs and saved servers, or enter a folder path. On a saved favorite, **F2** renames it and
+**Ctrl+D** opens your favorites (Total Commander's directory hotlist), and
+nothing else. Press **Ctrl+D** again for recent folders, and once more for open
+tabs. Typing searches your favorites first, then other folders and saved
+servers; you can also enter a folder path. On a saved favorite, **F2** renames it and
 **Delete** (with the search caret at the end) removes it after asking; the
 row's **More folder actions** menu has Edit, Rename and Remove too. **Manage
 favorites** replaces the picker while it is open and brings it back on Close;
@@ -178,6 +179,27 @@ a save/remove toggle. **Add current folder** is
 the separate save action. **Add to Favorites** in the folder context menu saves
 the captured folder without changing file marks.
 
+The list opens with your saved favorites only, in saved order: favorites without
+a group first, then each group under its own heading with a count. Each favorite
+is one line; the full path, both folders of a pair, and any problem appear below
+the list for the highlighted one. Long paths are shortened from the front.
+
+The buttons above the list are the views: **Favorites**, **Recent** and **Open
+tabs**, then **Project** for an active or invalid project and **Suggested** when
+suggestions are on and there are learned folders. Press the picker's own
+shortcut again (Ctrl+D unless you changed it) to go to the next view, so Ctrl+D
+twice always means recent folders. The text you typed is kept. The footer names
+the next view.
+
+While the search is empty, **Left** folds the group you are in and **Right** or
+**Enter** unfolds a folded one; clicking a heading does the same. **Fold all** and **Unfold all** work on
+every group. The highlight skips open headings and stops on folded ones, and
+**Ctrl+Up/Down** jump to the previous or next group. Folded groups are
+remembered on this machine, also after a restart, and are never part of your
+favorites, their import or their export. Quickthorn never folds a group by itself.
+**Open … as tabs**, on a group's heading and in the result menu of its
+favorites, opens the whole group.
+
 Start typing to filter the list; the best match is highlighted as you type.
 **Up/Down** and **PageUp/PageDown** move through the results and the list scrolls
 with the highlight. **Home/End** jump to the first or last result while the
@@ -190,10 +212,10 @@ when it opens. **Favorites quick menu** (`hotlist.quick_menu`) also opens it
 from Commands; it has no default chord, and Ctrl+D still opens the full picker.
 The menu shows up to 12 distinct favorites in saved order: Ungrouped first,
 then groups in saved group order. A separate [Project section](#project-places)
-appears when available. Recent folders follow, up to five, excluding
-displayed favorites and the captured folder. Usage does not reorder favorites.
-**More…** opens the full picker for the same pane, with **All** and an empty
-query. An empty store shows **No favorites yet** and More; an unavailable store
+appears when available. Recent and suggested folders are not in this menu; they
+have their own views in the full picker. Usage does not reorder favorites.
+**More…** opens the full picker for the same pane, with **Favorites** and an
+empty query. An empty store shows **No favorites yet** and More; an unavailable store
 shows its diagnostic without claiming that there are no saved favorites.
 
 Use **Up/Down**, **Home/End**, **Enter/Space**, or click a menu row to open it.
@@ -206,15 +228,16 @@ press closes without clicking through. Menu keys do not run workspace commands.
 In the full picker, type a name, alias, group or part of a path. Letters typed
 in order with gaps also match: `prjqck` finds `Projects\quickthorn`. Such loose
 matches always appear after exact, prefix and substring matches, and those
-whose letters start words come first. Typing in the **All** list also finds
-saved SFTP and SMB servers by nickname, host or share; they are labelled
+whose letters start words come first. Typing in **Favorites** also searches
+inside folded groups. Matching folders that are not favorites follow under **Not
+in favorites**: project places, learned and recent folders, open tabs, and
+saved SFTP and SMB servers by nickname, host or share. When your favorites match
+only loosely and one of those folders matches directly, that folder is
+highlighted first. Servers are labelled
 **SFTP connection** or **SMB connection** (on the desktop, with **· connected**
 when the server is already connected) and connect only when you open them.
-Servers do not appear in the other sources, the quick menu or destination
-search. **All**, **Favorites**, **Recent**
-and **Open tabs** select the source; **Suggested** also appears when enabled and
-there are learned folders, and **Project** appears for an active or invalid
-project. Arrow keys choose a result; its full path
+Servers do not appear in the other views, the quick menu or destination
+search. Arrow keys choose a result; its full path
 appears below the list. **Enter**, a row click or **Open** opens in the captured
 pane. **Ctrl+Enter** opens a new tab, and **Alt+Enter** opens in the other pane
 while preserving source focus and marks. The Open menu also offers a new tab
@@ -595,9 +618,9 @@ used folders** in **Settings → General → Navigation**, or set
 `navigation.folder_suggestions` to `true`. Recent-folder recording
 (`navigation.record_recent_folders`) must also stay on.
 
-With suggestions enabled, the empty **All** view shows up to five Suggested
-folders after favorites and before recents. **Suggested** lists all learned
-folders. Favorites keep their saved order and are never duplicated as
+With suggestions enabled, the picker's **Suggested** view lists all learned
+folders. They are not mixed into Favorites, but typing there finds them under
+**Not in favorites**. Favorites keep their saved order and are never duplicated as
 suggestions. Suggestions are never exported, imported or synced, and are never
 stored with favorites.
 
@@ -831,16 +854,19 @@ fall back to an outer one. Discovery applies only to Local/System folders,
 not network locations, SFTP, archives or virtual folders. It checks at most
 32 folders and does not treat a filesystem or drive root as a project root.
 
-Open the existing **Favorites & folders** picker with **Ctrl+D**. Its
-**Project** section follows saved favorites and names the project root folder;
-details show the full root path. Rows show the label, relative target, group
+Open the **Favorites & folders** picker with **Ctrl+D** and choose its
+**Project** view, or press Ctrl+D until you reach it. It names the project root
+folder; details show the full root path. Rows show the label, relative target, group
 when present, and a Project badge. Search matches these fields and the root
-folder name. The **Project** filter appears only for an active or invalid
-project. The terminal picker uses the same project data, and the compact
+folder name, also while you type in Favorites. The **Project** view appears
+only for an active or invalid project. The terminal picker uses the same project data, and the compact
 Favorites menu has its own Project section of at most 12 rows; its More action
 opens the full Project picker.
 
-In the terminal picker, **F2** cycles source filters. Use **Shift+F10** for
+In the terminal picker, **F2** or the picker's own shortcut goes to the next
+view, and **Ctrl+G** opens the group you are in as tabs. Folding uses the same
+keys as the desktop, except that **Left** and **Right** choose the side of a
+pair that has a dynamic folder. Use **Shift+F10** for
 Project actions: **a** adds the selected place to favorites, **d** shows
 diagnostics, and **s** shows the places file. **Escape** returns from diagnostics
 or closes the action menu. These actions use the pane that opened the picker.
@@ -856,7 +882,7 @@ key bindings or view presets.
 
 Opening or searching the picker reads the session cache, not storage. A
 pending discovery shows one quiet checking line; an invalid file shows a
-warning with diagnostics while other sources remain usable. Use **Reload
+warning with diagnostics while the other views remain usable. Use **Reload
 Project Places** after editing the file to refresh both panes. A missing,
 linked or stale target leaves the panes unchanged and keeps the picker and
 query available with an error beside the row.
@@ -2900,8 +2926,9 @@ command registry and keymap. It includes every command, all alternate bindings a
 unbound commands. A binding changed in Settings appears when you close and
 reopen Help; there is no separate shortcut list that can drift.
 
-Its **Favorites & folders picker** section shows the live scoped Copy selection
-here / Move selection here bindings (F5/F6 by default). They apply only while
+Its **Favorites picker** section shows the keys for changing views, folding and
+moving between groups, and the live scoped Copy selection here / Move selection
+here bindings (F5/F6 by default). They apply only while
 the picker owns keyboard input, separately from the ordinary workspace actions.
 
 Search Help or the palette for *project places*, *favorites*, *bookmarks* or

@@ -47,7 +47,7 @@ quickthorn-cli keymap list
 | Ctrl+R | Refresh | Refresh |
 | Ctrl+U | Swap panels | Swap panes |
 | Ctrl+T / Ctrl+W | New / close tab | New / close tab |
-| Ctrl+D | Directory hotlist | Favorites & folders: search saved places, recents and tabs, or enter a path. In the terminal, Ctrl+D opens the Favorites picker; the manager is a separate screen |
+| Ctrl+D | Directory hotlist | Your favorites only, with groups you can fold. Press Ctrl+D again for recent folders, then open tabs (deviation: the second press does not close it; Escape does). Type to search, or enter a path. The manager is a separate screen |
 | Alt+Down | History | Pane history |
 | Insert | Select + advance | Select + advance |
 | Shift+Up / Down / Home / End / PgUp / PgDn | Range select | Inclusive range from the keyboard anchor, added to existing Insert/Space marks as in TC |
