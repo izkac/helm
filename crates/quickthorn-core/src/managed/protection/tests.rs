@@ -250,6 +250,54 @@ fn failed_enable_rolls_back_and_missing_task_suspends_cleanup() {
     assert!(!schedule.active.get());
 }
 
+/// A watched folder was deleted and created again, and Quickthorn then moved:
+/// repair refused until the folder was confirmed, and confirming refused until the repair.
+#[test]
+fn storage_regression_repair_works_with_a_recreated_folder() {
+    use StorageAction::*;
+    let tmp = tempfile::tempdir().unwrap();
+    let store = ManagedStore::at(tmp.path().join("config"));
+    let root = tmp.path().join("projects");
+    fs::create_dir(&root).unwrap();
+    let schedule = Schedule::default();
+    let ask = |action| {
+        let mut req = StorageRequest {
+            action,
+            automatic: true,
+            cleanup_tools: Some(vec!["cargo".into()]),
+            watch: vec![root.clone()],
+            keep_free: "999999G".into(),
+            dry_run: true,
+            ..Default::default()
+        };
+        if matches!(action, Configure | Repair) {
+            req.plan = store.protect_with(&req, &schedule, &BTreeMap::new())?.plan;
+        }
+        req.dry_run = false;
+        req.yes = true;
+        store.protect_with(&req, &schedule, &BTreeMap::new())
+    };
+    ask(Configure).unwrap();
+    // The old folder stays, so the new one cannot get the same identity.
+    fs::rename(&root, tmp.path().join("old-projects")).unwrap();
+    fs::create_dir(&root).unwrap();
+    let mut p = policy(&store.dir).unwrap();
+    p.worker = Some("previous-checker".into());
+    save(&store.dir, SETTINGS, &p).unwrap();
+    schedule.active.set(false);
+
+    assert!(ask(Repair).unwrap().scheduled);
+    // Repairing the schedule does not approve the new folder.
+    let build = quickthorn_testkit::storage::cargo_session(&root, 260, false).unwrap();
+    assert_eq!(ask(Check).unwrap().removed, 0);
+    assert!(build.exists());
+    assert_eq!(ask(Status).unwrap().health, "Check monitored folders");
+
+    ask(Configure).unwrap();
+    assert_eq!(ask(Check).unwrap().removed, 263);
+    assert!(!build.exists());
+}
+
 #[test]
 fn incomplete_scans_are_visible_without_repeating_every_healthy_check() {
     let tmp = tempfile::tempdir().unwrap();

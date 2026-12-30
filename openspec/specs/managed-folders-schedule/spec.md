@@ -61,6 +61,10 @@ With explicit enablement Quickthorn SHALL install and verify a distinct user-lev
 - **WHEN** installation fails, the task disappears, its command is stale or checks stop succeeding
 - **THEN** Quickthorn identifies the affected drive and missing coverage, shows the last successful check if any and offers a reviewed repair without claiming healthy protection
 
+#### Scenario: Repair with a recreated folder
+- **WHEN** the schedule needs repair and a watched folder was deleted and created again
+- **THEN** repair restores the schedule and that folder stays excluded from scans and cleanup until the user confirms it
+
 #### Scenario: Independent disablement
 - **WHEN** protection is turned off on a machine with an existing daily check
 - **THEN** only the protection task is removed and the previous daily configuration still operates as before

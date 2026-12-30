@@ -3182,7 +3182,9 @@ with `--tool`. Other launchers can keep writing to their own paths.
 Quickthorn leaves shell profiles and Windows TEMP and TMP alone.
 
 Scheduled checks run at startup and every five minutes. **Repair schedule**
-is available when the task needs attention. Automatic removal requires a
+is available when the task needs attention. It does not approve a watched folder
+that was deleted and created again: checks skip that folder until you add it
+once more. Automatic removal requires a
 separate confirmation and applies to verified disposable output only.
 Expired supervised temporary files and approved idle Cargo intermediates
 can be removed permanently. Manual mode skips scheduling.

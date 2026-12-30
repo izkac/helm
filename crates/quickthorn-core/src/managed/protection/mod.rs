@@ -494,11 +494,15 @@ impl ManagedStore {
             {
                 return Err("Settings changed. Review again.".into());
             }
-            if matches!(r.action, Configure | Repair) {
+            // Repair restores the schedule only. Every check skips a folder that changed
+            // identity until configure approves it, so such a folder must not block repair.
+            if r.action == Configure {
                 for s in &p.scopes {
                     s.verify()?;
                     local_available_bytes(&s.path).ok_or("Cannot measure the selected drive.")?;
                 }
+            }
+            if matches!(r.action, Configure | Repair) {
                 admission::commitments(dir, &mut vec![])?;
                 read::<History>(dir, HISTORY)?;
             }
