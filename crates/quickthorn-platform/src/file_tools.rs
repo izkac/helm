@@ -158,7 +158,7 @@ fn executable_command(program: &Path, files: &[PathBuf]) -> Result<(Command, boo
     if program.extension().is_some_and(|ext| ext == "app") {
         return Ok((macos_application_command(program, files), true));
     }
-    let mut command = Command::new(program);
+    let mut command = crate::host_env::host_command(program);
     command.args(files);
     Ok((command, false))
 }
@@ -287,9 +287,16 @@ fn launch_desktop_application(
     // GIO expands the desktop Exec fields. Child stdio must not retain or
     // consume the CLI's command protocol. Without CHILD_INHERITS_STDIN GIO
     // connects stdin to /dev/null; the two output flags do the same there.
+    let context = gio::AppLaunchContext::new();
+    for (name, value) in crate::host_env::host_command("").get_envs() {
+        match value {
+            Some(value) => context.setenv(name, value),
+            None => context.unsetenv(name),
+        }
+    }
     app.launch_uris_as_manager(
         &uris,
-        None::<&gio::AppLaunchContext>,
+        Some(&context),
         glib::SpawnFlags::SEARCH_PATH
             | glib::SpawnFlags::STDOUT_TO_DEV_NULL
             | glib::SpawnFlags::STDERR_TO_DEV_NULL,

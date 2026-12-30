@@ -165,7 +165,7 @@ pub mod find_fast;
 pub mod folder_identity;
 pub mod fresh_env;
 pub mod fs_no_follow;
-mod host_env;
+pub mod host_env;
 pub mod known_folders;
 pub mod launcher;
 pub mod legacy_text;

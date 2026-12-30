@@ -345,7 +345,7 @@ fn launch_command(plan: &LaunchPlan) -> Option<Command> {
 }
 
 fn posix_launch_command(plan: &LaunchPlan) -> Command {
-    let mut cmd = Command::new(&plan.program);
+    let mut cmd = crate::host_env::host_command(&plan.program);
     if let Some(args) = plan.argv.get(1..) {
         cmd.args(args);
     }

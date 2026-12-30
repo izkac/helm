@@ -183,7 +183,7 @@ impl TerminalLauncher for OsTerminalLauncher {
         #[cfg(any(windows, target_os = "macos"))]
         let invocation = command::folder_invocation_with_env(program, cwd, env);
         #[cfg(not(any(windows, target_os = "macos")))]
-        let invocation = Command::new(program);
+        let invocation = crate::host_env::host_command(program);
         spawn_terminal(invocation, program, cwd, env)
     }
 

@@ -5,11 +5,12 @@
 //! those libraries instead of its own, and stops with "symbol lookup error" when it
 //! is newer than they are.
 
+use std::ffi::OsStr;
 use std::process::Command;
 
 /// Build a [`Command`] for a program installed on the host. Inside an AppImage it
 /// does not inherit the variables that point into the AppImage.
-pub(crate) fn host_command(program: &str) -> Command {
+pub fn host_command(program: impl AsRef<OsStr>) -> Command {
     #[allow(unused_mut)]
     let mut command = Command::new(program);
     #[cfg(target_os = "linux")]
@@ -24,7 +25,7 @@ pub(crate) fn host_command(program: &str) -> Command {
     command
 }
 
-/// The variables that name a path inside `appdir`, each with what is left of its
+/// What to change for a host program: the variables that name a path inside `appdir`, each with what is left of its
 /// `:`-separated list. `None` means nothing is left.
 #[cfg(target_os = "linux")]
 fn without_appdir(
@@ -35,6 +36,11 @@ fn without_appdir(
         return Vec::new();
     }
     vars.filter_map(|(name, value)| {
+        // The starter forces a theme that suits the bundled GTK. Other programs
+        // must keep the theme of the desktop.
+        if name == "GTK_THEME" {
+            return Some((name, None));
+        }
         if !std::env::split_paths(&value).any(|path| path.starts_with(appdir)) {
             return None;
         }
@@ -75,6 +81,7 @@ mod tests {
                 ),
                 ("GIO_MODULE_DIR", "/tmp/.mount_Quick//usr/lib/gio/modules"),
                 ("PATH", "/tmp/.mount_Quick/usr/bin/:/usr/local/bin:/usr/bin"),
+                ("GTK_THEME", "Adwaita:light"),
                 ("HOME", "/home/me"),
                 ("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1000/bus"),
             ],
@@ -85,6 +92,7 @@ mod tests {
                 ("LD_LIBRARY_PATH".into(), None),
                 ("GIO_MODULE_DIR".into(), None),
                 ("PATH".into(), Some("/usr/local/bin:/usr/bin".into())),
+                ("GTK_THEME".into(), None),
             ]
         );
     }

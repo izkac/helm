@@ -181,7 +181,7 @@ pub struct OsProcessRunner;
 fn build_command(
     spec: &ProcessSpec,
 ) -> Result<(Command, Vec<PathBuf>, Option<PathBuf>), ProcessLaunchError> {
-    let mut command = Command::new(&spec.program);
+    let mut command = crate::host_env::host_command(&spec.program);
     let mut cleanup_paths = Vec::new();
     let mut primary_list_file = None;
 

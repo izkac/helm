@@ -261,7 +261,7 @@ fn pick_folder_blocking(_owner_hwnd: isize, title: &str) -> Result<Option<String
 
 #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
 fn pick_folder_blocking(_owner_hwnd: isize, title: &str) -> Result<Option<String>, String> {
-    use std::process::Command;
+    use quickthorn_platform::host_env::host_command;
 
     let zenity_title = format!("--title={title}");
     for (program, args) in [
@@ -271,7 +271,7 @@ fn pick_folder_blocking(_owner_hwnd: isize, title: &str) -> Result<Option<String
         ),
         ("kdialog", &["--title", title, "--getexistingdirectory"][..]),
     ] {
-        if let Ok(output) = Command::new(program).args(args).output() {
+        if let Ok(output) = host_command(program).args(args).output() {
             if !output.status.success() {
                 return Ok(None);
             }
@@ -309,7 +309,7 @@ fn pick_executable_blocking(_owner_hwnd: isize, title: &str) -> Result<Option<St
 
 #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
 fn pick_executable_blocking(_owner_hwnd: isize, title: &str) -> Result<Option<String>, String> {
-    use std::process::Command;
+    use quickthorn_platform::host_env::host_command;
 
     let zenity_title = format!("--title={title}");
     for (program, args) in [
@@ -319,7 +319,7 @@ fn pick_executable_blocking(_owner_hwnd: isize, title: &str) -> Result<Option<St
             &["--title", title, "--getopenfilename", "/usr/bin"][..],
         ),
     ] {
-        if let Ok(output) = Command::new(program).args(args).output() {
+        if let Ok(output) = host_command(program).args(args).output() {
             if !output.status.success() {
                 return Ok(None);
             }

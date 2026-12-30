@@ -242,7 +242,7 @@ pub(super) fn invocation_with_env(
         _ => return None,
     };
     let shell = posix_shell(request)?;
-    let mut command = Command::new(program);
+    let mut command = crate::host_env::host_command(program);
     command
         .arg(flag)
         .arg(shell.get_program())

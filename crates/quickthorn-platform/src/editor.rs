@@ -23,7 +23,6 @@
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Mutex;
 
 use thiserror::Error;
@@ -359,7 +358,7 @@ fn spawn_detached_editor(invocation: &EditorInvocation, file: &Path) -> Result<(
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"));
 
-        let mut command = Command::new(&program);
+        let mut command = std::process::Command::new(&program);
         command.args(&invocation.args);
         if is_batch {
             command.creation_flags(CREATE_NO_WINDOW);
@@ -377,7 +376,7 @@ fn spawn_detached_editor(invocation: &EditorInvocation, file: &Path) -> Result<(
     #[cfg(not(target_os = "windows"))]
     {
         // Drop the Child on success — do not wait for editor exit.
-        Command::new(&invocation.program)
+        crate::host_env::host_command(&invocation.program)
             .args(&invocation.args)
             .spawn()
             .map(|_| ())

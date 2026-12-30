@@ -202,7 +202,7 @@ fn spawn_captured(
     cwd: &Path,
     env: &BTreeMap<String, String>,
 ) -> io::Result<RunHandle> {
-    let mut command = Command::new(shell);
+    let mut command = crate::host_env::host_command(shell);
     resolve::captured_invocation(grammar, line).apply(&mut command)?;
     if !env.is_empty() {
         command.envs(env);
