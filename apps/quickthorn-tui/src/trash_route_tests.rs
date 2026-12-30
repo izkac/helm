@@ -20,7 +20,7 @@ fn render(app: &mut App, width: u16, height: u16) -> String {
         .collect()
 }
 
-fn attach_fake_trash(app: &App, trash: Arc<FakeTrash>) -> Arc<Engine> {
+pub(super) fn attach_fake_trash(app: &App, trash: Arc<FakeTrash>) -> Arc<Engine> {
     app.shell.with_workspace_mut(|ws, _| {
         let sink = ws.job_event_sink();
         let trash_trait: Arc<dyn quickthorn_platform::trash::Trash> = trash.clone();

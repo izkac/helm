@@ -293,6 +293,11 @@ fn command_dock_history_picker_enter_selects_and_second_enter_runs() {
         assert!(Instant::now() < deadline, "history entry was not written");
         std::thread::sleep(Duration::from_millis(10));
     }
+    // The history is written before the command starts.
+    while runner.requests().is_empty() {
+        assert!(Instant::now() < deadline, "the command did not start");
+        std::thread::sleep(Duration::from_millis(10));
+    }
     key(&mut app, KeyCode::Esc);
     let history = KeyEvent::new(KeyCode::F(8), KeyModifiers::ALT);
     app.handle_key(history);

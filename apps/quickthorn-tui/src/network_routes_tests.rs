@@ -416,7 +416,9 @@ fn network_routes_explicit_discovery_partial_empty_and_unsupported_details() {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let text = loop {
         let text = render(&mut app, 120, 36);
-        if text.contains("Partial") || std::time::Instant::now() >= deadline {
+        // The other pane says "Partial" too while its folder is still loading.
+        let found = text.contains("Partial") && text.contains("FTP advisory");
+        if found || std::time::Instant::now() >= deadline {
             break text;
         }
         std::thread::yield_now();
@@ -450,7 +452,9 @@ fn network_routes_explicit_discovery_partial_empty_and_unsupported_details() {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let text = loop {
         let text = render(&mut app, 120, 36);
-        if text.contains("Complete-empty") || std::time::Instant::now() >= deadline {
+        // The status can arrive one frame before the rows.
+        let settled = text.contains("Complete-empty") && text.contains("Previously seen");
+        if settled || std::time::Instant::now() >= deadline {
             break text;
         }
         std::thread::yield_now();
