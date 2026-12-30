@@ -11,6 +11,11 @@ A dark green Thorn Q was tried first and dropped the same day, before any releas
 it looked dull, and its dark tile looked small on a dark taskbar. Colour therefore
 runs to the very edge. Workspace colours and Phosphor action icons do not change.
 
+Refined 2026-12-30, same design: the thorns now flow into the stem without a corner,
+their tips sit further apart, the tile corners are slightly rounder, and both panes are
+lit from the top left. The stem is tinted at both ends, because its white ends vanished
+on a light background and the icon looked cut in two.
+
 The V2-d decision below remains the historical record of the earlier selection.
 
 > **Superseded in part — 2026-09-06.** The palette, row-icon-colour and

@@ -3,12 +3,12 @@
 <defs>
 <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1830"/><stop offset="1" stop-color="#17376b"/></linearGradient>
 <clipPath id="c"><rect width="1200" height="300" rx="20"/></clipPath>
-<linearGradient id="left" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#4db2ff"/><stop offset="1" stop-color="#1467e6"/></linearGradient><linearGradient id="right" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#2f7bff"/><stop offset="1" stop-color="#0d43c4"/></linearGradient><linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#fff"/><stop offset="1" stop-color="#d5eaff"/></linearGradient><clipPath id="tile"><rect width="48" height="48" rx="8"/></clipPath>
+<linearGradient id="left" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="48"><stop stop-color="#4fb3ff"/><stop offset="1" stop-color="#1c74ee"/></linearGradient><linearGradient id="right" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="48" y2="48"><stop stop-color="#2f7bff"/><stop offset="1" stop-color="#0d42c2"/></linearGradient><linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="48"><stop stop-color="#c9e1ff"/><stop offset=".12" stop-color="#e4f0ff"/><stop offset=".36" stop-color="#fff"/><stop offset=".64" stop-color="#fff"/><stop offset=".88" stop-color="#e4f0ff"/><stop offset="1" stop-color="#c9e1ff"/></linearGradient><clipPath id="tile"><rect width="48" height="48" rx="9.5"/></clipPath>
 </defs>
 <g clip-path="url(#c)">
 <rect width="1200" height="300" fill="url(#g)"/>
-<path transform="translate(830 -90) scale(10)" d="M21 0H27V3C28 11 37 13 43 23C36 20 29 20 27 26V48H21V45C20 37 11 35 5 25C12 28 19 28 21 22Z" fill="#55b4ff" opacity=".1"/>
-<g transform="translate(70 70) scale(3.334)"><g clip-path="url(#tile)"><path d="M0 0H24V48H0Z" fill="url(#left)"/><path d="M24 0H48V48H24Z" fill="url(#right)"/><path d="M21 0H27V3C28 11 37 13 43 23C36 20 29 20 27 26V48H21V45C20 37 11 35 5 25C12 28 19 28 21 22Z" fill="url(#stem)"/></g></g>
+<path transform="translate(830 -90) scale(10)" d="M21 0H27V3C27 11.5 37.5 12.5 42.5 22.5C35 19.5 27 20 27 27V48H21V45C21 36.5 10.5 35.5 5.5 25.5C13 28.5 21 28 21 21Z" fill="#55b4ff" opacity=".1"/>
+<g transform="translate(70 70) scale(3.334)"><g clip-path="url(#tile)"><path d="M0 0H24V48H0Z" fill="url(#left)"/><path d="M24 0H48V48H24Z" fill="url(#right)"/><path d="M21 0H27V3C27 11.5 37.5 12.5 42.5 22.5C35 19.5 27 20 27 27V48H21V45C21 36.5 10.5 35.5 5.5 25.5C13 28.5 21 28 21 21Z" fill="url(#stem)"/></g></g>
 <text x="275" y="142" font-size="84" font-weight="600" letter-spacing="-2" fill="#f2f7ff">Quickthorn</text>
 <text x="278" y="190" font-size="30" font-weight="600" fill="#55b4ff">Fast through folders. Careful with files.</text>
 <text x="278" y="226" font-size="20" fill="#b9cbe6">The two-pane file manager for developers</text>
