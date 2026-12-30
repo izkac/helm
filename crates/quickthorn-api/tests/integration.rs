@@ -18,6 +18,7 @@ mod favorites_interchange_contract;
 mod favorites_interchange_query_privacy;
 mod favorites_interchange_runtime_contract;
 mod find_index_contract;
+mod folder_outline_contract;
 mod folder_suggestions_contract;
 mod hotlist_destination_contract;
 mod initial_read_progress;

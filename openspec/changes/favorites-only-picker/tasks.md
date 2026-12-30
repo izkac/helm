@@ -1,9 +1,9 @@
 ## 1. Core outline
 
-- [ ] 1.1 Add the outline request and reply types to `crates/quickthorn-api/src/favorites.rs`, with the compatibility note in `lib.rs`, schema snapshots and generated desktop types. Verify with a snapshot review, a decode test for a request without the field, and a test that a reply without an outline keeps its previous bytes.
-- [ ] 1.2 Test, then implement, the empty-text Favorites outline in `workspace/folders.rs`. Verify with core tests for ungrouped-then-groups saved order, pairs in their saved place, empty groups omitted, folded headings with counts, and no recent, suggested, project or tab folder in the result.
-- [ ] 1.3 Test, then implement, the typed outline: favorites and pairs ranked together, the second section in the `all` order, the first highlight, and resolving results from both sections. Verify with one core test per scenario in the `folder-navigation` delta, plus duplicate targets and case-different targets.
-- [ ] 1.4 Test, then implement, paging over positions and single-section outlines for the other sources. Verify with 1,000 favorites in 40 groups: replies stay within 200 positions, pages join without gaps or repeats, section offsets match, an outdated revision is refused, and provider, metadata and connection call counters stay at zero.
+- [x] 1.1 Add the outline request and reply types to `crates/quickthorn-api/src/favorites.rs`, with the compatibility note in `lib.rs`, schema snapshots and generated desktop types. Verify with a snapshot review, a decode test for a request without the field, and a test that a reply without an outline keeps its previous bytes.
+- [x] 1.2 Test, then implement, the empty-text Favorites outline in `workspace/folders.rs`. Verify with core tests for ungrouped-then-groups saved order, pairs in their saved place, empty groups omitted, folded headings with counts, and no recent, suggested, project or tab folder in the result.
+- [x] 1.3 Test, then implement, the typed outline: favorites and pairs ranked together, the second section in the `all` order, the first highlight, and resolving results from both sections. Verify with one core test per scenario in the `folder-navigation` delta, plus duplicate targets and case-different targets.
+- [x] 1.4 Test, then implement, paging over positions and single-section outlines for the other sources. Verify with 1,000 favorites in 40 groups: replies stay within 200 positions, pages join without gaps or repeats, section offsets match, an outdated revision is refused, and provider, metadata and connection call counters stay at zero.
 
 ## 2. Remembered folding
 

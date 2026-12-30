@@ -2489,6 +2489,7 @@ impl App {
             expected_revision: None,
             mode: quickthorn_api::FolderSearchMode::Browse,
             generation: 0,
+            outline: false,
         })?;
         let mut availability = std::collections::HashMap::new();
         for row in window.rows {

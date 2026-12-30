@@ -118,6 +118,7 @@ fn window(status: ProjectPlacesStatus, rows: Vec<FolderSearchRow>) -> FolderSear
         pairs: Vec::new(),
         pairs_total: 0,
         groups: Vec::new(),
+        outline: None,
     }
 }
 

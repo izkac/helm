@@ -19,6 +19,8 @@ pub(super) struct FavoriteState {
     pub(super) aliases: crate::AliasIndex,
     pub(super) alias_groups: Vec<quickthorn_api::FavoriteGroupSummary>,
     pub(super) alias_quick_keys: Vec<quickthorn_api::FavoriteQuickKey>,
+    /// Groups the user folded; every other group is open.
+    pub(super) folded: std::collections::BTreeSet<String>,
     saved_folders:
         std::collections::HashMap<quickthorn_api::FavoriteTarget, quickthorn_api::SavedFolderState>,
     #[cfg(test)]
@@ -488,6 +490,40 @@ impl Workspace {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = records;
         self.invalidate_saved_folder_chrome();
         Ok(())
+    }
+
+    /// Fold or unfold groups in the pickers. Every named group must exist, or
+    /// nothing changes. Returns whether any group changed.
+    pub fn fold_favorite_groups(
+        &mut self,
+        args: quickthorn_api::HotlistFoldGroupsArgs,
+    ) -> Result<bool> {
+        if args.all == !args.group_ids.is_empty() {
+            return Err(invalid("group_ids", "name groups, or set `all`").into());
+        }
+        let groups = self.hotlist.groups();
+        if let Some(id) = args
+            .group_ids
+            .iter()
+            .find(|id| !groups.iter().any(|group| group.id == **id))
+        {
+            return Err(FavoriteError::NotFound { id: id.clone() }.into());
+        }
+        let ids: Vec<String> = if args.all {
+            groups.iter().map(|group| group.id.clone()).collect()
+        } else {
+            args.group_ids
+        };
+        let folded = &mut self.favorite_state.folded;
+        let mut changed = false;
+        for id in ids {
+            changed |= if args.folded {
+                folded.insert(id)
+            } else {
+                folded.remove(&id)
+            };
+        }
+        Ok(changed)
     }
 
     pub fn hotlist_store(&self) -> Option<&HotlistStore> {

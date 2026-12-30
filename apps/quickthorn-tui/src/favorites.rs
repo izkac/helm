@@ -482,6 +482,7 @@ impl FavoritesPicker {
             expected_revision: None,
             mode: quickthorn_api::FolderSearchMode::Browse,
             generation: 0,
+            outline: false,
         }
     }
 
@@ -2678,6 +2679,7 @@ mod scoped_binding_tests {
             pairs: vec![],
             pairs_total: 0,
             groups: vec![],
+            outline: None,
         });
         let hint = picker.lines(10).pop().expect("hints");
         assert!(hint.contains("Ctrl+K, Ctrl+C Copy here"), "{hint}");

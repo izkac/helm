@@ -992,6 +992,9 @@ pub struct FolderSearchArgs {
     pub offset: u64,
     pub len: u32,
     pub expected_revision: Option<String>,
+    /// Ask for the grouped outline; `offset` and `len` then count its positions.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub outline: bool,
 }
 
 impl Default for FolderSearchArgs {
@@ -1006,6 +1009,7 @@ impl Default for FolderSearchArgs {
             offset: 0,
             len: 50,
             expected_revision: None,
+            outline: false,
         }
     }
 }
@@ -1213,6 +1217,66 @@ pub struct FolderSearchWindow {
     #[serde(default)]
     #[schemars(length(max = 256))]
     pub groups: Vec<FavoriteGroupSummary>,
+    /// Present only when the request asked for it. `rows` and `pairs` then hold
+    /// exactly the results this page's positions point at.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<FolderOutline>,
+}
+
+/// One ordered list of headings, folders and pairs, with every section known
+/// even when its entries are on another page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct FolderOutline {
+    /// Positions in the whole outline, before paging.
+    pub total: u64,
+    /// Position to highlight first; none when nothing can be selected.
+    pub initial: Option<u64>,
+    #[schemars(length(max = 258))]
+    pub sections: Vec<FolderOutlineSection>,
+    /// The positions of this page, starting at the window's `offset`.
+    #[schemars(length(max = 200))]
+    pub items: Vec<FolderOutlineItem>,
+}
+
+/// A run of entries. `group` and `elsewhere` sections start with a heading;
+/// the others have none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct FolderOutlineSection {
+    pub kind: FolderOutlineSectionKind,
+    /// Favorite group ID, for a `group` section.
+    pub id: Option<String>,
+    /// Favorite group name, for a `group` section.
+    pub name: Option<String>,
+    /// Position of the heading, or of the first entry without one.
+    pub offset: u64,
+    /// Entries, not counting the heading. A folded group still reports them.
+    pub count: u64,
+    /// Single-folder favorites Open group as tabs would consider.
+    pub eligible: u64,
+    pub folded: bool,
+}
+
+// `ungrouped`: favorites outside any group. `group`: one saved group.
+// `matches`: favorites that match typed text. `elsewhere`: matching folders
+// that are not favorites. `results`: any other source, in its own order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FolderOutlineSectionKind {
+    Ungrouped,
+    Group,
+    Matches,
+    Elsewhere,
+    Results,
+}
+
+/// One position: an index into the outline's `sections`, or into this page's
+/// `rows` or `pairs`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum FolderOutlineItem {
+    Heading { section: u32 },
+    Folder { row: u32 },
+    Pair { pair: u32 },
 }
 
 /// Every explicit mutation carries the revision the editor actually read.
@@ -1370,6 +1434,19 @@ pub struct HotlistOpenGroupArgs {
     /// Required to open the first [`PLACE_GROUP_TAB_LIMIT`] of a larger group.
     #[serde(default)]
     pub accept_truncation: bool,
+}
+
+/// Fold or unfold favorite groups in the pickers. Name groups by ID, or set
+/// `all`; exactly one of the two. Favorites themselves are not changed.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HotlistFoldGroupsArgs {
+    pub folded: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = 256))]
+    pub group_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub all: bool,
 }
 
 fn generation_is_zero(value: &u64) -> bool {

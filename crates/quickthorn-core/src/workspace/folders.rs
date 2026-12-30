@@ -4,10 +4,11 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use quickthorn_api::{
-    FavoriteQuickKey, FavoriteTarget, FolderExistingTab, FolderSearchArgs, FolderSearchMode,
-    FolderSearchRow, FolderSearchSource, FolderSearchWindow, PaneSide, TabId,
+    FavoriteQuickKey, FavoriteTarget, FolderExistingTab, FolderOutlineItem, FolderSearchArgs,
+    FolderSearchMode, FolderSearchRow, FolderSearchSource, FolderSearchWindow, PaneSide, TabId,
 };
 
+use super::folder_outline::{self, Entry, Position, Section};
 use super::{Tab, Workspace};
 use crate::error::Result;
 use crate::favorites::{favorite_local_target, favorite_target_display, limit};
@@ -813,6 +814,12 @@ impl Workspace {
                     pairs: Vec::new(),
                     pairs_total: 0,
                     groups: self.favorite_state.alias_groups.clone(),
+                    outline: query.outline.then(|| quickthorn_api::FolderOutline {
+                        total: 0,
+                        initial: None,
+                        sections: Vec::new(),
+                        items: Vec::new(),
+                    }),
                 },
                 None,
             ));
@@ -1024,7 +1031,19 @@ impl Workspace {
                 candidates[index].row.existing_tabs.push(existing);
             }
         }
-        if !destination && query.source == FolderSearchSource::All && !query.text.trim().is_empty()
+        // Typing in the Favorites outline also finds every other folder, in the
+        // order All gives them; the outline keeps the two apart.
+        let ranking_source = if query.outline
+            && query.source == FolderSearchSource::Favorites
+            && !query.text.trim().is_empty()
+        {
+            FolderSearchSource::All
+        } else {
+            query.source
+        };
+        if !destination
+            && ranking_source == FolderSearchSource::All
+            && !query.text.trim().is_empty()
         {
             self.push_connection_candidates(&mut candidates, &mut identities);
         }
@@ -1103,6 +1122,11 @@ impl Workspace {
             }
             suggestion_today.hash(&mut hash);
         }
+        // Only an outline depends on folding; other replies keep their revision.
+        if query.outline {
+            "outline".hash(&mut hash);
+            self.favorite_state.folded.hash(&mut hash);
+        }
         let revision = format!("folders:{:016x}", hash.finish());
         if query
             .expected_revision
@@ -1116,7 +1140,10 @@ impl Workspace {
             pairs,
             &recent,
             invoking.as_ref(),
-            &query,
+            &FolderSearchArgs {
+                source: ranking_source,
+                ..query.clone()
+            },
             tabs,
             &identities,
             destination,
@@ -1155,51 +1182,97 @@ impl Workspace {
                 .find(|row| row.4.id == id)
                 .map(|row| project(row.4.clone(), row.5))
         });
-        let rows: Vec<_> = ranked
-            .into_iter()
-            .skip(usize::try_from(query.offset).unwrap_or(usize::MAX))
-            .take(query.len as usize)
-            .map(|ranked| {
-                let mut row = project(ranked.4, ranked.5);
-                row.availability = self.cached_folder_availability(&row.target);
-                if destination {
-                    row.destination = Some(self.cached_transfer_destination(&row.target));
-                }
-                row
+        let emit_row = |ranked: RankedFolder| {
+            let mut row = project(ranked.4, ranked.5);
+            row.availability = self.cached_folder_availability(&row.target);
+            if destination {
+                row.destination = Some(self.cached_transfer_destination(&row.target));
+            }
+            row
+        };
+        let emit_pair = |order: usize| {
+            let record = self.hotlist.entries().get(order)?;
+            let quickthorn_api::FavoritePlace::Pair { left, right } = &record.place else {
+                return None;
+            };
+            let (health, identity) = self.cached_favorite_observations(record);
+            Some(quickthorn_api::FolderSearchPairRow {
+                health,
+                identity: Some(identity),
+                alias_token: crate::alias_paths::alias_token_observation(record.alias.as_deref()),
+                id: record.id.clone(),
+                name: record.name.clone(),
+                alias: record.alias.clone(),
+                group: record
+                    .group_id
+                    .as_deref()
+                    .and_then(|id| groups.get(id))
+                    .map(|name| (*name).to_owned()),
+                quick_key: record.quick_key,
+                bindings: Vec::new(),
+                left: self.cached_pair_side_row(quickthorn_api::PairSide::Left, left),
+                right: self.cached_pair_side_row(quickthorn_api::PairSide::Right, right),
             })
-            .collect();
+        };
         let pairs_total = ranked_pairs.len() as u64;
-        let pairs: Vec<_> = ranked_pairs
-            .into_iter()
-            .skip(usize::try_from(query.offset).unwrap_or(usize::MAX))
-            .take(query.len as usize)
-            .filter_map(|(_, order)| {
-                let record = self.hotlist.entries().get(order)?;
-                let quickthorn_api::FavoritePlace::Pair { left, right } = &record.place else {
-                    return None;
-                };
-                let (health, identity) = self.cached_favorite_observations(record);
-                Some(quickthorn_api::FolderSearchPairRow {
-                    health,
-                    identity: Some(identity),
-                    alias_token: crate::alias_paths::alias_token_observation(
-                        record.alias.as_deref(),
-                    ),
-                    id: record.id.clone(),
-                    name: record.name.clone(),
-                    alias: record.alias.clone(),
-                    group: record
-                        .group_id
-                        .as_deref()
-                        .and_then(|id| groups.get(id))
-                        .map(|name| (*name).to_owned()),
-                    quick_key: record.quick_key,
-                    bindings: Vec::new(),
-                    left: self.cached_pair_side_row(quickthorn_api::PairSide::Left, left),
-                    right: self.cached_pair_side_row(quickthorn_api::PairSide::Right, right),
-                })
-            })
-            .collect();
+        let (rows, pairs, outline, more) = if query.outline {
+            let sections =
+                self.outline_sections(query.source, &query.text, &ranked, &ranked_pairs, |id| {
+                    group_counts.get(id).map_or(0, |counts| counts.0)
+                });
+            let laid_out =
+                folder_outline::lay_out(sections, LAST_DIRECT_CLASS, query.offset, query.len);
+            let mut ranked: Vec<_> = ranked.into_iter().map(Some).collect();
+            let (mut rows, mut pairs, mut items) = (Vec::new(), Vec::new(), Vec::new());
+            for position in laid_out.page {
+                items.push(match position {
+                    Position::Heading(section) => FolderOutlineItem::Heading { section },
+                    Position::Entry(Entry::Folder(index)) => {
+                        let Some(found) = ranked.get_mut(index).and_then(Option::take) else {
+                            continue;
+                        };
+                        rows.push(emit_row(found));
+                        FolderOutlineItem::Folder {
+                            row: rows.len() as u32 - 1,
+                        }
+                    }
+                    Position::Entry(Entry::Pair(order)) => {
+                        let Some(found) = emit_pair(order) else {
+                            continue;
+                        };
+                        pairs.push(found);
+                        FolderOutlineItem::Pair {
+                            pair: pairs.len() as u32 - 1,
+                        }
+                    }
+                });
+            }
+            let more = query.offset.saturating_add(items.len() as u64) < laid_out.total;
+            let outline = quickthorn_api::FolderOutline {
+                total: laid_out.total,
+                initial: laid_out.initial,
+                sections: laid_out.sections,
+                items,
+            };
+            (rows, pairs, Some(outline), more)
+        } else {
+            let skip = usize::try_from(query.offset).unwrap_or(usize::MAX);
+            let take = query.len as usize;
+            let rows: Vec<_> = ranked
+                .into_iter()
+                .skip(skip)
+                .take(take)
+                .map(emit_row)
+                .collect();
+            let pairs = ranked_pairs
+                .into_iter()
+                .skip(skip)
+                .take(take)
+                .filter_map(|(_, order)| emit_pair(order))
+                .collect();
+            let more = query.offset.saturating_add(rows.len() as u64) < total;
+            (rows, pairs, None, more)
+        };
         let group_summaries = self
             .hotlist
             .groups()
@@ -1224,6 +1297,7 @@ impl Workspace {
                 pairs,
                 pairs_total,
                 groups: group_summaries,
+                outline,
                 mode: query.mode,
                 generation: query.generation,
                 path_input,
@@ -1232,7 +1306,7 @@ impl Workspace {
                 store_revision,
                 offset: query.offset,
                 total,
-                more: query.offset.saturating_add(rows.len() as u64) < total,
+                more,
                 rows,
                 text: query.text,
                 source: query.source,
@@ -1241,6 +1315,65 @@ impl Workspace {
             },
             resolved,
         ))
+    }
+
+    /// Which results belong under which heading, in saved or ranked order.
+    fn outline_sections(
+        &self,
+        source: FolderSearchSource,
+        text: &str,
+        ranked: &[RankedFolder],
+        pairs: &[(u8, usize)],
+        eligible: impl Fn(&str) -> u64,
+    ) -> Vec<Section> {
+        use quickthorn_api::FolderOutlineSectionKind as Kind;
+        let folders = ranked
+            .iter()
+            .enumerate()
+            .map(|(index, row)| (row.0, row.5, Entry::Folder(index)));
+        let pairs = pairs
+            .iter()
+            .map(|(class, order)| (*class, Some(*order), Entry::Pair(*order)));
+        if source != FolderSearchSource::Favorites {
+            let entries = folders.chain(pairs).map(|(class, _, entry)| (class, entry));
+            return vec![Section::new(Kind::Results, entries.collect())];
+        }
+        let (mut saved, mut elsewhere) = (Vec::new(), Vec::new());
+        for (class, order, entry) in folders.chain(pairs) {
+            match order {
+                Some(order) => saved.push((class, order, entry)),
+                None => elsewhere.push((class, entry)),
+            }
+        }
+        // Without text every class is equal, so this is saved order.
+        saved.sort_unstable_by_key(|(class, order, _)| (*class, *order));
+        if !text.trim().is_empty() {
+            let saved = saved.into_iter().map(|(class, _, entry)| (class, entry));
+            return vec![
+                Section::new(Kind::Matches, saved.collect()),
+                Section::new(Kind::Elsewhere, elsewhere),
+            ];
+        }
+        let mut ungrouped = Section::new(Kind::Ungrouped, Vec::new());
+        let mut grouped: HashMap<&str, Vec<(u8, Entry)>> = HashMap::new();
+        for (class, order, entry) in saved {
+            let group = self.hotlist.entries().get(order);
+            match group.and_then(|record| record.group_id.as_deref()) {
+                Some(id) => grouped.entry(id).or_default().push((class, entry)),
+                None => ungrouped.entries.push((class, entry)),
+            }
+        }
+        std::iter::once(ungrouped)
+            .chain(self.hotlist.groups().iter().map(|group| Section {
+                group: Some((group.id.clone(), group.name.clone())),
+                eligible: eligible(&group.id),
+                folded: self.favorite_state.folded.contains(&group.id),
+                ..Section::new(
+                    Kind::Group,
+                    grouped.remove(group.id.as_str()).unwrap_or_default(),
+                )
+            }))
+            .collect()
     }
 }
 
@@ -1263,6 +1396,11 @@ pub(super) fn validate_search_args(query: &FolderSearchArgs) -> Result<()> {
     {
         return Err(
             crate::favorites::invalid("source", "Destination search requires favorites").into(),
+        );
+    }
+    if query.mode == FolderSearchMode::Destination && query.outline {
+        return Err(
+            crate::favorites::invalid("outline", "Destination search has no outline").into(),
         );
     }
     Ok(())
@@ -1793,6 +1931,9 @@ fn direct_rank(fields: &[String], exact: &[String], text: &str, words: &[&str]) 
         Some(2)
     }
 }
+
+/// The last class [`direct_rank`] gives; [`loose_rank`] starts after it.
+const LAST_DIRECT_CLASS: u8 = 2;
 
 /// 3 when every word is a subsequence of some field starting at a word
 /// start, 4 when every word is only a subsequence somewhere.

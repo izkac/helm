@@ -18775,6 +18775,173 @@ expression: rendered
         }
       }
     },
+    "FolderOutline": {
+      "description": "One ordered list of headings, folders and pairs, with every section known even when its entries are on another page.",
+      "type": "object",
+      "required": [
+        "items",
+        "sections",
+        "total"
+      ],
+      "properties": {
+        "initial": {
+          "description": "Position to highlight first; none when nothing can be selected.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "items": {
+          "description": "The positions of this page, starting at the window's `offset`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FolderOutlineItem"
+          },
+          "maxItems": 200
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FolderOutlineSection"
+          },
+          "maxItems": 258
+        },
+        "total": {
+          "description": "Positions in the whole outline, before paging.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        }
+      }
+    },
+    "FolderOutlineItem": {
+      "description": "One position: an index into the outline's `sections`, or into this page's `rows` or `pairs`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "section"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "heading"
+              ]
+            },
+            "section": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "row"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "folder"
+              ]
+            },
+            "row": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "pair"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "pair"
+              ]
+            },
+            "pair": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "FolderOutlineSection": {
+      "description": "A run of entries. `group` and `elsewhere` sections start with a heading; the others have none.",
+      "type": "object",
+      "required": [
+        "count",
+        "eligible",
+        "folded",
+        "kind",
+        "offset"
+      ],
+      "properties": {
+        "count": {
+          "description": "Entries, not counting the heading. A folded group still reports them.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "eligible": {
+          "description": "Single-folder favorites Open group as tabs would consider.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "folded": {
+          "type": "boolean"
+        },
+        "id": {
+          "description": "Favorite group ID, for a `group` section.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/definitions/FolderOutlineSectionKind"
+        },
+        "name": {
+          "description": "Favorite group name, for a `group` section.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Position of the heading, or of the first entry without one.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        }
+      }
+    },
+    "FolderOutlineSectionKind": {
+      "type": "string",
+      "enum": [
+        "ungrouped",
+        "group",
+        "matches",
+        "elsewhere",
+        "results"
+      ]
+    },
     "FolderPickerBindings": {
       "type": "object",
       "required": [
@@ -19368,6 +19535,10 @@ expression: rendered
           "format": "uint64",
           "minimum": 0.0
         },
+        "outline": {
+          "description": "Ask for the grouped outline; `offset` and `len` then count its positions.",
+          "type": "boolean"
+        },
         "source": {
           "default": "all",
           "allOf": [
@@ -19731,6 +19902,17 @@ expression: rendered
           "type": "integer",
           "format": "uint64",
           "minimum": 0.0
+        },
+        "outline": {
+          "description": "Present only when the request asked for it. `rows` and `pairs` then hold exactly the results this page's positions point at.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/FolderOutline"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "pairs": {
           "description": "Matching pair records in rank order, paged by the same `offset` and `len` as `rows` but never merged into them.",

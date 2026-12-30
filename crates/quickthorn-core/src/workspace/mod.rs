@@ -127,6 +127,7 @@ mod tree_follow;
 mod user_commands;
 pub use folder_navigation::{project_folder_open_args, ProjectPlaceActivation, ProjectPlaceProbe};
 pub use tree_commands::FolderTreeLayout;
+mod folder_outline;
 mod folder_remotes;
 mod folders;
 mod recent_store;

@@ -899,6 +899,7 @@ impl App {
             offset: 0,
             len: 20,
             expected_revision: None,
+            outline: false,
         };
         let reply = if text.trim().is_empty() {
             None
@@ -983,6 +984,7 @@ impl App {
                             offset: 0,
                             len: 20,
                             expected_revision: None,
+                            outline: false,
                         },
                         revision: window.revision.clone(),
                     },

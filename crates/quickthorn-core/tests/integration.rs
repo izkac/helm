@@ -82,6 +82,7 @@ mod favorites_interchange_quickthorn;
 mod favorites_interchange_regressions;
 mod favorites_interchange_tc;
 mod favorites_interchange_tc_encoding;
+mod favorites_outline;
 mod favorites_quick_access_binding;
 mod favorites_regressions;
 mod favorites_remote;

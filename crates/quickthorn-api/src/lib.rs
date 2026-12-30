@@ -132,6 +132,16 @@
 //! Meta chord. After downgrading, recover by removing the affected overrides
 //! from the user keymap file while the application is closed.
 //!
+//! # Folder outline compatibility (favorites-only-picker)
+//!
+//! `FolderSearchArgs::outline` asks folder search for one ordered list of
+//! headings, folders and pairs. It defaults to off and is omitted when off;
+//! such a request, and its reply, keep their earlier bytes and meaning. With
+//! it on, `offset` and `len` count outline positions, `rows` and `pairs` hold
+//! only what this page's positions point at, and `more` is about positions.
+//! `total` and `pairs_total` still count matching folders and pairs. Folding a
+//! group changes the revision of an outline reply only.
+//!
 //! # Favorite places compatibility (favorite-places)
 //!
 //! Pairs, per-target view presets, group tabs and Undo open extend frontend
@@ -666,7 +676,8 @@ pub use favorites::{
     FolderCompletionRow, FolderCompletionWindow, FolderConnectionObservation,
     FolderDestinationArgs, FolderDestinationAvailability, FolderDestinationInput,
     FolderDestinationResolution, FolderEntryObservation, FolderExistingTab, FolderFavoriteDraft,
-    FolderOpenArgs, FolderOpenContext, FolderOpenMode, FolderOpenResult, FolderPickerBindings,
+    FolderOpenArgs, FolderOpenContext, FolderOpenMode, FolderOpenResult, FolderOutline,
+    FolderOutlineItem, FolderOutlineSection, FolderOutlineSectionKind, FolderPickerBindings,
     FolderQuickMenu, FolderQuickMenuRow, FolderQuickMenuSection, FolderRemoteDraft,
     FolderResolveArgs, FolderSearchArgs, FolderSearchMode, FolderSearchRow, FolderSearchSource,
     FolderSearchWindow, FolderTransferDestination, FolderWorkStatus, HotlistAddArgs,
@@ -679,9 +690,9 @@ pub use favorites::{
     FavoritePairSideRow, FavoritePairSides, FavoritePlace, FavoritePlaceTarget, FavoriteRecordKind,
     FavoriteSortDirection, FavoriteSortKey, FavoriteViewPreset, FavoriteViewSort,
     FolderSearchPairRow, GroupEntryOutcome, GroupNothingOpened, GroupOpenResult, GroupOpenStatus,
-    HotlistOpenGroupArgs, PairOpenMode, PairOpenResult, PairSide, PairSideOutcome,
-    PlaceAvailability, PlaceCommandState, PlaceOpenOutcome, PlaceSkipReason, PlaceUnavailable,
-    UndoOpenResult, UndoOpenTab, UndoOpenTabOutcome, PLACE_GROUP_TAB_LIMIT,
+    HotlistFoldGroupsArgs, HotlistOpenGroupArgs, PairOpenMode, PairOpenResult, PairSide,
+    PairSideOutcome, PlaceAvailability, PlaceCommandState, PlaceOpenOutcome, PlaceSkipReason,
+    PlaceUnavailable, UndoOpenResult, UndoOpenTab, UndoOpenTabOutcome, PLACE_GROUP_TAB_LIMIT,
 };
 pub use folder_tree::*;
 pub use routes::{NetworkRouteView, PaneRoute, RemoteRouteIdentity, UnavailableCause};
@@ -12756,6 +12767,24 @@ mod tests {
                     eligible: 1,
                     pairs: 1,
                 }],
+                outline: Some(FolderOutline {
+                    total: 3,
+                    initial: Some(1),
+                    sections: vec![FolderOutlineSection {
+                        kind: FolderOutlineSectionKind::Group,
+                        id: Some("group-work".into()),
+                        name: Some("Work".into()),
+                        offset: 0,
+                        count: 2,
+                        eligible: 1,
+                        folded: false,
+                    }],
+                    items: vec![
+                        FolderOutlineItem::Heading { section: 0 },
+                        FolderOutlineItem::Folder { row: 0 },
+                        FolderOutlineItem::Pair { pair: 0 },
+                    ],
+                }),
             }),
             command: Command::Execute {
                 binding_chord: Some("Ctrl+K,S".into()),

@@ -1647,6 +1647,7 @@ fn favorites_6_6_source_filters_follow_saved_order_not_a_terminal_sort() {
             expected_revision: None,
             mode: quickthorn_api::FolderSearchMode::Browse,
             generation: 0,
+            outline: false,
         },
     );
     assert_eq!(

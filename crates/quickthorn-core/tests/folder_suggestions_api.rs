@@ -329,6 +329,7 @@ fn folder_rows(
                 offset: 0,
                 len: 50,
                 expected_revision: None,
+                outline: false,
             },
         },
     )
