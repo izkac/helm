@@ -807,6 +807,21 @@ fn linux_gvfs_fuse_roots_from_proc_mounts(contents: &str) -> Vec<PathBuf> {
     roots
 }
 
+/// Whether `folder` is on a share that GVfs mounted. Reads only the mount table,
+/// so a share that stopped answering cannot block the caller.
+#[cfg(target_os = "linux")]
+pub(crate) fn is_on_gvfs_share(folder: &Path) -> bool {
+    std::fs::read_to_string("/proc/mounts").is_ok_and(|mounts| is_on_gvfs_share_in(&mounts, folder))
+}
+
+/// The GVfs folder itself only lists the shares, one folder for each.
+#[cfg(any(target_os = "linux", test))]
+fn is_on_gvfs_share_in(mounts: &str, folder: &Path) -> bool {
+    linux_gvfs_fuse_roots_from_proc_mounts(mounts)
+        .iter()
+        .any(|root| folder != root && folder.starts_with(root))
+}
+
 /// Unescape `/proc/mounts` octal sequences (`\040` → space, `\011` → tab, …).
 #[cfg(any(target_os = "linux", test))]
 fn unescape_proc_mounts_field(raw: &str) -> String {
@@ -2551,6 +2566,25 @@ gvfsd-fuse /run/user/1000/gvfs fuse.gvfsd-fuse rw,nosuid,nodev,relatime 0 0
         );
         let gvfs_roots = linux_gvfs_fuse_roots_from_proc_mounts(fixture);
         assert_eq!(gvfs_roots, vec![PathBuf::from("/run/user/1000/gvfs")]);
+    }
+
+    #[test]
+    fn only_folders_on_a_gvfs_share_have_no_trash() {
+        let fixture = "\
+/dev/sda1 / ext4 rw,relatime 0 0
+nas:/export /mnt/nas nfs rw 0 0
+gvfsd-fuse /run/user/1000/gvfs fuse.gvfsd-fuse rw,nosuid,nodev,relatime 0 0
+";
+        let on_share = |folder: &str| is_on_gvfs_share_in(fixture, Path::new(folder));
+        assert!(on_share(
+            "/run/user/1000/gvfs/smb-share:server=nas.local,share=media"
+        ));
+        assert!(on_share("/run/user/1000/gvfs/sftp:host=nas.local/home/me"));
+        assert!(!on_share("/run/user/1000/gvfs"));
+        assert!(!on_share("/run/user/1000/gvfs-other/a"));
+        assert!(!on_share("/home/me"));
+        // A share the system mounted itself can hold a trash folder.
+        assert!(!on_share("/mnt/nas/media"));
     }
 
     #[test]

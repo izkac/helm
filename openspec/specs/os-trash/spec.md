@@ -152,6 +152,12 @@ refusal's reason SHALL state that those targets cannot go to the OS trash and
 would be permanently deleted, naming them. Turning the confirm-trash setting
 off SHALL NOT disable this refusal.
 
+The same refusal SHALL cover targets that resolve an OS path in a place the
+platform trash port reports as having no trash, such as a network share the
+Linux desktop mounted (GVfs). Once confirmed, `file.trash` SHALL submit a
+permanent delete job for those targets and a trash job for the others. A trash
+job itself SHALL still never delete a target whose OS path resolved.
+
 The policy lives in core, like the permanent-delete confirmation: one
 guarantee, one implementation, honoured by every frontend.
 
@@ -166,6 +172,21 @@ guarantee, one implementation, honoured by every frontend.
 
 - **WHEN** `file.trash` is dispatched carrying explicit confirmation
 - **THEN** the target is trashed through the same queued job path as before
+
+#### Scenario: A network share without a trash
+
+- **WHEN** `file.trash` is dispatched without confirmation over a file on a
+  GVfs share, with the confirm-trash setting off
+- **THEN** it is refused, and the reason says the file would be permanently
+  deleted
+- **AND WHEN** the call is repeated with confirmation
+- **THEN** a delete job removes the file
+
+#### Scenario: Targets with and without a trash together
+
+- **WHEN** a confirmed `file.trash` names a local file and a file on a GVfs share
+- **THEN** the local file goes to the OS trash and only the file on the share is
+  permanently deleted
 
 #### Scenario: Disabling the setting restores unprompted trash for OS paths
 

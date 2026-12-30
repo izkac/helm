@@ -1691,8 +1691,9 @@ cancels. Tab still reaches the target list, where Up/Down scroll long contents.
 Both delete confirmations can be turned off independently in Settings → General
 ("Ask before sending to the trash" / "Ask before a permanent (non-trash)
 delete"). One case always asks regardless of that setting: an item the OS
-trash cannot take at all — an archive member, most remote paths — is
-permanently deleted instead when you confirm, and the prompt says so.
+trash cannot take at all — an archive member, most remote paths, a network share
+opened through the Linux desktop — is permanently deleted instead when you
+confirm, and the prompt says so.
 
 On desktop, drag a rendered file or directory row to the opposite pane's current
 directory. Normal and Ctrl-modified drops copy; Shift-modified drops move, and

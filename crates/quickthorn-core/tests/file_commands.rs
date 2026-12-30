@@ -1664,6 +1664,79 @@ fn confirm_trash_setting_off_lets_unconfirmed_trash_proceed_for_os_path_targets(
     );
 }
 
+/// A file on a network share could not be deleted with F8: the job failed with
+/// "cannot trash ...: /run/user/1000/gvfs/.Trash-1000: No such file or directory",
+/// after a prompt that promised the trash. Such a place has an OS path but no
+/// trash, so the prompt must say "permanently", whatever the setting, and the
+/// confirmed command must delete.
+#[test]
+fn trash_on_a_place_without_a_trash_asks_for_and_does_a_permanent_delete() {
+    let mut panel = LocalTrashPanel::open();
+    panel.set_safety(true, false);
+    let share = panel.os_path("/left");
+    panel.trash.set_no_trash_in(&share);
+    panel.select("*.txt");
+
+    let err = panel
+        .exec("file.trash", Value::Null)
+        .expect_err("a permanent delete must always ask first");
+    assert_eq!(err.kind, ApiErrorKind::ConfirmationRequired);
+    assert!(
+        err.reason.contains("/left/beta.txt") && err.reason.contains("permanently deleted"),
+        "got: {}",
+        err.reason
+    );
+    assert!(panel.jobs().is_empty());
+    assert!(share.join("beta.txt").exists());
+
+    panel
+        .exec("file.trash", json!({ "confirmed": true }))
+        .expect("confirmed");
+    panel.one_completed_job("delete");
+    assert_eq!(panel.names_in("/left"), set(&["gamma.log"]));
+    assert!(panel.trash.moved_paths().is_empty());
+}
+
+/// Search results can hold files from both kinds of place. Only those without a
+/// trash are named as permanent, and the others still go to the trash.
+#[test]
+fn trash_over_mixed_places_deletes_only_what_has_no_trash() {
+    let mut panel = LocalTrashPanel::open();
+    let share = panel.os_path("/right");
+    panel.trash.set_no_trash_in(&share);
+    let local = panel.os_path("/left/alpha.txt");
+    panel
+        .exec(
+            "find.start",
+            json!({ "name": "*lta.dat;alpha*", "root": "/" }),
+        )
+        .expect("find");
+    until("find", || {
+        panel.ws.find_session().expect("find").is_complete()
+    });
+    panel
+        .exec("find.feed_to_listbox", Value::Null)
+        .expect("feed");
+    panel.select("*");
+
+    let err = panel
+        .exec("file.trash", Value::Null)
+        .expect_err("must ask first");
+    assert!(
+        err.reason.contains("/right/delta.dat") && !err.reason.contains("alpha.txt"),
+        "got: {}",
+        err.reason
+    );
+    panel
+        .exec("file.trash", json!({ "confirmed": true }))
+        .expect("confirmed");
+    let mut verbs: Vec<_> = panel.settle().into_iter().map(|job| job.verb).collect();
+    verbs.sort();
+    assert_eq!(verbs, ["delete", "trash"]);
+    assert_eq!(panel.trash.moved_paths(), vec![local]);
+    assert!(!share.join("delta.dat").exists());
+}
+
 /// os-trash spec MODIFIED scenario: "Trash confirmation is governed
 /// separately" — `file.trash` with `confirm_permanent_delete` ON but
 /// `confirm_trash` OFF, over OS-path targets, proceeds unprompted. Replaces

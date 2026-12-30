@@ -81,6 +81,15 @@ pub(super) fn linux_trash_many(paths: &[PathBuf]) -> Vec<Result<TrashMoveOutcome
         .iter()
         .map(|path| {
             let original_path = resolve_native_original_path(path)?;
+            if original_path
+                .parent()
+                .is_some_and(crate::drives::is_on_gvfs_share)
+            {
+                return Err(TrashError::Unsupported {
+                    path: path.display().to_string(),
+                    reason: "this network share has no trash".to_string(),
+                });
+            }
             let held_entry = hold_linux_entry(&original_path);
             Ok((original_path, held_entry))
         })

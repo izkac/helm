@@ -273,18 +273,17 @@ export interface ConfirmDeleteWording {
   danger: boolean;
 }
 
-/**
- * `file.trash` vs `file.delete_permanent` wording — keyed on `commandId`
- * alone, never on `target` or `reason`, which name what would be acted on and
- * why core refused, not which command this is.
- *
- * `file.trash` must never claim permanence: it sends the chosen paths to the
- * OS trash by default. Core's fallback for a target the trash cannot take
- * (ADR-0029) still deletes that one target permanently, but that nuance is
- * `reason`'s to state ({@link confirmDeleteReasonText}) — this heading
- * describes the command, not any one target's outcome.
- */
+/** Core's reason when some chosen items sit where there is no Trash, such as a
+ *  network share (`ConfirmationSubject::TrashPermanentFallback`, ADR-0029).
+ *  Matched on its end: the item names before it can contain anything. */
+const NO_TRASH_REFUSAL = /cannot go to the OS trash and would be permanently deleted; confirmation is required$/;
+
+function isNoTrashConfirmation(commandId: string, reason?: string): boolean {
+  return commandId === "file.trash" && typeof reason === "string" && NO_TRASH_REFUSAL.test(reason);
+}
+
 function isTrashPurgeConfirmation(commandId: string, reason?: string): boolean {
+  if (isNoTrashConfirmation(commandId, reason)) return false;
   return (
     commandId === "trash.purge" ||
     ((commandId === "file.delete_permanent" || commandId === "file.trash") &&
@@ -293,6 +292,12 @@ function isTrashPurgeConfirmation(commandId: string, reason?: string): boolean {
   );
 }
 
+/**
+ * The wording for the command being confirmed. An ordinary `file.trash` never
+ * claims permanence, because it is recoverable. `reason` changes the wording
+ * only where core says the outcome differs: a purge from inside Trash, or
+ * items that have no Trash to go to.
+ */
 export function confirmDeleteWording(commandId: string, reason?: string): ConfirmDeleteWording {
   if (commandId === "trash.empty") {
     return {
@@ -312,6 +317,17 @@ export function confirmDeleteWording(commandId: string, reason?: string): Confir
       warning: "Press Enter to permanently delete the chosen items from Trash. This cannot be undone.",
       hint: "Enter deletes permanently · Left/Right chooses · Esc cancels",
       acceptLabel: "Delete permanently",
+      danger: true,
+    };
+  }
+  if (isNoTrashConfirmation(commandId, reason)) {
+    return {
+      title: "Delete permanently?",
+      badge: "Permanent · No Trash here",
+      warning:
+        "Press Enter to permanently delete the items named below as unable to go to Trash. This cannot be undone; any other selected items go to Trash.",
+      hint: "Enter deletes · Left/Right chooses · Esc cancels",
+      acceptLabel: "Delete",
       danger: true,
     };
   }
@@ -337,11 +353,15 @@ export function confirmDeleteWording(commandId: string, reason?: string): Confir
 
 /**
  * Whether the prompt offers "Delete permanently" beside its own accept — on
- * every recoverable `file.trash` prompt (not when `file.trash` inside Trash
- * is already confirming a permanent purge).
+ * every recoverable `file.trash` prompt (not when `file.trash` is already
+ * confirming a permanent delete, inside Trash or where there is no Trash).
  */
 export function offersPermanentDelete(commandId: string, reason?: string): boolean {
-  return commandId === "file.trash" && !isTrashPurgeConfirmation(commandId, reason);
+  return (
+    commandId === "file.trash" &&
+    !isNoTrashConfirmation(commandId, reason) &&
+    !isTrashPurgeConfirmation(commandId, reason)
+  );
 }
 
 /** The part of `HTMLDialogElement` the prompt drives — structural, so this
@@ -520,7 +540,7 @@ export class ConfirmDeleteGate {
    * no-op on any other prompt.
    */
   async acceptPermanent(): Promise<void> {
-    if (this.#open === null || !offersPermanentDelete(this.#open.commandId)) return;
+    if (this.#open === null || !offersPermanentDelete(this.#open.commandId, this.#open.reason)) return;
     await this.#acceptAs(() => "file.delete_permanent");
   }
 

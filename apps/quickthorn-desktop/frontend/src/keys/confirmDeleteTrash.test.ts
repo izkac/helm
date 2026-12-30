@@ -7,6 +7,7 @@ import {
   ConfirmDeleteGate,
   confirmDeleteReasonText,
   confirmDeleteWording,
+  offersPermanentDelete,
   confirmableDeleteCommand,
   confirmationRequiredReason,
   type ConfirmDeleteRequest,
@@ -125,6 +126,24 @@ describe("wording is keyed on the command id", () => {
     expect(wording.warning.toLowerCase()).not.toContain("cannot be undone");
     expect(wording.warning.toLowerCase()).not.toContain("permanent");
     expect(wording.danger).toBe(false);
+  });
+
+  // A network share has no Trash: core names such items in its reason, and the
+  // dialog must not promise "Recoverable" above it. The wording covers a mixed
+  // selection too, so it speaks of the items the reason names.
+  it.each([
+    "`/share/a.txt` cannot go to the OS trash and would be permanently deleted; confirmation is required",
+    "`/share/Trash/a.txt` cannot go to the OS trash and would be permanently deleted; confirmation is required",
+  ])("file.trash says the delete is permanent where there is no Trash: %s", (reason) => {
+    const wording = confirmDeleteWording("file.trash", reason);
+    expect(wording.title).toBe("Delete permanently?");
+    expect(wording.badge).toBe("Permanent · No Trash here");
+    expect(wording.warning).toContain("cannot be undone");
+    expect(wording.warning).toContain("any other selected items go to Trash");
+    expect(wording.acceptLabel).toBe("Delete");
+    expect(wording.danger).toBe(true);
+    expect(confirmDeleteReasonText("file.trash", reason)).toBe(reason);
+    expect(offersPermanentDelete("file.trash", reason)).toBe(false);
   });
 
   it("file.delete_permanent makes Enter -> permanent delete unmistakable", () => {
