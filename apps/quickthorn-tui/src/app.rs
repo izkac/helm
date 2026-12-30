@@ -14955,8 +14955,8 @@ fn pane_tab_strip(pane: &PaneRender, cells: usize) -> String {
                     owned_label = format!("{requested_ref}@{short_oid}");
                     owned_label.as_str()
                 }
-                _ => tab.path.as_ref().map_or_else(
-                    || match &tab.route {
+                _ => tab.path.as_ref().map_or(
+                    match &tab.route {
                         quickthorn_api::PaneRoute::Server { host, .. } => host.as_str(),
                         quickthorn_api::PaneRoute::Unavailable { .. } => "Unavailable",
                         _ => "Network",

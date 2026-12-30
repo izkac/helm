@@ -976,6 +976,7 @@ impl FindSession {
     }
 
     #[cfg(test)]
+    #[cfg_attr(not(windows), allow(dead_code))]
     #[allow(clippy::too_many_arguments)]
     fn start_with_local_fast_test(
         provider: Arc<dyn VfsProvider + Send + Sync>,
@@ -1623,6 +1624,7 @@ impl FindSession {
 
     /// Block until every worker thread has exited or `timeout` elapses.
     #[cfg(test)]
+    #[cfg_attr(not(windows), allow(dead_code))]
     fn wait_workers_stopped(&self, timeout: Duration) -> bool {
         let deadline = Instant::now() + timeout;
         let mut walk = lock_or_recover(&self.shared.walk);
@@ -1646,6 +1648,7 @@ impl FindSession {
 
     /// Number of unpublished `(dirs, scans, outcomes)` retained in `Walk`.
     #[cfg(test)]
+    #[cfg_attr(not(windows), allow(dead_code))]
     fn unpublished_work_counts(&self) -> (usize, usize, usize) {
         let walk = lock_or_recover(&self.shared.walk);
         (walk.dirs.len(), walk.scans.len(), walk.outcomes.len())
@@ -2916,6 +2919,8 @@ fn try_list_dir_local(
         _ => LocalDirHandle::open(&os_dir, task.depth > 0).ok()??,
     };
     // Release the parent directory handle as soon as this directory is open.
+    // The handle is only real on Windows; elsewhere Clippy calls this drop pointless.
+    #[allow(clippy::drop_non_drop)]
     drop(parent_handle);
     drop(rel_wide);
 
@@ -3872,6 +3877,8 @@ fn scan_file(
             }
             let opened = parent.open_sequential_disk_file(&name_wide);
             // Release parent folder handle immediately after NtOpenFile.
+            // The handle is only real on Windows; elsewhere Clippy calls this drop pointless.
+            #[allow(clippy::drop_non_drop)]
             drop(parent);
             opened
         }

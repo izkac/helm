@@ -2207,12 +2207,7 @@ fn marker_matches_actual_pair(
     let Some((tag, _digest)) = suffix.split_once('.') else {
         return false;
     };
-    if backup_basename(tag, destination_segments[destination_segments.len() - 1])
-        != logical_basename
-    {
-        return false;
-    }
-    true
+    backup_basename(tag, destination_segments[destination_segments.len() - 1]) == logical_basename
 }
 
 struct MarkerRecord<'a> {

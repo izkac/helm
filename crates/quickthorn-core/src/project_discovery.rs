@@ -372,6 +372,8 @@ fn refused(folder: &VPath, file: &VPath, message: &str) -> ProjectDiscovery {
     }
 }
 
+// Clippy only sees one platform's half of this.
+#[allow(clippy::needless_bool)]
 pub(crate) fn excluded_root(path: &VPath) -> bool {
     if path.segments().is_empty() {
         return true;

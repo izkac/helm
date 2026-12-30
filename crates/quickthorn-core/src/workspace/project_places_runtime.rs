@@ -842,11 +842,10 @@ fn invalidate_watch(shared: &Shared, path: &VPath) {
     let refreshes = {
         let state = lock(&shared.inner);
         let mut queued = Vec::new();
-        for index in 0..PANES {
-            if !uses_folder(&state.panes[index].folder, &changed) {
+        for (index, pane) in state.panes.iter().enumerate() {
+            if !uses_folder(&pane.folder, &changed) {
                 continue;
             }
-            let pane = &state.panes[index];
             queued.push((
                 side_of(index),
                 pane.folder.clone(),

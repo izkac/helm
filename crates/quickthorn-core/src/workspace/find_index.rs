@@ -197,8 +197,8 @@ impl Workspace {
     }
 
     fn probe_index(&self) -> IndexProbe {
-        self.find_index.backend.as_ref().map_or_else(
-            || IndexProbe {
+        self.find_index.backend.as_ref().map_or(
+            IndexProbe {
                 backend: None,
                 version: None,
                 availability: Availability::Unavailable {

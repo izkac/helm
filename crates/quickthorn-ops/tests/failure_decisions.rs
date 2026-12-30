@@ -76,7 +76,7 @@ impl VfsProvider for TransientRead {
         if path == &vp("/tree/x")
             && self
                 .list_failures
-                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, fails)
+                .try_update(Ordering::SeqCst, Ordering::SeqCst, fails)
                 .is_ok()
         {
             return Err(VfsError::Other {

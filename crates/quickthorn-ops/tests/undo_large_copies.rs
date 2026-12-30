@@ -307,7 +307,7 @@ fn every_copy_over_the_same_files_can_be_undone_in_turn() {
     for (name, group) in [(&names[2], 2..3), (&names[3], 0..4)] {
         for last_moves in [false, true] {
             let Some(disk) = Disk::new() else { return };
-            for byte in [b'1', b'2', b'3'] {
+            for byte in *b"123" {
                 write_all(&disk, byte);
                 if byte == b'3' && last_moves {
                     disk.run(JobRequest::Move {
@@ -321,7 +321,7 @@ fn every_copy_over_the_same_files_can_be_undone_in_turn() {
                     disk.copy(&names[group.clone()]);
                 }
             }
-            for byte in [b'2', b'1'] {
+            for byte in *b"21" {
                 disk.undo();
                 let file = match name.as_str() {
                     "folder" => disk.at("to/folder/200000.bin"),

@@ -10,6 +10,7 @@
 //! Only the extension is used. The file the icon depicts is never touched, and
 //! icon resources are read from local drives only.
 
+#[cfg(target_os = "windows")]
 use super::IconSize;
 
 /// Split a `DefaultIcon` value (`"C:\App\app.exe",-3`) into path and index.

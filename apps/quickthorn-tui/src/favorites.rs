@@ -153,52 +153,6 @@ impl Selected {
     }
 }
 
-#[cfg(test)]
-mod scoped_binding_tests {
-    use super::*;
-
-    #[test]
-    fn picker_hints_use_supplied_transfer_and_navigation_bindings() {
-        let context = serde_json::from_value(serde_json::json!({
-            "source":{"pane":"left","tab":1,"route_generation":0},
-            "other":{"pane":"right","tab":2,"route_generation":0}
-        }))
-        .expect("context");
-        let mut picker = FavoritesPicker::new(context, 5);
-        let bindings = quickthorn_api::FolderPickerBindings {
-            copy_here: Some("Ctrl+K, Ctrl+C".into()),
-            move_here: None,
-            new_tab: "Ctrl+T".into(),
-            ..Default::default()
-        };
-        picker.apply_search(FolderSearchWindow {
-            project: None,
-            entry: None,
-            mode: quickthorn_api::FolderSearchMode::Browse,
-            generation: 0,
-            path_input: false,
-            bindings,
-            revision: "test".into(),
-            store_revision: "test".into(),
-            offset: 0,
-            total: 0,
-            rows: vec![],
-            diagnostic: None,
-            more: false,
-            text: String::new(),
-            source: FolderSearchSource::All,
-            quick_keys: vec![],
-            pairs: vec![],
-            pairs_total: 0,
-            groups: vec![],
-        });
-        let hint = picker.lines(10).pop().expect("hints");
-        assert!(hint.contains("Ctrl+K, Ctrl+C Copy here"), "{hint}");
-        assert!(hint.contains("Ctrl+T New"), "{hint}");
-        assert!(!hint.contains("F6"), "{hint}");
-    }
-}
-
 pub(crate) fn favorites_query_len(height: u16) -> u32 {
     if height < 6 {
         return 0;
@@ -2684,4 +2638,50 @@ fn wrap_marked(marker: &str, text: &str, cells: usize) -> Vec<StyledLine> {
             styled(format!("{prefix}{part}"), LineKind::Plain)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod scoped_binding_tests {
+    use super::*;
+
+    #[test]
+    fn picker_hints_use_supplied_transfer_and_navigation_bindings() {
+        let context = serde_json::from_value(serde_json::json!({
+            "source":{"pane":"left","tab":1,"route_generation":0},
+            "other":{"pane":"right","tab":2,"route_generation":0}
+        }))
+        .expect("context");
+        let mut picker = FavoritesPicker::new(context, 5);
+        let bindings = quickthorn_api::FolderPickerBindings {
+            copy_here: Some("Ctrl+K, Ctrl+C".into()),
+            move_here: None,
+            new_tab: "Ctrl+T".into(),
+            ..Default::default()
+        };
+        picker.apply_search(FolderSearchWindow {
+            project: None,
+            entry: None,
+            mode: quickthorn_api::FolderSearchMode::Browse,
+            generation: 0,
+            path_input: false,
+            bindings,
+            revision: "test".into(),
+            store_revision: "test".into(),
+            offset: 0,
+            total: 0,
+            rows: vec![],
+            diagnostic: None,
+            more: false,
+            text: String::new(),
+            source: FolderSearchSource::All,
+            quick_keys: vec![],
+            pairs: vec![],
+            pairs_total: 0,
+            groups: vec![],
+        });
+        let hint = picker.lines(10).pop().expect("hints");
+        assert!(hint.contains("Ctrl+K, Ctrl+C Copy here"), "{hint}");
+        assert!(hint.contains("Ctrl+T New"), "{hint}");
+        assert!(!hint.contains("F6"), "{hint}");
+    }
 }

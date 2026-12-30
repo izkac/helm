@@ -31,300 +31,6 @@ use quickthorn_api::{
 };
 use quickthorn_vfs::{VPath, VfsName, VfsProvider};
 
-#[cfg(test)]
-mod pending_cut_identity_tests {
-    use super::*;
-    use quickthorn_testkit::FakeVfs;
-    use quickthorn_vfs::{DeleteMode, MountTable, RenameOptions, WatchEvent, WatchEventKind};
-    use std::sync::Arc;
-    use std::time::{Duration, Instant};
-
-    fn vp(path: &str) -> VPath {
-        VPath::parse(path).expect("fixture path")
-    }
-
-    fn until(mut ready: impl FnMut() -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while !ready() {
-            assert!(Instant::now() < deadline, "watch update did not arrive");
-            std::thread::sleep(Duration::from_millis(2));
-        }
-    }
-
-    fn replaced_cut(replacement: &str) -> (Workspace, TabId, FileExport) {
-        let vfs = Arc::new(
-            FakeVfs::builder()
-                .dir("/src")
-                .dir("/dst")
-                .file("/src/a", 7)
-                .file("/src/keep", 7)
-                .file("/donor", 7)
-                .build(),
-        );
-        let script = vfs.watch_script(&vp("/src"));
-        let mut mounts = MountTable::new();
-        mounts.mount(vp("/"), vfs.clone());
-        let mut ws = Workspace::new(mounts, vp("/src"), vp("/dst")).expect("workspace");
-        let tab = ws.column(PaneSide::Left).active().id();
-        until(|| {
-            ws.find_tab(tab)
-                .expect("tab")
-                .file()
-                .expect("file fixture")
-                .query_window(0, 10)
-                .total
-                == 2
-        });
-        let before = ws
-            .find_tab(tab)
-            .expect("tab")
-            .file()
-            .expect("file fixture")
-            .query_window(0, 10);
-        let (old_ids, epoch) = ws
-            .find_tab(tab)
-            .expect("tab")
-            .file()
-            .expect("file fixture")
-            .session()
-            .resolve_basenames(&["a"]);
-        let export = FileExport {
-            cut_offer: None,
-            source_id: before.source_id,
-            pane: PaneSide::Left,
-            tab,
-            generation: before.generation,
-            directory: "/src".into(),
-            entries: ["a", "keep"]
-                .into_iter()
-                .map(|name| FileExportEntry {
-                    name: name.into(),
-                    path: format!("/src/{name}").into(),
-                    os_path: None,
-                })
-                .collect(),
-        };
-        ws.stage_pending_cut(&export);
-        assert!(ws
-            .query_list_window(tab, 0, 10)
-            .expect("window")
-            .rows
-            .iter()
-            .filter(|row| !row.is_parent)
-            .all(|row| row.pending_cut));
-        vfs.delete(&vp("/src/a"), DeleteMode::Single)
-            .expect("remove source");
-        script.emit(WatchEvent {
-            path: vp("/src/a"),
-            kind: WatchEventKind::Deleted,
-        });
-        until(|| {
-            ws.find_tab(tab)
-                .expect("tab")
-                .file()
-                .expect("file fixture")
-                .query_window(0, 10)
-                .total
-                == 1
-        });
-        let destination = format!("/src/{replacement}");
-        vfs.rename(&vp("/donor"), &vp(&destination), RenameOptions::default())
-            .expect("replacement");
-        script.emit(WatchEvent {
-            path: vp(&destination),
-            kind: WatchEventKind::Created,
-        });
-        until(|| {
-            ws.find_tab(tab)
-                .expect("tab")
-                .file()
-                .expect("file fixture")
-                .query_window(0, 10)
-                .total
-                == 2
-        });
-        let (new_ids, new_epoch) = ws
-            .find_tab(tab)
-            .expect("tab")
-            .file()
-            .expect("file fixture")
-            .session()
-            .resolve_basenames(&[replacement]);
-        assert_eq!(
-            old_ids == new_ids,
-            replacement == "a",
-            "only the same name takes the staged slot back"
-        );
-        assert_eq!(
-            epoch, new_epoch,
-            "fixture must stay in the same enumeration"
-        );
-        if replacement == "a" {
-            // The recycled slot holds a row whose user-visible metadata is
-            // byte-for-byte the one that was there before, so nothing a
-            // frontend can see distinguishes them — which is exactly why
-            // identity has to come from elsewhere. `entry_token` IS that
-            // "elsewhere": it is the identity evidence the row carries, so the
-            // two rows are compared with it stripped (proving the rest is
-            // identical) and then its difference is asserted on its own (the
-            // proof the fix depends on).
-            let after = ws
-                .find_tab(tab)
-                .expect("tab")
-                .file()
-                .expect("file fixture")
-                .query_window(0, 10);
-            let strip = |mut rows: Vec<quickthorn_api::Row>| {
-                for row in rows.iter_mut() {
-                    row.entry_token = None;
-                }
-                rows
-            };
-            assert_eq!(
-                strip(before.rows.clone()),
-                strip(after.rows.clone()),
-                "identical row metadata cannot prove identity"
-            );
-            let content_token = |rows: &[quickthorn_api::Row]| {
-                rows.iter()
-                    .find(|row| !row.is_parent)
-                    .expect("content row")
-                    .entry_token
-                    .clone()
-            };
-            assert!(
-                content_token(&before.rows).is_some() && content_token(&after.rows).is_some(),
-                "a content row must carry an object token"
-            );
-            assert_ne!(
-                content_token(&before.rows),
-                content_token(&after.rows),
-                "the replacement object must not carry the captured object's token"
-            );
-        }
-        (ws, tab, export)
-    }
-
-    #[test]
-    fn pending_cut_staging_rejects_an_export_from_before_a_replacement() {
-        let (mut ws, tab, export) = replaced_cut("a");
-        ws.stage_pending_cut(&export);
-        assert!(
-            ws.query_list_window(tab, 0, 10)
-                .expect("window")
-                .rows
-                .iter()
-                .all(|row| !row.pending_cut),
-            "an old export cannot acquire fresh identity for replacement rows"
-        );
-    }
-
-    #[test]
-    fn takeover_during_native_publication_clears_only_its_pending_cut() {
-        let (mut ws, tab, _) = replaced_cut("a");
-        let offer = ws.clipboard_offer().expect("staged Cut");
-        let result = quickthorn_platform::clipboard::Publication::verified(
-            "published-by-quickthorn",
-            10,
-            Some("foreign-owner"),
-            10,
-        );
-        assert!(
-            result.is_err(),
-            "a failed publication must never bind the foreign owner"
-        );
-        let registry = crate::build_registry().expect("registry");
-        crate::handle_command(
-            &mut ws,
-            &registry,
-            quickthorn_api::Command::Execute {
-                binding_chord: None,
-                id: "file.clipboard_offer_lost".into(),
-                args: serde_json::json!({"offer": offer}),
-            },
-        )
-        .expect("scoped failed-publication report");
-        assert_eq!(ws.clipboard_offer(), None);
-        assert!(ws
-            .query_list_window(tab, 0, 10)
-            .expect("window")
-            .rows
-            .iter()
-            .all(|row| !row.pending_cut));
-    }
-
-    #[test]
-    fn scoped_clipboard_loss_cannot_clear_a_newer_cut_offer() {
-        let (mut ws, tab, mut export) = replaced_cut("a");
-        let older = ws.clipboard_offer().expect("first offer");
-        let window = ws.query_list_window(tab, 0, 10).expect("window");
-        export.generation = window.generation;
-        ws.stage_pending_cut(&export);
-        let newer = ws.clipboard_offer().expect("newer offer");
-        assert_ne!(older, newer);
-        let registry = crate::build_registry().expect("registry");
-        let lost = |offer| quickthorn_api::Command::Execute {
-            binding_chord: None,
-            id: "file.clipboard_offer_lost".into(),
-            args: serde_json::json!({"offer": offer}),
-        };
-        crate::handle_command(&mut ws, &registry, lost(older)).expect("old report dispatches");
-        assert_eq!(ws.clipboard_offer(), Some(newer));
-        assert!(ws
-            .query_list_window(tab, 0, 10)
-            .expect("window")
-            .rows
-            .iter()
-            .filter(|row| !row.is_parent)
-            .all(|row| row.pending_cut));
-        crate::handle_command(&mut ws, &registry, lost(newer)).expect("current report dispatches");
-        assert_eq!(ws.clipboard_offer(), None);
-    }
-
-    #[test]
-    fn pending_cut_rendering_rejects_recycled_slots_even_with_identical_rows() {
-        for replacement in ["a", "b"] {
-            let (mut ws, tab, _) = replaced_cut(replacement);
-            let window = ws.query_list_window(tab, 0, 10).expect("window");
-            assert!(
-                !window
-                    .rows
-                    .iter()
-                    .find(|row| row.name == replacement)
-                    .expect("replacement")
-                    .pending_cut
-            );
-            assert!(
-                window
-                    .rows
-                    .iter()
-                    .find(|row| row.name == "keep")
-                    .expect("survivor")
-                    .pending_cut
-            );
-        }
-    }
-
-    #[test]
-    fn pending_cut_operation_capture_rejects_recycled_slots_even_with_identical_rows() {
-        for replacement in ["a", "b"] {
-            let (ws, _tab, _) = replaced_cut(replacement);
-            let request = |name: &str| quickthorn_ops::JobRequest::Move {
-                sources: vec![vp(&format!("/src/{name}"))],
-                destination: vp("/dst"),
-            };
-            assert!(
-                ws.plan_operation_capture(&request("keep")).is_some(),
-                "valid pending source remains capturable"
-            );
-            assert!(
-                ws.plan_operation_capture(&request(replacement)).is_none(),
-                "replacement must not be attributed to the old Cut"
-            );
-        }
-    }
-}
-
 /// Which native clipboard offer a captured export is about to become.
 ///
 /// Every clipboard command resolves its chosen set through the same export
@@ -1159,5 +865,299 @@ impl Workspace {
             return Err("The imported native path maps to a different file in this workspace");
         }
         Ok(path)
+    }
+}
+
+#[cfg(test)]
+mod pending_cut_identity_tests {
+    use super::*;
+    use quickthorn_testkit::FakeVfs;
+    use quickthorn_vfs::{DeleteMode, MountTable, RenameOptions, WatchEvent, WatchEventKind};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    fn vp(path: &str) -> VPath {
+        VPath::parse(path).expect("fixture path")
+    }
+
+    fn until(mut ready: impl FnMut() -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !ready() {
+            assert!(Instant::now() < deadline, "watch update did not arrive");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    fn replaced_cut(replacement: &str) -> (Workspace, TabId, FileExport) {
+        let vfs = Arc::new(
+            FakeVfs::builder()
+                .dir("/src")
+                .dir("/dst")
+                .file("/src/a", 7)
+                .file("/src/keep", 7)
+                .file("/donor", 7)
+                .build(),
+        );
+        let script = vfs.watch_script(&vp("/src"));
+        let mut mounts = MountTable::new();
+        mounts.mount(vp("/"), vfs.clone());
+        let mut ws = Workspace::new(mounts, vp("/src"), vp("/dst")).expect("workspace");
+        let tab = ws.column(PaneSide::Left).active().id();
+        until(|| {
+            ws.find_tab(tab)
+                .expect("tab")
+                .file()
+                .expect("file fixture")
+                .query_window(0, 10)
+                .total
+                == 2
+        });
+        let before = ws
+            .find_tab(tab)
+            .expect("tab")
+            .file()
+            .expect("file fixture")
+            .query_window(0, 10);
+        let (old_ids, epoch) = ws
+            .find_tab(tab)
+            .expect("tab")
+            .file()
+            .expect("file fixture")
+            .session()
+            .resolve_basenames(&["a"]);
+        let export = FileExport {
+            cut_offer: None,
+            source_id: before.source_id,
+            pane: PaneSide::Left,
+            tab,
+            generation: before.generation,
+            directory: "/src".into(),
+            entries: ["a", "keep"]
+                .into_iter()
+                .map(|name| FileExportEntry {
+                    name: name.into(),
+                    path: format!("/src/{name}").into(),
+                    os_path: None,
+                })
+                .collect(),
+        };
+        ws.stage_pending_cut(&export);
+        assert!(ws
+            .query_list_window(tab, 0, 10)
+            .expect("window")
+            .rows
+            .iter()
+            .filter(|row| !row.is_parent)
+            .all(|row| row.pending_cut));
+        vfs.delete(&vp("/src/a"), DeleteMode::Single)
+            .expect("remove source");
+        script.emit(WatchEvent {
+            path: vp("/src/a"),
+            kind: WatchEventKind::Deleted,
+        });
+        until(|| {
+            ws.find_tab(tab)
+                .expect("tab")
+                .file()
+                .expect("file fixture")
+                .query_window(0, 10)
+                .total
+                == 1
+        });
+        let destination = format!("/src/{replacement}");
+        vfs.rename(&vp("/donor"), &vp(&destination), RenameOptions::default())
+            .expect("replacement");
+        script.emit(WatchEvent {
+            path: vp(&destination),
+            kind: WatchEventKind::Created,
+        });
+        until(|| {
+            ws.find_tab(tab)
+                .expect("tab")
+                .file()
+                .expect("file fixture")
+                .query_window(0, 10)
+                .total
+                == 2
+        });
+        let (new_ids, new_epoch) = ws
+            .find_tab(tab)
+            .expect("tab")
+            .file()
+            .expect("file fixture")
+            .session()
+            .resolve_basenames(&[replacement]);
+        assert_eq!(
+            old_ids == new_ids,
+            replacement == "a",
+            "only the same name takes the staged slot back"
+        );
+        assert_eq!(
+            epoch, new_epoch,
+            "fixture must stay in the same enumeration"
+        );
+        if replacement == "a" {
+            // The recycled slot holds a row whose user-visible metadata is
+            // byte-for-byte the one that was there before, so nothing a
+            // frontend can see distinguishes them — which is exactly why
+            // identity has to come from elsewhere. `entry_token` IS that
+            // "elsewhere": it is the identity evidence the row carries, so the
+            // two rows are compared with it stripped (proving the rest is
+            // identical) and then its difference is asserted on its own (the
+            // proof the fix depends on).
+            let after = ws
+                .find_tab(tab)
+                .expect("tab")
+                .file()
+                .expect("file fixture")
+                .query_window(0, 10);
+            let strip = |mut rows: Vec<quickthorn_api::Row>| {
+                for row in rows.iter_mut() {
+                    row.entry_token = None;
+                }
+                rows
+            };
+            assert_eq!(
+                strip(before.rows.clone()),
+                strip(after.rows.clone()),
+                "identical row metadata cannot prove identity"
+            );
+            let content_token = |rows: &[quickthorn_api::Row]| {
+                rows.iter()
+                    .find(|row| !row.is_parent)
+                    .expect("content row")
+                    .entry_token
+                    .clone()
+            };
+            assert!(
+                content_token(&before.rows).is_some() && content_token(&after.rows).is_some(),
+                "a content row must carry an object token"
+            );
+            assert_ne!(
+                content_token(&before.rows),
+                content_token(&after.rows),
+                "the replacement object must not carry the captured object's token"
+            );
+        }
+        (ws, tab, export)
+    }
+
+    #[test]
+    fn pending_cut_staging_rejects_an_export_from_before_a_replacement() {
+        let (mut ws, tab, export) = replaced_cut("a");
+        ws.stage_pending_cut(&export);
+        assert!(
+            ws.query_list_window(tab, 0, 10)
+                .expect("window")
+                .rows
+                .iter()
+                .all(|row| !row.pending_cut),
+            "an old export cannot acquire fresh identity for replacement rows"
+        );
+    }
+
+    #[test]
+    fn takeover_during_native_publication_clears_only_its_pending_cut() {
+        let (mut ws, tab, _) = replaced_cut("a");
+        let offer = ws.clipboard_offer().expect("staged Cut");
+        let result = quickthorn_platform::clipboard::Publication::verified(
+            "published-by-quickthorn",
+            10,
+            Some("foreign-owner"),
+            10,
+        );
+        assert!(
+            result.is_err(),
+            "a failed publication must never bind the foreign owner"
+        );
+        let registry = crate::build_registry().expect("registry");
+        crate::handle_command(
+            &mut ws,
+            &registry,
+            quickthorn_api::Command::Execute {
+                binding_chord: None,
+                id: "file.clipboard_offer_lost".into(),
+                args: serde_json::json!({"offer": offer}),
+            },
+        )
+        .expect("scoped failed-publication report");
+        assert_eq!(ws.clipboard_offer(), None);
+        assert!(ws
+            .query_list_window(tab, 0, 10)
+            .expect("window")
+            .rows
+            .iter()
+            .all(|row| !row.pending_cut));
+    }
+
+    #[test]
+    fn scoped_clipboard_loss_cannot_clear_a_newer_cut_offer() {
+        let (mut ws, tab, mut export) = replaced_cut("a");
+        let older = ws.clipboard_offer().expect("first offer");
+        let window = ws.query_list_window(tab, 0, 10).expect("window");
+        export.generation = window.generation;
+        ws.stage_pending_cut(&export);
+        let newer = ws.clipboard_offer().expect("newer offer");
+        assert_ne!(older, newer);
+        let registry = crate::build_registry().expect("registry");
+        let lost = |offer| quickthorn_api::Command::Execute {
+            binding_chord: None,
+            id: "file.clipboard_offer_lost".into(),
+            args: serde_json::json!({"offer": offer}),
+        };
+        crate::handle_command(&mut ws, &registry, lost(older)).expect("old report dispatches");
+        assert_eq!(ws.clipboard_offer(), Some(newer));
+        assert!(ws
+            .query_list_window(tab, 0, 10)
+            .expect("window")
+            .rows
+            .iter()
+            .filter(|row| !row.is_parent)
+            .all(|row| row.pending_cut));
+        crate::handle_command(&mut ws, &registry, lost(newer)).expect("current report dispatches");
+        assert_eq!(ws.clipboard_offer(), None);
+    }
+
+    #[test]
+    fn pending_cut_rendering_rejects_recycled_slots_even_with_identical_rows() {
+        for replacement in ["a", "b"] {
+            let (mut ws, tab, _) = replaced_cut(replacement);
+            let window = ws.query_list_window(tab, 0, 10).expect("window");
+            assert!(
+                !window
+                    .rows
+                    .iter()
+                    .find(|row| row.name == replacement)
+                    .expect("replacement")
+                    .pending_cut
+            );
+            assert!(
+                window
+                    .rows
+                    .iter()
+                    .find(|row| row.name == "keep")
+                    .expect("survivor")
+                    .pending_cut
+            );
+        }
+    }
+
+    #[test]
+    fn pending_cut_operation_capture_rejects_recycled_slots_even_with_identical_rows() {
+        for replacement in ["a", "b"] {
+            let (ws, _tab, _) = replaced_cut(replacement);
+            let request = |name: &str| quickthorn_ops::JobRequest::Move {
+                sources: vec![vp(&format!("/src/{name}"))],
+                destination: vp("/dst"),
+            };
+            assert!(
+                ws.plan_operation_capture(&request("keep")).is_some(),
+                "valid pending source remains capturable"
+            );
+            assert!(
+                ws.plan_operation_capture(&request(replacement)).is_none(),
+                "replacement must not be attributed to the old Cut"
+            );
+        }
     }
 }

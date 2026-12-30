@@ -13930,6 +13930,9 @@ fn reverse_failure(outcome: ReverseItemOutcome) -> Option<VfsError> {
 }
 
 /// Execute a reverse plan through the same state, checkpoint and event surface as any job.
+// On Windows a `FolderBatch` holds folders open, so the drops below matter there.
+// Elsewhere it is empty and Clippy calls them pointless.
+#[allow(clippy::drop_non_drop)]
 fn run_reverse_job(shared: Arc<Shared>, id: u64) {
     let cache = JobExecutionCache::new(&shared, None);
     let is_redo = lock(&shared.jobs)
