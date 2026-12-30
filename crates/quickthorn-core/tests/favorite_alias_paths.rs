@@ -518,52 +518,6 @@ fn completion_local_child_retains_alias_text_typed_target_and_stale_generations(
 }
 
 #[test]
-fn completion_alias_query_preserves_pending_recent_visits() {
-    let (mut ws, _, _temp, _) = fixture(vec![aliased("proj", "proj", local("/different"))]);
-    ws.navigate(
-        quickthorn_api::PaneSide::Left,
-        VPath::parse("/base").unwrap(),
-    )
-    .unwrap();
-    while !ws
-        .column(quickthorn_api::PaneSide::Left)
-        .active()
-        .file()
-        .unwrap()
-        .session()
-        .is_complete()
-    {
-        std::thread::yield_now();
-    }
-    let context = ws.capture_folder_context(Some(quickthorn_api::PaneSide::Right));
-    let menu = |ws: &Workspace| {
-        ws.folder_quick_menu(context.clone(), &quickthorn_core::Keymap::default())
-            .unwrap()
-    };
-    let before = menu(&ws);
-    ws.folder_search(quickthorn_api::FolderSearchArgs {
-        text: "@proj".into(),
-        ..Default::default()
-    })
-    .unwrap();
-    assert_eq!(
-        menu(&ws).sections,
-        before.sections,
-        "alias name observation must not settle a pending recent-folder visit"
-    );
-    ws.folder_search(quickthorn_api::FolderSearchArgs {
-        text: "ordinary".into(),
-        ..Default::default()
-    })
-    .unwrap();
-    assert_ne!(
-        menu(&ws).sections,
-        before.sections,
-        "ordinary search still observes completed visits"
-    );
-}
-
-#[test]
 fn completion_query_pair_display_has_both_destinations() {
     let mut pair = aliased("pair", "pair", local("/left"));
     pair.place = quickthorn_api::FavoritePlace::Pair {

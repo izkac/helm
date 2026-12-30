@@ -769,7 +769,7 @@ fn sibling(path: &Path, suffix: &str) -> PathBuf {
 // first 8 KiB (or EOF when shorter), whose root `version` is an integer > 1.
 // Parsing complete prefixes handles quoted keys, TOML integer spellings,
 // comments, multiline strings and table scope without matching display text.
-fn newer_version_header(bytes: &[u8]) -> Option<u64> {
+pub(crate) fn newer_version_header(bytes: &[u8]) -> Option<u64> {
     for end in bytes.iter().enumerate().filter_map(|(index, byte)| {
         (*byte == b'\n' || (index + 1 == bytes.len() && bytes.len() < MAX_STATE_HEADER_BYTES))
             .then_some(index + 1)

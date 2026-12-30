@@ -1,6 +1,6 @@
 //! favorite-dynamic-targets 5.1: every cached producer publishes the saved template.
 #![allow(clippy::expect_used)]
-use quickthorn_api::{FolderQuickMenuSection, FolderSearchArgs, FolderSearchSource, PaneSide};
+use quickthorn_api::{FolderSearchArgs, FolderSearchSource, PaneSide};
 use quickthorn_core::{FavoriteStore, LocalDateError, Workspace};
 use quickthorn_testkit::{
     FakeEnvLookup, FakeKnownFolders, FakeLocalCalendar, FakeVfs, FaultRule, OpKind,
@@ -94,6 +94,7 @@ fn task_5_1_cached_rows_preserve_each_template_and_pair_side_without_resolution(
             &quickthorn_core::Keymap::default(),
         )
         .expect("fixture");
+    let menu = serde_json::to_value(menu).expect("fixture");
     let hotlist = serde_json::to_value(hotlist).expect("fixture");
     let search = serde_json::to_value(search).expect("fixture");
     let find = |rows: &Value, id: &str| {
@@ -118,22 +119,14 @@ fn task_5_1_cached_rows_preserve_each_template_and_pair_side_without_resolution(
                 json!({"kind":"template","template":template})
             );
         }
-        let menu_row = menu
-            .sections
+        let menu_row = menu["sections"]
+            .as_array()
+            .expect("fixture")
             .iter()
-            .flat_map(|section| match section {
-                FolderQuickMenuSection::Ungrouped { rows }
-                | FolderQuickMenuSection::Group { rows, .. }
-                | FolderQuickMenuSection::Project { rows, .. }
-                | FolderQuickMenuSection::Recent { rows }
-                | FolderQuickMenuSection::Suggested { rows } => rows.iter(),
-            })
-            .find(|row| row.id == id)
+            .flat_map(|section| section["rows"].as_array().expect("fixture"))
+            .find(|row| row["id"] == id)
             .expect("fixture");
-        assert_eq!(
-            serde_json::to_value(menu_row).expect("fixture")["dynamic"],
-            expected
-        );
+        assert_eq!(menu_row["dynamic"], expected);
     }
     let pair = find(&hotlist["entries"], "pair");
     let pair_search = find(&search["pairs"], "pair");

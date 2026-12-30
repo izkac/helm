@@ -143,7 +143,7 @@ export interface FolderQuickMenuState {
   progress: FolderOpenResult | null;
   favoriteId: string | null;
 }
-type QuickMenuDestination = { id: string } | { project: string } | { target: FavoriteTarget; source: FolderQuickMenuRow["source"] };
+type QuickMenuDestination = { id: string } | { project: string };
 
 /** One snapshot per opening keeps rows stable under the pointer, including Project invalidations.
  * Activation re-resolves IDs in core, so removed Project places refuse instead of using old targets. */
@@ -189,7 +189,7 @@ export class FolderQuickMenuController {
     return false;
   }
   async activate(row: FolderQuickMenuRow, mode: FolderOpenMode = "current"): Promise<FolderOpenResult | null> {
-    return this.#open(row.favorite_id ? { id: row.favorite_id } : row.project ? { project: row.id } : { target: row.target, source: row.source }, mode);
+    return this.#open(row.favorite_id ? { id: row.favorite_id } : { project: row.id }, mode);
   }
   async activateSlot(slot: number): Promise<FolderOpenResult | null> {
     const key = this.#state.model?.quick_keys.find(key => key.slot === slot);
@@ -207,7 +207,7 @@ export class FolderQuickMenuController {
         if (!response || !("FolderOpen" in response)) throw new Error("expected a FolderOpen result");
         result = await waitForFolderOpen(response.FolderOpen, abort.signal, progress => this.#change({ progress }));
       } else result = await openFolder({ intent: `quick-menu-${crypto.randomUUID()}`, context: this.context,
-        destination: "project" in destination ? { ...destination, context: this.context } : destination, mode }, abort.signal, progress => this.#change({ progress }));
+        destination: { ...destination, context: this.context }, mode }, abort.signal, progress => this.#change({ progress }));
       if (result.relocation) this.#change({ error: result.error?.reason ?? "Folder could not be opened", refusal: result.error ?? null });
       return this.#alive && !abort.signal.aborted ? result : null;
     } catch (error) {

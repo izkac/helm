@@ -363,7 +363,7 @@ impl Workspace {
         fields
     }
 
-    /// Observe saved favorites and completed visits from the workspace cache.
+    /// Observe saved favorites and project places from the workspace cache.
     /// Grouping belongs to this view; Browse retains its global-first winner.
     pub fn folder_quick_menu(
         &self,
@@ -372,11 +372,7 @@ impl Workspace {
     ) -> Result<quickthorn_api::FolderQuickMenu> {
         use quickthorn_api::{FavoriteStoreState, FolderQuickMenuRow, FolderQuickMenuSection};
 
-        let source_index = self.captured_folder_context_index(&context)?;
-        let current = self
-            .column(context.source.pane)
-            .tab(source_index)
-            .and_then(|tab| self.cached_folder_target(tab));
+        self.captured_folder_context_index(&context)?;
         // The effective keymap is supplied by dispatch, rather than recomposed
         // from settings or disk on every observation.
         let bindings = crate::keymap::favorite_bindings(keymap);
@@ -522,85 +518,6 @@ impl Workspace {
                     total,
                     omitted: total - shown,
                 });
-            }
-        }
-        let visits = self.folder_state.visits();
-        if visits.enabled {
-            let mut recent_seen = displayed.clone();
-            if let Some(current) = &current {
-                recent_seen.insert(current.clone());
-            }
-            let rows: Vec<_> = visits
-                .recent
-                .iter()
-                .filter(|target| recent_seen.insert((*target).clone()))
-                .take(5)
-                .map(|target| FolderQuickMenuRow {
-                    health: None,
-                    identity: None,
-                    project: None,
-                    group: None,
-                    dynamic: None,
-                    id: target_id("recent", target),
-                    name: folder_label(target),
-                    path: self.folder_target_display(target).into(),
-                    target: target.clone(),
-                    favorite_id: None,
-                    source: FolderSearchSource::Recent,
-                    quick_key: None,
-                    bindings: Vec::new(),
-                    availability: self.cached_folder_availability(target),
-                })
-                .collect();
-            if !rows.is_empty() {
-                sections.push(FolderQuickMenuSection::Recent { rows });
-            }
-        }
-        let (suggestions, _) = self.ranked_suggestion_records();
-        if !suggestions.is_empty() {
-            // Every favorite target, including any past the 12-row cap, is
-            // only ever a favorite (folder-navigation: no second appearance).
-            let mut taken = seen.clone();
-            if let Some(current) = current {
-                taken.insert(current);
-            }
-            for section in &sections {
-                let FolderQuickMenuSection::Recent { rows } = section else {
-                    continue;
-                };
-                for row in rows {
-                    taken.insert(row.target.clone());
-                }
-            }
-            let mut rows = Vec::new();
-            for record in &suggestions {
-                if rows.len() == EMPTY_VIEW_SECTION_SIZE {
-                    break;
-                }
-                let target = suggestion_target(&record.path);
-                if !taken.insert(target.clone()) {
-                    continue;
-                }
-                let availability = self.cached_folder_availability(&target);
-                rows.push(FolderQuickMenuRow {
-                    health: None,
-                    identity: None,
-                    project: None,
-                    group: None,
-                    dynamic: None,
-                    id: target_id("recent", &target),
-                    name: folder_label(&target),
-                    path: self.folder_target_display(&target).into(),
-                    target,
-                    favorite_id: None,
-                    source: FolderSearchSource::Suggested,
-                    quick_key: None,
-                    bindings: Vec::new(),
-                    availability,
-                });
-            }
-            if !rows.is_empty() {
-                sections.push(FolderQuickMenuSection::Suggested { rows });
             }
         }
         let favorites_total = seen.len() as u64;
@@ -2855,7 +2772,7 @@ mod destination_tests {
     }
 
     #[test]
-    fn destination_search_does_not_observe_pending_visits() {
+    fn destination_and_alias_searches_do_not_observe_pending_visits() {
         let mut mounts = MountTable::new();
         mounts.mount(
             VPath::root(),
@@ -2887,15 +2804,20 @@ mod destination_tests {
         assert!(pending > 0);
         assert!(before.recent.is_empty());
         drop(before);
-        workspace
-            .folder_search(FolderSearchArgs {
-                mode: FolderSearchMode::Destination,
-                source: FolderSearchSource::Favorites,
-                text: "active".into(),
-                len: 20,
-                ..Default::default()
-            })
-            .expect("destination observation");
+        for (mode, text) in [
+            (FolderSearchMode::Destination, "active"),
+            (FolderSearchMode::Browse, "@active"),
+        ] {
+            workspace
+                .folder_search(FolderSearchArgs {
+                    mode,
+                    source: FolderSearchSource::Favorites,
+                    text: text.into(),
+                    len: 20,
+                    ..Default::default()
+                })
+                .expect("search");
+        }
         let after = workspace.folder_state.visits();
         assert_eq!(
             after.pending.len(),
@@ -2904,6 +2826,17 @@ mod destination_tests {
         );
         assert_eq!(after.revision, revision);
         assert!(after.recent.is_empty());
+        drop(after);
+
+        workspace
+            .folder_search(FolderSearchArgs {
+                text: "ordinary".into(),
+                ..Default::default()
+            })
+            .expect("ordinary search");
+        let observed = workspace.folder_state.visits();
+        assert!(observed.pending.is_empty());
+        assert_eq!(observed.recent.len(), 1);
     }
 
     #[test]

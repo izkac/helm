@@ -409,7 +409,7 @@ fn query_suggested_filter_pages_in_rank_order() {
 }
 
 #[test]
-fn query_quick_menu_appends_suggested_without_moving_rows() {
+fn query_quick_menu_has_no_recent_or_suggested_folder() {
     let built = section_fixture();
     let context = built
         .workspace
@@ -423,50 +423,18 @@ fn query_quick_menu_appends_suggested_without_moving_rows() {
         .expect("quick menu");
     assert_query_did_no_io(&built, hits);
 
-    let kinds: Vec<_> = menu
-        .sections
+    // The fixture has visited folders and learned suggestions besides these.
+    let menu = serde_json::to_value(menu).expect("menu");
+    let sections = menu["sections"].as_array().expect("sections");
+    assert_eq!(sections.len(), 1);
+    assert_eq!(sections[0]["kind"], "ungrouped");
+    let paths: Vec<_> = sections[0]["rows"]
+        .as_array()
+        .expect("rows")
         .iter()
-        .map(|section| match section {
-            quickthorn_api::FolderQuickMenuSection::Ungrouped { .. } => "favorites",
-            quickthorn_api::FolderQuickMenuSection::Group { .. } => "group",
-            quickthorn_api::FolderQuickMenuSection::Project { .. } => "project",
-            quickthorn_api::FolderQuickMenuSection::Recent { .. } => "recent",
-            quickthorn_api::FolderQuickMenuSection::Suggested { .. } => "suggested",
-        })
+        .map(|row| row["path"].as_str().expect("path"))
         .collect();
-    assert_eq!(kinds, ["favorites", "recent", "suggested"]);
-
-    let rows = |kind: &str| -> Vec<String> {
-        menu.sections
-            .iter()
-            .find_map(|section| {
-                let (name, rows) = match section {
-                    quickthorn_api::FolderQuickMenuSection::Ungrouped { rows } => {
-                        ("favorites", rows)
-                    }
-                    quickthorn_api::FolderQuickMenuSection::Recent { rows } => ("recent", rows),
-                    quickthorn_api::FolderQuickMenuSection::Suggested { rows } => {
-                        ("suggested", rows)
-                    }
-                    quickthorn_api::FolderQuickMenuSection::Group { .. } => return None,
-                    quickthorn_api::FolderQuickMenuSection::Project { .. } => return None,
-                };
-                (name == kind).then(|| {
-                    rows.iter()
-                        .map(|row| row.path.as_str().to_owned())
-                        .collect()
-                })
-            })
-            .unwrap_or_else(|| panic!("missing {kind}"))
-    };
-    assert_eq!(rows("favorites"), ["/fava", "/favb", "/favc"]);
-    assert_eq!(rows("recent"), ["/s1", "/r1", "/r2", "/r3", "/r4"]);
-    assert_eq!(rows("suggested"), ["/s2", "/s3", "/s4", "/s5", "/s6"]);
-    assert!(rows("suggested").len() <= SECTION);
-    assert!(menu.sections.iter().all(|section| match section {
-        quickthorn_api::FolderQuickMenuSection::Suggested { rows } => !rows.is_empty(),
-        _ => true,
-    }));
+    assert_eq!(paths, ["/fava", "/favb", "/favc"]);
 }
 
 #[derive(Clone, Copy)]
@@ -533,10 +501,8 @@ fn query_bytes(workspace: &Workspace) -> Vec<u8> {
         },
     ] {
         let mut window = workspace.folder_search(args).expect("query");
-        // Counts background project look-ups, not anything the query found.
-        if let Some(project) = &mut window.project {
-            project.revision.clear();
-        }
+        // A background look-up that may finish at any time, not a query result.
+        window.project = None;
         bytes.extend(serde_json::to_vec(&window).expect("window json"));
     }
     bytes
@@ -907,54 +873,6 @@ fn review_recent_filter_search_uses_suggestion_rank() {
         source_paths(&built.workspace, FolderSearchSource::Recent),
         ["/other/src", "/work/src"],
         "the empty Recent filter keeps visit order"
-    );
-}
-
-#[test]
-fn review_quick_menu_never_suggests_a_favorite_past_the_cap() {
-    let mut folders: Vec<String> = vec!["/left".into(), "/right".into()];
-    folders.extend((1..=13).map(|n| format!("/fav{n:02}")));
-    let refs: Vec<&str> = folders.iter().map(String::as_str).collect();
-    let mut built = open_workspace(&refs, "/left", "/right");
-    let favorites = write_favorites(
-        built.dir.path(),
-        (1..=13)
-            .map(|n| {
-                record(
-                    &format!("f{n:02}"),
-                    &format!("Fav {n}"),
-                    &format!("/fav{n:02}"),
-                )
-            })
-            .collect(),
-    );
-    built
-        .workspace
-        .attach_hotlist_store(favorites)
-        .expect("attach favorites");
-    write_suggestions(&built.suggestions, &[("/fav13", 50.0)]);
-    attach(&mut built.workspace, &built.suggestions, true);
-    let context = built
-        .workspace
-        .capture_folder_context(Some(PaneSide::Right));
-    let keymap = quickthorn_core::default_keymap().expect("keymap");
-    let menu = built
-        .workspace
-        .folder_quick_menu(context, &keymap)
-        .expect("quick menu");
-    let suggested: Vec<String> = menu
-        .sections
-        .iter()
-        .filter_map(|section| match section {
-            quickthorn_api::FolderQuickMenuSection::Suggested { rows } => Some(rows),
-            _ => None,
-        })
-        .flatten()
-        .map(|row| row.path.as_str().to_owned())
-        .collect();
-    assert!(
-        suggested.is_empty(),
-        "a favorite target is never a Suggested row, even past the 12-row cap: {suggested:?}"
     );
 }
 

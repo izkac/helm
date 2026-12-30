@@ -28,8 +28,6 @@ beforeEach(() => {
     sections: [
       { kind: "ungrouped", rows: [quickRow(savedPlace, "favorites")] },
       { kind: "project", name: "quickthorn", rows: projectRows.slice(0, cap), total: projectRows.length, omitted: projectRows.length - cap },
-      { kind: "suggested", rows: [{ ...quickRow(savedPlace, "suggested"), id: "suggested", favorite_id: undefined, name: "Suggested folder" }] },
-      { kind: "recent", rows: [{ ...quickRow(savedPlace, "recent"), id: "recent", favorite_id: undefined, name: "Recent folder" }] },
     ], quick_keys: [{ slot: 9, id: "hidden-favorite", name: "Hidden favorite" }] } as unknown as FolderQuickMenu;
   boundary.query.mockImplementation((request: Query): Promise<QueryResult> => typeof request !== "string" && "FolderQuickMenu" in request ? Promise.resolve({ FolderQuickMenu: model }) : fallback(request));
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -44,7 +42,7 @@ async function mount(openPicker = false) {
     const [visible, setVisible] = createSignal(true), [source, setSource] = createSignal<FolderSearchSource>();
     return [createComponent(Show, { keyed: true, get when() { return visible(); }, get children() { return createComponent(FavoritesQuickMenu, {
       capture: Promise.resolve(projectContext), origin, anchor: () => origin.getBoundingClientRect(), initialFocus: "first",
-      onMore: (...args) => { onMore(...args); if (openPicker) setSource(args[1] ?? "all"); },
+      onMore: (...args) => { onMore(...args); if (openPicker) setSource(args[1] ?? "favorites"); },
       onOpened, onDismiss: value => { onDismiss(value); setVisible(false); },
     }); } }), createComponent(Show, { keyed: true, get when() { return source(); }, get children() { return createComponent(HotlistOverlay, {
       capture: Promise.resolve(projectContext), initialSource: source(), onConfirm: vi.fn(), onCancel: vi.fn(),
@@ -55,10 +53,10 @@ async function mount(openPicker = false) {
 const rowButton = (id: string) => document.querySelector<HTMLButtonElement>('[data-row-id="' + id + '"]')!;
 const executed = (id: string) => boundary.send.mock.calls.map(([c]) => c).filter(c => c?.Execute?.id === id).map(c => c.Execute.args);
 
-it("renders a bounded named Project section with relative targets, group, status and More count between saved and suggested rows", async () => {
+it("renders a bounded named Project section with relative targets, group, status and More count after saved rows", async () => {
   await mount();
   const groups = [...document.querySelectorAll('[role="group"]')];
-  expect(groups.map(group => group.getAttribute("aria-label"))).toEqual(["Favorites", "Project · quickthorn", "Suggested", "Recent"]);
+  expect(groups.map(group => group.getAttribute("aria-label"))).toEqual(["Favorites", "Project · quickthorn"]);
   const group = groups[1]!;
   expect(group.querySelectorAll('[data-row-id]')).toHaveLength(Math.min(cap, projectRows.length));
   expect(group.textContent).toContain(`More project places… (${projectRows.length - cap} more)`);
@@ -78,11 +76,11 @@ it("Project More opens the Project-filtered picker for the original captured pan
   expect(document.querySelector('[aria-pressed="true"]')?.textContent).toBe("Project");
 });
 
-it("ordinary More retains the All picker and captured pane", async () => {
+it("ordinary More opens the Favorites view for the captured pane", async () => {
   const { onMore } = await mount(true);
   const more = document.querySelector<HTMLButtonElement>('[data-more="true"]')!; more.click(); await settleProject();
   expect(onMore).toHaveBeenCalledExactlyOnceWith(projectContext);
-  expect(document.querySelector('[aria-pressed="true"]')?.textContent).toBe("All");
+  expect(document.querySelector('[aria-pressed="true"]')?.textContent).toBe("Favorites");
 });
 
 it.each([["Enter", {}, "current"], ["Enter", { ctrlKey: true }, "new_tab"], ["Enter", { altKey: true }, "other"]] as const)("keyboard activation %s %j uses opaque Project identity and full captured context", async (key, mods, mode) => {
@@ -110,7 +108,7 @@ it.each(["pending", "invalid"] as const)("%s Project state keeps the other bound
   model.sections = model.sections.filter(section => section.kind !== "project") as FolderQuickMenu["sections"];
   await mount();
   expect(document.querySelector(status === "pending" ? '[data-testid="project-pending"]' : '[data-testid="project-warning"]')).not.toBeNull();
-  expect(rowButton(savedPlace.id)).not.toBeNull(); expect(rowButton("suggested")).not.toBeNull(); expect(rowButton("recent")).not.toBeNull();
+  expect(rowButton(savedPlace.id)).not.toBeNull();
 });
 
 it("numeric slots remain the complete personal slot map, independent of Project rows", async () => {

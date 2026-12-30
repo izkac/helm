@@ -25,7 +25,7 @@ export interface FavoritesQuickMenuProps {
   onRelocation?: (handoff: FavoriteRelocationHandoff) => void;
 }
 function sectionName(section: FolderQuickMenuSection): string {
-  return section.kind === "project" ? "Project · " + section.name : section.kind === "group" ? section.name : section.kind === "ungrouped" ? "Favorites" : section.kind === "recent" ? "Recent" : "Suggested";
+  return section.kind === "project" ? "Project · " + section.name : section.kind === "group" ? section.name : "Favorites";
 }
 
 export function FavoritesQuickMenu(props: FavoritesQuickMenuProps) {

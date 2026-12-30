@@ -569,12 +569,8 @@ fn quick_menu_thousand_cached_favorites_and_picks_do_no_io_or_lifecycle_work() {
         .iter()
         .any(|row| row["availability"]["kind"] == "connection_required"));
     for section in view["sections"].as_array().expect("sections") {
-        let rows = section["rows"].as_array().expect("rows");
-        match section["kind"].as_str().expect("kind") {
-            "recent" => assert_eq!(rows.len(), visits_before.0.len().min(5)),
-            "suggested" => panic!("no suggestion source exists"),
-            _ => {}
-        }
+        let kind = section["kind"].as_str().expect("kind");
+        assert!(["ungrouped", "group"].contains(&kind), "{section}");
     }
     // Query and both picks keep current cached remote identity without connecting.
     for row in &records {
@@ -694,7 +690,7 @@ fn quick_menu_cap_keeps_the_displayed_order_across_groups() {
 }
 
 #[test]
-fn quick_menu_group_order_counts_recents_and_live_bindings_are_cached() {
+fn quick_menu_group_order_counts_and_live_bindings_are_cached() {
     let (mut workspace, vfs) = fixture();
     workspace.hotlist.group = vec![
         FavoriteGroup {
@@ -809,33 +805,11 @@ fn quick_menu_group_order_counts_recents_and_live_bindings_are_cached() {
     assert_eq!(capped["favorites_shown"], 12);
     assert_eq!(capped["favorites_omitted"], total - 12);
     assert_eq!(favorite_rows(&capped).len(), 12);
-    let recents = capped["sections"]
+    assert!(capped["sections"]
         .as_array()
         .expect("sections")
         .iter()
-        .find(|section| section["kind"] == "recent")
-        .expect("Recent")["rows"]
-        .as_array()
-        .expect("rows");
-    let expected: Vec<_> = recent
-        .iter()
-        .filter(|path| !["/active", "/same"].contains(path))
-        .take(5)
-        .map(|path| target(path))
-        .collect();
-    assert_eq!(
-        recents
-            .iter()
-            .map(
-                |row| serde_json::from_value::<FavoriteTarget>(row["target"].clone())
-                    .expect("target")
-            )
-            .collect::<Vec<_>>(),
-        expected
-    );
-    assert!(recents.iter().all(|row| row["favorite_id"].is_null()
-        && row["quick_key"].is_null()
-        && row["bindings"] == json!([])));
+        .all(|section| ["ungrouped", "group"].contains(&section["kind"].as_str().expect("kind"))));
     let assigned: Vec<_> = workspace
         .hotlist
         .entries()
@@ -853,13 +827,6 @@ fn quick_menu_group_order_counts_recents_and_live_bindings_are_cached() {
     workspace.note_folder_navigation(PaneSide::Left, 0);
     workspace.record_successful_folder_visits();
     assert_eq!(workspace.hotlist.entries(), order_before);
-    workspace.set_record_recent_folders(false);
-    let disabled = menu(&mut workspace, &context, &keymap);
-    assert!(disabled["sections"]
-        .as_array()
-        .expect("sections")
-        .iter()
-        .all(|section| section["kind"] != "recent" && section["kind"] != "suggested"));
     let fresh = menu(&mut workspace, &context, &crate::Keymap::default());
     assert_eq!(favorite_rows(&fresh)[0]["bindings"], json!([]));
     for report in vfs.fault_reports() {
@@ -900,7 +867,7 @@ fn quick_menu_refuses_absent_workspace_and_stale_captures() {
 }
 
 #[test]
-fn quick_menu_store_failure_hides_retained_favorites_but_keeps_recents_without_rereads() {
+fn quick_menu_store_failure_hides_retained_favorites_without_rereads() {
     let (mut workspace, vfs) = fixture();
     let context = workspace.capture_folder_context(None);
     let keymap = crate::Keymap::default();
@@ -942,14 +909,7 @@ fn quick_menu_store_failure_hides_retained_favorites_but_keeps_recents_without_r
     for count in ["favorites_total", "favorites_shown", "favorites_omitted"] {
         assert_eq!(unavailable[count], 0);
     }
-    assert_eq!(unavailable["sections"][0]["kind"], "recent");
-    assert_eq!(
-        unavailable["sections"][0]["rows"]
-            .as_array()
-            .expect("Recent")
-            .len(),
-        workspace.folder_state.visits().recent.len()
-    );
+    assert_eq!(unavailable["sections"], json!([]));
     assert_eq!(
         workspace
             .hotlist_window(0, 50, None)
@@ -983,11 +943,7 @@ fn quick_menu_observation_does_not_record_completed_pending_visits() {
     };
     let context = workspace.capture_folder_context(Some(PaneSide::Left));
     let observed = menu(&mut workspace, &context, &crate::Keymap::default());
-    assert_eq!(observed["sections"][0]["kind"], "recent");
-    assert_eq!(
-        observed["sections"][0]["rows"][0]["target"],
-        serde_json::to_value(target("/recorded")).expect("target")
-    );
+    assert_eq!(observed["sections"], json!([]));
     let visits = workspace.folder_state.visits();
     assert_eq!(
         visits.recent, before.0,

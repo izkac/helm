@@ -744,22 +744,14 @@ fn quick_menu_keeps_a_bounded_project_section_out_of_saved_favorites() {
         menu.project.as_ref().map(|state| state.status),
         Some(ProjectPlacesStatus::Active)
     );
-    let kinds: Vec<_> = menu
-        .sections
+    let sections = serde_json::to_value(&menu.sections).expect("sections");
+    let kinds: Vec<_> = sections
+        .as_array()
+        .expect("sections")
         .iter()
-        .map(|section| match section {
-            FolderQuickMenuSection::Ungrouped { .. } | FolderQuickMenuSection::Group { .. } => {
-                "favorites"
-            }
-            FolderQuickMenuSection::Project { .. } => "project",
-            FolderQuickMenuSection::Recent { .. } => "recent",
-            FolderQuickMenuSection::Suggested { .. } => "suggested",
-        })
+        .map(|section| section["kind"].as_str().expect("kind"))
         .collect();
-    assert_eq!(kinds.first().copied(), Some("favorites"));
-    assert!(kinds
-        .windows(2)
-        .any(|pair| pair == ["favorites", "project"]));
+    assert_eq!(kinds, ["ungrouped", "project"]);
 }
 
 fn provenance_menu(row: &quickthorn_api::FolderQuickMenuRow) -> &ProjectPlaceProvenance {

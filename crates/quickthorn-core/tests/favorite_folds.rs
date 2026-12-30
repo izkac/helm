@@ -137,11 +137,15 @@ mod store {
         let other = files.folds.clone();
         files
             .folds
-            .update(&change(&["g-0"], true), None)
+            .update(&change(&["g-0"], true), |_| None)
             .expect("first");
-        other.update(&change(&["g-2"], true), None).expect("second");
+        other
+            .update(&change(&["g-2"], true), |_| None)
+            .expect("second");
         assert_eq!(files.folds.load().folded, set(&["g-0", "g-2"]));
-        other.update(&change(&["g-0"], false), None).expect("open");
+        other
+            .update(&change(&["g-0"], false), |_| None)
+            .expect("open");
         assert_eq!(files.folds.load().folded, set(&["g-2"]));
     }
 
@@ -150,7 +154,7 @@ mod store {
         let files = files(1);
         files
             .folds
-            .update(&change(&["g-0"], true), None)
+            .update(&change(&["g-0"], true), |_| None)
             .expect("fold");
         // A rewrite would drop this comment.
         let mut body = std::fs::read_to_string(files.folds.path()).expect("read");
@@ -158,7 +162,7 @@ mod store {
         std::fs::write(files.folds.path(), &body).expect("comment");
         files
             .folds
-            .update(&change(&["g-0"], true), None)
+            .update(&change(&["g-0"], true), |_| None)
             .expect("again");
         assert_eq!(
             std::fs::read_to_string(files.folds.path()).expect("read"),
@@ -171,17 +175,17 @@ mod store {
         let files = files(2);
         files
             .folds
-            .update(&change(&["g-gone", "g-0"], true), None)
+            .update(&change(&["g-gone", "g-0"], true), |_| None)
             .expect("fold");
         files
             .folds
-            .update(&change(&["g-1"], true), None)
+            .update(&change(&["g-1"], true), |_| None)
             .expect("unknown favorites");
         assert_eq!(files.folds.load().folded, set(&["g-0", "g-1", "g-gone"]));
         let known: HashSet<String> = ids(&["g-0", "g-1"]).into_iter().collect();
         files
             .folds
-            .update(&change(&["g-1"], false), Some(&known))
+            .update(&change(&["g-1"], false), |_| Some(known))
             .expect("known");
         assert_eq!(files.folds.load().folded, set(&["g-0"]));
     }
@@ -219,7 +223,7 @@ mod store {
             // The next fold starts a fresh file.
             files
                 .folds
-                .update(&change(&["g-0"], true), None)
+                .update(&change(&["g-0"], true), |_| None)
                 .expect("fold");
             assert_eq!(files.folds.load().folded, set(&["g-0"]));
         }
@@ -227,13 +231,26 @@ mod store {
 
     #[test]
     fn a_newer_file_is_never_touched() {
+        for body in [
+            "version = 2\nfuture = [\"g-0\"]\n".to_owned(),
+            // Neither its size nor syntax this build cannot read makes it ours.
+            format!(
+                "version = 2\n# {}\n",
+                "x".repeat(MAX_FOLD_FILE_BYTES as usize)
+            ),
+            "version = 2\nnot toml [".to_owned(),
+        ] {
+            newer_is_left_alone(&body);
+        }
+    }
+
+    fn newer_is_left_alone(body: &str) {
         let files = files(1);
-        let body = "version = 2\nfuture = [\"g-0\"]\n";
         std::fs::write(files.folds.path(), body).expect("newer");
         let newer = FavoriteFoldDiagnostic::Newer { found: 2 };
         assert_eq!(files.folds.load().diagnostic, Some(newer.clone()));
         assert_eq!(
-            files.folds.update(&change(&["g-0"], true), None),
+            files.folds.update(&change(&["g-0"], true), |_| None),
             Err(newer)
         );
         assert_eq!(
@@ -393,11 +410,111 @@ mod command {
     fn unreadable_favorites_do_not_prune_folds() {
         let files = files(2);
         let mut ws = workspace(&files);
-        fold(&mut ws, json!({"folded": true, "group_ids": ["g-1"]})).expect("fold");
+        // Another window folded a group this one has not seen.
+        files
+            .folds
+            .update(&change(&["g-1", "g-unseen"], true), |_| None)
+            .expect("fold");
         std::fs::write(files.favorites.path(), "broken [").expect("damage");
         execute(&mut ws, "hotlist.refresh", Value::Null).expect_err("damaged");
         fold(&mut ws, json!({"folded": true, "group_ids": ["g-0"]})).expect("fold");
+        assert_eq!(files.folds.load().folded, set(&["g-0", "g-1", "g-unseen"]));
+    }
+
+    /// Group 2 review: the damage was found, and forgotten, before the write.
+    #[test]
+    fn folding_over_a_damaged_file_sets_it_aside_and_says_so() {
+        let files = files(1);
+        let mut ws = workspace(&files);
+        std::fs::write(files.folds.path(), "not toml [").expect("damaged");
+        fold(&mut ws, json!({"folded": true, "group_ids": ["g-0"]})).expect("fold");
+        let (folded, diagnostic) = shown(&ws);
+        assert_eq!(folded, set(&["g-0"]));
+        assert!(diagnostic.expect("diagnostic").contains("set aside"));
+        assert!(files.folds.corrupt_path().exists());
+    }
+
+    /// Group 2 review: which groups exist is read under the fold lock, after
+    /// everything already folded was read.
+    #[test]
+    fn existing_groups_are_read_while_the_folds_are_locked() {
+        let files = files(1);
+        let lock = files
+            .folds
+            .path()
+            .with_file_name("my.favorites-view.toml.lock");
+        let mut held = false;
+        files
+            .folds
+            .update(&change(&["g-0"], true), |merged| {
+                assert_eq!(merged, &set(&["g-0"]));
+                let other = std::fs::File::open(&lock).expect("lock file");
+                held = other.try_lock().is_err();
+                None
+            })
+            .expect("fold");
+        assert!(held);
+    }
+
+    /// Group 2 review: a fold that failed to save outlives its group only in
+    /// memory.
+    #[test]
+    fn an_unsaved_fold_of_a_removed_group_is_never_written() {
+        let files = files(2);
+        std::fs::write(files.folds.path(), "version = 9\n").expect("newer");
+        let mut ws = workspace(&files);
+        fold(&mut ws, json!({"folded": true, "group_ids": ["g-1"]})).expect("session fold");
+        let fewer = self::files(1);
+        let body = std::fs::read_to_string(fewer.favorites.path()).expect("read");
+        std::fs::write(
+            files.favorites.path(),
+            body.replace("revision = 1", "revision = 2"),
+        )
+        .expect("group removed");
+        execute(&mut ws, "hotlist.refresh", Value::Null).expect("refresh");
+        std::fs::remove_file(files.folds.path()).expect("writable again");
+        fold(&mut ws, json!({"folded": true, "group_ids": ["g-0"]})).expect("fold");
+        assert_eq!(files.folds.load().folded, set(&["g-0"]));
+    }
+
+    fn prepare(ws: &mut Workspace, group: &str) -> quickthorn_core::FavoriteWrite {
+        ws.prepare_favorite_command(
+            &build_registry().expect("registry"),
+            "hotlist.fold_groups",
+            &json!({"folded": true, "group_ids": [group]}),
+        )
+        .expect("prepare")
+        .expect("a favorite write")
+    }
+
+    /// Group 2 review: desktop writes without holding the workspace, so replies
+    /// can arrive in another order than the writes happened.
+    #[test]
+    fn a_late_reply_does_not_undo_a_later_fold() {
+        let files = files(2);
+        let mut ws = workspace(&files);
+        let (first, second) = (prepare(&mut ws, "g-0"), prepare(&mut ws, "g-1"));
+        let (first, second) = (first.perform(), second.perform());
+        ws.finish_favorite_write(second).expect("second");
+        ws.finish_favorite_write(first).expect("first");
+        assert_eq!(shown(&ws).0, set(&["g-0", "g-1"]));
+    }
+
+    #[test]
+    fn overlapping_folds_that_fail_are_all_kept_for_the_session() {
+        let files = files(2);
+        std::fs::write(files.folds.path(), "version = 9\n").expect("newer");
+        let mut ws = workspace(&files);
+        let (first, second) = (prepare(&mut ws, "g-0"), prepare(&mut ws, "g-1"));
+        ws.finish_favorite_write(first.perform()).expect("first");
+        ws.finish_favorite_write(second.perform()).expect("second");
+        execute(&mut ws, "hotlist.refresh", Value::Null).expect("refresh");
+        assert_eq!(shown(&ws).0, set(&["g-0", "g-1"]));
+        // Once the file can be written, the next fold saves both.
+        std::fs::remove_file(files.folds.path()).expect("writable again");
+        fold(&mut ws, json!({"folded": true, "group_ids": ["g-0"]})).expect("fold");
         assert_eq!(files.folds.load().folded, set(&["g-0", "g-1"]));
+        assert_eq!(shown(&ws).1, None);
     }
 
     #[test]
@@ -405,7 +522,7 @@ mod command {
         let files = files(2);
         files
             .folds
-            .update(&change(&["g-gone"], true), None)
+            .update(&change(&["g-gone"], true), |_| None)
             .expect("left over");
         let mut ws = workspace(&files);
         fold(&mut ws, json!({"folded": true, "group_ids": ["g-0"]})).expect("fold");

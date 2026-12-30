@@ -469,10 +469,10 @@ fn build_phase2a_commands() -> Vec<CommandMeta> {
             "Go to Favorite",
             Category::Hotlist,
             Some("Ctrl+D"),
-        ).with_description("Search Favorites & folders: bookmarks, hotlist, recent folders and open tabs; open a dynamic template, date folder or environment variable favorite. Enter a path or choose where to open it. A favorite pair opens its two folders in both panes.")
+        ).with_description("Open the Favorites picker: bookmarks, hotlist and favorite groups. Press the shortcut again for recent folders, then open tabs. Typing also finds other folders. Open a dynamic template, date folder or environment variable favorite. Enter a path or choose where to open it. A favorite pair opens its two folders in both panes.")
             .with_binding_args::<quickthorn_api::FavoriteBindingArgs>(),
         CommandMeta::new::<NoArgs>(CommandId::new("hotlist.quick_menu"), "Favorites Quick Menu", Category::Hotlist, None)
-            .with_description("Open the bookmarks menu: favorites, hotlist and recent folders."),
+            .with_description("Open the bookmarks menu: favorites, hotlist and project places."),
         CommandMeta::new::<quickthorn_api::FavoriteMutationArgs>(CommandId::new("hotlist.edit"), "Edit Favorite — template, date folder or environment variable", Category::Hotlist, None)
             .with_description("Edit a folder or dynamic template favorite. Native environment variable input converts by default; choose literal to keep it. Unchanged saved templates keep their canonical text."),
         CommandMeta::new::<quickthorn_api::HotlistRelocateArgs>(CommandId::new("hotlist.relocate"), "Relocate Moved Favorite Folder", Category::Hotlist, None)

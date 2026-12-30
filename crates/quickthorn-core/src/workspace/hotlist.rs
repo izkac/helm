@@ -25,6 +25,8 @@ pub(super) struct FavoriteState {
     /// Folds that could not be saved. They last for this session and go out
     /// with the next change.
     unsaved_folds: std::collections::BTreeMap<String, bool>,
+    /// Which read of the fold file `folded` shows.
+    fold_order: u64,
     fold_diagnostic: Option<FavoriteFoldDiagnostic>,
     saved_folders:
         std::collections::HashMap<quickthorn_api::FavoriteTarget, quickthorn_api::SavedFolderState>,
@@ -126,30 +128,44 @@ impl FavoriteState {
             folds.diagnostic,
             None | Some(FavoriteFoldDiagnostic::Corrupt { .. })
         ) {
-            self.folded = folds.folded;
-            crate::favorite_fold_store::apply(&mut self.folded, &self.unsaved_folds);
+            self.show_folds(folds.folded, folds.order);
         }
         if folds.diagnostic.is_some() || self.unsaved_folds.is_empty() {
             self.fold_diagnostic = folds.diagnostic;
         }
     }
 
-    /// Returns whether any group changed on screen.
+    /// Show folds from disk unless newer ones are already shown: reads and
+    /// writes happen off the workspace lock and can finish in any order.
+    fn show_folds(&mut self, folded: std::collections::BTreeSet<String>, order: u64) {
+        if order > self.fold_order {
+            self.fold_order = order;
+            self.folded = folded;
+        }
+        crate::favorite_fold_store::apply(&mut self.folded, &self.unsaved_folds);
+    }
+
+    /// `asked` is what the user changed; `changes` also has the earlier unsaved
+    /// folds that went along. Returns whether any group changed on screen.
     fn finish_fold(
         &mut self,
+        asked: std::collections::BTreeMap<String, bool>,
         changes: std::collections::BTreeMap<String, bool>,
         saved: std::result::Result<FavoriteFolds, FavoriteFoldDiagnostic>,
     ) -> bool {
         let before = self.folded.clone();
         match saved {
             Ok(folds) => {
-                self.unsaved_folds.clear();
-                self.folded = folds.folded;
-                self.fold_diagnostic = folds.diagnostic;
+                self.unsaved_folds
+                    .retain(|id, folded| changes.get(id) != Some(folded));
+                self.show_folds(folds.folded, folds.order);
+                if folds.diagnostic.is_some() || self.unsaved_folds.is_empty() {
+                    self.fold_diagnostic = folds.diagnostic;
+                }
             }
             Err(diagnostic) => {
-                crate::favorite_fold_store::apply(&mut self.folded, &changes);
-                self.unsaved_folds = changes;
+                self.unsaved_folds.extend(asked);
+                crate::favorite_fold_store::apply(&mut self.folded, &self.unsaved_folds);
                 self.fold_diagnostic = Some(diagnostic);
             }
         }
@@ -187,6 +203,7 @@ enum FavoriteWriteAction {
         force: bool,
     },
     Fold {
+        asked: std::collections::BTreeMap<String, bool>,
         changes: std::collections::BTreeMap<String, bool>,
         /// Group IDs of the live cache.
         known: std::collections::HashSet<String>,
@@ -197,6 +214,7 @@ enum FavoriteWriteAction {
 enum FoldOutcome {
     Loaded(FavoriteFolds),
     Changed {
+        asked: std::collections::BTreeMap<String, bool>,
         changes: std::collections::BTreeMap<String, bool>,
         saved: std::result::Result<FavoriteFolds, FavoriteFoldDiagnostic>,
     },
@@ -377,6 +395,7 @@ impl FavoriteWrite {
                     })
                 }
                 FavoriteWriteAction::Fold {
+                    asked,
                     changes,
                     known,
                     live_revision,
@@ -390,7 +409,11 @@ impl FavoriteWrite {
                     let saved = save_folds(&self.store, &changes, &known);
                     // Favorites did not change, so nothing else is refreshed.
                     return Ok(FavoriteWriteOutcome {
-                        folds: Some(FoldOutcome::Changed { changes, saved }),
+                        folds: Some(FoldOutcome::Changed {
+                            asked,
+                            changes,
+                            saved,
+                        }),
                         state: None,
                         snapshot: None,
                         previous: None,
@@ -417,16 +440,13 @@ fn save_folds(
     changes: &std::collections::BTreeMap<String, bool>,
     known: &std::collections::HashSet<String>,
 ) -> std::result::Result<FavoriteFolds, FavoriteFoldDiagnostic> {
-    let store = FavoriteFoldStore::for_favorites(favorites);
-    let keep = if store.load().folded.iter().all(|id| known.contains(id)) {
-        None
-    } else {
-        favorites
-            .load_observed()
-            .ok()
-            .map(|(snapshot, _)| group_ids(&snapshot))
-    };
-    store.update(changes, keep.as_ref())
+    FavoriteFoldStore::for_favorites(favorites).update(changes, |merged| {
+        if merged.iter().all(|id| known.contains(id)) {
+            return None;
+        }
+        let (snapshot, _) = favorites.load_observed().ok()?;
+        Some(group_ids(&snapshot))
+    })
 }
 
 fn group_ids(snapshot: &FavoriteSnapshot) -> std::collections::HashSet<String> {
@@ -641,13 +661,16 @@ impl Workspace {
         } else {
             args.group_ids
         };
+        let asked: std::collections::BTreeMap<_, _> =
+            ids.into_iter().map(|id| (id, args.folded)).collect();
         let mut changes = self.favorite_state.unsaved_folds.clone();
-        changes.extend(ids.into_iter().map(|id| (id, args.folded)));
+        changes.extend(asked.clone());
         Ok(FavoriteWrite {
             store: self.favorite_store()?,
             state_reader: None,
             capture_route: self.favorite_capture_route(),
             action: FavoriteWriteAction::Fold {
+                asked,
                 changes,
                 known,
                 live_revision: self.hotlist.revision(),
@@ -1011,8 +1034,12 @@ impl Workspace {
         };
         let mut result = outcome.result;
         let folds = match outcome.folds {
-            Some(FoldOutcome::Changed { changes, saved }) => {
-                result.changed = self.favorite_state.finish_fold(changes, saved);
+            Some(FoldOutcome::Changed {
+                asked,
+                changes,
+                saved,
+            }) => {
+                result.changed = self.favorite_state.finish_fold(asked, changes, saved);
                 self.favorite_state.last_result = Some(result.clone());
                 return Ok(result);
             }

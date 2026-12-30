@@ -429,7 +429,7 @@ fn fresh_process_favorite_menu_binding_remove_undo_reset_lifecycle() {
     let mut bound_expected = expected.clone();
     bound_expected.entries[0].bindings = vec![chord.into()];
     assert_eq!(cli.page(), bound_expected);
-    // Recents belong to the live workspace: seed them through real navigation.
+    // Visited folders are recents, which this menu leaves out.
     cli.navigate(&recent);
     cli.navigate(&saved);
     cli.navigate(&f.root);
@@ -449,7 +449,7 @@ fn fresh_process_favorite_menu_binding_remove_undo_reset_lifecycle() {
             .iter()
             .map(|section| section["kind"].as_str().expect("kind"))
             .collect::<Vec<_>>(),
-        ["ungrouped", "group", "recent"]
+        ["ungrouped", "group"]
     );
     assert_eq!(sections[0]["rows"][0]["id"], expected.entries[1].id);
     assert_eq!(sections[1]["name"], "Work");
@@ -459,11 +459,6 @@ fn fresh_process_favorite_menu_binding_remove_undo_reset_lifecycle() {
         menu["quick_keys"],
         json!([{"slot":3,"id":favorite.id,"name":favorite.name}])
     );
-    assert_eq!(
-        sections[2]["rows"].as_array().expect("recents").len(),
-        [&recent].len()
-    );
-    assert_eq!(sections[2]["rows"][0]["path"], canonical(&recent));
     assert_eq!(
         record(&cli.send("query pane-chrome left"), "pane-chrome: ").get("saved_folder"),
         Some(&Value::Null)

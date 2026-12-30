@@ -13,10 +13,18 @@ fn round_trip<T: Serialize + DeserializeOwned + PartialEq + std::fmt::Debug>(
 #[test]
 fn quick_access_schema_records_projection_bounds_without_capping_bindings() {
     let schema = serde_json::to_value(schemars::schema_for!(PublicApiSurface)).expect("schema");
+    // Favorites and project places only: no recent or suggested section.
+    let kinds: Vec<_> = schema["definitions"]["FolderQuickMenuSection"]["oneOf"]
+        .as_array()
+        .expect("sections")
+        .iter()
+        .map(|section| section["properties"]["kind"]["enum"][0].clone())
+        .collect();
+    assert_eq!(kinds, ["project", "ungrouped", "group"]);
     for (path, expected) in [
         (
             "/definitions/FolderQuickMenu/properties/sections/maxItems",
-            15,
+            13,
         ),
         (
             "/definitions/FolderQuickMenu/properties/quick_keys/maxItems",
@@ -37,14 +45,6 @@ fn quick_access_schema_records_projection_bounds_without_capping_bindings() {
         (
             "/definitions/FolderQuickMenuSection/oneOf/2/properties/rows/maxItems",
             12,
-        ),
-        (
-            "/definitions/FolderQuickMenuSection/oneOf/3/properties/rows/maxItems",
-            5,
-        ),
-        (
-            "/definitions/FolderQuickMenuSection/oneOf/4/properties/rows/maxItems",
-            5,
         ),
         (
             "/definitions/SavedFolderState/oneOf/0/properties/other_names/maxItems",

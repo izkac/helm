@@ -246,9 +246,9 @@ fn project_places_quick_menu_has_one_separate_bounded_project_section() {
     assert_eq!(serde_json::to_value(decoded).unwrap(), section);
     let schema = serde_json::to_value(schemars::schema_for!(PublicApiSurface)).unwrap();
     let definitions = &schema["definitions"];
-    // At most twelve favorite sections plus Recent, Suggested and Project.
+    // At most twelve favorite sections plus Project.
     let favorite_sections = 12;
-    let other_sections = ["recent", "suggested", "project"];
+    let other_sections = ["project"];
     assert_eq!(
         definitions["FolderQuickMenu"]["properties"]["sections"]["maxItems"],
         favorite_sections + other_sections.len()

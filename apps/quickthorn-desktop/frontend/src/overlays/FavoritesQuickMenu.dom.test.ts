@@ -155,12 +155,13 @@ it("claims reload/browser chords and consumes the actual other-pane binding", as
   expect(executeMock).toHaveBeenLastCalledWith("hotlist.go", { id: "u", context, mode: "other" });
   expect(f.opened).toHaveBeenCalledWith("left");
 });
-it("empty and unavailable states retain disabled diagnostics, recents and More", async () => {
+it("empty and unavailable states keep a disabled diagnostic and More, and never list recents", async () => {
   model = { ...model, store: { kind: "empty" }, sections: [], favorites_total: 0, favorites_shown: 0, favorites_omitted: 0, quick_keys: [] };
   mount(); await settle(); expect(document.querySelector('[role="menuitem"][disabled]')?.textContent).toBe("No favorites yet");
   expect(document.activeElement?.textContent).toContain("More");
-  dispose?.(); model = { ...model, store: { kind: "unavailable", diagnostic: "Invalid favorites file" }, sections: [{ kind: "recent", rows: [{ ...row, id: "recent", favorite_id: null, source: "recent", name: "Recent" }] }] };
+  dispose?.(); model = { ...model, store: { kind: "unavailable", diagnostic: "Invalid favorites file" }, sections: [] };
   mount(); await settle(); expect(document.querySelector('[role="menuitem"][disabled]')?.textContent).toContain("Invalid favorites file");
-  expect(document.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Recent");
+  expect(document.querySelector('[role="group"]')).toBeNull();
+  expect(document.querySelector('[role="menu"]')?.textContent).toContain("More…");
   expect(document.querySelector('[role="menu"]')?.textContent).not.toContain("Suggested");
 });

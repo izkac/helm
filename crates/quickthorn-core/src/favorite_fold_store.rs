@@ -3,11 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::favorite_state_store::{newer_version_header, MAX_STATE_HEADER_BYTES};
 use crate::FavoriteStore;
 
 pub const MAX_FOLDED_GROUPS: usize = 256;
@@ -15,6 +17,8 @@ pub const MAX_FOLDED_GROUPS: usize = 256;
 pub const MAX_FOLD_FILE_BYTES: u64 = 65_536;
 const VERSION: u32 = 1;
 const LOCK_WAIT: Duration = Duration::from_secs(2);
+/// Numbers this process's reads and writes; a write takes its number under the lock.
+static READS: AtomicU64 = AtomicU64::new(1);
 
 /// Why folding could not be read or saved. It still applies to this session.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -24,7 +28,7 @@ pub enum FavoriteFoldDiagnostic {
     #[error("The folded-groups file was damaged and set aside: {reason}")]
     Corrupt { reason: String },
     #[error("The folded-groups file is from a newer Quickthorn (version {found}) and was left alone; folding lasts until you quit")]
-    Newer { found: u32 },
+    Newer { found: u64 },
     #[error("Another Quickthorn is saving folded groups; folding lasts until you quit")]
     Busy,
 }
@@ -33,6 +37,8 @@ pub enum FavoriteFoldDiagnostic {
 pub struct FavoriteFolds {
     pub folded: BTreeSet<String>,
     pub diagnostic: Option<FavoriteFoldDiagnostic>,
+    /// When this process read them: of two results, the higher one is newer.
+    pub(crate) order: u64,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -94,31 +100,36 @@ impl FavoriteFoldStore {
     /// Missing means nothing is folded and creates no file. A damaged file is
     /// set aside; a newer one is left alone.
     pub fn load(&self) -> FavoriteFolds {
+        let order = READS.fetch_add(1, Ordering::Relaxed);
         match self.read() {
             Found::Folds(folded) => FavoriteFolds {
                 folded,
                 diagnostic: None,
+                order,
             },
             Found::Failed(diagnostic) => FavoriteFolds {
                 diagnostic: Some(diagnostic),
+                order,
                 ..Default::default()
             },
             Found::Damaged(_) => match self.lock().and_then(|lock| self.recover(&lock)) {
                 Ok(folds) => folds,
                 Err(diagnostic) => FavoriteFolds {
                     diagnostic: Some(diagnostic),
+                    order,
                     ..Default::default()
                 },
             },
         }
     }
 
-    /// Merge changes (group ID to folded) into the file. `keep` limits what is
-    /// written to groups that still exist; `None` when that is not known.
+    /// Merge changes (group ID to folded) into the file. `keep` is asked, with
+    /// the merged IDs and under the lock, which groups still exist; `None` when
+    /// that is not known.
     pub fn update(
         &self,
         changes: &BTreeMap<String, bool>,
-        keep: Option<&HashSet<String>>,
+        keep: impl FnOnce(&BTreeSet<String>) -> Option<HashSet<String>>,
     ) -> Result<FavoriteFolds, FavoriteFoldDiagnostic> {
         let lock = self.lock()?;
         let mut folds = self.recover(&lock)?;
@@ -127,7 +138,7 @@ impl FavoriteFoldStore {
         if folds.folded == before {
             return Ok(folds);
         }
-        if let Some(keep) = keep {
+        if let Some(keep) = keep(&folds.folded) {
             folds.folded.retain(|id| keep.contains(id));
         }
         if folds.folded.len() > MAX_FOLDED_GROUPS {
@@ -144,10 +155,12 @@ impl FavoriteFoldStore {
 
     /// Read again under the lock, setting a damaged file aside.
     fn recover(&self, _lock: &std::fs::File) -> Result<FavoriteFolds, FavoriteFoldDiagnostic> {
+        let order = READS.fetch_add(1, Ordering::Relaxed);
         match self.read() {
             Found::Folds(folded) => Ok(FavoriteFolds {
                 folded,
                 diagnostic: None,
+                order,
             }),
             Found::Failed(diagnostic) => Err(diagnostic),
             Found::Damaged(reason) => {
@@ -155,6 +168,7 @@ impl FavoriteFoldStore {
                 Ok(FavoriteFolds {
                     folded: BTreeSet::new(),
                     diagnostic: Some(FavoriteFoldDiagnostic::Corrupt { reason }),
+                    order,
                 })
             }
         }
@@ -173,6 +187,11 @@ impl FavoriteFoldStore {
                 }
             }
         }
+        // A newer file is not ours to judge, whatever its size or syntax.
+        let header = bytes.len().min(MAX_STATE_HEADER_BYTES);
+        if let Some(found) = newer_version_header(&bytes[..header]) {
+            return Found::Failed(FavoriteFoldDiagnostic::Newer { found });
+        }
         if bytes.len() as u64 > MAX_FOLD_FILE_BYTES {
             return Found::Damaged(format!("larger than {MAX_FOLD_FILE_BYTES} bytes"));
         }
@@ -182,7 +201,7 @@ impl FavoriteFoldStore {
         match toml::from_str::<VersionProbe>(text) {
             Ok(probe) if probe.version > VERSION => {
                 return Found::Failed(FavoriteFoldDiagnostic::Newer {
-                    found: probe.version,
+                    found: u64::from(probe.version),
                 })
             }
             Ok(probe) if probe.version == VERSION => {}

@@ -13,8 +13,8 @@
 
 ## 3. Quick menu without recents
 
-- [ ] 3.1 Remove the Recent and Suggested sections from the core quick-menu view and its API type, updating snapshots. Verify with updated core and CLI tests that favorites, project rows, caps and digit slots are unchanged.
-- [ ] 3.2 Update the desktop and terminal quick menus, including More opening the Favorites view. Verify with `FavoritesQuickMenu` DOM tests and TUI quick-menu tests, including an unavailable store.
+- [x] 3.1 Remove the Recent and Suggested sections from the core quick-menu view and its API type, updating snapshots. Verify with updated core and CLI tests that favorites, project rows, caps and digit slots are unchanged.
+- [x] 3.2 Update the desktop and terminal quick menus, including More opening the Favorites view. Verify with `FavoritesQuickMenu` DOM tests and TUI quick-menu tests, including an unavailable store.
 
 ## 4. Desktop picker: views and list
 

@@ -7,8 +7,7 @@ import * as hotlist from "./hotlist";
 
 const context: FolderOpenContext = { source: { pane: "right", tab: 27, route_generation: 4 }, other: { pane: "left", tab: 3, route_generation: 12 } };
 const row: FolderQuickMenuRow = { id: "winner-u", favorite_id: "winner-u", name: "Ungrouped winner", path: "/same", target: { kind: "local", segments: [{ kind: "text", value: "same" }] }, source: "favorites", quick_key: 2, bindings: ["Meta+H"], availability: { kind: "ready" } };
-const recent: FolderQuickMenuRow = { ...row, id: "recent", favorite_id: null, source: "recent", quick_key: null, bindings: [], name: "Recent exact target" };
-const model: FolderQuickMenu = { store_revision: "observational-only", store: { kind: "loaded" }, bindings: { open: "Enter", new_tab: "Ctrl+N", other: "Ctrl+O", quick_key_modifier: "Ctrl" }, favorites_total: 13, favorites_shown: 1, favorites_omitted: 12, sections: [{ kind: "ungrouped", rows: [row] }, { kind: "recent", rows: [recent] }], quick_keys: [{ slot: 3, id: "hidden-x12", name: "Hidden" }, { slot: 1, id: "discarded-g", name: "Noncanonical" }] };
+const model: FolderQuickMenu = { store_revision: "observational-only", store: { kind: "loaded" }, bindings: { open: "Enter", new_tab: "Ctrl+N", other: "Ctrl+O", quick_key_modifier: "Ctrl" }, favorites_total: 13, favorites_shown: 1, favorites_omitted: 12, sections: [{ kind: "ungrouped", rows: [row] }], quick_keys: [{ slot: 3, id: "hidden-x12", name: "Hidden" }, { slot: 1, id: "discarded-g", name: "Noncanonical" }] };
 beforeEach(() => {
   queryMock.mockReset(); executeMock.mockReset();
   queryMock.mockImplementation(async request => "FolderQuickMenu" in request ? { FolderQuickMenu: model } : { FolderFavoriteDraft: { source: context.source, name: "same", target: row.target } });
@@ -34,13 +33,6 @@ it("opens the grouped winner and full slot map by current ID with the original c
   await menu.activateSlot(1);
   expect(executeMock).toHaveBeenLastCalledWith("hotlist.go", { id: "discarded-g", context, mode: "current" });
   expect(queryMock.mock.calls.filter(call => "FolderQuickMenu" in call[0])).toHaveLength(1);
-});
-it("opens a Recent by its observed typed target with a fresh intent", async () => {
-  const menu = await controller(); await menu.activate(recent, "new_tab");
-  expect(executeMock).toHaveBeenLastCalledWith("folders.open", expect.objectContaining({
-    context, mode: "new_tab", intent: expect.stringContaining("quick-menu-"),
-    destination: { target: recent.target, source: "recent" },
-  }));
 });
 it("keeps the frozen menu and typed stale-ID failure inline", async () => {
   const menu = await controller();

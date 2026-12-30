@@ -611,9 +611,7 @@ fn quick_access_6_1_core_rows_hidden_slot_and_frozen_observation() {
         .flat_map(|section| match section {
             quickthorn_api::FolderQuickMenuSection::Ungrouped { rows }
             | quickthorn_api::FolderQuickMenuSection::Group { rows, .. }
-            | quickthorn_api::FolderQuickMenuSection::Project { rows, .. }
-            | quickthorn_api::FolderQuickMenuSection::Recent { rows }
-            | quickthorn_api::FolderQuickMenuSection::Suggested { rows } => rows,
+            | quickthorn_api::FolderQuickMenuSection::Project { rows, .. } => rows,
         })
         .collect();
     assert!(
@@ -761,7 +759,7 @@ fn quick_access_6_1_user_binding_and_terminal_scoped_slot_navigate() {
 }
 
 #[test]
-fn quick_access_6_1_recent_keeps_observed_target_after_recents_clear_without_build_io() {
+fn quick_access_6_1_a_visited_folder_stays_out_and_the_build_does_no_io() {
     let root = tempfile::tempdir().unwrap();
     let recent = root.path().join("recent-observed");
     let saved = root.path().join("saved-other");
@@ -782,32 +780,10 @@ fn quick_access_6_1_recent_keeps_observed_target_after_recents_clear_without_bui
         0,
         "building and painting the menu cannot probe its cached destinations"
     );
-    assert!(app.quick_menu.as_ref().unwrap().model.sections.iter().any(|section|matches!(section,quickthorn_api::FolderQuickMenuSection::Recent { rows } if rows.iter().any(|row|row.name == "recent-observed"))));
-    app.execute_command("folders.recent_clear", serde_json::Value::Null)
-        .unwrap();
-    assert!(
-        !core_quick_menu(&app)
-            .sections
-            .iter()
-            .any(|section| matches!(
-                section,
-                quickthorn_api::FolderQuickMenuSection::Recent { .. }
-            )),
-        "the live recent list really changed"
-    );
-    app.handle_key(press(KeyCode::End, KeyModifiers::NONE));
-    app.handle_key(press(KeyCode::Up, KeyModifiers::NONE));
-    app.handle_key(press(KeyCode::Enter, KeyModifiers::NONE));
-    settle_open(&mut app);
-    assert!(right_or_left_has(
-        &app,
-        PaneSide::Left,
-        "observed-recent-only.txt"
-    ));
-    assert!(
-        counter.metadata.load(Ordering::SeqCst) > 0,
-        "actual activation reaches the provider"
-    );
+    let screen = render(&mut app, 100, 24);
+    assert!(screen.contains("Saved other"), "{screen}");
+    let menu = serde_json::to_string(&app.quick_menu.as_ref().unwrap().model.sections).unwrap();
+    assert!(!menu.contains("recent-observed"), "{menu}");
 }
 
 #[test]
@@ -1612,10 +1588,6 @@ fn favorites_6_6_source_filters_follow_saved_order_not_a_terminal_sort() {
     settle(&app);
     app.handle_resize(100, 24);
     open_picker(&mut app);
-    let all = render(&mut app, 100, 24);
-    let zeta_at = all.find("zeta-label").expect("saved zeta row");
-    let alpha_at = all.find("alpha-label").expect("saved alpha row");
-    assert!(zeta_at < alpha_at, "empty All must keep saved order: {all}");
     app.handle_key(press(KeyCode::F(2), KeyModifiers::NONE));
     let favorites = render(&mut app, 100, 24);
     assert!(

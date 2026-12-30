@@ -13087,7 +13087,7 @@ expression: rendered
       ]
     },
     "FavoriteStoreState": {
-      "description": "Availability of the current cached favorite store, independent of recents.",
+      "description": "Availability of the current cached favorite store.",
       "oneOf": [
         {
           "type": "object",
@@ -19086,7 +19086,7 @@ expression: rendered
           "items": {
             "$ref": "#/definitions/FolderQuickMenuSection"
           },
-          "maxItems": 15
+          "maxItems": 13
         },
         "store": {
           "$ref": "#/definitions/FavoriteStoreState"
@@ -19097,7 +19097,7 @@ expression: rendered
       }
     },
     "FolderQuickMenuRow": {
-      "description": "Favorite rows activate by current cached ID; recent rows use their target.",
+      "description": "Favorite rows activate by current cached ID; project rows use their target.",
       "type": "object",
       "required": [
         "availability",
@@ -19288,50 +19288,6 @@ expression: rendered
                 "$ref": "#/definitions/FolderQuickMenuRow"
               },
               "maxItems": 12
-            }
-          }
-        },
-        {
-          "type": "object",
-          "required": [
-            "kind",
-            "rows"
-          ],
-          "properties": {
-            "kind": {
-              "type": "string",
-              "enum": [
-                "recent"
-              ]
-            },
-            "rows": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/FolderQuickMenuRow"
-              },
-              "maxItems": 5
-            }
-          }
-        },
-        {
-          "type": "object",
-          "required": [
-            "kind",
-            "rows"
-          ],
-          "properties": {
-            "kind": {
-              "type": "string",
-              "enum": [
-                "suggested"
-              ]
-            },
-            "rows": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/FolderQuickMenuRow"
-              },
-              "maxItems": 5
             }
           }
         }

@@ -1037,7 +1037,7 @@ pub struct FavoriteQuickKey {
     pub name: String,
 }
 
-/// Availability of the current cached favorite store, independent of recents.
+/// Availability of the current cached favorite store.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum FavoriteStoreState {
@@ -1054,7 +1054,7 @@ pub struct FolderQuickMenu {
     pub store_revision: String,
     pub store: FavoriteStoreState,
     pub bindings: FolderPickerBindings,
-    #[schemars(length(max = 15))]
+    #[schemars(length(max = 13))]
     pub sections: Vec<FolderQuickMenuSection>,
     #[schemars(length(max = 9))]
     pub quick_keys: Vec<FavoriteQuickKey>,
@@ -1086,17 +1086,9 @@ pub enum FolderQuickMenuSection {
         #[schemars(length(max = 12))]
         rows: Vec<FolderQuickMenuRow>,
     },
-    Recent {
-        #[schemars(length(max = 5))]
-        rows: Vec<FolderQuickMenuRow>,
-    },
-    Suggested {
-        #[schemars(length(max = 5))]
-        rows: Vec<FolderQuickMenuRow>,
-    },
 }
 
-/// Favorite rows activate by current cached ID; recent rows use their target.
+/// Favorite rows activate by current cached ID; project rows use their target.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct FolderQuickMenuRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]

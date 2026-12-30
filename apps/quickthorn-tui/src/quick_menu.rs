@@ -35,9 +35,7 @@ impl QuickMenu {
             .flat_map(|section| match section {
                 FolderQuickMenuSection::Ungrouped { rows }
                 | FolderQuickMenuSection::Group { rows, .. }
-                | FolderQuickMenuSection::Project { rows, .. }
-                | FolderQuickMenuSection::Recent { rows }
-                | FolderQuickMenuSection::Suggested { rows } => rows,
+                | FolderQuickMenuSection::Project { rows, .. } => rows,
             })
             .collect()
     }
@@ -648,8 +646,6 @@ impl App {
                 FolderQuickMenuSection::Ungrouped { rows } => ("Favorites", rows),
                 FolderQuickMenuSection::Group { name, rows, .. } => (name.as_str(), rows),
                 FolderQuickMenuSection::Project { name, rows, .. } => (name.as_str(), rows),
-                FolderQuickMenuSection::Recent { rows } => ("Recent", rows),
-                FolderQuickMenuSection::Suggested { rows } => ("Suggested", rows),
             };
             lines.push((
                 if matches!(section, FolderQuickMenuSection::Project { .. }) {
