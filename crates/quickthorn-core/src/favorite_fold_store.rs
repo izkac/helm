@@ -17,7 +17,9 @@ pub const MAX_FOLDED_GROUPS: usize = 256;
 pub const MAX_FOLD_FILE_BYTES: u64 = 65_536;
 const VERSION: u32 = 1;
 const LOCK_WAIT: Duration = Duration::from_secs(2);
-/// Numbers this process's reads and writes; a write takes its number under the lock.
+/// Numbers this process's reads and writes. A read takes its number before it
+/// opens the file, a write after it replaced it, so a read that may have missed
+/// a write always has the lower number.
 static READS: AtomicU64 = AtomicU64::new(1);
 
 /// Why folding could not be read or saved. It still applies to this session.
@@ -100,7 +102,7 @@ impl FavoriteFoldStore {
     /// Missing means nothing is folded and creates no file. A damaged file is
     /// set aside; a newer one is left alone.
     pub fn load(&self) -> FavoriteFolds {
-        let order = READS.fetch_add(1, Ordering::Relaxed);
+        let order = READS.fetch_add(1, Ordering::AcqRel);
         match self.read() {
             Found::Folds(folded) => FavoriteFolds {
                 folded,
@@ -150,12 +152,13 @@ impl FavoriteFoldStore {
         })
         .map_err(|error| self.io(error))?;
         crate::atomic_file::write(&self.path, body.as_bytes()).map_err(|error| self.io(error))?;
+        folds.order = READS.fetch_add(1, Ordering::AcqRel);
         Ok(folds)
     }
 
     /// Read again under the lock, setting a damaged file aside.
     fn recover(&self, _lock: &std::fs::File) -> Result<FavoriteFolds, FavoriteFoldDiagnostic> {
-        let order = READS.fetch_add(1, Ordering::Relaxed);
+        let order = READS.fetch_add(1, Ordering::AcqRel);
         match self.read() {
             Found::Folds(folded) => Ok(FavoriteFolds {
                 folded,
@@ -255,5 +258,36 @@ impl FavoriteFoldStore {
             path: self.path.display().to_string(),
             reason: reason.to_string(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Reads take no lock, so one can start before the file is replaced and
+    /// finish after. It must not count as newer than the save.
+    #[test]
+    fn a_read_from_before_the_write_is_older_than_the_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = FavoriteFoldStore {
+            path: dir.path().join("favorites-view.toml"),
+        };
+        let mut during = None;
+        let saved = store
+            .update(&BTreeMap::from([("work".to_owned(), true)]), |_| {
+                during = Some(store.load());
+                None
+            })
+            .unwrap();
+        let during = during.unwrap();
+        assert!(during.folded.is_empty());
+        assert!(saved.folded.contains("work"));
+        assert!(
+            saved.order > during.order,
+            "{} {}",
+            saved.order,
+            during.order
+        );
     }
 }

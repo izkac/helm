@@ -142,6 +142,12 @@
 //! `total` and `pairs_total` still count matching folders and pairs. Folding a
 //! group changes the revision of an outline reply only.
 //!
+//! The quick menu lists favorites and project folders only:
+//! `FolderQuickMenuSection::Recent` and `::Suggested` were removed, and
+//! `sections` holds at most 13 entries. Older clients that expect those two
+//! kinds simply receive none; a newer client cannot read an older core's menu
+//! that still has them, so core and its paired frontends move together.
+//!
 //! # Favorite places compatibility (favorite-places)
 //!
 //! Pairs, per-target view presets, group tabs and Undo open extend frontend

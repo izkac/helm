@@ -1088,7 +1088,7 @@ pub enum FolderQuickMenuSection {
     },
 }
 
-/// Favorite rows activate by current cached ID; project rows use their target.
+/// Favorite rows activate by current cached ID; project rows activate by project ID.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct FolderQuickMenuRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]

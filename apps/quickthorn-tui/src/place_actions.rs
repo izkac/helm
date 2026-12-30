@@ -238,12 +238,39 @@ impl App {
         }
     }
 
-    /// Open the selected group as tabs; a group over the limit asks first.
-    fn open_selected_group(&mut self) -> FeedOutcome {
+    /// Fold the group the selection is in, or unfold the selected heading. Core
+    /// remembers it; the picker only follows.
+    pub(super) fn fold_selected_group(&mut self, folded: bool) -> FeedOutcome {
+        let Some(id) = self
+            .favorites
+            .as_ref()
+            .and_then(|picker| picker.fold_target(folded))
+        else {
+            return FeedOutcome::Ignored;
+        };
+        let args = serde_json::json!({ "folded": folded, "group_ids": [id] });
+        if let Err(error) = self.place_answer("hotlist.fold_groups", args) {
+            return self.generic_place_failure("The group could not be folded".into(), &error);
+        }
+        if let Some(picker) = self.favorites.as_mut() {
+            picker.follow_fold(id, folded);
+        }
+        match self.refresh_favorites_search() {
+            Ok(()) => FeedOutcome::Executed {
+                id: "hotlist.fold_groups".into(),
+            },
+            Err(error) => FeedOutcome::Failed {
+                message: format_api_error(&error),
+            },
+        }
+    }
+
+    /// Open the group in reach as tabs; a group over the limit asks first.
+    pub(super) fn open_selected_group(&mut self) -> FeedOutcome {
         let Some(group) = self
             .favorites
             .as_ref()
-            .and_then(|picker| picker.selected_group().cloned())
+            .and_then(|picker| picker.group_in_reach().cloned())
         else {
             return FeedOutcome::Ignored;
         };
@@ -368,7 +395,7 @@ impl App {
         })
     }
 
-    /// Enter on a pair or group row; folder rows keep their own activation.
+    /// Enter on a pair row or a folded heading; folder rows keep their own activation.
     pub(super) fn activate_place_selection(&mut self, mode: FolderOpenMode) -> Option<FeedOutcome> {
         let picker = self.favorites.as_ref()?;
         let is_pair = picker.selected_pair().is_some();
@@ -379,10 +406,11 @@ impl App {
         if mode == FolderOpenMode::SwitchTab {
             return Some(FeedOutcome::Ignored);
         }
-        Some(if is_pair {
-            self.open_selected_pair(PairOpenMode::NewTabs, false)
-        } else {
-            self.open_selected_group()
+        Some(match mode {
+            _ if is_pair => self.open_selected_pair(PairOpenMode::NewTabs, false),
+            FolderOpenMode::Current => self.fold_selected_group(false),
+            FolderOpenMode::NewTab => self.open_selected_group(),
+            _ => FeedOutcome::Ignored,
         })
     }
 

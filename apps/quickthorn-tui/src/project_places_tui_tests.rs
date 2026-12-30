@@ -166,10 +166,12 @@ fn key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
 fn project_places_tui_8_1_cells_show_root_marker_relative_target_and_group_at_narrow_widths() {
     let dir = tempfile::tempdir().expect("root");
     let mut app = crate::test_support::open_isolated_app(dir.path());
-    app.favorites = Some(picker(window(
-        ProjectPlacesStatus::Active,
-        vec![project_row()],
-    )));
+    let mut picker = picker(window(ProjectPlacesStatus::Active, vec![project_row()]));
+    picker.project_source();
+    let mut places = window(ProjectPlacesStatus::Active, vec![project_row()]);
+    places.source = FolderSearchSource::Project;
+    picker.apply_search(places);
+    app.favorites = Some(picker);
     app.mode = UiMode::Favorites;
     let theme = TuiTheme::from_choice_with_truecolor(ThemeChoice::System, false);
     for width in [48, 80] {
@@ -332,22 +334,18 @@ fn project_places_tui_8_1_source_chip_is_present_only_for_active_or_invalid_proj
         for _ in 0..8 {
             picker.cycle_source();
             sources.push(picker.search_args().source);
-            if sources.last() == Some(&FolderSearchSource::All) {
+            if sources.last() == Some(&FolderSearchSource::Favorites) {
                 break;
             }
         }
-        let mut expected = vec![FolderSearchSource::Favorites];
+        let mut expected = vec![FolderSearchSource::Recent, FolderSearchSource::OpenTabs];
         if matches!(
             status,
             ProjectPlacesStatus::Active | ProjectPlacesStatus::Invalid
         ) {
             expected.push(FolderSearchSource::Project);
         }
-        expected.extend([
-            FolderSearchSource::Recent,
-            FolderSearchSource::OpenTabs,
-            FolderSearchSource::All,
-        ]);
+        expected.push(FolderSearchSource::Favorites);
         assert_eq!(sources, expected, "{status:?}");
     }
 }
@@ -479,10 +477,10 @@ fn project_places_tui_8_1_source_change_selects_the_first_row_in_a_populated_fil
     picker.move_selection(1);
     assert_eq!(picker.selected_id(), Some(PROJECT_ID));
     picker.cycle_source();
-    assert_eq!(picker.search_args().source, FolderSearchSource::Favorites);
-    let mut favorites = window(ProjectPlacesStatus::Active, vec![saved_row()]);
-    favorites.source = FolderSearchSource::Favorites;
-    picker.apply_search(favorites);
+    assert_eq!(picker.search_args().source, FolderSearchSource::Recent);
+    let mut recent = window(ProjectPlacesStatus::Active, vec![saved_row()]);
+    recent.source = FolderSearchSource::Recent;
+    picker.apply_search(recent);
     assert_eq!(picker.selected_id(), Some(FAVORITE_ID));
     assert!(picker
         .selected_activation(FolderOpenMode::Current)
@@ -566,6 +564,16 @@ fn open_actual_picker(app: &mut App) {
     app.favorites_height.set(HEIGHT);
     key(app, KeyCode::Char('d'), KeyModifiers::CONTROL);
     assert_eq!(app.mode, UiMode::Favorites);
+}
+
+/// Project places have their own view, after Recent and Open tabs.
+fn open_project_view(app: &mut App) {
+    open_actual_picker(app);
+    for _ in 0..3 {
+        key(app, KeyCode::F(2), KeyModifiers::NONE);
+    }
+    let picker = app.favorites.as_ref().unwrap();
+    assert_eq!(picker.search_args().source, FolderSearchSource::Project);
 }
 
 fn open_project_app(root: &std::path::Path) -> crate::test_support::IsolatedApp {
@@ -711,7 +719,7 @@ fn project_places_tui_8_1_project_event_requeries_only_captured_pane_and_never_s
 {
     let root = fixture();
     let mut app = open_project_app(root.path());
-    open_actual_picker(&mut app);
+    open_project_view(&mut app);
     let before = app
         .favorites
         .as_ref()
@@ -871,7 +879,7 @@ fn project_places_tui_8_1_failed_second_add_replaces_prior_saved_feedback() {
     document.push_str("[[place]]\nlabel = 'Root'\ntarget = '.'\n");
     std::fs::write(file, document).unwrap();
     let mut app = open_project_app(root.path());
-    open_actual_picker(&mut app);
+    open_project_view(&mut app);
     action(&mut app, 'a');
     assert!(text(&render(&mut app, 100)).contains("Saved favorite"));
     key(&mut app, KeyCode::Down, KeyModifiers::NONE);

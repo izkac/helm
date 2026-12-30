@@ -123,6 +123,7 @@ impl FavoriteState {
 impl FavoriteState {
     /// Take the folds read from disk, with this session's unsaved ones on top.
     fn adopt_folds(&mut self, folds: FavoriteFolds) {
+        let newest = folds.order >= self.fold_order;
         // An unreadable file says nothing about which groups are folded.
         if matches!(
             folds.diagnostic,
@@ -130,7 +131,7 @@ impl FavoriteState {
         ) {
             self.show_folds(folds.folded, folds.order);
         }
-        if folds.diagnostic.is_some() || self.unsaved_folds.is_empty() {
+        if folds.diagnostic.is_some() || (newest && self.unsaved_folds.is_empty()) {
             self.fold_diagnostic = folds.diagnostic;
         }
     }
@@ -1581,6 +1582,28 @@ fn validate_mutation_command(id: &str, mutation: &FavoriteMutation) -> Result<()
 
 #[cfg(test)]
 mod tests {
+    use super::{FavoriteFoldDiagnostic, FavoriteFolds, FavoriteState};
+
+    #[test]
+    fn an_older_read_does_not_clear_the_warning_of_a_newer_save() {
+        let warning = Some(FavoriteFoldDiagnostic::Corrupt {
+            reason: "not UTF-8 text".into(),
+        });
+        let folds = |id: &str, diagnostic, order| FavoriteFolds {
+            folded: [id.to_owned()].into(),
+            diagnostic,
+            order,
+        };
+        let mut state = FavoriteState::default();
+        state.adopt_folds(folds("new", warning.clone(), 5));
+        state.adopt_folds(folds("old", None, 4));
+        assert_eq!(state.fold_diagnostic, warning);
+        assert!(state.folded.contains("new"));
+        state.adopt_folds(folds("later", None, 6));
+        assert_eq!(state.fold_diagnostic, None);
+        assert!(state.folded.contains("later"));
+    }
+
     #[test]
     fn default_label_uses_the_last_segment_or_the_root_display() {
         assert_eq!(

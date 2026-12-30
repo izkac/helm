@@ -31,9 +31,9 @@
 
 ## 6. Terminal picker
 
-- [ ] 6.1 Render the outline in `apps/quickthorn-tui/src/favorites.rs`, replacing the separate pairs and groups lists, with the same views and order. Verify with render tests at 80 and 120 columns and a comparison of the drawn order with the core outline.
-- [ ] 6.2 Add view switching with F2 and the picker shortcut, folding, heading selection and opening a group from a heading or member, with visible hints. Verify with key tests, including pairs with a dynamic side keeping Left and Right, and a resize keeping the selection.
-- [ ] 6.3 Add a real-PTY check of the release binary in `apps/quickthorn-tui/tests/`: favorites only on the first press, Recent on the second, fold, restart, still folded, open a favorite and assert the listing.
+- [x] 6.1 Render the outline in `apps/quickthorn-tui/src/favorites.rs`, replacing the separate pairs and groups lists, with the same views and order. Verify with render tests at 80 and 120 columns and a comparison of the drawn order with the core outline.
+- [x] 6.2 Add view switching with F2 and the picker shortcut, folding, heading selection and opening a group from a heading or member, with visible hints. Verify with key tests, including pairs with a dynamic side keeping Left and Right, and a resize keeping the selection.
+- [x] 6.3 Add a real-PTY check of the release binary in `apps/quickthorn-tui/tests/`: favorites only on the first press, Recent on the second, fold, restart, still folded, open a favorite and assert the listing.
 
 ## 7. Documentation and acceptance
 

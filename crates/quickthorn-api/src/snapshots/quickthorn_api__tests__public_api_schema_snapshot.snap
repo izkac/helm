@@ -19097,7 +19097,7 @@ expression: rendered
       }
     },
     "FolderQuickMenuRow": {
-      "description": "Favorite rows activate by current cached ID; project rows use their target.",
+      "description": "Favorite rows activate by current cached ID; project rows activate by project ID.",
       "type": "object",
       "required": [
         "availability",

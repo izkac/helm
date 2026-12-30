@@ -323,9 +323,8 @@ impl App {
             (
                 "folders.open",
                 serde_json::json!({
-                    "destination": if row.project.is_some() && row.favorite_id.is_none() {
-                        serde_json::json!({"project": row.id, "source":row.source, "context":context})
-                    } else { serde_json::json!({"target":row.target,"source":row.source}) }, "context":context,
+                    "destination": {"project": row.id, "source": row.source, "context": context},
+                    "context":context,
                     "mode":mode,"intent":format!("tui-menu-{}",self.folder_intent)
                 }),
             )

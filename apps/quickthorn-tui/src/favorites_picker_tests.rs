@@ -588,6 +588,35 @@ fn quick_access_6_2_unavailable_current_store_clears_marker_and_help_is_distinct
 }
 
 #[test]
+fn quick_menu_says_favorites_are_unavailable_and_lists_no_visited_folder() {
+    let root = tempfile::tempdir().expect("root");
+    let visited = root.path().join("visited-only");
+    std::fs::create_dir(&visited).unwrap();
+    let mut app = open_at(root.path());
+    add_favorite(&mut app, "Current saved", root.path(), Some(1));
+    for folder in [visited.as_path(), root.path()] {
+        let folder = VPath::from_os_path(&std::fs::canonicalize(folder).unwrap()).unwrap();
+        app.shell
+            .with_workspace(|ws, _, _| ws.navigate(PaneSide::Left, folder))
+            .unwrap();
+        settle(&app);
+    }
+    let current_store = app
+        .shell
+        .with_workspace(|ws, _, _| ws.hotlist_store().unwrap().path().to_path_buf());
+    std::fs::write(current_store, "not valid favorite document = [").unwrap();
+    let _ = app.execute_command("hotlist.refresh", serde_json::Value::Null);
+    open_quick_menu(&mut app);
+    let screen = render(&mut app, 120, 24);
+    assert!(screen.contains("Favorites unavailable:"), "{screen}");
+    assert!(screen.contains("More (0)"), "{screen}");
+    let menu = app.quick_menu.as_ref().expect("menu");
+    assert!(menu.model.sections.is_empty(), "{:?}", menu.model.sections);
+    let listed = &screen[..screen.find("More (0)").unwrap()];
+    assert!(!listed.contains("visited-only"), "{screen}");
+}
+
+#[test]
 fn quick_access_6_1_core_rows_hidden_slot_and_frozen_observation() {
     let root = tempfile::tempdir().expect("root");
     let mut app = open_at(root.path());
@@ -727,7 +756,7 @@ fn quick_access_6_1_more_preserves_original_capture_after_active_pane_changes() 
         .as_ref()
         .expect("More opens the existing picker");
     assert_eq!(picker.context(), &context);
-    assert_eq!(picker.search_args().source, FolderSearchSource::All);
+    assert_eq!(picker.search_args().source, FolderSearchSource::Favorites);
     assert!(picker.search_args().text.is_empty());
 }
 
@@ -1588,10 +1617,9 @@ fn favorites_6_6_source_filters_follow_saved_order_not_a_terminal_sort() {
     settle(&app);
     app.handle_resize(100, 24);
     open_picker(&mut app);
-    app.handle_key(press(KeyCode::F(2), KeyModifiers::NONE));
     let favorites = render(&mut app, 100, 24);
     assert!(
-        favorites.contains("Source: Favorites") && !favorites.contains("recent-only"),
+        favorites.contains("[Favorites]") && !favorites.contains("recent-only"),
         "favorites filter must drop the recent-only folder: {favorites}"
     );
     let zeta_at = favorites.find("zeta-label").expect("zeta");
@@ -1603,7 +1631,7 @@ fn favorites_6_6_source_filters_follow_saved_order_not_a_terminal_sort() {
     app.handle_key(press(KeyCode::F(2), KeyModifiers::NONE));
     let recent_screen = render(&mut app, 100, 24);
     assert!(
-        recent_screen.contains("Source: Recent") && recent_screen.contains("recent-only"),
+        recent_screen.contains("[Recent]") && recent_screen.contains("recent-only"),
         "recent filter must show the visited folder: {recent_screen}"
     );
     let picker_ids = row_ids_from_screen(&recent_screen);
@@ -1619,7 +1647,7 @@ fn favorites_6_6_source_filters_follow_saved_order_not_a_terminal_sort() {
             expected_revision: None,
             mode: quickthorn_api::FolderSearchMode::Browse,
             generation: 0,
-            outline: false,
+            outline: true,
         },
     );
     assert_eq!(
@@ -1748,7 +1776,8 @@ fn favorites_6_6_new_tab_and_existing_tab_use_captured_identity() {
     );
     app.handle_chord(Chord::from_str("Ctrl+D").expect("picker"));
     type_text(&mut app, "open-tab-dir");
-    for _ in 0..3 {
+    // Favorites, Recent, Open tabs.
+    for _ in 0..2 {
         app.handle_key(press(KeyCode::F(2), KeyModifiers::NONE));
     }
     app.handle_key(press(KeyCode::Char('e'), KeyModifiers::CONTROL));

@@ -1602,16 +1602,7 @@ fn assert_dynamic_group_cancel(direct: bool) {
     app.execute_command("hotlist.edit", serde_json::to_value(args).unwrap())
         .unwrap();
     app.open_favorites_picker().unwrap();
-    for ch in "Controlled group".chars() {
-        key(&mut app, KeyCode::Char(ch));
-    }
-    for _ in 0..8 {
-        if app.favorites.as_ref().unwrap().selected_group().is_some() {
-            break;
-        }
-        key(&mut app, KeyCode::Down);
-    }
-    assert!(app.favorites.as_ref().unwrap().selected_group().is_some());
+    assert!(app.favorites.as_ref().unwrap().group_in_reach().is_some());
     let (entered_tx, entered_rx) = std::sync::mpsc::sync_channel(1);
     let (release_tx, release_rx) = std::sync::mpsc::sync_channel(1);
     app.shell.with_workspace_mut(|ws, _| {
@@ -1631,7 +1622,7 @@ fn assert_dynamic_group_cancel(direct: bool) {
             )
             .unwrap();
         } else {
-            key(&mut app, KeyCode::Enter);
+            ctrl(&mut app, 'g');
         }
         done_tx
             .send(app)

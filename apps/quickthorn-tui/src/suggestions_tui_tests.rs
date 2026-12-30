@@ -97,6 +97,19 @@ fn open_picker(app: &mut App) {
     app.open_favorites_picker().unwrap();
 }
 
+/// Learned folders have their own view, the last one.
+fn open_suggested(app: &mut App) {
+    open_picker(app);
+    for _ in 0..8 {
+        let picker = app.favorites.as_ref().unwrap();
+        if picker.search_args().source == quickthorn_api::FolderSearchSource::Suggested {
+            return;
+        }
+        key(app, KeyCode::F(2));
+    }
+    panic!("no Suggested view: {}", render(app));
+}
+
 fn actions(app: &mut App) -> String {
     app.handle_key(KeyEvent::new(KeyCode::F(10), KeyModifiers::SHIFT));
     render(app)
@@ -134,7 +147,7 @@ fn field(app: &mut App, label: &str) {
 }
 
 #[test]
-fn suggestions_tui_band_badge_order_and_hint() {
+fn suggestions_tui_learned_folders_stay_out_of_favorites() {
     let mut f = fixture(true, true, false, false);
     let saved = f.dir.path().join("saved");
     std::fs::create_dir(&saved).unwrap();
@@ -148,15 +161,13 @@ fn suggestions_tui_band_badge_order_and_hint() {
         .unwrap();
     open_picker(&mut f.app);
     let text = render(&mut f.app);
-    assert!(
-        text.find("Saved first").unwrap()
-            < text
-                .find("Suggested · learned on this device")
-                .expect(&text)
-    );
+    assert!(text.contains("Saved first"), "{text}");
+    assert!(!text.contains("learned"), "{text}");
+    open_suggested(&mut f.app);
+    let text = render(&mut f.app);
+    assert!(!text.contains("Saved first"), "{text}");
     assert!(text.contains("learned  Suggested"), "{text}");
-    key(&mut f.app, KeyCode::Down);
-    assert!(render(&mut f.app).contains("Shift+F10 Suggestion actions"));
+    assert!(text.contains("Shift+F10 Suggestion actions"), "{text}");
 }
 
 #[test]
@@ -175,17 +186,14 @@ fn suggestions_tui_source_cycle_is_conditional() {
         let mut f = fixture(true, seeded, false, false);
         open_picker(&mut f.app);
         let labels = if seeded {
-            vec!["Favorites", "Suggested", "Recent", "Open", "All"]
+            vec!["Recent", "Open tabs", "Suggested", "Favorites"]
         } else {
-            vec!["Favorites", "Recent", "Open", "All"]
+            vec!["Recent", "Open tabs", "Favorites"]
         };
         for label in labels {
             key(&mut f.app, KeyCode::F(2));
             let text = render(&mut f.app);
-            assert!(
-                text.contains(&format!("Favorites  Source: {label}")),
-                "{text}"
-            );
+            assert!(text.contains(&format!("[{label}]")), "{text}");
         }
     }
 }
@@ -193,7 +201,7 @@ fn suggestions_tui_source_cycle_is_conditional() {
 #[test]
 fn suggestions_tui_prompt_and_forget_persist_and_keep_enter_inert() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     let text = actions(&mut f.app);
     assert!(
         text.contains(
@@ -218,7 +226,7 @@ fn suggestions_tui_prompt_and_forget_persist_and_keep_enter_inert() {
 #[test]
 fn suggestions_tui_never_suggest_persists_exclusion() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     actions(&mut f.app);
     key(&mut f.app, KeyCode::Char('n'));
     assert!(records(&f).is_empty());
@@ -230,7 +238,7 @@ fn suggestions_tui_never_suggest_persists_exclusion() {
 #[test]
 fn suggestions_tui_promotion_saves_exact_target_as_favorite() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     actions(&mut f.app);
     key(&mut f.app, KeyCode::Char('a'));
     let window = f.app.query_hotlist("").unwrap();
@@ -242,7 +250,7 @@ fn suggestions_tui_promotion_saves_exact_target_as_favorite() {
 #[test]
 fn suggestions_tui_busy_forget_keeps_row_and_reports_typed_failure() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     let lock = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -273,7 +281,7 @@ fn suggestions_tui_busy_forget_keeps_row_and_reports_typed_failure() {
 #[test]
 fn suggestions_tui_missing_folder_offers_forget() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     std::fs::remove_dir(&f.learned).unwrap();
     key(&mut f.app, KeyCode::Enter);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -498,9 +506,9 @@ fn suggestions_tui_startup_installs_saved_exclusions_and_reports_pending_deletio
 }
 
 #[test]
-fn suggestions_tui_recent_header_follows_band_and_favorite_never_has_badge() {
+fn suggestions_tui_only_learned_rows_have_the_badge() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     render(&mut f.app);
     // Feed the core's real row shapes to exercise presentation independently of dwell timing.
     let picker = f.app.favorites.as_mut().unwrap();
@@ -529,48 +537,33 @@ fn suggestions_tui_recent_header_follows_band_and_favorite_never_has_badge() {
     recent.id = "recent-fixture".into();
     recent.name = "Recent last".into();
     recent.suggested = false;
+    window.outline = None;
     window.rows.insert(0, saved);
     window.rows.push(recent);
     picker.apply_search(window.clone());
-    let lines = picker.styled_lines(180, 40);
     let text = render(&mut f.app);
-    let favorite = text.find("Saved first").unwrap();
-    let band = text.find("Suggested · learned on this device").unwrap();
-    let learned = text.find("learned  Suggested").unwrap();
-    let recent_header = text
-        .lines()
-        .position(|line| line.trim() == "Recent")
-        .unwrap();
-    assert!(favorite < band && band < learned, "{text}");
-    assert!(
-        recent_header
-            < text
-                .lines()
-                .position(|line| line.contains("Recent last"))
-                .unwrap()
-    );
-    assert!(!text
-        .lines()
-        .find(|line| line.contains("Saved first"))
-        .unwrap()
-        .contains("Suggested"));
-    assert!(lines
-        .iter()
-        .filter(|line| line.text == "Recent" || line.text.starts_with("Suggested ·"))
-        .all(|line| line.kind == LineKind::Muted));
+    for (name, badge) in [
+        ("Saved first", false),
+        ("learned", true),
+        ("Recent last", false),
+    ] {
+        let line = text
+            .lines()
+            .find(|line| line.trim_start().starts_with("Id:") && line.contains(name))
+            .unwrap_or_else(|| panic!("{name}: {text}"));
+        assert_eq!(line.contains("  Suggested"), badge, "{line}");
+    }
 }
 
 #[test]
 fn suggestions_tui_last_forget_in_suggested_source_falls_back_without_selection() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
-    key(&mut f.app, KeyCode::F(2));
-    key(&mut f.app, KeyCode::F(2));
+    open_suggested(&mut f.app);
     f.app
         .handle_key(KeyEvent::new(KeyCode::Menu, KeyModifiers::NONE));
     assert!(render(&mut f.app).contains("f Forget · n Never suggest"));
     key(&mut f.app, KeyCode::Char('f'));
-    assert!(render(&mut f.app).contains("Favorites  Source: All"));
+    assert!(render(&mut f.app).contains("[Favorites]"));
     assert!(f
         .app
         .favorites
@@ -706,7 +699,7 @@ fn suggestions_tui_startup_hydrates_the_drive_cache_off_the_ui_thread() {
 #[test]
 fn suggestions_tui_esc_closes_picker_after_forget_and_inert_enter() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     actions(&mut f.app);
     key(&mut f.app, KeyCode::Char('f'));
     assert!(records(&f).is_empty());
@@ -725,7 +718,7 @@ fn suggestions_tui_esc_closes_picker_after_forget_and_inert_enter() {
 #[test]
 fn suggestions_tui_open_picker_follows_published_changes_and_keeps_enter_inert() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     assert!(render(&mut f.app).contains("learned  Suggested"));
     assert!(f.app.favorites.as_ref().unwrap().suggestion_row().is_some());
 
@@ -804,7 +797,7 @@ fn suggestions_tui_clear_outcome_stays_visible_with_a_long_exclusion_list() {
 #[test]
 fn suggestions_tui_never_suggest_reports_pending_purge() {
     let mut f = fixture(true, true, false, false);
-    open_picker(&mut f.app);
+    open_suggested(&mut f.app);
     let lock = std::fs::OpenOptions::new()
         .read(true)
         .write(true)

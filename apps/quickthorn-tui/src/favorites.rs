@@ -6,8 +6,9 @@ use quickthorn_api::{
     FavoriteGroup, FavoriteGroupSummary, FavoriteHiddenEntries, FavoriteLanding, FavoriteRecord,
     FavoriteSortDirection, FavoriteSortKey, FavoriteTarget, FavoriteViewPreset, FavoriteViewSort,
     FolderAvailability, FolderCompletionWindow, FolderExistingTab, FolderOpenContext,
-    FolderOpenMode, FolderResolveArgs, FolderSearchArgs, FolderSearchPairRow, FolderSearchRow,
-    FolderSearchSource, FolderSearchWindow, HotlistEntry, HotlistWindow,
+    FolderOpenMode, FolderOutlineItem, FolderOutlineSection, FolderOutlineSectionKind,
+    FolderResolveArgs, FolderSearchArgs, FolderSearchPairRow, FolderSearchRow, FolderSearchSource,
+    FolderSearchWindow, HotlistEntry, HotlistWindow,
 };
 
 use crate::places::{self, PlaceFeedback, Tone};
@@ -138,7 +139,83 @@ enum Selected {
     Child(usize),
     Row(String),
     Pair(String),
+    /// The heading of a folded group; an unfolded one is never selected.
     Group(String),
+}
+
+/// The positions of this page, in core's order. A window without an outline
+/// lists its rows, then its pairs.
+fn positions(window: &FolderSearchWindow) -> Vec<FolderOutlineItem> {
+    match &window.outline {
+        Some(outline) => outline.items.clone(),
+        None => (0u32..)
+            .take(window.rows.len())
+            .map(|row| FolderOutlineItem::Folder { row })
+            .chain(
+                (0u32..)
+                    .take(window.pairs.len())
+                    .map(|pair| FolderOutlineItem::Pair { pair }),
+            )
+            .collect(),
+    }
+}
+
+fn sections(window: &FolderSearchWindow) -> &[FolderOutlineSection] {
+    window
+        .outline
+        .as_ref()
+        .map_or(&[], |outline| outline.sections.as_slice())
+}
+
+fn total(window: &FolderSearchWindow) -> u64 {
+    window
+        .outline
+        .as_ref()
+        .map_or(positions(window).len() as u64, |outline| outline.total)
+}
+
+/// What selecting `item` selects; nothing for a heading that is not folded.
+fn selection_of(window: &FolderSearchWindow, item: FolderOutlineItem) -> Option<Selected> {
+    match item {
+        FolderOutlineItem::Heading { section } => sections(window)
+            .get(section as usize)
+            .filter(|section| section.folded)
+            .and_then(|section| section.id.clone())
+            .map(Selected::Group),
+        FolderOutlineItem::Folder { row } => window
+            .rows
+            .get(row as usize)
+            .map(|row| Selected::Row(row.id.clone())),
+        FolderOutlineItem::Pair { pair } => window
+            .pairs
+            .get(pair as usize)
+            .map(|pair| Selected::Pair(pair.id.clone())),
+    }
+}
+
+/// What is at `position` of the whole list, when this page holds it.
+fn selection_at(window: &FolderSearchWindow, position: u64) -> Option<Selected> {
+    let index = usize::try_from(position.checked_sub(window.offset)?).ok()?;
+    selection_of(window, *positions(window).get(index)?)
+}
+
+/// The heading at `position`, whether or not this page holds it.
+fn heading_at(window: &FolderSearchWindow, position: u64) -> Option<&FolderOutlineSection> {
+    sections(window).iter().find(|section| {
+        section.offset == position
+            && matches!(
+                section.kind,
+                FolderOutlineSectionKind::Group | FolderOutlineSectionKind::Elsewhere
+            )
+    })
+}
+
+/// Whether core read the text as a search, not as a path or an alias.
+fn is_search(window: &FolderSearchWindow) -> bool {
+    matches!(
+        window.entry,
+        None | Some(quickthorn_api::FolderEntryObservation::Search)
+    )
 }
 
 #[cfg(test)]
@@ -160,12 +237,28 @@ pub(crate) fn favorites_query_len(height: u16) -> u32 {
     u32::from(height.saturating_sub(FAVORITES_CHROME_ROWS)).clamp(1, 200)
 }
 
+/// The picker's views, in the order F2 goes through them.
+fn views(project: bool, suggestions: bool) -> Vec<FolderSearchSource> {
+    let mut views = vec![
+        FolderSearchSource::Favorites,
+        FolderSearchSource::Recent,
+        FolderSearchSource::OpenTabs,
+    ];
+    if project {
+        views.push(FolderSearchSource::Project);
+    }
+    if suggestions {
+        views.push(FolderSearchSource::Suggested);
+    }
+    views
+}
+
 pub(crate) fn source_label(source: FolderSearchSource) -> &'static str {
     match source {
         FolderSearchSource::All => "All",
         FolderSearchSource::Favorites => "Favorites",
         FolderSearchSource::Recent => "Recent",
-        FolderSearchSource::OpenTabs => "Open",
+        FolderSearchSource::OpenTabs => "Open tabs",
         FolderSearchSource::Suggested => "Suggested",
         FolderSearchSource::Project => "Project",
     }
@@ -201,6 +294,12 @@ pub(crate) struct FavoritesPicker {
     /// Rows asked of core: the most the viewport has ever shown, so shrinking
     /// the terminal keeps the selected entry in the fetched page.
     fetch_len: u32,
+    /// First position asked of core.
+    page: u64,
+    /// Position to select once a page that holds it arrives.
+    goal: Option<u64>,
+    /// The live shortcuts that open this picker; inside it they show the next view.
+    pub(crate) view_keys: Vec<String>,
     completion_text: Option<String>,
     completion_generation: u64,
     want_completion: bool,
@@ -231,13 +330,16 @@ impl FavoritesPicker {
             open_mode: FolderOpenMode::Current,
             pending_chords: Vec::new(),
             query: String::new(),
-            source: FolderSearchSource::All,
+            source: FolderSearchSource::Favorites,
             selected: None,
             context,
             window: None,
             completion: None,
             requested_len,
             fetch_len: requested_len,
+            page: 0,
+            goal: None,
+            view_keys: Vec::new(),
             completion_text: None,
             completion_generation: 0,
             want_completion: false,
@@ -357,45 +459,117 @@ impl FavoritesPicker {
             .find(|pair| &pair.id == id)
     }
 
+    /// The group whose folded heading is selected.
     pub(crate) fn selected_group(&self) -> Option<&FavoriteGroupSummary> {
         let Some(Selected::Group(id)) = &self.selected else {
             return None;
         };
-        self.visible_groups()
-            .into_iter()
-            .find(|group| &group.id == id)
+        self.group(id)
     }
 
-    /// Groups whose name matches the query; core lists every group, and groups
-    /// belong to the favorites sources only.
-    fn visible_groups(&self) -> Vec<&FavoriteGroupSummary> {
-        Self::groups_for(self.window.as_ref(), &self.query, self.source)
+    fn group(&self, id: &str) -> Option<&FavoriteGroupSummary> {
+        self.window
+            .as_ref()?
+            .groups
+            .iter()
+            .find(|group| group.id == id)
     }
 
-    fn groups_for<'a>(
-        window: Option<&'a FolderSearchWindow>,
-        query: &str,
-        source: FolderSearchSource,
-    ) -> Vec<&'a FavoriteGroupSummary> {
-        if !matches!(
-            source,
-            FolderSearchSource::All | FolderSearchSource::Favorites
-        ) {
-            return Vec::new();
+    /// The saved group the selection is in, or whose heading it is on.
+    fn section(&self) -> Option<&FolderOutlineSection> {
+        let position = self.position()?;
+        sections(self.window.as_ref()?)
+            .iter()
+            .rfind(|section| section.offset <= position)
+            .filter(|section| section.kind == FolderOutlineSectionKind::Group)
+    }
+
+    /// The group Open group as tabs would open for the selection.
+    pub(crate) fn group_in_reach(&self) -> Option<&FavoriteGroupSummary> {
+        if let Some(section) = self.section() {
+            return self.group(section.id.as_deref()?);
         }
-        let needle = query.trim().to_lowercase();
-        window
-            .into_iter()
-            .flat_map(|window| window.groups.iter())
-            .filter(|group| needle.is_empty() || group.name.to_lowercase().contains(&needle))
-            .collect()
+        // Typed results are not under headings; the record names its group.
+        let name = match (self.selected_row(), self.selected_pair()) {
+            (Some(row), _) if row.favorite_id.is_some() => row.group.as_ref()?,
+            (_, Some(pair)) => pair.group.as_ref()?,
+            _ => return None,
+        };
+        self.window
+            .as_ref()?
+            .groups
+            .iter()
+            .find(|group| &group.name == name)
     }
 
-    fn entries_for(
-        window: &FolderSearchWindow,
-        query: &str,
-        source: FolderSearchSource,
-    ) -> Vec<Selected> {
+    /// The group Left folds (`folded`) or Right unfolds.
+    pub(crate) fn fold_target(&self, folded: bool) -> Option<String> {
+        self.section()
+            .filter(|section| section.folded != folded)
+            .and_then(|section| section.id.clone())
+    }
+
+    /// Stay with the group that was just folded or unfolded: on its heading, or
+    /// on its first entry.
+    pub(crate) fn follow_fold(&mut self, id: String, folded: bool) {
+        self.goal = self
+            .section()
+            .map(|section| section.offset + u64::from(!folded));
+        self.selected = Some(Selected::Group(id));
+    }
+
+    /// Where the selection is in the whole list; none for an entered path.
+    fn position(&self) -> Option<u64> {
+        self.position_in(self.window.as_ref()?)
+    }
+
+    /// Ask for the page that holds `position` and select it there.
+    pub(crate) fn seek(&mut self, position: u64) {
+        let len = u64::from(self.fetch_len.max(1));
+        if position < self.page {
+            let headed = self.window.as_ref().is_some_and(|window| {
+                position > 0 && len > 1 && heading_at(window, position - 1).is_some()
+            });
+            self.page = position - u64::from(headed);
+        } else if position >= self.page + len {
+            self.page = position + 1 - len;
+        }
+        self.goal = Some(position);
+    }
+
+    /// A different list: start at its top.
+    fn restart(&mut self) {
+        self.page = 0;
+        self.goal = None;
+    }
+
+    /// Whether `window` is the same list as before without the selected entry,
+    /// which may only have moved to another page.
+    pub(crate) fn lost_selection(&self, window: &FolderSearchWindow) -> bool {
+        self.goal.is_none()
+            && is_search(window)
+            && positions(window).len() < total(window) as usize
+            && self
+                .window
+                .as_ref()
+                .is_some_and(|old| old.text == window.text && old.source == window.source)
+            && matches!(
+                self.selected,
+                Some(Selected::Row(_) | Selected::Pair(_) | Selected::Group(_))
+            )
+            && self.position_in(window).is_none()
+    }
+
+    /// The selected entry's position, if `window` holds it.
+    pub(crate) fn position_in(&self, window: &FolderSearchWindow) -> Option<u64> {
+        let selected = self.selected.as_ref()?;
+        let index = positions(window)
+            .into_iter()
+            .position(|item| selection_of(window, item).as_ref() == Some(selected))?;
+        Some(window.offset + index as u64)
+    }
+
+    fn entries_for(window: &FolderSearchWindow) -> Vec<Selected> {
         if let Some(quickthorn_api::FolderEntryObservation::Alias {
             outcome,
             completions,
@@ -416,21 +590,9 @@ impl FavoritesPicker {
         ) {
             return vec![Selected::Path];
         }
-        window
-            .rows
-            .iter()
-            .map(|row| Selected::Row(row.id.clone()))
-            .chain(
-                window
-                    .pairs
-                    .iter()
-                    .map(|pair| Selected::Pair(pair.id.clone())),
-            )
-            .chain(
-                Self::groups_for(Some(window), query, source)
-                    .into_iter()
-                    .map(|group| Selected::Group(group.id.clone())),
-            )
+        positions(window)
+            .into_iter()
+            .filter_map(|item| selection_of(window, item))
             .collect()
     }
 
@@ -438,7 +600,7 @@ impl FavoritesPicker {
         let mut entries = self
             .window
             .as_ref()
-            .map(|window| Self::entries_for(window, &self.query, self.source))
+            .map(Self::entries_for)
             .unwrap_or_default();
         if let Some(completion) = &self.completion {
             entries.extend((0..completion.rows.len()).map(Selected::Child));
@@ -477,12 +639,12 @@ impl FavoritesPicker {
             alias_len: 20,
             text: self.query.clone(),
             source: self.source,
-            offset: 0,
+            offset: self.page,
             len: self.fetch_len.max(1),
             expected_revision: None,
             mode: quickthorn_api::FolderSearchMode::Browse,
             generation: 0,
-            outline: false,
+            outline: true,
         }
     }
 
@@ -495,9 +657,24 @@ impl FavoritesPicker {
         true
     }
 
-    pub(crate) fn apply_search(&mut self, window: FolderSearchWindow) {
+    /// Show `window`. True when the entry to select is on another page, which
+    /// `search_args` then asks for.
+    pub(crate) fn apply_search(&mut self, window: FolderSearchWindow) -> bool {
         if window.text != self.query || window.generation != self.search_args().generation {
-            return;
+            return false;
+        }
+        let goal = self.goal.take().filter(|_| is_search(&window));
+        if let Some(selected) = goal.and_then(|goal| selection_at(&window, goal)) {
+            self.selected = Some(selected);
+            self.selection_missing = false;
+            self.detail_scroll = 0;
+        } else if let Some(goal) = goal.filter(|goal| {
+            let page = window.offset..window.offset + positions(&window).len() as u64;
+            *goal < total(&window) && !page.contains(goal)
+        }) {
+            self.window = Some(window);
+            self.seek(goal);
+            return true;
         }
         if matches!(self.selected, Some(Selected::AliasCompletion(_)))
             && matches!(&window.entry, Some(quickthorn_api::FolderEntryObservation::Alias { outcome, .. }) if matches!(**outcome, quickthorn_api::AliasPathOutcome::Resolved { .. }))
@@ -514,7 +691,7 @@ impl FavoritesPicker {
             .is_some_and(|old| old.text == window.text && old.source == window.source);
         let project_selected = self.pure_project_row().is_some()
             || (self.selection_missing && self.selected.is_some());
-        let mut entries = Self::entries_for(&window, &self.query, self.source);
+        let mut entries = Self::entries_for(&window);
         if let Some(completion) = &self.completion {
             entries.extend((0..completion.rows.len()).map(Selected::Child));
         }
@@ -534,10 +711,24 @@ impl FavoritesPicker {
                 self.selected = None;
             }
         } else if !self.selection_missing {
-            self.selected = entries.into_iter().next();
+            let initial = window
+                .outline
+                .as_ref()
+                .filter(|_| is_search(&window))
+                .and_then(|outline| outline.initial);
+            self.selected = match initial {
+                Some(initial) => selection_at(&window, initial),
+                None => entries.into_iter().next(),
+            };
             self.detail_scroll = 0;
+            if let (Some(initial), None) = (initial, &self.selected) {
+                self.window = Some(window);
+                self.seek(initial);
+                return true;
+            }
         }
         self.window = Some(window);
+        false
     }
 
     pub(crate) fn apply_completion(&mut self, window: FolderCompletionWindow) {
@@ -638,6 +829,7 @@ impl FavoritesPicker {
         }
         .map(|row| row.destination.clone());
         if let Some(child) = child {
+            self.restart();
             self.query = child.alias.as_ref().map_or_else(
                 || child.path.as_str().to_string(),
                 |alias| alias.text.clone(),
@@ -660,6 +852,7 @@ impl FavoritesPicker {
         });
         if let Some(insert) = insert {
             self.query = insert;
+            self.restart();
             self.accepted_child = None;
             self.selected = Some(Selected::Path);
             return true;
@@ -718,6 +911,7 @@ impl FavoritesPicker {
             return;
         }
         self.query.push(ch);
+        self.restart();
         self.accepted_child = None;
         self.completion = None;
         self.feedback = None;
@@ -728,6 +922,7 @@ impl FavoritesPicker {
 
     pub(crate) fn pop_char(&mut self) {
         self.query.pop();
+        self.restart();
         self.accepted_child = None;
         self.completion = None;
         self.feedback = None;
@@ -736,16 +931,34 @@ impl FavoritesPicker {
         self.suggestion_feedback = None;
     }
 
-    pub(crate) fn move_selection(&mut self, delta: isize) {
+    /// Move by one entry. True when it is on another page, which `search_args`
+    /// then asks for.
+    pub(crate) fn move_selection(&mut self, delta: isize) -> bool {
+        if self.completion.is_none() {
+            if let (Some(position), Some(window)) = (self.position(), &self.window) {
+                let mut next = position;
+                loop {
+                    let step = next.checked_add_signed(delta.signum() as i64);
+                    let Some(step) = step.filter(|step| *step < total(window)) else {
+                        return false;
+                    };
+                    next = step;
+                    // An unfolded heading is passed over.
+                    if heading_at(window, next).is_none_or(|section| section.folded) {
+                        return self.go_to(next);
+                    }
+                }
+            }
+        }
         let entries = self.entries();
         if entries.is_empty() {
-            return;
+            return false;
         }
         self.selection_missing = false;
         self.forget_offer = None;
         if self.selected.is_none() {
             self.selected = entries.into_iter().next();
-            return;
+            return false;
         }
         let current = self
             .selected
@@ -763,25 +976,55 @@ impl FavoritesPicker {
             self.detail_scroll = 0;
         }
         self.selected = Some(entries[next].clone());
+        false
+    }
+
+    /// Move to the first entry of the next or previous group, or to its heading
+    /// when it is folded. True when it is on another page.
+    pub(crate) fn move_group(&mut self, down: bool) -> bool {
+        let (Some(position), Some(window)) = (self.position(), &self.window) else {
+            return false;
+        };
+        let sections = sections(window);
+        let current = sections
+            .iter()
+            .rposition(|section| section.offset <= position);
+        let next = match (current, down) {
+            (Some(current), true) => current + 1,
+            (Some(current), false) if current > 0 => current - 1,
+            _ => return false,
+        };
+        let Some(section) = sections.get(next) else {
+            return false;
+        };
+        let headed = heading_at(window, section.offset).is_some() && !section.folded;
+        let target = section.offset + u64::from(headed);
+        self.go_to(target)
+    }
+
+    fn go_to(&mut self, position: u64) -> bool {
+        self.selection_missing = false;
+        self.forget_offer = None;
+        self.detail_scroll = 0;
+        let here = self
+            .window
+            .as_ref()
+            .and_then(|window| selection_at(window, position));
+        if here.is_some() {
+            self.selected = here;
+            return false;
+        }
+        self.seek(position);
+        true
     }
 
     pub(crate) fn cycle_source(&mut self) {
         self.selection_missing = false;
         self.forget_offer = None;
-        self.source = match self.source {
-            FolderSearchSource::All => FolderSearchSource::Favorites,
-            FolderSearchSource::Favorites if self.project_visible() => FolderSearchSource::Project,
-            FolderSearchSource::Favorites | FolderSearchSource::Project
-                if self.suggestions_visible =>
-            {
-                FolderSearchSource::Suggested
-            }
-            FolderSearchSource::Favorites => FolderSearchSource::Recent,
-            FolderSearchSource::Recent => FolderSearchSource::OpenTabs,
-            FolderSearchSource::OpenTabs => FolderSearchSource::All,
-            FolderSearchSource::Suggested => FolderSearchSource::Recent,
-            FolderSearchSource::Project => FolderSearchSource::Recent,
-        };
+        self.restart();
+        let views = views(self.project_visible(), self.suggestions_visible);
+        let next = views.iter().position(|view| *view == self.source);
+        self.source = views[next.map_or(0, |next| (next + 1) % views.len())];
     }
 
     pub(crate) fn project_state(&self) -> Option<&quickthorn_api::ProjectPlacesState> {
@@ -800,6 +1043,7 @@ impl FavoritesPicker {
 
     pub(crate) fn project_source(&mut self) {
         self.source = FolderSearchSource::Project;
+        self.restart();
         self.selected = None;
         self.selection_missing = false;
     }
@@ -839,7 +1083,8 @@ impl FavoritesPicker {
                     | quickthorn_api::FolderSuggestionsStatus::RecoveredFromCorruption { .. }
             );
         if !self.suggestions_visible && self.source == FolderSearchSource::Suggested {
-            self.source = FolderSearchSource::All;
+            self.source = FolderSearchSource::Favorites;
+            self.restart();
             self.clear_suggestion_selection();
         }
     }
@@ -1040,10 +1285,16 @@ impl FavoritesPicker {
             if let Some(key) = &keys.pair_swapped {
                 hints.push(format!("{key} Swapped"));
             }
-        } else if let Some(group) = self.selected_group() {
+        }
+        if self.fold_target(true).is_some() {
+            hints.push("Left Fold group".into());
+        } else if self.fold_target(false).is_some() {
+            hints.push(format!("{} or Right Unfold group", keys.open));
+        }
+        if let Some(group) = self.group_in_reach().filter(|group| group.eligible > 0) {
             hints.push(format!(
-                "{} Open group as tabs ({})",
-                keys.open, group.eligible
+                "Ctrl+G Open {} as tabs ({})",
+                group.name, group.eligible
             ));
         }
         if paging {
@@ -1101,7 +1352,11 @@ impl FavoritesPicker {
             "Ctrl+Alt+Enter Other new".into(),
             "Tab Accept completion".into(),
             "Ctrl+I Complete".into(),
-            "F2 Source".into(),
+            std::iter::once("F2")
+                .chain(self.view_keys.iter().map(String::as_str))
+                .collect::<Vec<_>>()
+                .join("/")
+                + " Next view",
             "Esc".into(),
         ]);
         hints
@@ -1114,8 +1369,8 @@ impl FavoritesPicker {
         )
     }
 
-    /// Every entry as lines: folder rows, then pairs, then groups. The
-    /// selected pair also shows each target in full with its preset summary.
+    /// Every entry of the page in core's order, one line each. The selected one
+    /// also shows its targets and details in full.
     fn entry_blocks(&self, cells: usize) -> Vec<Block> {
         let Some(window) = &self.window else {
             return Vec::new();
@@ -1236,39 +1491,37 @@ impl FavoritesPicker {
                 blocks.push(block);
             }
         }
-        let show_band = self.query.trim().is_empty()
-            && self.source == FolderSearchSource::All
-            && window.rows.iter().any(is_suggestion);
-        let mut in_band = false;
-        let mut project_header = false;
-        let mut recent_header = false;
-        for row in &window.rows {
-            if let Some(project) = &row.project {
-                if !project_header {
-                    let root = project
-                        .project_root
-                        .as_str()
-                        .trim_end_matches('/')
-                        .rsplit('/')
-                        .next()
-                        .unwrap_or("");
-                    blocks.push(Block::single(
-                        false,
-                        styled(format!("Project · {root}"), LineKind::Muted),
-                    ));
-                    project_header = true;
+        let mut project_header = self.source == FolderSearchSource::Favorites;
+        for item in positions(window) {
+            let row = match item {
+                FolderOutlineItem::Heading { section } => {
+                    if let Some(section) = sections(window).get(section as usize) {
+                        blocks.push(self.heading_block(section));
+                    }
+                    continue;
                 }
-            }
-            if show_band && is_suggestion(row) && !in_band {
+                FolderOutlineItem::Pair { pair } => {
+                    if let Some(pair) = window.pairs.get(pair as usize) {
+                        blocks.push(self.pair_block(pair, cells));
+                    }
+                    continue;
+                }
+                FolderOutlineItem::Folder { row } => window.rows.get(row as usize),
+            };
+            let Some(row) = row else { continue };
+            if let Some(project) = row.project.as_ref().filter(|_| !project_header) {
+                let root = project
+                    .project_root
+                    .as_str()
+                    .trim_end_matches('/')
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or("");
                 blocks.push(Block::single(
                     false,
-                    styled("Suggested · learned on this device", LineKind::Muted),
+                    styled(format!("Project · {root}"), LineKind::Muted),
                 ));
-                in_band = true;
-            } else if in_band && !recent_header && row.favorite_id.is_none() && !is_suggestion(row)
-            {
-                blocks.push(Block::single(false, styled("Recent", LineKind::Muted)));
-                recent_header = true;
+                project_header = true;
             }
             let selected = self.selected == Some(Selected::Row(row.id.clone()));
             let heading = if row.project.is_some() && row.favorite_id.is_none() {
@@ -1291,7 +1544,26 @@ impl FavoritesPicker {
                 };
                 format!("Id:{} {}{badge}", row.id, row.name)
             };
-            let mut heading = presentation::escape(&heading);
+            let mut heading = self.indent() + &presentation::escape(&heading);
+            let mut notes: Vec<(String, LineKind)> =
+                crate::favorite_observations::labels(row.health.as_ref(), row.identity.as_ref())
+                    .into_iter()
+                    .map(|text| (text, LineKind::Muted))
+                    .collect();
+            if let Some(project) = &row.project {
+                let group = row.group.as_ref().map(|group| format!(" · {group}"));
+                let group = group.unwrap_or_default();
+                notes.push((
+                    format!("{}{group}", project.relative_target),
+                    LineKind::Muted,
+                ));
+            }
+            if let Some(dynamic) = &row.dynamic {
+                notes.push((format!("Dynamic: {}", dynamic.template), LineKind::Plain));
+            }
+            if !selected {
+                heading.push_str(&inline(&notes));
+            }
             let target = row.path.as_str();
             let wrapped_target = if selected && row.project.is_none() {
                 let escaped_target = presentation::escape(target);
@@ -1323,94 +1595,18 @@ impl FavoritesPicker {
                     .detail
                     .extend(detail_lines(target, cells, LineKind::Plain));
             }
-            for text in
-                crate::favorite_observations::labels(row.health.as_ref(), row.identity.as_ref())
-            {
-                block
-                    .detail
-                    .extend(detail_lines(&text, cells, LineKind::Muted));
-            }
-            if let Some(project) = &row.project {
-                let group = row
-                    .group
-                    .as_ref()
-                    .map(|group| format!(" · {group}"))
-                    .unwrap_or_default();
-                block.detail.extend(detail_lines(
-                    &format!("{}{group}", project.relative_target),
-                    cells,
-                    LineKind::Muted,
-                ));
-            }
-            if let Some(dynamic) = &row.dynamic {
-                block.detail.extend(detail_lines(
-                    &format!("Dynamic: {}", dynamic.template),
-                    cells,
-                    LineKind::Plain,
-                ));
-                if selected {
-                    if let Some(binding) = self.bindings().and_then(|b| b.show_target.as_deref()) {
-                        block.detail.extend(detail_lines(
-                            &format!("{binding} Show target"),
-                            cells,
-                            LineKind::Muted,
-                        ));
-                    }
-                    for result in &self.resolutions {
-                        block.detail.extend(detail_lines(
-                            &crate::app::dynamic_targets::resolution_text(result),
-                            cells,
-                            LineKind::Plain,
-                        ));
-                    }
+            if selected {
+                for (text, kind) in &notes {
+                    block.detail.extend(detail_lines(text, cells, *kind));
                 }
             }
-            blocks.push(block);
-        }
-        for pair in &window.pairs {
-            let selected = self.selected == Some(Selected::Pair(pair.id.clone()));
-            let group = pair
-                .group
-                .as_ref()
-                .map(|group| format!(" · {group}"))
-                .unwrap_or_default();
-            let mut block = Block::single(
-                selected,
-                styled(
-                    format!("Pair:{} {}  Pair{group}", pair.id, pair.name),
-                    if selected {
-                        LineKind::Selected
-                    } else {
-                        LineKind::Plain
-                    },
-                ),
-            );
-            for text in
-                crate::favorite_observations::labels(pair.health.as_ref(), pair.identity.as_ref())
-            {
-                block
-                    .detail
-                    .extend(detail_lines(&text, cells, LineKind::Muted));
-            }
-            if selected {
-                block.detail.extend(detail_lines(
-                    &places::side_line("Left", &pair.left),
-                    cells,
-                    LineKind::Plain,
-                ));
-                block.detail.extend(detail_lines(
-                    &places::side_line("Right", &pair.right),
-                    cells,
-                    LineKind::Plain,
-                ));
-                for (label, side) in [("Left", &pair.left), ("Right", &pair.right)] {
-                    if let Some(dynamic) = &side.dynamic {
-                        block.detail.extend(detail_lines(
-                            &format!("{label} Dynamic: {}", dynamic.template),
-                            cells,
-                            LineKind::Plain,
-                        ));
-                    }
+            if selected && row.dynamic.is_some() {
+                if let Some(binding) = self.bindings().and_then(|b| b.show_target.as_deref()) {
+                    block.detail.extend(detail_lines(
+                        &format!("{binding} Show target"),
+                        cells,
+                        LineKind::Muted,
+                    ));
                 }
                 for result in &self.resolutions {
                     block.detail.extend(detail_lines(
@@ -1419,44 +1615,119 @@ impl FavoritesPicker {
                         LineKind::Plain,
                     ));
                 }
-                if let Some(binding) = self.bindings().and_then(|b| b.show_target.as_deref()) {
-                    block.detail.extend(detail_lines(
-                        &format!("Left/Right select side · {binding} Show target"),
-                        cells,
-                        LineKind::Muted,
-                    ));
-                }
             }
             blocks.push(block);
         }
-        for group in self.visible_groups() {
-            let selected = self.selected == Some(Selected::Group(group.id.clone()));
-            let folders = if group.eligible == 1 {
-                "folder"
-            } else {
-                "folders"
-            };
-            let pairs = match group.pairs {
-                0 => String::new(),
-                1 => " · 1 pair (opens from its own row)".to_string(),
-                count => format!(" · {count} pairs (open from their own rows)"),
-            };
-            blocks.push(Block::single(
-                selected,
-                styled(
-                    format!(
-                        "Group:{} {}  {} {folders}{pairs}",
-                        group.id, group.name, group.eligible
-                    ),
-                    if selected {
-                        LineKind::Selected
-                    } else {
-                        LineKind::Plain
-                    },
-                ),
-            ));
-        }
         blocks
+    }
+
+    /// Saved entries are indented under their group headings.
+    fn indent(&self) -> String {
+        let grouped = self.window.as_ref().is_some_and(|window| {
+            sections(window)
+                .iter()
+                .any(|section| section.kind == FolderOutlineSectionKind::Group)
+        });
+        if grouped { "  " } else { "" }.into()
+    }
+
+    fn heading_block(&self, section: &FolderOutlineSection) -> Block {
+        let selected = section.folded
+            && matches!(&self.selected, Some(Selected::Group(id)) if Some(id) == section.id.as_ref());
+        let text = match (section.kind, section.folded) {
+            (FolderOutlineSectionKind::Elsewhere, _) => {
+                format!("Not in favorites ({})", section.count)
+            }
+            (_, folded) => format!(
+                "[{}] {} ({})",
+                if folded { '+' } else { '-' },
+                presentation::escape(section.name.as_deref().unwrap_or_default()),
+                section.count
+            ),
+        };
+        let kind = if selected {
+            LineKind::Selected
+        } else {
+            LineKind::Muted
+        };
+        Block::single(selected, styled(text, kind))
+    }
+
+    fn pair_block(&self, pair: &FolderSearchPairRow, cells: usize) -> Block {
+        let selected = self.selected == Some(Selected::Pair(pair.id.clone()));
+        let labels =
+            crate::favorite_observations::labels(pair.health.as_ref(), pair.identity.as_ref());
+        let group = pair
+            .group
+            .as_ref()
+            .filter(|_| self.indent().is_empty())
+            .map(|group| format!(" · {group}"))
+            .unwrap_or_default();
+        let mut heading = format!(
+            "{}Pair:{} {}  Pair{group}",
+            self.indent(),
+            pair.id,
+            pair.name
+        );
+        if !selected {
+            let notes: Vec<_> = labels
+                .iter()
+                .map(|text| (text.clone(), LineKind::Muted))
+                .collect();
+            heading.push_str(&inline(&notes));
+        }
+        let mut block = Block::single(
+            selected,
+            styled(
+                heading,
+                if selected {
+                    LineKind::Selected
+                } else {
+                    LineKind::Plain
+                },
+            ),
+        );
+        if selected {
+            for text in &labels {
+                block
+                    .detail
+                    .extend(detail_lines(text, cells, LineKind::Muted));
+            }
+            block.detail.extend(detail_lines(
+                &places::side_line("Left", &pair.left),
+                cells,
+                LineKind::Plain,
+            ));
+            block.detail.extend(detail_lines(
+                &places::side_line("Right", &pair.right),
+                cells,
+                LineKind::Plain,
+            ));
+            for (label, side) in [("Left", &pair.left), ("Right", &pair.right)] {
+                if let Some(dynamic) = &side.dynamic {
+                    block.detail.extend(detail_lines(
+                        &format!("{label} Dynamic: {}", dynamic.template),
+                        cells,
+                        LineKind::Plain,
+                    ));
+                }
+            }
+            for result in &self.resolutions {
+                block.detail.extend(detail_lines(
+                    &crate::app::dynamic_targets::resolution_text(result),
+                    cells,
+                    LineKind::Plain,
+                ));
+            }
+            if let Some(binding) = self.bindings().and_then(|b| b.show_target.as_deref()) {
+                block.detail.extend(detail_lines(
+                    &format!("Left/Right select side · {binding} Show target"),
+                    cells,
+                    LineKind::Muted,
+                ));
+            }
+        }
+        block
     }
 
     /// Whether the outcome feedback and the selected entry's block cannot both
@@ -1517,26 +1788,60 @@ impl FavoritesPicker {
         body
     }
 
+    /// Every view with the current one in brackets, or only that one when narrow.
+    fn views_line(&self, cells: usize) -> String {
+        let all = views(self.project_visible(), self.suggestions_visible)
+            .into_iter()
+            .map(|view| match source_label(view) {
+                label if view == self.source => format!("[{label}]"),
+                label => label.to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join("  ");
+        if presentation::width(&all) <= cells {
+            all
+        } else {
+            format!("[{}]", source_label(self.source))
+        }
+    }
+
+    /// What to show in place of an empty list.
+    fn empty_line(&self) -> Option<&'static str> {
+        let window = self.window.as_ref()?;
+        if window.diagnostic.is_some() || !is_search(window) || total(window) > 0 {
+            return None;
+        }
+        Some(match self.source {
+            _ if !self.query.trim().is_empty() => "No folder matches.",
+            FolderSearchSource::Favorites => {
+                "No favorites yet. Type to find a folder, or press F2 for recent folders."
+            }
+            FolderSearchSource::Recent => "No recent folders.",
+            FolderSearchSource::OpenTabs => "No other folders are open.",
+            _ => "Nothing here.",
+        })
+    }
+
     /// The picker for a terminal `width` cells wide: hints and details wrap
     /// rather than clip, so every target and every action stays readable.
     pub(crate) fn styled_lines(&self, width: u16, height: u16) -> Vec<StyledLine> {
         let cells = usize::from(width).max(8);
         let height = usize::from(height);
         let mut lines = vec![
-            styled(
-                format!("Favorites  Source: {}", source_label(self.source)),
-                LineKind::Plain,
-            ),
+            styled(self.views_line(cells), LineKind::Plain),
             styled(format!("Search: {}_", self.query), LineKind::Plain),
             styled(format!("Rows:{}", self.requested_len), LineKind::Muted),
         ];
         if let Some(state) = self.project_state() {
             use quickthorn_api::ProjectPlacesStatus as Status;
             let status = match state.status {
-                Status::Pending => Some(("pending", LineKind::Muted)),
-                Status::Invalid => Some(("invalid", LineKind::Warning)),
-                Status::Disabled => Some(("disabled", LineKind::Muted)),
-                Status::Unavailable => Some(("unavailable", LineKind::Warning)),
+                Status::Pending => Some((": pending", LineKind::Muted)),
+                Status::Invalid => Some((": invalid", LineKind::Warning)),
+                Status::Disabled => Some((": disabled", LineKind::Muted)),
+                Status::Unavailable => Some((": unavailable", LineKind::Warning)),
+                Status::Active if self.source == FolderSearchSource::Project => {
+                    Some(("", LineKind::Muted))
+                }
                 _ => None,
             };
             if let Some((status, kind)) = status {
@@ -1554,8 +1859,32 @@ impl FavoritesPicker {
                         )
                     })
                     .unwrap_or_default();
-                lines.push(styled(format!("Project{root}: {status}"), kind));
+                lines.push(styled(format!("Project{root}{status}"), kind));
             }
+        }
+        let unavailable = self.window.as_ref().and_then(|w| w.diagnostic.as_deref());
+        if let Some(cause) = unavailable {
+            lines.extend(detail_lines(
+                &format!("Favorites unavailable: {cause}"),
+                cells,
+                LineKind::Failure,
+            ));
+        }
+        let folding = self.window.as_ref().and_then(|window| {
+            let outline = window.outline.as_ref()?;
+            outline.fold_diagnostic.as_deref()
+        });
+        for text in folding.into_iter().chain(self.empty_line()) {
+            let kind = if folding == Some(text) {
+                LineKind::Warning
+            } else {
+                LineKind::Muted
+            };
+            lines.extend(
+                presentation::wrap(text, cells)
+                    .into_iter()
+                    .map(|line| styled(line, kind)),
+            );
         }
         if self.project_actions {
             let add = if self.pure_project_row().is_some() {
@@ -1666,6 +1995,14 @@ impl FavoritesPicker {
         lines.truncate(height);
         lines
     }
+}
+
+/// Notes on the entry's own line, so an entry that is not selected takes one row.
+fn inline(notes: &[(String, LineKind)]) -> String {
+    notes
+        .iter()
+        .map(|(text, _)| format!("  {}", presentation::escape(text)))
+        .collect()
 }
 
 fn is_suggestion(row: &FolderSearchRow) -> bool {

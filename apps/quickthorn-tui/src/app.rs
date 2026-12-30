@@ -141,6 +141,9 @@ mod favorite_relocation;
 #[path = "favorites_manager_tests.rs"]
 mod favorites_manager_tests;
 #[cfg(test)]
+#[path = "favorites_outline_tui_tests.rs"]
+mod favorites_outline_tui_tests;
+#[cfg(test)]
 #[path = "favorites_picker_tests.rs"]
 mod favorites_picker_tests;
 #[cfg(test)]
@@ -1926,10 +1929,10 @@ impl App {
         let len = favorites_query_len(self.favorites_height.get());
         let mut picker = FavoritesPicker::new(context, len);
         picker.apply_suggestions_status(&self.query_suggestions_status()?);
+        picker.view_keys = self.favorites_view_keys();
         self.pending_chords.clear();
         if len > 0 {
-            let window = self.query_folder_search(picker.search_args())?;
-            picker.apply_search(window);
+            self.fetch_favorites(&mut picker)?;
         }
         self.favorites = Some(picker);
         self.mode = UiMode::Favorites;
@@ -1944,12 +1947,59 @@ impl App {
         if args.len == 0 {
             return Ok(());
         }
-        let window = self.query_folder_search(args)?;
-        if let Some(picker) = self.favorites.as_mut() {
-            picker.apply_search(window);
-            picker.clear_plain_completion();
+        if let Some(mut picker) = self.favorites.take() {
+            let fetched = self.fetch_favorites(&mut picker);
+            if fetched.is_ok() {
+                picker.clear_plain_completion();
+            }
+            self.favorites = Some(picker);
+            fetched?;
         }
         self.refresh_favorites_completion_request()
+    }
+
+    /// Load the page the picker wants, following its selection to another page.
+    fn fetch_favorites(&self, picker: &mut FavoritesPicker) -> Result<(), ApiError> {
+        let mut window = self.query_folder_search(picker.search_args())?;
+        if picker.lost_selection(&window) {
+            let mut args = picker.search_args();
+            args.len = 200;
+            args.offset = 0;
+            loop {
+                let page = self.query_folder_search(args.clone())?;
+                if let Some(position) = picker.position_in(&page) {
+                    picker.seek(position);
+                    window = self.query_folder_search(picker.search_args())?;
+                    break;
+                }
+                args.offset += u64::from(args.len);
+                if page.outline.is_none_or(|list| args.offset >= list.total) {
+                    break;
+                }
+            }
+        }
+        if picker.apply_search(window) {
+            let window = self.query_folder_search(picker.search_args())?;
+            picker.apply_search(window);
+        }
+        Ok(())
+    }
+
+    /// The live single-chord shortcuts of the picker itself. A chord that opens
+    /// one favorite is not among them.
+    fn favorites_view_keys(&self) -> Vec<String> {
+        self.shell.with_workspace(|_, _, keymap| {
+            let mut keys: Vec<_> = keymap
+                .bindings()
+                .filter(|(_, binding)| binding.command == "hotlist.go" && binding.args.is_null())
+                .filter_map(|(sequence, _)| match sequence {
+                    [chord] => Some(chord.to_string()),
+                    _ => None,
+                })
+                .collect();
+            keys.sort();
+            keys
+        })
     }
 
     fn refresh_favorites_completion_request(&mut self) -> Result<(), ApiError> {
@@ -2178,12 +2228,26 @@ impl App {
                 _ => {}
             }
         }
+        // The picker's own fixed keys come before the shortcut that opened it.
+        let fixed = matches!(event.code, KeyCode::Char(ch) if event.modifiers == KeyModifiers::CONTROL
+            && (ch.is_ascii_digit() || "noeig".contains(ch.to_ascii_lowercase())));
+        let next_view = !fixed
+            && crate::chord::chord_from_key(event).is_some_and(|chord| {
+                let chord = chord.to_string();
+                self.favorites
+                    .as_ref()
+                    .is_some_and(|picker| picker.view_keys.contains(&chord))
+            });
+        if next_view {
+            return self.retarget_favorites(|picker| picker.cycle_source());
+        }
         if event.modifiers.contains(KeyModifiers::CONTROL) {
             if let KeyCode::Char(ch) = event.code {
                 if let Some(slot) = ch.to_digit(10).filter(|slot| (1..10).contains(slot)) {
                     return self.activate_favorite_quick(slot as u8);
                 }
                 return match ch.to_ascii_lowercase() {
+                    'g' => self.open_selected_group(),
                     'n' => self.activate_favorite_selection(FolderOpenMode::NewTab),
                     'o' => self.activate_favorite_selection(FolderOpenMode::Other),
                     'e' => self.activate_favorite_selection(FolderOpenMode::SwitchTab),
@@ -2193,6 +2257,10 @@ impl App {
             }
             if event.code == KeyCode::Enter {
                 return self.activate_favorite_selection(FolderOpenMode::NewTab);
+            }
+            if matches!(event.code, KeyCode::Up | KeyCode::Down) {
+                return self
+                    .move_favorites(|picker| picker.move_group(event.code == KeyCode::Down));
             }
         }
         if event.modifiers.contains(KeyModifiers::ALT) {
@@ -2208,10 +2276,11 @@ impl App {
         match event.code {
             KeyCode::F(7) if self.dynamic_missing.is_some() => self.prompt_dynamic_missing(),
             KeyCode::Left | KeyCode::Right
-                if self
-                    .favorites
-                    .as_ref()
-                    .is_some_and(|p| p.selected_pair().is_some()) =>
+                if self.favorites.as_ref().is_some_and(|picker| {
+                    picker.selected_pair().is_some_and(|pair| {
+                        pair.left.dynamic.is_some() || pair.right.dynamic.is_some()
+                    })
+                }) =>
             {
                 if let Some(picker) = self.favorites.as_mut() {
                     picker.dynamic_side = if event.code == KeyCode::Left {
@@ -2222,24 +2291,9 @@ impl App {
                 }
                 FeedOutcome::Ignored
             }
-            KeyCode::Up => {
-                self.cancel_picker_folder_open();
-                self.cancel_dynamic_detail(false);
-                self.cancel_dynamic_command();
-                if let Some(picker) = self.favorites.as_mut() {
-                    picker.move_selection(-1);
-                }
-                self.preview_dynamic_selection(false)
-            }
-            KeyCode::Down => {
-                self.cancel_picker_folder_open();
-                self.cancel_dynamic_detail(false);
-                self.cancel_dynamic_command();
-                if let Some(picker) = self.favorites.as_mut() {
-                    picker.move_selection(1);
-                }
-                self.preview_dynamic_selection(false)
-            }
+            KeyCode::Left | KeyCode::Right => self.fold_selected_group(event.code == KeyCode::Left),
+            KeyCode::Up => self.move_favorites(|picker| picker.move_selection(-1)),
+            KeyCode::Down => self.move_favorites(|picker| picker.move_selection(1)),
             KeyCode::F(2) => self.retarget_favorites(|picker| picker.cycle_source()),
             // Page the detail of a pair too long for the viewport.
             KeyCode::PageUp | KeyCode::PageDown => {
@@ -2257,6 +2311,21 @@ impl App {
             }
             _ => FeedOutcome::Ignored,
         }
+    }
+
+    /// Move the selection, loading another page when `step` says it is there.
+    fn move_favorites(&mut self, step: impl FnOnce(&mut FavoritesPicker) -> bool) -> FeedOutcome {
+        self.cancel_picker_folder_open();
+        self.cancel_dynamic_detail(false);
+        self.cancel_dynamic_command();
+        if self.favorites.as_mut().is_some_and(step) {
+            if let Err(error) = self.refresh_favorites_search() {
+                return self.record_outcome(FeedOutcome::Failed {
+                    message: format_api_error(&error),
+                });
+            }
+        }
+        self.preview_dynamic_selection(false)
     }
 
     fn retarget_favorites(&mut self, change: impl FnOnce(&mut FavoritesPicker)) -> FeedOutcome {

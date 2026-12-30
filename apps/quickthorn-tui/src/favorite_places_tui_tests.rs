@@ -288,6 +288,13 @@ fn select_entry(app: &mut App, id: &str) {
     panic!("entry {id} never became selected");
 }
 
+/// Fold the group the first entry is in, which leaves its heading selected.
+fn fold_first_group(app: &mut App, id: &str) {
+    key(app, KeyCode::Left);
+    let picker = app.favorites.as_ref().expect("picker");
+    assert_eq!(picker.selected_group().expect("heading").id, id);
+}
+
 fn tab_paths(app: &App, side: PaneSide) -> Vec<(TabId, String)> {
     settle(app);
     let snapshot = app.workspace_snapshot().expect("workspace");
@@ -564,23 +571,18 @@ fn favorite_places_tui_group_row_opens_its_folders_as_tabs_in_saved_order() {
     let right_before = tab_paths(&app, PaneSide::Right);
 
     open_picker(&mut app);
-    select_entry(&mut app, &group);
+    fold_first_group(&mut app, &group);
     let buffer = render_buffer(&mut app, 120, 30);
-    let row = row_starting(&buffer, &format!("Group:{group} Work"))
+    let row = row_starting(&buffer, "[+] Work (4)")
         .unwrap_or_else(|| panic!("group row: {}", buffer_text(&buffer)));
     assert!(is_reversed(&buffer, row));
-    let text = row_text(&buffer, row);
-    assert!(
-        text.contains("3 folders") && text.contains("1 pair"),
-        "eligible count and the pair that cannot open as a tab: {text}"
-    );
     let screen = buffer_text(&buffer);
     assert!(
-        screen.contains("Enter Open group as tabs (3)"),
-        "the group action is a visible hint: {screen}"
+        screen.contains("Ctrl+G Open Work as tabs (3)"),
+        "the pair does not count, and the action is a visible hint: {screen}"
     );
 
-    key(&mut app, KeyCode::Enter);
+    ctrl(&mut app, 'g');
     let left_after = tab_paths(&app, PaneSide::Left);
     assert_eq!(left_after.len(), left_before.len() + 3, "{left_after:?}");
     for (index, name) in ["w1", "w2", "w3"].iter().enumerate() {
@@ -604,8 +606,8 @@ fn favorite_places_tui_group_above_the_limit_asks_before_opening_the_first_sixte
     }
     let before = tab_paths(&app, PaneSide::Left);
     open_picker(&mut app);
-    select_entry(&mut app, &group);
-    key(&mut app, KeyCode::Enter);
+    fold_first_group(&mut app, &group);
+    ctrl(&mut app, 'g');
     let asked = render(&mut app, 120, 30);
     assert!(
         asked.contains("18 folders")
@@ -625,7 +627,7 @@ fn favorite_places_tui_group_above_the_limit_asks_before_opening_the_first_sixte
     assert_eq!(tab_paths(&app, PaneSide::Left), before);
     assert!(matches!(app.mode(), UiMode::Favorites));
 
-    key(&mut app, KeyCode::Enter);
+    ctrl(&mut app, 'g');
     key(&mut app, KeyCode::Char('y'));
     let after = tab_paths(&app, PaneSide::Left);
     assert_eq!(after.len(), before.len() + 16, "{after:?}");
