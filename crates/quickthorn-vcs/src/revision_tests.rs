@@ -96,6 +96,16 @@ fn lists_metadata_with_oids_modes_and_no_timestamps_and_caches_trees() {
     repo.write(".hidden", "secret");
     repo.git(&["add", "."]);
     repo.git(&["update-index", "--chmod=+x", "plain.txt"]);
+    // `commit -a` takes the mode from the disk where the disk has one.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(
+            repo.root.join("plain.txt"),
+            fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+    }
     repo.commit("files");
 
     let cancel = AtomicBool::new(false);
@@ -396,6 +406,8 @@ fn partial_clone_missing_blob_returns_unavailable_without_fetching() {
     origin.git(&["config", "uploadpack.allowFilter", "true"]);
     origin.git(&["config", "uploadpack.allowAnySHA1InWant", "true"]);
     origin.write("remote_only.txt", "only on origin\n");
+    origin.write("downloaded.txt", "in the clone\n");
+    origin.write("dir/nested.txt", "nested\n");
     origin.git(&["add", "."]);
     origin.commit("origin");
     let blob_oid = String::from_utf8(
@@ -442,9 +454,23 @@ fn partial_clone_missing_blob_returns_unavailable_without_fetching() {
         &cancel,
     )
     .unwrap();
+    // Reading a file with fetching allowed downloads that one file.
+    crate::git(
+        &partial_dir,
+        &["cat-file", "-p", "HEAD:downloaded.txt"],
+        &cancel,
+    )
+    .unwrap();
 
     let provider = GitRevisionProvider::open_ref(&partial_dir, "HEAD", &cancel).unwrap();
     let entries = list_map(&provider, "/");
+    assert_eq!(entries["dir"].file_type, FileType::Dir);
+    assert_eq!(entries["downloaded.txt"].size, 13);
+    let mut downloaded = provider
+        .read(&VPath::parse("/downloaded.txt").unwrap())
+        .unwrap();
+    assert_eq!(downloaded.read_to_end().unwrap(), b"in the clone\n");
+    assert!(list_map(&provider, "/dir").contains_key("nested.txt"));
     let entry = entries.get("remote_only.txt").unwrap();
     assert_eq!(entry.content_identity(), Some(blob_oid.as_str()));
     assert_eq!(entry.mtime, None);

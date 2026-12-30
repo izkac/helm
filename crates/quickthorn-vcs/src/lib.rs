@@ -262,7 +262,32 @@ fn git_with_input(
     input: Option<Vec<u8>>,
     allowed_exit: Option<i32>,
 ) -> io::Result<Vec<u8>> {
+    run_git(git_command(directory, args)?, cancel, input, allowed_exit)
+}
+
+/// Like [`git_with_input`], but never downloads an object a partial clone lacks.
+///
+/// Git before 2.45 stops at the `--no-lazy-fetch` option, but ignores a variable
+/// it does not know. With no protocol allowed, those versions cannot download either.
+fn git_no_fetch(
+    directory: &Path,
+    args: &[&str],
+    cancel: &AtomicBool,
+    input: Option<Vec<u8>>,
+) -> io::Result<Vec<u8>> {
     let mut command = git_command(directory, args)?;
+    command
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_ALLOW_PROTOCOL", "");
+    run_git(command, cancel, input, None)
+}
+
+fn run_git(
+    mut command: Command,
+    cancel: &AtomicBool,
+    input: Option<Vec<u8>>,
+    allowed_exit: Option<i32>,
+) -> io::Result<Vec<u8>> {
     command
         .stdin(if input.is_some() {
             Stdio::piped()
@@ -571,11 +596,10 @@ pub fn contains_tracked_files(
         .to_str()
         .ok_or(std::io::ErrorKind::InvalidInput)?
         .replace(std::path::MAIN_SEPARATOR, "/");
-    let found = git_with_input(
+    let found = git_no_fetch(
         tree,
         &[
             "--no-optional-locks",
-            "--no-lazy-fetch",
             "--git-dir=.git",
             "--work-tree=.",
             "-c",
@@ -587,7 +611,6 @@ pub fn contains_tracked_files(
             &path,
         ],
         &std::sync::atomic::AtomicBool::new(false),
-        None,
         None,
     )?;
     Ok(!found.is_empty())
