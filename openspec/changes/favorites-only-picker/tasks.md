@@ -37,6 +37,6 @@
 
 ## 7. Documentation and acceptance
 
-- [ ] 7.1 Update `docs/user-guide.md`, `docs/running-quickthorn.md`, `docs/tc-migration.md`, `docs/favorites-store.md` and `docs/AGENT-INDEX.md`. Verify that every key and command named there matches the catalog and that no page still describes the All view as something the pickers show.
-- [ ] 7.2 Extend the native desktop suite with a favorites-only picker spec using made-up folders: views, folding across a restart, typing an unsaved folder, a pair, a group opened as tabs, and scrolling 200 favorites. Verify by asserting pane listings and tab strips, and by updating the existing favorites specs only where the approved behavior changed.
-- [ ] 7.3 Compare the picker with the approved mockup at 3, 30 and 200 favorites in Daylight and Night, at 1280×800 and 1024×768, with enlarged UI and a narrow split. Record the outcome in words; do not commit captures.
+- [x] 7.1 Update `docs/user-guide.md`, `docs/running-quickthorn.md`, `docs/tc-migration.md`, `docs/favorites-store.md` and `docs/AGENT-INDEX.md`. Verify that every key and command named there matches the catalog and that no page still describes the All view as something the pickers show.
+- [x] 7.2 Extend the native desktop suite with a favorites-only picker spec using made-up folders: views, folding across a restart, typing an unsaved folder, a pair, a group opened as tabs, and scrolling 200 favorites. Verify by asserting pane listings and tab strips, and by updating the existing favorites specs only where the approved behavior changed.
+- [x] 7.3 Compare the picker with the approved mockup at 3, 30 and 200 favorites in Daylight and Night, at 1280×800 and 1024×768, with enlarged UI and a narrow split. Record the outcome in words; do not commit captures.

@@ -93,7 +93,8 @@ async function tabs(side: "left" | "right"): Promise<string[]> {
 const closed = () => page.waitForFunction(`!document.querySelector('${PICKER}')`, 20_000);
 
 test.beforeEach(async () => {
-  isolation = await realpath(await mkdtemp(join(tmpdir(), "quickthorn-favorites-only-")));
+  // Typed text also matches loosely inside paths: no "f" here, so "film" cannot match this folder's name.
+  isolation = await realpath(await mkdtemp(join(tmpdir(), "quickthorn-picker-")));
   root = join(isolation, "origin");
   await mkdir(root);
   await writeFile(join(root, "origin.txt"), "made up\n");
@@ -230,9 +231,7 @@ test("a folded group is still folded after a restart", async () => {
   await poll(list).toEqual(folded);
   // Typing looks inside folded groups.
   await type("films");
-  // The temporary folder's own name can loosely match too, below it.
-  await poll(async () => (await list())[0]).toBe("films");
-  expect(await selected()).toBe("films");
+  await poll(list).toEqual(["films"]);
   await press("Return");
   await poll(() => files("left")).toContain("films.txt");
   expect(await readFile(join(isolation, "hotlist.toml"), "utf8")).toBe(saved);
