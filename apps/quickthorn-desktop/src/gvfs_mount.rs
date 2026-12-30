@@ -202,12 +202,24 @@ fn map_gio_mount_error(url: &str, err: glib::Error) -> Result<(), OpenerError> {
     if gio_error_is_already_mounted(&err) {
         return Ok(());
     }
+    // GIO reports a missing GVfs as "volume doesn't implement mount" and a missing
+    // SMB part as "Location is not mountable". Neither tells the user what to do.
+    let reason = match err.kind::<gio::IOErrorEnum>() {
+        Some(gio::IOErrorEnum::NotSupported | gio::IOErrorEnum::NotMounted) => {
+            GVFS_SMB_MISSING.to_owned()
+        }
+        _ => err.message().to_owned(),
+    };
     Err(OpenerError::UrlFailed {
         opener: "gvfs".to_owned(),
         url: url.to_owned(),
-        reason: err.message().to_owned(),
+        reason,
     })
 }
+
+const GVFS_SMB_MISSING: &str = "this computer has no support for network shares. \
+    Install gvfs-backends (Ubuntu, Debian, Mint) or gvfs-smb (Fedora, Arch), \
+    then sign out and in again";
 
 fn gio_error_is_already_mounted(err: &glib::Error) -> bool {
     matches!(
@@ -432,6 +444,25 @@ mod tests {
         );
         super::map_gio_mount_error("smb://nas.local/Share", err)
             .expect("already mounted must not fail Open");
+    }
+
+    /// Both texts come from GIO on a computer without GVfs or its SMB part.
+    #[test]
+    fn missing_gvfs_smb_support_says_what_to_install() {
+        for (kind, text) in [
+            (
+                gio::IOErrorEnum::NotSupported,
+                "volume doesn’t implement mount",
+            ),
+            (gio::IOErrorEnum::NotMounted, "Location is not mountable"),
+        ] {
+            let reason =
+                super::map_gio_mount_error("smb://nas.local/Share", glib::Error::new(kind, text))
+                    .expect_err("missing support must stay a failure")
+                    .to_string();
+            assert!(reason.contains("gvfs-backends"), "got: {reason}");
+            assert!(!reason.contains(text), "got: {reason}");
+        }
     }
 
     #[test]

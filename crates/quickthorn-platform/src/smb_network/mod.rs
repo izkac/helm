@@ -368,7 +368,7 @@ pub fn sign_in_server(host: &str, owner_hwnd: isize) -> Result<SmbSignInOutcome,
     {
         let _ = owner_hwnd;
         let url = smb_server_url(host)?;
-        std::process::Command::new("xdg-open")
+        crate::host_env::host_command("xdg-open")
             .arg(url)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())

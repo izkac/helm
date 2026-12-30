@@ -38,6 +38,8 @@ use std::time::{Duration, Instant};
 
 use thiserror::Error;
 
+use crate::host_env::host_command;
+
 /// Bound for SMB URL-handler waits and startup remount. Success does not mean
 /// the share is mounted. Short enough that a hung child detaches instead of
 /// blocking workspace open.
@@ -279,7 +281,7 @@ fn invoke_wait_stdio(
             hint: "SMB mount invoke argv is empty".to_owned(),
         });
     };
-    let mut cmd = Command::new(program);
+    let mut cmd = host_command(program);
     cmd.args(args);
     let target = args.last().map(String::as_str).unwrap_or(program.as_str());
     wait_spawned_command(cmd, budget, program, target, inherit_stdio)
@@ -314,7 +316,7 @@ fn url_opener_command(url: &str) -> Option<Command> {
 }
 
 fn url_opener_command_with(program: &str, url: &str) -> Command {
-    let mut command = Command::new(program);
+    let mut command = host_command(program);
     command.arg(url);
     command
 }
@@ -327,7 +329,7 @@ fn windows_url_opener_command(url: &str) -> Command {
 fn opener_command_arg(target: &OsStr) -> Option<Command> {
     #[cfg(target_os = "linux")]
     {
-        let mut cmd = Command::new("xdg-open");
+        let mut cmd = host_command("xdg-open");
         cmd.arg(target);
         Some(cmd)
     }
@@ -394,7 +396,7 @@ fn url_opener_program_name() -> &'static str {
 fn smb_mount_command(url: &str) -> Option<Command> {
     #[cfg(target_os = "linux")]
     {
-        let mut command = Command::new("gio");
+        let mut command = host_command("gio");
         command.arg("mount").arg(url);
         Some(command)
     }

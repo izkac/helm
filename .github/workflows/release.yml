@@ -53,6 +53,8 @@ jobs:
       # Mirror ci.yml WebKitGTK/etc. deps, plus packaging tools AppImage needs
       # (patchelf, libfuse2, xdg-utils). APPIMAGELAUNCHER_DISABLE avoids
       # AppImageLauncher intercepting linuxdeploy on hosts that ship it.
+      # gvfs: the AppImage brings its own GLib, which needs the gvfs plugin from the
+      # same Ubuntu to open network shares. Tauri copies the installed GLib plugins.
       - name: Install Tauri system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -66,6 +68,7 @@ jobs:
             patchelf \
             libfuse2 \
             xdg-utils \
+            gvfs \
             xvfb
 
       - name: Install Node
@@ -277,6 +280,11 @@ jobs:
           # An old copy of this library inside the AppImage breaks newer graphics drivers.
           "$app" --appimage-extract >/dev/null
           test -z "$(find squashfs-root -name 'libwayland-client*')"
+          # Without this plugin every network share fails with "volume doesn't
+          # implement mount". RTLD_NOW also finds missing libraries and symbols.
+          LD_LIBRARY_PATH="$PWD/squashfs-root/usr/lib" python3 -c \
+            'import ctypes, os, sys; ctypes.CDLL(sys.argv[1], mode=os.RTLD_NOW)' \
+            "$PWD/squashfs-root/usr/lib/gio/modules/libgvfsdbus.so"
 
           starts() {
             echo "== $1"

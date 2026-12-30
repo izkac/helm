@@ -26,6 +26,8 @@ Work from `apps/quickthorn-desktop` (Tauri config root). Tauri starts
   - **Linux:** WebKitGTK 4.1 (same stack as desktop CI), `patchelf` on `PATH`
     for AppImage. If AppImageLauncher intercepts linuxdeploy, set
     `APPIMAGELAUNCHER_DISABLE=1` (and often `APPIMAGE_EXTRACT_AND_RUN=1`).
+    Install `gvfs` too: its GLib plugin is copied into the AppImage, and network
+    shares do not open without it.
   - **Windows / macOS:** host OS tooling required by Tauri for MSI / app+dmg
     (builds for those targets only succeed on matching hosts or CI).
 
