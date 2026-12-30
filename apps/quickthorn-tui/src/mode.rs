@@ -153,7 +153,7 @@ pub fn confirm_delete_prompt(target: &str) -> String {
 /// preserves the full core target/reason with a separate fixed action footer.
 pub fn confirm_trash_prompt(target: &str, reason: &str) -> String {
     if reason.to_lowercase().contains("permanently deleted") {
-        format!("{reason}  [y] Trash  [n/Esc] Cancel")
+        format!("{reason}  [y] Delete  [n/Esc] Cancel")
     } else {
         format!("Trash {target}? Recoverable from the OS trash.  [y] Trash  [n/Esc] Cancel")
     }
@@ -219,7 +219,7 @@ mod mode_tests {
             prompt.contains(reason),
             "must surface core's reason verbatim, got: {prompt}"
         );
-        assert!(prompt.contains("[y] Trash"));
+        assert!(prompt.contains("[y] Delete"));
         assert!(prompt.contains("[n/Esc] Cancel"));
     }
 }

@@ -161,6 +161,8 @@ pub(super) struct FakeTrashState {
     pub(super) staged: Vec<FakeTrashItem>,
     /// Paths that return [`TrashError::Refused`] without deleting.
     refuse: Vec<PathBuf>,
+    /// Folders reported by [`Trash::has_no_trash`].
+    no_trash: Vec<PathBuf>,
     /// Configured source statuses returned by inventory enumeration.
     sources: Vec<TrashSourceStatus>,
     /// Injected restore errors keyed by item key.
@@ -251,6 +253,7 @@ impl Default for FakeTrashState {
             clock_secs: 1_700_000_000,
             staged: Vec::new(),
             refuse: Vec::new(),
+            no_trash: Vec::new(),
             sources: Vec::new(),
             injected_restore_errors: HashMap::new(),
             injected_purge_errors: HashMap::new(),
@@ -508,6 +511,16 @@ impl FakeTrash {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         guard.refuse.push(path.into());
+    }
+
+    /// Make `folder` and everything below it a place without a trash, like a
+    /// network share.
+    pub fn set_no_trash_in(&self, folder: impl Into<PathBuf>) {
+        let mut guard = self
+            .inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard.no_trash.push(folder.into());
     }
 
     /// Original paths that were successfully moved, in call order.
@@ -1000,7 +1013,24 @@ impl TrashInventory for FakeTrash {
 }
 
 impl Trash for FakeTrash {
+    fn has_no_trash(&self, folder: &Path) -> bool {
+        let guard = self
+            .inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard.no_trash.iter().any(|place| folder.starts_with(place))
+    }
+
     fn move_to_trash(&self, path: &Path) -> Result<TrashMoveOutcome, TrashError> {
+        if path
+            .parent()
+            .is_some_and(|folder| self.has_no_trash(folder))
+        {
+            return Err(TrashError::Unsupported {
+                path: path.display().to_string(),
+                reason: "this place has no trash".to_string(),
+            });
+        }
         self.move_to_trash_with_hook(path, || Ok(()))
     }
 

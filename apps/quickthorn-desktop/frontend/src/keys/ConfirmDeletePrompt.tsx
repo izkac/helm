@@ -134,8 +134,8 @@ export function ConfirmDeletePrompt(props: ConfirmDeletePromptProps) {
     answer("yes");
   }
 
-  // Keyed on the command id, not the target/reason — see `confirmDelete.ts`'s
-  // `confirmDeleteWording` for why. Solid derives this per render off
+  // Keyed on the command id and core's reason — see `confirmDelete.ts`'s
+  // `confirmDeleteWording`. Solid derives this per render off
   // `props.request`, same as `confirmDeleteTargetText` below.
   const wording = () => confirmDeleteWording(props.request.commandId, props.request.reason);
 

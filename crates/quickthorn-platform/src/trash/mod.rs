@@ -131,6 +131,14 @@ pub trait Trash: Send + Sync {
     /// Typed [`TrashError`] variants for unsupported, refused, or IO failure.
     fn move_to_trash(&self, path: &Path) -> Result<TrashMoveOutcome, TrashError>;
 
+    /// Whether items in `folder` can never go to a trash because the place it is
+    /// on has none, such as a network share the desktop mounted. A caller can then
+    /// offer a permanent delete before it starts. It must not touch `folder`
+    /// itself: a share may be slow or gone.
+    fn has_no_trash(&self, _folder: &Path) -> bool {
+        false
+    }
+
     /// [`Self::move_to_trash`] for several paths: one result per path, in
     /// order, under the same contract (an `Err` path MUST remain in place).
     ///
@@ -281,6 +289,11 @@ impl Trash for OsTrash {
                 reason: "OS trash is not available on this target".to_string(),
             })
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn has_no_trash(&self, folder: &Path) -> bool {
+        crate::drives::is_on_gvfs_share(folder)
     }
 
     fn move_many_to_trash(&self, paths: &[PathBuf]) -> Vec<Result<TrashMoveOutcome, TrashError>> {

@@ -340,6 +340,35 @@ fn delete_permanent(
     ws.submit_job(request)
 }
 
+/// [`quickthorn_platform::trash::Trash::has_no_trash`], asked once per folder:
+/// search results can name thousands of files.
+struct NoTrashFolders {
+    trash: std::sync::Arc<dyn quickthorn_platform::trash::Trash>,
+    seen: std::cell::RefCell<std::collections::HashMap<std::path::PathBuf, bool>>,
+}
+
+impl NoTrashFolders {
+    fn new(trash: std::sync::Arc<dyn quickthorn_platform::trash::Trash>) -> Self {
+        Self {
+            trash,
+            seen: Default::default(),
+        }
+    }
+
+    fn is(&self, folder: &std::path::Path) -> bool {
+        if let Some(known) = self.seen.borrow().get(folder) {
+            return *known;
+        }
+        let answer = self.trash.has_no_trash(folder);
+        self.seen.borrow_mut().insert(folder.to_owned(), answer);
+        answer
+    }
+
+    fn holds(&self, item: &std::path::Path) -> bool {
+        item.parent().is_some_and(|folder| self.is(folder))
+    }
+}
+
 fn delete_to_trash(
     ws: &mut Workspace,
     confirmed: bool,
@@ -347,13 +376,22 @@ fn delete_to_trash(
 ) -> Result<()> {
     let targets = ws.chosen_targets_captured(capture)?;
     targets.refuse_git_revision_writes(ws, "file.trash")?;
+    let provider = ws.vfs_provider();
+    let no_trash = NoTrashFolders::new(ws.trash());
     if !confirmed {
-        let provider = ws.vfs_provider();
+        // Gone for good: no OS path (ADR-0029), or a place that has no trash.
+        let permanent = |path: &VPath| match provider.to_os_path(path) {
+            Ok(os_path) => no_trash.holds(&os_path),
+            Err(err) => matches!(err, VfsError::Unsupported { .. }),
+        };
         let mounts = ws.mounted_provider();
         let permanent_target: Option<String> = match &targets {
             ChosenTargets::Children { parent, names } => {
                 if !mounts.has_nested_mounts(parent) {
                     match provider.to_os_path(parent) {
+                        Ok(folder) if no_trash.is(&folder) => {
+                            Some(confirmation_target_children(parent, names))
+                        }
                         Ok(_) => None,
                         Err(VfsError::Unsupported { .. }) => {
                             Some(confirmation_target_children(parent, names))
@@ -367,11 +405,7 @@ fn delete_to_trash(
                                     segs.extend_from_slice(parent_segs);
                                     segs.push(name.clone());
                                     let path = VPath::from_segments(segs);
-                                    matches!(
-                                        provider.to_os_path(&path),
-                                        Err(VfsError::Unsupported { .. })
-                                    )
-                                    .then_some(path)
+                                    permanent(&path).then_some(path)
                                 })
                                 .collect();
                             (!subset.is_empty()).then(|| confirmation_target(&subset))
@@ -386,11 +420,7 @@ fn delete_to_trash(
                             segs.extend_from_slice(parent_segs);
                             segs.push(name.clone());
                             let path = VPath::from_segments(segs);
-                            matches!(
-                                provider.to_os_path(&path),
-                                Err(VfsError::Unsupported { .. })
-                            )
-                            .then_some(path)
+                            permanent(&path).then_some(path)
                         })
                         .collect();
                     (!subset.is_empty()).then(|| confirmation_target(&subset))
@@ -411,17 +441,13 @@ fn delete_to_trash(
                 });
                 if let Some(parent) = single_mount_parent {
                     match provider.to_os_path(&parent) {
+                        Ok(folder) if no_trash.is(&folder) => Some(confirmation_target(paths)),
                         Ok(_) => None,
                         Err(VfsError::Unsupported { .. }) => Some(confirmation_target(paths)),
                         Err(_) => {
                             let subset: Vec<VPath> = paths
                                 .iter()
-                                .filter(|target| {
-                                    matches!(
-                                        provider.to_os_path(target),
-                                        Err(VfsError::Unsupported { .. })
-                                    )
-                                })
+                                .filter(|target| permanent(target))
                                 .cloned()
                                 .collect();
                             (!subset.is_empty()).then(|| confirmation_target(&subset))
@@ -430,12 +456,7 @@ fn delete_to_trash(
                 } else {
                     let subset: Vec<VPath> = paths
                         .iter()
-                        .filter(|target| {
-                            matches!(
-                                provider.to_os_path(target),
-                                Err(VfsError::Unsupported { .. })
-                            )
-                        })
+                        .filter(|target| permanent(target))
                         .cloned()
                         .collect();
                     (!subset.is_empty()).then(|| confirmation_target(&subset))
@@ -452,13 +473,40 @@ fn delete_to_trash(
             });
         }
     }
-    let request = match targets {
+    // The trash job never deletes for good (ADR-0025), so what has no trash needs
+    // its own delete job.
+    let (to_trash, to_delete) = match targets {
         ChosenTargets::Children { parent, names } => {
-            quickthorn_ops::JobRequest::TrashChildren { parent, names }
+            let request = if provider
+                .to_os_path(&parent)
+                .is_ok_and(|folder| no_trash.is(&folder))
+            {
+                quickthorn_ops::JobRequest::DeleteChildren {
+                    parent,
+                    names,
+                    recursive: true,
+                }
+            } else {
+                quickthorn_ops::JobRequest::TrashChildren { parent, names }
+            };
+            return ws.submit_job(request);
         }
-        ChosenTargets::Paths(targets) => quickthorn_ops::JobRequest::Trash { targets },
+        ChosenTargets::Paths(paths) => paths.into_iter().partition::<Vec<_>, _>(|path| {
+            !provider
+                .to_os_path(path)
+                .is_ok_and(|os_path| no_trash.holds(&os_path))
+        }),
     };
-    ws.submit_job(request)
+    if !to_trash.is_empty() {
+        ws.submit_job(quickthorn_ops::JobRequest::Trash { targets: to_trash })?;
+    }
+    if !to_delete.is_empty() {
+        ws.submit_job(quickthorn_ops::JobRequest::Delete {
+            targets: to_delete,
+            recursive: true,
+        })?;
+    }
+    Ok(())
 }
 
 /// Reorder multi-selected combine parts by numeric part index when every
