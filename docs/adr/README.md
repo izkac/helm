@@ -230,3 +230,4 @@ The product was called **Helm** until version 0.9.1. ADRs up to 0222 keep that n
 | [0222](0222-sftp-sends-ahead-and-keeps-unconfirmed-bytes.md) | SFTP sends ahead and keeps what is not confirmed yet | Accepted | 2026-12-28 |
 | [0223](0223-new-name-takes-over-stored-data-once.md) | The new product name takes over stored data once | Accepted | 2026-12-29 |
 | [0224](0224-undo-identity-belongs-to-one-drive.md) | Undo identity belongs to one drive | Accepted | 2026-12-29 |
+| [0225](0225-core-lays-out-the-favorites-list.md) | Core lays out the favorites list, and its groups fold only by hand | Accepted | 2026-12-30 |

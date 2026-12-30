@@ -40,3 +40,7 @@ None.
 - **Compatibility:** outline fields are additive and off by default, so existing `query folders` output keeps its bytes. The quick menu no longer returns `recent` or `suggested` sections; both in-tree frontends change in the same commit.
 - **Data:** one new file, `hotlist-view.toml`. Losing it only unfolds groups.
 - **Docs:** user guide, running guide, Total Commander migration notes, favorites storage notes.
+
+## Decision record
+
+This change is recorded as ADR-0225 (docs/adr/0225-core-lays-out-the-favorites-list.md).
