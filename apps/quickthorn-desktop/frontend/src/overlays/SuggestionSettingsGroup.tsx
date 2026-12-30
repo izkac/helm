@@ -78,7 +78,7 @@ export function SuggestionSettingsGroup(props: { recentFolders: boolean }) {
       <div class="appearance-choice__copy">
         <label class="appearance-choice__label" for="general-folder-suggestions">Suggest frequently used folders</label>
         <p class="appearance-choice__help" id="general-folder-suggestions-help">
-          Learns the local folders you visit, on this device only, and offers them in Favorites &amp; folders. Turning this off deletes what was learned.
+          Learns the local folders you visit, on this device only, and lists them under Suggested in the Favorites picker. Turning this off deletes what was learned.
           <Show when={!master()}> Off while recent folders are not kept.</Show></p>
       </div>
       <input id="general-folder-suggestions" class="settings-switch" type="checkbox" data-testid="general-folder-suggestions"

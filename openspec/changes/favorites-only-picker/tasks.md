@@ -18,16 +18,16 @@
 
 ## 4. Desktop picker: views and list
 
-- [ ] 4.1 Replace the source filters with the five ordered views, opening on Favorites, and make the live picker shortcut go to the next view. Verify with DOM tests: opens on Favorites, second press reaches Recent with and without a project, rebound shortcut, favorite-ID chord does nothing, text is kept, and Escape still clears then closes.
-- [ ] 4.2 Move `FolderPickerController` to outline windows of at most 200 positions with continuous scrolling, and remove the pager. Verify with controller tests: movement and jumps past the loaded window, a refused revision reloading around the selected ID, late replies ignored, and an outside insertion keeping the selection.
-- [ ] 4.3 Render one-line rows with aligned name and path columns, group headings, the Not in favorites divider and the detail line, leaving transfer-destination rows as they are. Verify with DOM tests for same-named folders, pairs, aliases, quick keys, recorded failures, dynamic favorites and accessible names, and a source test that destination rows are unchanged.
-- [ ] 4.4 Add folding by click and keyboard, Fold all, group jumps and the sticky heading, all through `hotlist.fold_groups`. Verify with DOM tests for every key in the `desktop-overlays` delta, including Left and Right moving the caret while text is typed.
+- [x] 4.1 Replace the source filters with the five ordered views, opening on Favorites, and make the live picker shortcut go to the next view. Verify with DOM tests: opens on Favorites, second press reaches Recent with and without a project, rebound shortcut, favorite-ID chord does nothing, text is kept, and Escape still clears then closes.
+- [x] 4.2 Move `FolderPickerController` to outline windows of at most 200 positions with continuous scrolling, and remove the pager. Verify with controller tests: movement and jumps past the loaded window, a refused revision reloading around the selected ID, late replies ignored, and an outside insertion keeping the selection.
+- [x] 4.3 Render one-line rows with aligned name and path columns, group headings, the Not in favorites divider and the detail line, leaving transfer-destination rows as they are. Verify with DOM tests for same-named folders, pairs, aliases, quick keys, recorded failures, dynamic favorites and accessible names, and a source test that destination rows are unchanged.
+- [x] 4.4 Add folding by click and keyboard, Fold all, group jumps and the sticky heading, all through `hotlist.fold_groups`. Verify with DOM tests for every key in the `desktop-overlays` delta, including Left and Right moving the caret while text is typed.
 
 ## 5. Desktop picker: actions and states
 
-- [ ] 5.1 Move Add both panes as pair into the Add menu and Open group as tabs into headings and the Open menu, keeping the over-limit confirmation, and offer Add to favorites for unsaved results. Verify with the updated places, project and suggestion DOM tests.
-- [ ] 5.2 Check the empty, no-match, unavailable-store, failed-open, moved-folder and invalid-project states in the new layout. Verify with DOM tests that each cause and its recovery action stay visible and that an invalid project marks its view button in text as well as color.
-- [ ] 5.3 Update Keyboard Help and command wording for the new shortcut meaning and keys. Verify with Help tests using a rebound shortcut.
+- [x] 5.1 Move Add both panes as pair into the Add menu and Open group as tabs into headings and the Open menu, keeping the over-limit confirmation, and offer Add to favorites for unsaved results. Verify with the updated places, project and suggestion DOM tests.
+- [x] 5.2 Check the empty, no-match, unavailable-store, failed-open, moved-folder and invalid-project states in the new layout. Verify with DOM tests that each cause and its recovery action stay visible and that an invalid project marks its view button in text as well as color.
+- [x] 5.3 Update Keyboard Help and command wording for the new shortcut meaning and keys. Verify with Help tests using a rebound shortcut.
 
 ## 6. Terminal picker
 

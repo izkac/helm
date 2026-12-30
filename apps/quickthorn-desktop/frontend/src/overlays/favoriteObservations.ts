@@ -17,6 +17,14 @@ const unsupportedReasons: Record<FavoriteIdentityUnsupportedReason, string> = {
   foreign_platform: "The recorded identity belongs to another operating system",
 };
 
+/** The cause in a word or two, for the end of a one-line row. */
+const shortCauses: Record<FavoriteFailureCause, string> = {
+  not_found: "Not found", not_a_folder: "Not a folder", access_denied: "Access denied",
+  volume_unavailable: "Volume unavailable", io_error: "Read failed", unsupported_target: "Not supported",
+  connection_missing: "No connection", unreachable: "Unreachable",
+  authentication_failed: "Sign-in failed", host_key_rejected: "Server rejected",
+};
+
 /** Treat stored YYYY-MM-DD values as calendar dates, independent of time zone and DST. */
 function calendarDayNumber(year: number, month: number, date: number): number {
   const day = new Date(0);
@@ -36,6 +44,12 @@ export function recordedHealthLabel(health?: FavoriteHealthObservation | null, t
     return ["Couldn't open", health.last_failure_cause ? failureCauses[health.last_failure_cause] : null, relativeDay(health.last_failure, today)].filter(Boolean).join(" · ");
   }
   return health.last_success ? `Opened ${relativeDay(health.last_success, today)}` : null;
+}
+
+/** Only a failed latest open is worth a warning on the row. */
+export function recordedFailureLabel(health?: FavoriteHealthObservation | null): string | null {
+  if (health?.last_outcome !== "failure") return null;
+  return health.last_failure_cause ? shortCauses[health.last_failure_cause] : "Couldn't open";
 }
 
 export function recordedIdentityLabel(identity?: FavoriteIdentityStatus | null, entry?: HotlistEntry | null): string | null {

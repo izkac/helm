@@ -22,7 +22,7 @@ dialog.favorites-picker::backdrop { background: transparent; }
 .favorites-picker__sources { margin-top: var(--space-2); flex-wrap: wrap; font-size: var(--text-sm); }
 .favorites-picker__sources button[aria-pressed="true"] { background: var(--row-hover); color: var(--text-primary); }
 .favorites-picker__sources button:hover:not(:disabled), .favorites-picker__menu button:hover:not(:disabled), .favorites-picker__close:hover:not(:disabled) { background: var(--row-hover); color: var(--text-primary); }
-.favorites-picker__results { min-height: 0; overflow-y: auto; flex: 1 1 auto; max-height: calc(var(--row-height) * 16); }
+.favorites-picker__results { --line-height: 1.75rem; position: relative; min-height: 0; overflow-y: auto; flex: 1 1 auto; max-height: calc(var(--row-height) * 16); scroll-padding-block: calc(var(--line-height) + var(--space-1)) var(--space-1); }
 .favorites-picker__results ul, .favorites-manager__list ul { padding: var(--space-1); margin: 0; list-style: none; }
 .favorites-picker__row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); min-height: calc(var(--row-height) * 2); border-radius: var(--radius-sm); cursor: pointer; }
 .favorites-picker__row:hover { background: var(--row-hover); }
@@ -35,6 +35,34 @@ dialog.favorites-picker::backdrop { background: transparent; }
 .favorites-picker__row--selected .favorites-picker__path { color: inherit; }
 .favorites-picker__badges { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); flex: 0 1 35%; font-size: var(--text-xs); text-align: right; overflow-wrap: anywhere; }
 .favorites-picker__badges kbd { font: inherit; white-space: nowrap; }
+/* One line per result, all the same height: the parts of a long list that are not loaded are gaps of that height. */
+.favorites-picker__line { display: flex; align-items: center; gap: var(--space-3); height: var(--line-height); box-sizing: border-box; padding-inline: var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-base); white-space: nowrap; cursor: pointer; }
+.favorites-picker__gap { height: calc(var(--positions) * var(--line-height)); }
+.favorites-picker__line--in { padding-left: calc(var(--space-3) + var(--chrome-icon) + var(--space-2)); }
+.favorites-picker__line:hover { background: var(--row-hover); }
+.favorites-picker__line-name { flex: 0 0 34%; box-sizing: border-box; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.favorites-picker__line--in .favorites-picker__line-name { flex-basis: calc(34% - var(--chrome-icon) - var(--space-2)); }
+/* Right-to-left only to put the ellipsis in front: the folder's own end of the path stays visible. */
+.favorites-picker__line-path { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; color: var(--text-secondary); font: var(--text-sm) var(--font-mono); }
+.favorites-picker__line-pair { display: flex; flex: 1 1 0; gap: var(--space-2); min-width: 0; color: var(--text-secondary); }
+.favorites-picker__line-pair .favorites-picker__line-path { flex: 0 1 auto; }
+.favorites-picker__cues { display: flex; flex: none; gap: var(--space-2); max-width: 40%; overflow: hidden; color: var(--text-secondary); font-size: var(--text-xs); }
+.favorites-picker__cues:empty { display: none; }
+.favorites-picker__warning { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--danger); }
+.favorites-picker__line--heading, .favorites-picker__divider { position: sticky; top: 0; z-index: 1; background: var(--surface-raised); color: var(--text-secondary); font-size: var(--text-sm); font-weight: 600; }
+.favorites-picker__line--heading { gap: var(--space-2); }
+.favorites-picker__line--heading:hover { background: linear-gradient(var(--row-hover), var(--row-hover)) var(--surface-raised); }
+.favorites-picker__line--heading .favorites-picker__line-name { flex: 0 1 auto; }
+.favorites-picker__divider { cursor: default; }
+.favorites-picker__line--selected, .favorites-picker__line--selected:hover { background: var(--selection-bg); color: var(--selection-text); }
+.favorites-picker__line--selected :is(.favorites-picker__line-path, .favorites-picker__line-pair, .favorites-picker__cues, .favorites-picker__warning, .favorites-picker__count, .favorites-picker__link, .favorites-picker__token) { color: inherit; }
+.favorites-picker__count { color: var(--text-secondary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.favorites-picker__fold { display: flex; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.favorites-picker__tabs { margin-left: auto; font-size: var(--text-xs); font-weight: 400; }
+.favorites-picker .favorites-picker__fold-all { margin-left: auto; }
+.favorites-picker__detail-line { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0 0 var(--space-2); color: var(--text-secondary); font-size: var(--text-sm); }
+.favorites-picker__detail-line .favorites-picker__full-path { margin: 0; }
+.favorites-picker__menu--add { right: auto; left: var(--space-3); }
 .favorites-picker__empty, .favorites-picker__status { margin: var(--space-2) var(--space-4); color: var(--text-secondary); font-size: var(--text-sm); }
 .favorites-picker__empty { padding-block: var(--space-4); }
 .favorites-picker__footer { border-top: 1px solid var(--border-subtle); position: relative; }
@@ -51,8 +79,6 @@ dialog.favorites-picker::backdrop { background: transparent; }
 .favorites-picker__preset, .favorites-picker__side { font: var(--text-xs) var(--font-ui); color: var(--text-secondary); }
 .favorites-picker__side { display: inline-block; min-width: 3.25em; font-weight: 600; }
 .favorites-picker__row--selected .favorites-picker__preset, .favorites-picker__row--selected .favorites-picker__side { color: inherit; }
-.favorites-picker__groups { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-1); border-top: 1px solid var(--border-subtle); }
-.favorites-picker__group { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3); }
 .favorites-picker__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-raised); }
 .favorites-picker__confirm p { flex: 1 1 100%; margin: 0; font-size: var(--text-sm); }
 /* The manager replaces the picker instead of stacking over it (UX-17). */
@@ -220,8 +246,6 @@ dialog.favorites-interchange { width: min(52rem, calc(100vw - 2rem)); max-height
 .favorites-picker__section details { min-width: 0; width: 100%; }
 .favorites-picker__section summary { cursor: pointer; }
 .favorites-picker__project-warning { overflow-wrap: anywhere; }
-.favorites-picker__row--suggested .favorites-picker__icon { color: var(--accent); }
-.favorites-picker__row--suggested.favorites-picker__row--selected .favorites-picker__icon { color: inherit; }
 .favorites-picker__row-error { color: var(--danger); font-size: var(--text-xs); white-space: normal; }
 .favorites-picker__menu-group { display: flex; flex-direction: column; gap: var(--space-1); padding-bottom: var(--space-1); margin-bottom: var(--space-1); border-bottom: 1px solid var(--border-subtle); }
 .favorites-picker__token { color: var(--accent); font-weight: 600; }

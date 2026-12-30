@@ -20,10 +20,13 @@ it.each(["night", "daylight"])("6.1 %s picker renders recorded health accessibly
   boundary.query.mockImplementation(async (q: any) => q.FolderSearch ? { FolderSearch: page(q.FolderSearch.query, items) } : original(q));
   const view = await picker(); dispose = view.dispose;
   const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
-  expect(options[0]!.textContent).toContain("Couldn't open · Folder not found · today");
+  // The row warns in two words; the detail line and the accessible name say the rest.
+  expect(options[0]!.querySelector(".favorites-picker__warning")?.textContent).toBe("Not found");
+  expect(document.querySelector('[data-testid="favorites-detail"]')?.textContent).toContain("Couldn't open · Folder not found · today");
   expect(options[0]!.getAttribute("aria-label")).toContain("Couldn't open · Folder not found · today");
-  expect(options[1]!.textContent).toContain("Opened yesterday");
-  expect(options[2]!.textContent).not.toMatch(/Opened|Couldn't open/);
+  expect(options[1]!.getAttribute("aria-label")).toContain("Opened yesterday");
+  expect(options[1]!.querySelector(".favorites-picker__warning")).toBeNull(); expect(options[1]!.textContent).not.toContain("Opened");
+  expect(options[2]!.getAttribute("aria-label")).not.toMatch(/Opened|Couldn't open/);
   view.input.value = "folder"; view.input.dispatchEvent(new Event("input", { bubbles: true })); await settle();
   expect(boundary.query.mock.calls.filter(([q]) => !(q === "FolderPickerBindings" || q.Commands || q.PlaceAvailability || q.Hotlist || q.FolderSearch || q.FolderSuggestions || q.FolderFavoriteDraft)).map(([q]) => q)).toEqual([]);
   expect(boundary.send).not.toHaveBeenCalled();

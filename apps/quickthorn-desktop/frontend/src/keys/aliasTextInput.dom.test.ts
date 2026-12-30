@@ -29,7 +29,7 @@ beforeEach(() => {
     if (q.Hotlist) return { Hotlist: { entries: [], groups: [], revision: "saved", total: 0, offset: 0, mutations_available: true } };
     if (q.FolderFavoriteDraft) throw new Error("No current draft in keyboard fixture");
     if (q.ResolveChord) return { ChordResolution: { Command: { id: "test.conflicting_binding", args: {} } } };
-    if (q.FolderSearch) return { FolderSearch: { ...q.FolderSearch.query, entry: { kind: "search" }, bindings, rows: [{ id: "selected", name: "Selected folder", path: "/selected", target: { kind: "local", segments: [] }, availability: { kind: "ready" }, recent: false, existing_tabs: [] }],
+    if (q.FolderSearch) return { FolderSearch: { ...q.FolderSearch.query, outline: undefined, entry: { kind: "search" }, bindings, rows: [{ id: "selected", name: "Selected folder", path: "/selected", target: { kind: "local", segments: [] }, availability: { kind: "ready" }, recent: false, existing_tabs: [] }],
       revision: "search", store_revision: "saved", offset: 0, total: 1, more: false, quick_keys: [] } };
     throw new Error(`Unexpected keyboard query ${JSON.stringify(q)}`);
   });

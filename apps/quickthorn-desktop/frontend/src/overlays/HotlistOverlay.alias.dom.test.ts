@@ -39,7 +39,7 @@ beforeEach(() => {
     if (q.PlaceAvailability) return { PlaceAvailability: { add_both_panes: { state: "available" } } };
     if (q.Hotlist) return { Hotlist: { entries: [], groups: [], revision: "saved-7", offset: 0, total: 0, mutations_available: true } };
     if (q.FolderFavoriteDraft) throw new Error("No current draft in alias fixture");
-    if (q.FolderSearch) return { FolderSearch: { ...q.FolderSearch.query, rows: [], pairs: [], groups: [], revision: "query-1", store_revision: "saved-7", more: false,
+    if (q.FolderSearch) return { FolderSearch: { ...q.FolderSearch.query, outline: undefined, rows: [], pairs: [], groups: [], revision: "query-1", store_revision: "saved-7", more: false,
       total: 0, quick_keys: [], entry: classify(q.FolderSearch.query.text), bindings: { open: "Enter", new_tab: "Ctrl+Enter", other: "Alt+Enter", quick_key_modifier: "Alt" } } };
     if (q.FolderCompletion) return complete(q.FolderCompletion);
     throw new Error(`Unexpected query ${JSON.stringify(q)}`);
@@ -183,7 +183,7 @@ it.each(["current", "new_tab", "other", "other_new_tab"])("renders core alias me
   else { document.querySelector<HTMLButtonElement>('[aria-label="More folder actions"]')!.click(); await settle(); button(mode === "new_tab" ? "New tab" : mode === "other" ? "Other pane" : "New tab in other pane").click(); }
   await settle();
   expect(opens).toHaveLength(1);
-  expect(opens[0]).toMatchObject({ context, mode, destination: { path: r.text, context, source: "all" }, alias_expectation: expectation(r) });
+  expect(opens[0]).toMatchObject({ context, mode, destination: { path: r.text, context, source: "favorites" }, alias_expectation: expectation(r) });
   expect(opens[0]!.destination.target).toBeUndefined(); expect(opens[0]!.destination.favorite_id).toBeUndefined();
   expect(opens[0]!.existing_tab).toBeUndefined();
   expect(confirmed).toHaveBeenCalledTimes(1);

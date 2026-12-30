@@ -33,7 +33,7 @@ beforeEach(async () => {
   revealed = []; onCancel = vi.fn<() => void>();
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
-  Element.prototype.scrollIntoView = function () { revealed.push(this.querySelector(".favorites-picker__name")?.textContent ?? ""); };
+  Element.prototype.scrollIntoView = function () { revealed.push(this.querySelector(".favorites-picker__line-name")?.textContent ?? ""); };
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   boundary.query.mockReset(); boundary.send.mockReset();
   boundary.query.mockImplementation(async (request: Query) => {
@@ -61,7 +61,7 @@ beforeEach(async () => {
 afterEach(() => { dispose?.(); document.body.replaceChildren(); vi.unstubAllGlobals(); });
 
 const search = () => document.querySelector<HTMLInputElement>('[data-testid="favorites-search"]')!;
-const selected = () => document.querySelector('[role="option"][aria-selected="true"] .favorites-picker__name')?.textContent;
+const selected = () => document.querySelector('[role="option"][aria-selected="true"] .favorites-picker__line-name')?.textContent;
 const count = () => document.querySelectorAll('[role="option"]').length;
 async function press(key: string, target: Element = document.activeElement!, init: KeyboardEventInit = {}) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })); await settle();

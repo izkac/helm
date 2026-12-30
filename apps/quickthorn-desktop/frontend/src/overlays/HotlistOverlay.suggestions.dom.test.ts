@@ -61,7 +61,8 @@ beforeEach(() => {
     }
     if (q.FolderSearch) {
       const args = q.FolderSearch.query;
-      const visible = args.source === "suggested" ? rows.filter(item => item.suggested && !item.favorite_id) : rows;
+      const visible = args.source === "suggested" ? rows.filter(item => item.suggested && !item.favorite_id)
+        : args.source === "favorites" && !args.text ? rows.filter(item => item.favorite_id) : rows;
       return { FolderSearch: { rows: visible, pairs: [], pairs_total: 0, groups: [], revision: "search", store_revision: "store-1",
         text: args.text, source: args.source, mode: "browse", generation: 0, path_input: false, offset: 0, more: false,
         total: visible.length, quick_keys: [],
@@ -99,7 +100,12 @@ function option(name: string): HTMLElement {
   const found = options().find(item => item.getAttribute("aria-label")?.startsWith(name + ","));
   expect(found, `option ${name}`).toBeDefined(); return found!;
 }
-const chips = () => [...document.querySelectorAll<HTMLButtonElement>(".favorites-picker__sources button")].map(chip => chip.textContent);
+const names = () => options().map(item => item.getAttribute("aria-label")!.split(",")[0]);
+async function showSuggested() { document.querySelector<HTMLButtonElement>('[data-view="suggested"]')!.click(); await settle(); }
+async function openFavorites() { document.querySelector<HTMLButtonElement>('[data-view="favorites"]')!.click(); await settle(); }
+/** The picker on its Suggested view. */
+async function suggestedPicker() { const shown = await picker(); await showSuggested(); return shown; }
+const views = () => [...document.querySelectorAll<HTMLButtonElement>(".favorites-picker__sources button")].map(chip => chip.textContent);
 function press(target: HTMLElement, key: string, init: KeyboardEventInit = {}) {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }));
 }
@@ -112,34 +118,31 @@ async function selectByKeyboard(search: HTMLInputElement, name: string) {
   expect(option(name).getAttribute("aria-selected")).toBe("true");
 }
 
-it("orders Favorites, Suggested and Recent, keeps the first row highlighted, and offers the Suggested filter", async () => {
+it("lists only favorites until the Suggested view is chosen, which keeps the rank order", async () => {
   await picker();
-  const list = document.querySelector("#favorites-results")!;
-  const sequence = [...list.children].map(child => child.getAttribute("role") === "presentation"
-    ? "head:" + child.querySelector(".favorites-picker__section-label")?.textContent
-    : child.getAttribute("aria-label")!.split(",")[0]);
-  expect(sequence).toEqual(["Docs", "head:Suggested", "quickthorn", "reports", "head:Recent", "tmp-notes"]);
-  expect(option("Docs").getAttribute("aria-selected")).toBe("true");
-  expect(chips()).toEqual(["All", "Favorites", "Suggested", "Recent", "Open tabs"]);
+  expect(names()).toEqual(["Docs"]); expect(option("Docs").getAttribute("aria-selected")).toBe("true");
+  expect(views()).toEqual(["Favorites", "Recent", "Open tabs", "Suggested"]);
+  expect(document.querySelector('[data-testid="why-suggested"]')).toBeNull();
+  await showSuggested();
+  expect(names()).toEqual(["quickthorn", "reports"]);
   expect(document.querySelector('[data-testid="why-suggested"]')).not.toBeNull();
   // Scores and visit counts are never shown.
-  expect(list.textContent).not.toMatch(/\d+\.\d\d|visits?/i);
+  expect(document.querySelector("#favorites-results")!.textContent).not.toMatch(/\d+\.\d\d|visits?/i);
 });
 
 it("names the source, folder and full path for a Suggested row", async () => {
-  await picker();
+  await suggestedPicker();
   const name = option("quickthorn").getAttribute("aria-label")!;
   expect(name).toContain("Suggested");
   expect(name).toContain("/home/me/projects/quickthorn");
   expect(option("reports").getAttribute("aria-label")).toContain("Suggested · Recent");
-  expect(option("Docs").getAttribute("aria-label")).not.toContain("Suggested");
 });
 
 it("renders no Suggested section, filter or badge when suggestions are off, inactive or empty", async () => {
   for (const off of [{ kind: "disabled_by_setting" }, { kind: "not_attached" }, { kind: "inactive_newer_version" }] as FolderSuggestionsStatus[]) {
     status = off; rows = [favorite, recentOnly];
     await picker();
-    expect(chips()).not.toContain("Suggested");
+    expect(views()).not.toContain("Suggested");
     expect(document.querySelector('[data-testid="favorites-section-suggested"]')).toBeNull();
     expect(document.querySelector("#favorites-results")!.textContent).not.toContain("Suggested");
     disposers.forEach(dispose => dispose()); disposers = []; document.body.replaceChildren();
@@ -147,14 +150,14 @@ it("renders no Suggested section, filter or badge when suggestions are off, inac
 });
 
 it("Why suggested? opens the suggestion settings", async () => {
-  const { onSuggestionSettings } = await picker();
+  const { onSuggestionSettings } = await suggestedPicker();
   document.querySelector<HTMLButtonElement>('[data-testid="why-suggested"]')!.click();
   await settle();
   expect(onSuggestionSettings).toHaveBeenCalledTimes(1);
 });
 
 it("keyboard Forget removes the row, announces it, and leaves Enter inert until a deliberate selection", async () => {
-  const { search } = await picker();
+  const { search } = await suggestedPicker();
   await selectByKeyboard(search, "quickthorn");
   press(search, "ContextMenu"); await settle();
   const forget = document.querySelector<HTMLButtonElement>('[data-testid="forget-suggestion"]')!;
@@ -168,7 +171,7 @@ it("keyboard Forget removes the row, announces it, and leaves Enter inert until 
 });
 
 it("Shift+F10 opens the same menu, and Never suggest sends the exclude flag", async () => {
-  const { search } = await picker();
+  const { search } = await suggestedPicker();
   await selectByKeyboard(search, "quickthorn");
   press(search, "F10", { shiftKey: true }); await settle();
   document.querySelector<HTMLButtonElement>('[data-testid="never-suggest"]')!.click(); await settle();
@@ -177,7 +180,7 @@ it("Shift+F10 opens the same menu, and Never suggest sends the exclude flag", as
 });
 
 it("right-click opens the row menu for that row", async () => {
-  await picker();
+  await suggestedPicker();
   option("reports").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   await settle();
   expect(option("reports").getAttribute("aria-selected")).toBe("true");
@@ -185,30 +188,31 @@ it("right-click opens the row menu for that row", async () => {
 });
 
 it("Add to favorites saves that exact folder and the row becomes a favorite", async () => {
-  const { search } = await picker();
+  const { search } = await suggestedPicker();
   await selectByKeyboard(search, "quickthorn");
   press(search, "ContextMenu"); await settle();
   document.querySelector<HTMLButtonElement>('[data-testid="promote-suggestion"]')!.click(); await settle();
   expect(executed("hotlist.add")).toEqual([{ record: { id: "", name: "quickthorn", target: suggestedA.target }, expected_revision: "store-1" }]);
+  await openFavorites();
   expect(option("quickthorn").getAttribute("aria-label")).toContain("Favorite");
   expect(option("quickthorn").getAttribute("aria-label")).not.toContain("Suggested");
 });
 
 it("a busy Forget keeps the row and shows the error on it, with no success notice", async () => {
   forgetReply = () => { throw new CoreError({ kind: "SuggestionsLockBusy", reason: "another process holds the suggestions store lock" } as never); };
-  const { search } = await picker();
+  const { search } = await suggestedPicker();
   await selectByKeyboard(search, "quickthorn");
   press(search, "ContextMenu"); await settle();
   document.querySelector<HTMLButtonElement>('[data-testid="forget-suggestion"]')!.click(); await settle();
   expect(option("quickthorn")).toBeDefined();
-  expect(option("quickthorn").querySelector('[data-testid="suggestion-row-error"]')?.textContent).toContain("suggestions store lock");
+  expect(option("quickthorn").nextElementSibling?.querySelector('[data-testid="suggestion-row-error"]')?.textContent).toContain("suggestions store lock");
   expect(document.querySelector('[data-testid="suggestion-notice"]')).toBeNull();
 });
 
 it("a missing Suggested folder offers Forget on the failure", async () => {
   openReply = () => ({ FolderOpen: { intent: "open-1", status: "failed", offer_forget: true,
     error: { kind: "NotFound", reason: "The folder no longer exists." } } });
-  const { search } = await picker();
+  const { search } = await suggestedPicker();
   await selectByKeyboard(search, "quickthorn");
   press(search, "Enter"); await settle();
   const offer = document.querySelector<HTMLButtonElement>('[data-testid="missing-forget"]');
@@ -217,7 +221,7 @@ it("a missing Suggested folder offers Forget on the failure", async () => {
   expect(executed("folders.forget_suggestion")).toEqual([{ path: suggestedA.target, exclude: false }]);
 });
 
-it("forgetting the last Suggested result in the Suggested filter keeps Enter inert after the fallback to All", async () => {
+it("forgetting the last Suggested result in the Suggested filter keeps Enter inert after the fallback to Favorites", async () => {
   // Group-9 review: the fallback search re-selected the first row, so Enter
   // opened a folder nobody chose.
   rows = [favorite, suggestedA];
@@ -228,7 +232,7 @@ it("forgetting the last Suggested result in the Suggested filter keeps Enter ine
   search.focus();
   press(search, "ContextMenu"); await settle();
   document.querySelector<HTMLButtonElement>('[data-testid="forget-suggestion"]')!.click(); await settle();
-  expect(chips()).not.toContain("Suggested");
+  expect(views()).not.toContain("Suggested");
   expect(options().some(item => item.getAttribute("aria-selected") === "true")).toBe(false);
   press(search, "Enter"); await settle();
   expect(executed("folders.open")).toEqual([]);
@@ -239,7 +243,7 @@ it("Never suggest announces a saved exclusion with pending disk removal", async 
     rows = rows.filter(item => item.id !== suggestedA.id);
     return { ForgetSuggestion: "forgotten_and_excluded_purge_pending" };
   };
-  const { search } = await picker();
+  const { search } = await suggestedPicker();
   await selectByKeyboard(search, "quickthorn");
   press(search, "ContextMenu"); await settle();
   document.querySelector<HTMLButtonElement>('[data-testid="never-suggest"]')!.click(); await settle();
@@ -251,11 +255,12 @@ it("Never suggest announces a saved exclusion with pending disk removal", async 
 it("labels a saved server row as a connection, visibly and in its accessible name (go-to-search 3.2)", async () => {
   rows = [...rows, row("connection:nas", "nas-backup", "/remote/sftp/nas", { connection: { kind: "sftp", connected: false } }),
     row("connection:office", "office-files", "/remote/smb/office", { connection: { kind: "smb", connected: true } })];
-  await picker();
+  const { search } = await picker(); search.value = "a"; search.dispatchEvent(new Event("input", { bubbles: true })); await settle();
+  const connection = (name: string) => option(name).querySelector(".favorites-picker__cues")?.textContent;
   expect(option("nas-backup").getAttribute("aria-label")).toContain("SFTP connection");
-  expect(option("nas-backup").querySelector('[data-testid="connection-label"]')?.textContent).toBe("SFTP connection");
-  expect(option("office-files").querySelector('[data-testid="connection-label"]')?.textContent).toBe("SMB connection · connected");
-  expect(option("Docs").querySelector('[data-testid="connection-label"]')).toBeNull();
+  expect(connection("nas-backup")).toBe("SFTP connection");
+  expect(connection("office-files")).toBe("SMB connection · connected");
+  expect(connection("Docs")).toBe("");
   // Shown once: the visible label, not repeated in the source line (group 3 review).
   expect(option("nas-backup").textContent!.split("SFTP connection").length - 1).toBe(1);
 });

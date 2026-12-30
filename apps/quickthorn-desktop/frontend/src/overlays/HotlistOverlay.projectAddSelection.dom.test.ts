@@ -98,7 +98,7 @@ it("task 7.2 keeps a failed Add selected with its inline error and no saved feed
   fixture.addReply = async () => { throw new Error("Favorites store write failed"); };
   const search = await mount(); await add();
   expect(selected()?.id).toBe(optionId(projectPlace.id));
-  expect(selected()?.querySelector('[data-testid="project-row-error"]')?.textContent).toContain("Favorites store write failed");
+  expect(selected()?.nextElementSibling?.querySelector('[data-testid="project-row-error"]')?.textContent).toContain("Favorites store write failed");
   expect(document.getElementById(optionId(unrelated.id))?.getAttribute("aria-selected")).toBe("false");
   expect(search.value).toBe("docs");
   expect(document.querySelector('[data-testid="favorite-saved"]')).toBeNull();

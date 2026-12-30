@@ -391,7 +391,7 @@ it("6.1 echoes the selected search page with matching inner and outer generation
   expect(coreCommands.transfers.state()?.draft?.count).toBe(files.right.length);
   const resolution = queried.filter(q => q.ResolveTransferDestination).at(-1)?.ResolveTransferDestination.query;
   expect(resolution.input).toMatchObject({ kind: "search_result", id: favorite.id, revision: "search",
-    query: { text: "archive", source: "all", mode: "browse", offset: 0, len: 50, generation: resolution.generation } });
+    query: { text: "archive", source: "favorites", mode: "browse", offset: 0, len: 200, outline: true, generation: resolution.generation } });
 });
 
 it.each(["favorites", "recent", "open_tabs"] as const)("6.1 Copy and Move are available for %s folder results", async source => {
@@ -427,7 +427,7 @@ it("6.1 explicit path actions use the typed core-resolved target", async () => {
   inputText(f.search, "/archive"); await settle();
   expect(button("Copy selection here").disabled).toBe(false);
   button("Copy selection here").click(); await settle();
-  expect(queried.filter(q => q.ResolveTransferDestination).at(-1)?.ResolveTransferDestination.query.input).toEqual({ kind: "target", source: "all", target: favorite.target });
+  expect(queried.filter(q => q.ResolveTransferDestination).at(-1)?.ResolveTransferDestination.query.input).toEqual({ kind: "target", source: "favorites", target: favorite.target });
   expect(coreCommands.transfers.state()?.destination).toBe(favorite.destination.editable_text);
   expect(commands).toEqual([]);
 });

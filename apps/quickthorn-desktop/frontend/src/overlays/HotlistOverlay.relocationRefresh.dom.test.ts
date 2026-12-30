@@ -54,8 +54,9 @@ function controller() {
 it.each(["updated", "open_once"] as const)("6.3 retained picker refreshes recorded health and current draft after its own %s navigation", async status => {
   confirmation = status === "updated" ? confirmation : {status, open: {intent: "own-landed", status: "opened", tab: context.source.tab}};
   await offer(); button(status === "updated" ? "Update and open" : "Open once").click(); await settle();
-  expect(selected()?.textContent).toContain("Opened");
-  expect(selected()?.textContent).not.toContain("Couldn't open");
+  expect(selected()?.getAttribute("aria-label")).toContain("Opened");
+  expect(selected()?.getAttribute("aria-label")).not.toContain("Couldn't open");
+  expect(selected()?.textContent).not.toContain("Not found");
   expect(document.body.textContent).not.toContain("Open Favorites again");
   const reads = boundary.query.mock.calls.filter(([q]) => q.FolderFavoriteDraft);
   expect(reads.at(-1)?.[0].FolderFavoriteDraft.source).toEqual(fresh.source);
@@ -118,7 +119,7 @@ it("6.3 an older draft failure cannot overwrite the refreshed successful context
   await offer(); holdOld = false; button("Update and open").click(); await settle();
   expect(rejectOld).toBeDefined(); rejectOld(Error("obsolete captured-tab failure")); await settle();
   expect(document.body.textContent).not.toContain("obsolete captured-tab failure");
-  expect(selected()?.textContent).toContain("Opened");
+  expect(selected()?.getAttribute("aria-label")).toContain("Opened");
 });
 it.each(["current", "other", "new_tab", "other_new_tab"] as FolderOpenMode[])("6.3 %s landing refresh preserves the captured origin and only renews its own changed tab", async mode => {
   const side = mode === "other" || mode === "other_new_tab" ? "left" : "right";

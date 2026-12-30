@@ -191,7 +191,7 @@ it("6.2 an adopted off-page row stays selected on bounded observation refresh", 
   dispose = render(() => createComponent(HotlistOverlay, { capture: Promise.resolve(context), initialRelocation: { result: missing(), context, args: { id: favorite.id } }, onConfirm() {}, onCancel() {} }), host);
   await settle(); boundary.invalidate?.(); await settle();
   expect(document.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain(favorite.name);
-  expect(boundary.query.mock.calls.filter(([q]) => q.FolderSearch).every(([q]) => q.FolderSearch.query.len === 50)).toBe(true);
+  expect(boundary.query.mock.calls.filter(([q]) => q.FolderSearch).every(([q]) => q.FolderSearch.query.len === 200)).toBe(true);
   button("Cancel").click(); await settle();
   const input = document.querySelector<HTMLInputElement>('[data-testid="favorites-search"]')!;
   input.value = "unrelated"; input.dispatchEvent(new Event("input", { bubbles: true })); await settle(); boundary.invalidate?.(); await settle();

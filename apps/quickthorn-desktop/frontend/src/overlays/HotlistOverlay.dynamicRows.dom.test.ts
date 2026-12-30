@@ -19,10 +19,10 @@ it("6.1 renders canonical dynamic tokens and accessible markers while escaped br
   expect(boundary.query.mock.calls.filter(([q]) => q.ResolveFavoriteTarget)).toHaveLength(0);
   expect(boundary.query.mock.calls.filter(([q]) => q.ResolveTransferDestination)).toHaveLength(0);
 });
-it("6.1 opening, typing, source changes, paging and initial no-I/O highlighting make zero resolve calls", async () => {
+it("6.1 opening, typing, changing the view and initial no-I/O highlighting make zero resolve calls", async () => {
   const view = await picker(); dispose = view.dispose;
   view.input.value = "home"; view.input.dispatchEvent(new Event("input", { bubbles: true })); await settle();
-  button("Favorites").click(); await settle(); button("Next").click(); await settle();
+  button("Recent").click(); await settle(); button("Favorites").click(); await settle();
   expect(boundary.query.mock.calls.filter(([q]) => q.FolderSearch)).toHaveLength(4);
   expect(boundary.query.mock.calls.filter(([q]) => q.ResolveFavoriteTarget)).toHaveLength(0);
   expect(boundary.query.mock.calls.filter(([q]) => q.ResolveTransferDestination)).toHaveLength(0);

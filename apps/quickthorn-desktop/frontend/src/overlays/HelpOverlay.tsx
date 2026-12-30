@@ -61,6 +61,7 @@ import {
   type HelpFilters,
 } from "./help";
 import { HelpRegistryLoader, type HelpLoadState } from "./helpLoad";
+import { pickerViewKeys } from "./pickerHint";
 import { loadPickerBindings } from "./pickerBindings";
 
 /** Below this viewport width the sidebar becomes a labelled selector. */
@@ -135,9 +136,14 @@ export function HelpOverlay(props: HelpOverlayProps) {
     if (!bindings) return [];
     // Picker-scoped actions are not registry commands: each row is the effective
     // scoped metadata, so a rebound action shows its key and an unbound one "No shortcut".
-    const scoped = (id: string, title: string, binding: string | null | undefined, description: string | null = null): CommandInfo =>
-      ({ id, title, bindings: binding ? [binding] : [], category: "Hotlist", description, args_schema: {} });
+    const scoped = (id: string, title: string, binding: string | string[] | null | undefined, description: string | null = null): CommandInfo =>
+      ({ id, title, bindings: binding ? [binding].flat() : [], category: "Hotlist", description, args_schema: {} });
     const rows: CommandInfo[] = [
+      scoped("folders.next_view", "Next view", pickerViewKeys(commands())),
+      scoped("folders.fold_group", "Fold group", "Left"),
+      scoped("folders.unfold_group", "Unfold group", "Right"),
+      scoped("folders.previous_group", "Previous group", "Ctrl+Up"),
+      scoped("folders.next_group", "Next group", "Ctrl+Down"),
       scoped("folders.copy_here", "Copy selection here", bindings.copy_here),
       scoped("folders.move_here", "Move selection here", bindings.move_here),
       scoped("folders.pair_current_tabs", "Open pair in current tabs", bindings.pair_current_tabs),
@@ -602,7 +608,7 @@ export function HelpOverlay(props: HelpOverlayProps) {
                 data-testid="help-picker-shortcuts"
                 aria-labelledby="help-group-picker"
               >
-                <h4 id="help-group-picker" class="help-overlay__group-title">Favorites &amp; folders picker</h4>
+                <h4 id="help-group-picker" class="help-overlay__group-title">Favorites picker</h4>
                 <p class="help-overlay__state-detail">While the picker owns keyboard input.</p>
                 <p class="help-overlay__state-detail">Enter @alias or @alias/sub to preview a saved folder. Tab accepts completion; ./@name opens a literal relative name. Review a changed destination before opening again.</p>
                 <For each={pickerRows()}>{row => <div>

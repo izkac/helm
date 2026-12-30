@@ -1521,7 +1521,7 @@ function App(props: AppProps) {
   const [hotlistFeedback, setHotlistFeedback] = createSignal<FavoriteMutationResult>();
   const [hotlistAdd, setHotlistAdd] = createSignal(false);
   const [hotlistMode, setHotlistMode] = createSignal<FolderOpenMode>();
-  const [hotlistSource, setHotlistSource] = createSignal<"all" | "project">("all");
+  const [hotlistSource, setHotlistSource] = createSignal<"favorites" | "project">("favorites");
   const [favoritesQuickMenu, setFavoritesQuickMenu] = createSignal<{
     capture: Promise<FolderOpenContext>; origin: HTMLElement; anchor: () => DOMRect | undefined; initialFocus: "first" | "last";
   }>();
@@ -6327,7 +6327,7 @@ function App(props: AppProps) {
             setHotlistCapture(() => Promise.resolve(captured));
             setHotlistManage(false);
             setHotlistAdd(true);
-            setHotlistSource("all");
+            setHotlistSource("favorites");
             setHotlistOpen(true);
             return;
           }
@@ -7254,7 +7254,7 @@ function App(props: AppProps) {
         onRelocation={adoptFavoriteRelocation}
         onMore={(context, source) => {
           setHotlistAdd(false); setHotlistManage(false); setHotlistMode(undefined); setHotlistFeedback(undefined);
-          setHotlistSource(source === "project" ? "project" : "all");
+          setHotlistSource(source === "project" ? "project" : "favorites");
           setHotlistPane(context.source.pane); setHotlistCapture(() => Promise.resolve(context)); setHotlistOpen(true);
         }}
         onOpened={pane => { void Promise.resolve(refetch()).then(() => focusPaneRows(pane)); }}

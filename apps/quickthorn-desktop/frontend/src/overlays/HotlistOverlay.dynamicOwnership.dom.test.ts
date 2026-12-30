@@ -29,7 +29,7 @@ it.each(["selection", "query", "close", "unmount"])("6.2 %s retires the retained
 });
 it("6.2 dynamic group preparation has a caller-owned intent, real stalled status and working cancellation", async () => {
   const query = boundary.query.getMockImplementation()!;
-  boundary.query.mockImplementation(async (q: any) => q.FolderSearch ? { FolderSearch: { ...page(q.FolderSearch.query), groups: [{ id: "work", name: "Work", eligible: 1, pairs: 0 }] } } : q.GroupOpenStatus ? { GroupOpenStatus: { ...q.GroupOpenStatus, status: "pending", progress: "stalled" } } : query(q));
+  boundary.query.mockImplementation(async (q: any) => q.FolderSearch ? { FolderSearch: { ...page(q.FolderSearch.query), outline: { total: 2, initial: 1, sections: [{ kind: "group", id: "work", name: "Work", offset: 0, count: 1, eligible: 1, folded: false }], items: [{ kind: "heading", section: 0 }, { kind: "folder", row: 0 }] } } } : q.GroupOpenStatus ? { GroupOpenStatus: { ...q.GroupOpenStatus, status: "pending", progress: "stalled" } } : query(q));
   const send = boundary.send.getMockImplementation()!;
   boundary.send.mockImplementation(async (c: any) => {
     if (c.Execute?.id === "hotlist.open_group") {
@@ -38,7 +38,7 @@ it("6.2 dynamic group preparation has a caller-owned intent, real stalled status
     }
     return send(c);
   });
-  const view = await picker(); dispose = view.dispose; button("Open group as tabs (1)").click(); await settle();
+  const view = await picker(); dispose = view.dispose; button("Open as tabs (1)").click(); await settle();
   const args = executed("hotlist.open_group").at(-1); expect(args.intent).toEqual(expect.any(String));
   await new Promise(r => setTimeout(r, 45)); await settle(); expect(document.body.textContent).toContain("stalled");
   button("Cancel opening").click(); await settle(); expect(executed("folders.cancel").some(a => a.intent === args.intent)).toBe(true);

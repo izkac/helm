@@ -12,7 +12,7 @@ export function row(id: string, template?: string, fs = false): FolderSearchRow 
 }
 export const rows = [row("date", "{home}/{{archive}}/{yyyy}"), row("newest", "{home}/{newest:release-*}", true), row("literal")];
 export function page(args: Record<string, any>, items = rows): FolderSearchWindow {
-  return { ...args, text: args.text ?? "", source: args.source ?? "all", mode: "browse", offset: args.offset ?? 0, generation: args.generation ?? 0,
+  return { ...args, outline: undefined, text: args.text ?? "", source: args.source ?? "all", mode: "browse", offset: args.offset ?? 0, generation: args.generation ?? 0,
     rows: items, pairs: [], groups: [], total: 100, more: (args.offset ?? 0) === 0, revision: "search", store_revision: "store", path_input: false, quick_keys: [],
     bindings: { open: "Enter", new_tab: "Ctrl+Enter", other: "Alt+Enter", quick_key_modifier: "Alt", show_target: "Ctrl+K, T", copy_here: "F5", move_here: "F6" } };
 }

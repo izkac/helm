@@ -73,7 +73,11 @@ beforeEach(() => {
     if (q.FolderFavoriteDraft) throw new Error("Current folder is not savable in this fixture");
     if (q.FolderSearch) {
       const args = q.FolderSearch.query;
-      return { FolderSearch: { rows: [folder], pairs: [pair], pairs_total: 1, groups, revision: "search", store_revision: STORE,
+      // An empty search lists the ungrouped pair and folder, then the folded groups.
+      const outline = args.text ? undefined : { total: 2 + groups.length, initial: 0,
+        sections: [{ kind: "ungrouped", offset: 0, count: 2, eligible: 1, folded: false }, ...groups.map((group, index) => ({ kind: "group", id: group.id, name: group.name, offset: 2 + index, count: group.eligible + group.pairs, eligible: group.eligible, folded: true }))],
+        items: [{ kind: "folder", row: 0 }, { kind: "pair", pair: 0 }, ...groups.map((_, index) => ({ kind: "heading", section: index + 1 }))] };
+      return { FolderSearch: { rows: [folder], pairs: [pair], pairs_total: 1, groups, outline, revision: "search", store_revision: STORE,
         text: args.text, source: args.source, mode: "browse", generation: 0, path_input: false, offset: 0, more: false, total: 1, quick_keys: [],
         bindings: { open: "Enter", new_tab: "Ctrl+Enter", other: "Alt+Enter", quick_key_modifier: "Alt", copy_here: "F5", move_here: "F6" } } } as QueryResult;
     }
@@ -126,11 +130,11 @@ it("announces the record kind, both sides with their targets and each preset in 
   expect(option("Logs").getAttribute("aria-label")).not.toMatch(/Pair/);
 });
 
-it("shows a concise preset summary on single-folder rows from the row itself, with no per-row lookup", async () => {
+it("shows a concise preset summary for the selected folder from the row itself, with no per-row lookup", async () => {
   await picker();
   expect(boundary.query.mock.calls.filter(([request]) => typeof request === "object" && "Favorite" in request)).toEqual([]);
   expect(option("Logs").getAttribute("aria-label")).toContain("Sort size ascending");
-  expect(option("Logs").textContent).toContain("Sort size ascending");
+  expect(document.querySelector('[data-testid="favorites-detail"]')?.textContent).toContain("Sort size ascending");
 });
 
 const goArgs = [{ id: pair.id, context, pair_mode: "new_tabs" }];
@@ -211,7 +215,7 @@ it("asks before opening more than 16 tabs and creates nothing when cancelled", a
 });
 
 it("Add both panes as pair captures both panes with the observed store revision", async () => {
-  await picker();
+  await picker(); button("More ways to add").click(); await settle();
   button("Add both panes as pair").click(); await settle();
   expect(executed("hotlist.add")).toEqual([{ both_panes: context, expected_revision: STORE }]);
   expect(document.querySelector('[data-testid="favorite-saved"]')?.textContent).toContain("Saved");
@@ -219,7 +223,7 @@ it("Add both panes as pair captures both panes with the observed store revision"
 
 it("disables Add both panes with the pane that has no saved folder", async () => {
   availability = { ...available, add_both_panes: { state: "unavailable", reasons: [{ kind: "pane_not_durable", pane: "left" }] } };
-  await picker();
+  await picker(); button("More ways to add").click(); await settle();
   const add = button("Add both panes as pair");
   expect(add.disabled).toBe(true);
   const reason = document.getElementById(add.getAttribute("aria-describedby")!)!;
@@ -291,57 +295,6 @@ it("a group opened with a missing entry publishes feedback and offers Undo open"
   expect(model.kind).toBe("group");
   expect(model.undoAvailable).toBe(true);
   expect(model.lines.map(line => line.text)).toContainEqual(expect.stringContaining("missing: failed, not found"));
-});
-
-// Core pages folders and pairs independently at the same offset: `total`/`more` describe
-// folders and `pairs_total` describes pairs, so a pager must look at both.
-const PAGE = 50;
-function pagedSearch(folderCount: number, pairCount: number) {
-  const folders = Array.from({ length: folderCount }, (_, index) => ({ ...folder, id: `folder-${index}`, favorite_id: `folder-${index}`, name: `Folder ${index}`, path: `/f/${index}` }));
-  const pairs = Array.from({ length: pairCount }, (_, index) => ({ ...pair, id: `pair-${index}`, name: `Pair ${index}` }));
-  const original = boundary.query.getMockImplementation()!;
-  const seen: number[] = [];
-  boundary.query.mockImplementation(async (request: Query) => {
-    const q = request as Record<string, any>;
-    if (!q.FolderSearch) return original(request);
-    const { offset, len, text, source } = q.FolderSearch.query;
-    seen.push(offset);
-    const rows = folders.slice(offset, offset + len);
-    return { FolderSearch: { rows, pairs: pairs.slice(offset, offset + len), pairs_total: pairs.length, groups: [], revision: "search", store_revision: STORE,
-      text, source, mode: "browse", generation: 0, path_input: false, offset, more: offset + rows.length < folders.length, total: folders.length, quick_keys: [],
-      bindings: { open: "Enter", new_tab: "Ctrl+Enter", other: "Alt+Enter", quick_key_modifier: "Alt", copy_here: "F5", move_here: "F6" } } } as QueryResult;
-  });
-  return seen;
-}
-const pager = (label: string) => {
-  const found = [...document.querySelectorAll<HTMLButtonElement>(".favorites-picker__paging button")].find(b => b.textContent === label);
-  expect(found, `pager ${label}`).toBeDefined(); return found!;
-};
-const pairNames = () => [...document.querySelectorAll('[role="option"]')].map(o => o.getAttribute("aria-label")!).filter(l => l.startsWith("Pair,"));
-
-it.each([0, 3])("pages to the 51st pair when %i folder rows match and every pair is beyond the folders", async folderCount => {
-  const offsets = pagedSearch(folderCount, PAGE + 1);
-  await picker();
-  expect(pairNames()).toHaveLength(PAGE);
-  expect(document.querySelector(".favorites-picker__paging")!.textContent).toContain(`of ${PAGE + 1}`);
-  expect(pager("Previous").disabled).toBe(true);
-  expect(pager("Next").disabled).toBe(false);
-  pager("Next").click(); await settle();
-  expect(offsets.at(-1)).toBe(PAGE);
-  expect(pairNames()).toEqual([expect.stringContaining(`Pair ${PAGE},`)]);
-  expect(pager("Next").disabled).toBe(true);
-  expect(pager("Previous").disabled).toBe(false);
-  expect(document.querySelector(".favorites-picker__paging")!.textContent).toContain(`${PAGE + 1}–${PAGE + 1} of ${PAGE + 1}`);
-});
-
-it("still pages folders alone and shows no pager when nothing exceeds one page", async () => {
-  pagedSearch(PAGE + 1, 2);
-  await picker();
-  expect(pager("Next").disabled).toBe(false);
-  document.body.replaceChildren(); disposers.pop()!();
-  pagedSearch(3, 2);
-  await picker();
-  expect(document.querySelector(".favorites-picker__paging")).toBeNull();
 });
 
 function withFavoriteCommands() {

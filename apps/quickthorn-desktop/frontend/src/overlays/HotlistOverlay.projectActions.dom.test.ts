@@ -33,6 +33,11 @@ async function mount() {
 function emit(pane: "left" | "right", revision = "changed") {
   for (const callback of boundary.listeners.get("quickthorn://listing") ?? []) callback({ payload: { ProjectPlacesChanged: { pane, revision } } });
 }
+/** The Project view, where the project's warning and its file action are. */
+async function mountProject() {
+  const mounted = await mount(); document.querySelector<HTMLButtonElement>('[data-view="project"]')!.click(); await settleProject();
+  return mounted;
+}
 const searches = () => boundary.query.mock.calls.map(([q]) => q as Query).filter(q => typeof q !== "string" && "FolderSearch" in q);
 const executed = (id: string) => boundary.send.mock.calls.map(([c]) => c).filter(c => c?.Execute?.id === id).map(c => c.Execute.args);
 const option = () => document.querySelector<HTMLElement>('[id="folder-option-opaque-project-docs"]')!;
@@ -52,7 +57,7 @@ it.each([["current", "Open"], ["new_tab", "New tab"], ["other", "Other pane"], [
   await mount(); if (mode !== "current") await menu();
   projectButton(label)!.click(); await settleProject();
   expect(executed("folders.open")).toHaveLength(1);
-  expect(executed("folders.open")[0]).toMatchObject({ context: projectContext, mode, destination: { project: projectPlace.id, context: projectContext, source: "all" } });
+  expect(executed("folders.open")[0]).toMatchObject({ context: projectContext, mode, destination: { project: projectPlace.id, context: projectContext, source: "favorites" } });
   expect(executed("folders.open")[0].destination).not.toHaveProperty("target");
   expect(executed("folders.open")[0].destination).not.toHaveProperty("favorite_id");
 });
@@ -67,7 +72,7 @@ it.each(["ProjectPlaceStale", "Vfs", { ProjectPlaceLinkRefused: { segment: "docs
   fixture.openReply = () => { throw new CoreError({ kind, reason: "Project place refused" } as never); };
   const { search, confirmed } = await mount(); search.value = "docs"; search.dispatchEvent(new Event("input", { bubbles: true })); await settleProject();
   projectKey(search, "Enter"); await settleProject();
-  expect(option().querySelector('[data-testid="project-row-error"]')?.textContent).toContain("Project place refused");
+  expect(option().nextElementSibling?.querySelector('[data-testid="project-row-error"]')?.textContent).toContain("Project place refused");
   expect(document.querySelector<HTMLDialogElement>("dialog")?.open).toBe(true);
   expect(search.value).toBe("docs"); expect(search.readOnly).toBe(false); expect(confirmed).not.toHaveBeenCalled();
   expect(document.querySelector('[data-testid="favorites-error"]')).toBeNull();
@@ -75,7 +80,7 @@ it.each(["ProjectPlaceStale", "Vfs", { ProjectPlaceLinkRefused: { segment: "docs
 
 it("shows the invalid file through the captured source command", async () => {
   fixture.project.status = "invalid"; fixture.rows = [];
-  await mount(); projectButton("Show places file")!.click(); await settleProject();
+  await mountProject(); projectButton("Show places file")!.click(); await settleProject();
   expect(executed("hotlist.project_show_file")).toEqual([{ context: projectContext.source }]);
 });
 
@@ -98,7 +103,7 @@ it("keeps a failed durable Add on its row with no saved feedback", async () => {
   fixture.addReply = async () => { throw new Error("Favorites store write failed"); };
   await mount(); await menu(); expect(projectButton("Add to favorites")).toBeDefined();
   projectButton("Add to favorites")!.click(); await settleProject();
-  expect(option().querySelector('[data-testid="project-row-error"]')?.textContent).toContain("Favorites store write failed");
+  expect(option().nextElementSibling?.querySelector('[data-testid="project-row-error"]')?.textContent).toContain("Favorites store write failed");
   expect(document.querySelector('[data-testid="favorite-saved"]')).toBeNull();
 });
 
@@ -122,7 +127,8 @@ it("Project-filtered favorite-owned rows retain the named root section and perso
 
 it("re-queries only the invoking pane, retains identity across status changes and leaves a removed selection inert", async () => {
   fixture.rows = [savedPlace, projectPlace];
-  const { search } = await mount(); projectKey(search, "ArrowDown"); await settleProject();
+  fixture.searchReply = async page => ({ FolderSearch: { ...page, rows: fixture.rows } });
+  const { search } = await mountProject(); projectKey(search, "ArrowDown"); await settleProject();
   const count = searches().length; emit("left"); await settleProject(); expect(searches()).toHaveLength(count);
   fixture.project = { ...fixture.project, status: "pending", revision: "project-2" }; fixture.rows = [savedPlace];
   emit("right"); await settleProject();
@@ -155,7 +161,7 @@ it("ignores late superseded and disposed project responses", async () => {
 
 it("refuses a Show places file response without a folder-open receipt", async () => {
   fixture.project.status = "invalid"; fixture.rows = []; fixture.showFileReply = () => null;
-  const { confirmed } = await mount(); projectButton("Show places file")!.click(); await settleProject();
+  const { confirmed } = await mountProject(); projectButton("Show places file")!.click(); await settleProject();
   expect(document.querySelector<HTMLDialogElement>("dialog")?.open).toBe(true); expect(confirmed).not.toHaveBeenCalled();
   expect(document.querySelector('[data-testid="favorites-error"]')?.textContent).toContain("expected a FolderOpen result");
 });
@@ -165,7 +171,7 @@ it.each(["opened", "failed"] as const)("waits for Show places file's pending nav
   fixture.showFileReply = () => ({ FolderOpen: { intent: "show-file", status: "pending" } });
   let deliver!: (reply: QueryResult) => void;
   fixture.openPoll = () => new Promise(resolve => { deliver = resolve; });
-  const { confirmed } = await mount(); projectButton("Show places file")!.click(); await settleProject();
+  const { confirmed } = await mountProject(); projectButton("Show places file")!.click(); await settleProject();
   expect(document.querySelector<HTMLDialogElement>("dialog")?.open).toBe(true); expect(confirmed).not.toHaveBeenCalled();
   await vi.waitFor(() => expect(deliver).toBeDefined());
   deliver({ FolderOpen: { intent: "show-file", status, ...(status === "failed" ? { error: { kind: "Vfs", reason: "Places file disappeared" } } : {}) } } as QueryResult);
@@ -178,6 +184,6 @@ it.each(["opened", "failed"] as const)("waits for Show places file's pending nav
 it("cancels its Show places file intent when the picker is disposed", async () => {
   fixture.project.status = "invalid"; fixture.rows = [];
   fixture.showFileReply = () => ({ FolderOpen: { intent: "show-file", status: "pending" } });
-  await mount(); projectButton("Show places file")!.click(); await settleProject(); dispose?.(); dispose = undefined; await settleProject();
+  await mountProject(); projectButton("Show places file")!.click(); await settleProject(); dispose?.(); dispose = undefined; await settleProject();
   expect(executed("folders.cancel")).toContainEqual({ intent: "show-file" });
 });

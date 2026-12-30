@@ -70,7 +70,7 @@ it("ignores an old search reply after a new query and never copies a full collec
   await controller.search("new", "favorites");
   old.resolve(page([row("old")])); await slow;
   expect(controller.snapshot().page?.rows.map(row => row.id)).toEqual(["new"]);
-  expect(read.mock.calls[1]?.[0].FolderSearch.query).toMatchObject({ text: "new", source: "favorites", len: 50 });
+  expect(read.mock.calls[1]?.[0].FolderSearch.query).toMatchObject({ text: "new", source: "favorites", len: 200 });
 });
 it("preserves deliberate selection during refresh and refuses Enter when that ID disappears", async () => {
   read.mockResolvedValueOnce(page([row("a"), row("b")])).mockResolvedValueOnce(page([row("b"), row("a")]))

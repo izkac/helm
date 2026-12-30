@@ -22,10 +22,13 @@ async function mount() {
   dispose = render(() => createComponent(HotlistOverlay, { capture: Promise.resolve(projectContext), onConfirm: vi.fn(), onCancel: vi.fn() }), host);
   await settleProject();
 }
+async function showProject() { document.querySelector<HTMLButtonElement>('[data-view="project"]')!.click(); await settleProject(); }
 const chips = () => [...document.querySelectorAll(".favorites-picker__sources button")].map(button => button.textContent);
 
-it("renders the root section, keyboard details and relative project identity after saved favorites", async () => {
+it("renders the root section, keyboard details and relative project identity in the Project view only", async () => {
   await mount();
+  expect(document.querySelector('[data-testid="favorites-section-project"]')).toBeNull();
+  await showProject();
   const section = document.querySelector('[data-testid="favorites-section-project"]');
   expect(section?.textContent).toContain("quickthorn");
   const details = section?.querySelector("details");
@@ -35,15 +38,15 @@ it("renders the root section, keyboard details and relative project identity aft
   expect(option.getAttribute("aria-label")).toContain("Project");
   expect(option.getAttribute("aria-label")).toContain(projectPlace.project!.relative_target);
   expect(option.textContent).toContain("Reference");
-  expect(option.querySelector(".favorites-picker__path")?.textContent).toBe("docs");
-  expect([...document.querySelectorAll('[role="option"]')].map(row => row.getAttribute("id"))).toEqual(["folder-option-saved", "folder-option-opaque-project-docs"]);
+  expect(option.querySelector(".favorites-picker__line-path")?.textContent).toBe("docs");
+  expect([...document.querySelectorAll('[role="option"]')].map(row => row.getAttribute("id"))).toEqual(["folder-option-opaque-project-docs"]);
   expect(chips()).toContain("Project");
 });
 
-it("shows a quiet pending line, and no Project filter or reserved result rows", async () => {
+it("a pending project shows no Project view, notice or reserved result rows", async () => {
   fixture.project.status = "pending"; fixture.rows = [fixture.rows[0]!];
   await mount();
-  expect(document.querySelector('[data-testid="project-pending"]')?.textContent).toContain("Checking project places");
+  expect(document.querySelector('[data-testid="project-pending"]')).toBeNull();
   expect(chips()).not.toContain("Project");
   expect(document.querySelectorAll('[role="option"]')).toHaveLength(fixture.rows.length);
   expect(document.querySelector('[data-testid="favorites-section-project"]')).toBeNull();
@@ -53,7 +56,10 @@ it("invalid projects expose one warning disclosure with safe diagnostics and Sho
   fixture.project.status = "invalid"; fixture.rows = [fixture.rows[0]!];
   fixture.project.diagnostics = [{ field: "target", line: 5, index: 0, message: "<script>bad target</script>" }];
   await mount();
-  expect(chips()).toContain("Project");
+  expect(document.querySelector('[data-view="project"]')?.textContent).toContain("Invalid");
+  expect(document.querySelector('[data-testid="project-warning"]')).toBeNull();
+  expect(document.querySelectorAll('[role="option"]')).toHaveLength(fixture.rows.length);
+  await showProject();
   const warning = document.querySelector('[data-testid="project-warning"]');
   expect(warning?.querySelector("summary")?.textContent).toContain("Project places");
   expect(warning?.textContent).toContain("line 5");
@@ -61,7 +67,6 @@ it("invalid projects expose one warning disclosure with safe diagnostics and Sho
   expect(warning?.querySelector("script")).toBeNull();
   expect(warning?.querySelector("button")?.textContent).toBe("Show places file");
   expect(document.querySelectorAll('[data-testid="project-warning"]')).toHaveLength(1);
-  expect(document.querySelectorAll('[role="option"]')).toHaveLength(fixture.rows.length);
 });
 
 it.each(["disabled", "not_applicable", "none", "unavailable"] as const)("does not expose a Project filter for %s", async status => {

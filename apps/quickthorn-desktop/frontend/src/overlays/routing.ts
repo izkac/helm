@@ -109,9 +109,9 @@ export function opensGitWorktreePickerWithoutExecute(id: string, args: unknown =
   return typeof path !== "string" || path.trim().length === 0;
 }
 
-/** Saved-favorite commands open All. Add from the palette opens Project. */
-export function hotlistPickerSource(id: string): "all" | "project" {
-  return id === "hotlist.project_add_favorite" ? "project" : "all";
+/** Saved-favorite commands open Favorites. Add from the palette opens Project. */
+export function hotlistPickerSource(id: string): "favorites" | "project" {
+  return id === "hotlist.project_add_favorite" ? "project" : "favorites";
 }
 
 /** Apply the shared post-execute route; entry surfaces never open overlays directly. */

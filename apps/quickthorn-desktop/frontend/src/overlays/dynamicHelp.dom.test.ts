@@ -81,3 +81,18 @@ it.each([catalog.bindings.show_target, "Ctrl+K, T", null])("8.1 Help discovers s
   // No global command or chord is manufactured to advertise this scoped action.
   expect(catalog.commands.some(command => command.id === "folders.show_target")).toBe(false);
 });
+
+// favorites-only-picker 5.3
+it.each([["Ctrl+D", "Ctrl+D"], ["Ctrl+G", "Ctrl+G"], ["Ctrl+K, F", "No shortcut"]])("Help names the picker's view, fold and group keys, with the picker shortcut bound to %s", async (chord, shown) => {
+  const go = catalog.commands.find(command => command.id === "hotlist.go")!;
+  boundary.query.mockImplementation(async (request: Query) => request === "FolderPickerBindings" ? { FolderPickerBindings: bindings }
+    : { Commands: [{ ...go, bindings: [chord], binding_details: [{ chord: "Ctrl+1", args: { id: "saved" } }, { chord, args: null }] }] });
+  await open();
+  const section = document.querySelector('[data-testid="help-picker-shortcuts"]')!;
+  const row = (title: string) => [...section.querySelectorAll("p")].find(row => row.textContent?.startsWith(title))?.textContent;
+  expect(section.querySelector("h4")?.textContent).toBe("Favorites picker");
+  expect(row("Next view")).toBe("Next view" + shown);
+  expect(row("Fold group")).toContain("Left"); expect(row("Unfold group")).toContain("Right");
+  expect(row("Previous group")).toContain("Ctrl+Up"); expect(row("Next group")).toContain("Ctrl+Down");
+  expect(section.textContent).not.toContain("Ctrl+1");
+});

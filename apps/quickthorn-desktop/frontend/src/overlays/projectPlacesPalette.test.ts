@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 it("palette Add to favorites opens the Project picker and does not dispatch", async () => {
   expect(shellOverlayForCommand("hotlist.project_add_favorite")).toBe("hotlist");
   expect(hotlistPickerSource("hotlist.project_add_favorite")).toBe("project");
-  expect(hotlistPickerSource("hotlist.go")).toBe("all");
+  expect(hotlistPickerSource("hotlist.go")).toBe("favorites");
   const execute = vi.fn(async () => undefined);
   const onExecuted = vi.fn();
   await expect(routeShellCommand("hotlist.project_add_favorite", {
