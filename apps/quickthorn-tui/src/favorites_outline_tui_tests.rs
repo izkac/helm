@@ -317,6 +317,49 @@ command = "hotlist.go"
 }
 
 #[test]
+fn outline_6_2_the_footer_names_only_shortcuts_that_change_the_view() {
+    let root = tempfile::tempdir().expect("root");
+    let keymap = ["Ctrl+N", "Ctrl+U", "F2"]
+        .map(|chord| format!("[[binding]]\nchord = \"{chord}\"\ncommand = \"hotlist.go\"\n"))
+        .concat();
+    let mut app = crate::test_support::open_isolated_app_with_keymap(root.path(), &keymap);
+    app.handle_resize(160, 30);
+    ctrl(&mut app, 'u');
+    let screen = render(&mut app, 160, 30);
+    assert!(screen.contains("Ctrl+U Next view"), "{screen}");
+    assert!(!screen.contains("F2/F2"), "{screen}");
+    assert!(!screen.contains("Ctrl+N/"), "{screen}");
+}
+
+#[test]
+fn outline_6_1_a_typed_match_names_its_group_and_only_grouped_rows_are_indented() {
+    let root = tempfile::tempdir().expect("root");
+    let mut app = Seed::new(&["Media"])
+        .folder("inbox", None)
+        .folder("music", Some("Media"))
+        .open(root.path());
+    let line = |screen: &str, id: &str| {
+        let found = screen.lines().find(|line| line.contains(id));
+        found.expect("row").trim_end().to_owned()
+    };
+    let screen = render(&mut app, 100, 30);
+    let column = |id| line(&screen, id).find("Id:").expect("row");
+    assert_eq!(column("Id:f-music"), column("Id:f-inbox") + 2, "{screen}");
+    assert!(
+        !line(&screen, "Id:f-music").contains("Media"),
+        "under its heading"
+    );
+    app.execute_command(
+        "hotlist.fold_groups",
+        serde_json::json!({"folded": true, "group_ids": ["g-Media"]}),
+    )
+    .expect("fold");
+    type_text(&mut app, "music");
+    let screen = render(&mut app, 100, 30);
+    assert!(line(&screen, "Id:f-music").contains("· Media"), "{screen}");
+}
+
+#[test]
 fn outline_6_2_folding_is_cores_and_the_selection_stays_with_the_group() {
     let root = tempfile::tempdir().expect("root");
     let mut app = grouped().open(root.path());
@@ -394,7 +437,13 @@ fn outline_6_2_a_pair_with_a_dynamic_side_keeps_left_and_right() {
         PairSide::Left
     );
     assert_eq!(selected(&app).as_deref(), Some("f-dated"), "not folded");
+    let screen = render(&mut app, 120, 30);
+    assert!(screen.contains("Left/Right select side"), "{screen}");
+    assert!(!screen.contains("Left Fold group"), "{screen}");
     key(&mut app, KeyCode::Down);
+    let screen = render(&mut app, 120, 30);
+    assert!(screen.contains("Left Fold group"), "{screen}");
+    assert!(!screen.contains("Left/Right select side"), "{screen}");
     key(&mut app, KeyCode::Left);
     assert_eq!(
         selected(&app).as_deref(),
@@ -514,6 +563,9 @@ fn outline_6_2_resize_and_an_outside_change_keep_the_selected_favorite() {
         let screen = render(&mut app, width, height);
         assert_eq!(selected(&app).as_deref(), Some("f-One-40"));
         assert!(screen.contains("/made-up/One-40"), "{screen}");
+        let picker = app.favorites.as_ref().expect("picker");
+        assert_eq!(picker.search_args().len, picker.requested_len().max(1));
+        assert!(picker.search_args().len <= u32::from(height));
     }
     // Folding the group above moves the selection to another page.
     press(&mut app, KeyCode::Down, KeyModifiers::CONTROL);

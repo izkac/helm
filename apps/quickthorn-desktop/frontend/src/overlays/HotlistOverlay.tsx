@@ -156,7 +156,9 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
     controller?.show(first, first + Math.ceil(results.clientHeight / line));
   }
   // A list read again starts around the highlight, which can be far from what is on screen.
-  createEffect(on(() => state().loading, loading => { if (!loading) queueMicrotask(() => { if (alive) onScroll(); }); }));
+  // A memo, so only the end of a load counts: any other change, such as a failed scroll load, must not ask again.
+  const loading = createMemo(() => state().loading);
+  createEffect(on(loading, loading => { if (!loading) queueMicrotask(() => { if (alive) onScroll(); }); }));
   const busy = () => !!state().creationPrompt || !!state().relocation?.visible || !!state().relocation?.submitting || state().opening || saving() || transferPending() || transferOpen();
   // Buttons here disable themselves while their action runs, which drops
   // focus to the page body; hand it back to the search field when the action
@@ -796,7 +798,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
         hidden, not stacked behind it; closing the manager shows it again. */}
     <dialog ref={dialog} class="shell-overlay favorites-picker" classList={{ "favorites-picker--behind": !!manager() }} data-testid="favorites-picker" aria-labelledby="favorites-title"
       onClose={onClose} onKeyDown={onKeyDown} onPointerDown={outside}
-      onCancel={event => { event.preventDefault(); if (state().relocation?.visible) { closeRelocation(); return; } if (state().creationPrompt) { controller?.closeCreation(); return; } if (transferPending() || transferOpen()) return; stepBack(); }}>
+      onCancel={event => { event.preventDefault(); if (state().relocation?.visible) { closeRelocation(); return; } if (state().creationPrompt) { controller?.closeCreation(); return; } if (transferPending() || transferOpen()) return; if (state().truncation) { cancelTruncation(); return; } stepBack(); }}>
       <Show when={state().relocation?.visible && state().relocation}>{prompt => <div ref={relocationElement} class="favorites-picker__confirm favorites-picker__relocation" role="alertdialog" aria-modal="true" aria-label="Relocated favorite" data-testid="favorite-relocation-prompt" aria-busy={prompt().submitting}>
         <span class="favorites-picker__pane" data-testid="favorite-relocation-pane">{relocationPane() === "right" ? "Right pane" : "Left pane"}</span>
         <p role="status">{prompt().message}</p>

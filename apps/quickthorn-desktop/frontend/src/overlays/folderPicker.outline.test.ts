@@ -227,6 +227,37 @@ it("a fold that finishes after returning to Favorites is shown there", async () 
   expect(state.page!.outline!.sections.find(section => section.id === "g0")?.folded).toBe(true);
 });
 
+it("a late fold does not reload the list under a folder that is being opened", async () => {
+  await controller.search("", "favorites");
+  controller.move(6);
+  const release = holdFold(), fold = controller.fold(true);
+  await controller.search("", "recent");
+  await controller.search("", "favorites");
+  boundary.execute.mockImplementation(() => new Promise(() => {}));
+  void controller.activateGroup("g1", false);
+  expect(state.opening).toBe(true);
+  const before = asked.length;
+  release(); await fold; await settle();
+  expect(asked).toHaveLength(before);
+  expect(state.loading).toBe(false);
+});
+
+it("folds only in the Favorites view", async () => {
+  await controller.search("", "recent");
+  controller.move(6);
+  await controller.fold(true, "g0");
+  expect(boundary.execute).not.toHaveBeenCalled();
+});
+
+it("a scroll that ends inside the part just loaded asks for nothing more", async () => {
+  await controller.search("", "favorites");
+  const release = holdReply();
+  controller.show(500, 520);
+  controller.show(505, 525);
+  release(); await settle();
+  expect(asked).toHaveLength(2);
+});
+
 it("folding never says the selected folder is gone", async () => {
   const seen: boolean[] = [];
   controller = new FolderPickerController(context, next => { state = next; seen.push(next.selectionMissing); });

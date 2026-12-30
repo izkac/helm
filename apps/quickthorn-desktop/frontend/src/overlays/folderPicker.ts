@@ -605,7 +605,7 @@ export class FolderPickerController {
         const target = this.#target;
         if (target !== null && pickerItems(page)[target - page.offset]) { this.#target = null; this.#change({ loading: false }); this.#choose(target); }
         else if (target === want) { this.#target = null; this.#change({ loading: false }); }
-        else if (this.#visible === want) this.#visible = null;
+        else if (target === null) this.#visible = null;
       }
     } catch (error) {
       if (read !== this.#read) return;
@@ -626,7 +626,7 @@ export class FolderPickerController {
   }
   async foldAll(folded: boolean): Promise<void> { await this.#fold({ folded, all: true }, !!this.selectedGroup()); }
   async #fold(args: { folded: boolean; group_ids?: string[]; all?: boolean }, holdsSelection: boolean): Promise<void> {
-    if (this.#state.text.trim() || this.#state.loading || this.#state.opening || this.#state.creationPrompt || this.#state.relocation?.submitting) return;
+    if (this.#state.source !== "favorites" || this.#state.text.trim() || this.#state.loading || this.#state.opening || this.#state.creationPrompt || this.#state.relocation?.submitting) return;
     const own = this.selectedGroup(), read = ++this.#read;
     this.#target = this.#visible = null; this.#filling = -1;
     this.#change({ loading: true });
@@ -635,7 +635,7 @@ export class FolderPickerController {
       if (!this.#alive) return;
       if (read !== this.#read) {
         // The user went on. Only a Favorites list read before the fold is now out of date.
-        if (this.#state.source === "favorites" && !this.#state.text.trim()) await this.refresh(undefined, true);
+        if (this.#state.source === "favorites" && !this.#state.text.trim() && !this.#state.opening && !this.#state.creationPrompt) await this.refresh(undefined, true);
         return;
       }
       // The heading stands for the group: folding lands on it, and opening it

@@ -333,6 +333,18 @@ it("a refresh or a fold while scrolled away keeps showing that part of the list"
   line("Group 26").click(); await settle(); expect(shown()).toBe(true);
 });
 
+it("a part of the list that cannot be loaded is asked for once, not again and again", async () => {
+  layout(); core = thousand(); await mount(); await scrollTo(400); // The highlighted favorite is no longer loaded.
+  const query = boundary.query.getMockImplementation()!; let refused = 0;
+  boundary.query.mockImplementation(async (q: any) => {
+    if (q.FolderSearch && refused < 20) { refused += 1; throw new Error("Core stopped"); } // Bounded, so a loop fails instead of hanging.
+    return query(q);
+  });
+  await scrollTo(900); for (let i = 0; i < 5; i++) await settle();
+  expect(refused).toBe(1);
+  expect(document.querySelector('[data-testid="favorites-error"]')?.textContent).toContain("Core stopped");
+});
+
 it("an arrow pressed while End still loads counts from the end", async () => {
   core = thousand(); core.data.ungrouped.push("solo"); const input = await mount();
   press(input, "End"); press(input, "ArrowUp"); await settle();
@@ -360,6 +372,13 @@ it("the question about a large group holds the keyboard until it is answered, an
   line("Group 0").querySelector<HTMLButtonElement>(".favorites-picker__tabs")!.click(); await settle();
   document.querySelector<HTMLButtonElement>('[data-view="recent"]')!.click(); await settle();
   expect(view()).toBe("recent"); expect(ask()).toBeNull();
+});
+
+it("a native cancel of the picker answers the large-group question first", async () => {
+  core = thousand(); await mount();
+  line("Group 0").querySelector<HTMLButtonElement>(".favorites-picker__tabs")!.click(); await settle();
+  document.querySelector('[data-testid="favorites-picker"]')!.dispatchEvent(new Event("cancel", { cancelable: true })); await settle();
+  expect(document.querySelector('[role="alertdialog"]')).toBeNull(); expect(cancelled).not.toHaveBeenCalled();
 });
 
 it("an outside insertion keeps the highlighted favorite", async () => {

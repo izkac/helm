@@ -1941,10 +1941,12 @@ impl App {
     }
 
     fn refresh_favorites_search(&mut self) -> Result<(), ApiError> {
-        let Some(args) = self.favorites.as_ref().map(FavoritesPicker::search_args) else {
-            return Ok(());
-        };
-        if args.len == 0 {
+        // No row fits: the next larger size asks again.
+        if !self
+            .favorites
+            .as_ref()
+            .is_some_and(|picker| picker.requested_len() > 0)
+        {
             return Ok(());
         }
         if let Some(mut picker) = self.favorites.take() {
@@ -1986,7 +1988,7 @@ impl App {
     }
 
     /// The live single-chord shortcuts of the picker itself. A chord that opens
-    /// one favorite is not among them.
+    /// one favorite is not among them, nor one the picker uses for something else.
     fn favorites_view_keys(&self) -> Vec<String> {
         self.shell.with_workspace(|_, _, keymap| {
             let mut keys: Vec<_> = keymap
@@ -1995,6 +1997,13 @@ impl App {
                 .filter_map(|(sequence, _)| match sequence {
                     [chord] => Some(chord.to_string()),
                     _ => None,
+                })
+                .filter(|key| {
+                    key != "F2"
+                        && !key.strip_prefix("Ctrl+").is_some_and(|key| {
+                            key.len() == 1
+                                && key.contains(|ch: char| "0123456789NOEIG".contains(ch))
+                        })
                 })
                 .collect();
             keys.sort();
@@ -2228,16 +2237,12 @@ impl App {
                 _ => {}
             }
         }
-        // The picker's own fixed keys come before the shortcut that opened it.
-        let fixed = matches!(event.code, KeyCode::Char(ch) if event.modifiers == KeyModifiers::CONTROL
-            && (ch.is_ascii_digit() || "noeig".contains(ch.to_ascii_lowercase())));
-        let next_view = !fixed
-            && crate::chord::chord_from_key(event).is_some_and(|chord| {
-                let chord = chord.to_string();
-                self.favorites
-                    .as_ref()
-                    .is_some_and(|picker| picker.view_keys.contains(&chord))
-            });
+        let next_view = crate::chord::chord_from_key(event).is_some_and(|chord| {
+            let chord = chord.to_string();
+            self.favorites
+                .as_ref()
+                .is_some_and(|picker| picker.view_keys.contains(&chord))
+        });
         if next_view {
             return self.retarget_favorites(|picker| picker.cycle_source());
         }
@@ -2277,9 +2282,9 @@ impl App {
             KeyCode::F(7) if self.dynamic_missing.is_some() => self.prompt_dynamic_missing(),
             KeyCode::Left | KeyCode::Right
                 if self.favorites.as_ref().is_some_and(|picker| {
-                    picker.selected_pair().is_some_and(|pair| {
-                        pair.left.dynamic.is_some() || pair.right.dynamic.is_some()
-                    })
+                    picker
+                        .selected_pair()
+                        .is_some_and(crate::favorites::has_dynamic_side)
                 }) =>
             {
                 if let Some(picker) = self.favorites.as_mut() {

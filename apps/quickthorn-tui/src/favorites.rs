@@ -199,6 +199,21 @@ fn selection_at(window: &FolderSearchWindow, position: u64) -> Option<Selected> 
     selection_of(window, *positions(window).get(index)?)
 }
 
+/// Entries under a group heading are indented.
+fn indent(window: &FolderSearchWindow, position: u64) -> &'static str {
+    let section = sections(window)
+        .iter()
+        .rfind(|section| section.offset <= position);
+    match section {
+        Some(section) if section.kind == FolderOutlineSectionKind::Group => "  ",
+        _ => "",
+    }
+}
+
+pub(crate) fn has_dynamic_side(pair: &FolderSearchPairRow) -> bool {
+    pair.left.dynamic.is_some() || pair.right.dynamic.is_some()
+}
+
 /// The heading at `position`, whether or not this page holds it.
 fn heading_at(window: &FolderSearchWindow, position: u64) -> Option<&FolderOutlineSection> {
     sections(window).iter().find(|section| {
@@ -291,9 +306,6 @@ pub(crate) struct FavoritesPicker {
     window: Option<FolderSearchWindow>,
     completion: Option<FolderCompletionWindow>,
     requested_len: u32,
-    /// Rows asked of core: the most the viewport has ever shown, so shrinking
-    /// the terminal keeps the selected entry in the fetched page.
-    fetch_len: u32,
     /// First position asked of core.
     page: u64,
     /// Position to select once a page that holds it arrives.
@@ -336,7 +348,6 @@ impl FavoritesPicker {
             window: None,
             completion: None,
             requested_len,
-            fetch_len: requested_len,
             page: 0,
             goal: None,
             view_keys: Vec::new(),
@@ -504,6 +515,10 @@ impl FavoritesPicker {
 
     /// The group Left folds (`folded`) or Right unfolds.
     pub(crate) fn fold_target(&self, folded: bool) -> Option<String> {
+        // Left and Right choose the side of such a pair.
+        if self.selected_pair().is_some_and(has_dynamic_side) {
+            return None;
+        }
         self.section()
             .filter(|section| section.folded != folded)
             .and_then(|section| section.id.clone())
@@ -525,7 +540,7 @@ impl FavoritesPicker {
 
     /// Ask for the page that holds `position` and select it there.
     pub(crate) fn seek(&mut self, position: u64) {
-        let len = u64::from(self.fetch_len.max(1));
+        let len = u64::from(self.requested_len.max(1));
         if position < self.page {
             let headed = self.window.as_ref().is_some_and(|window| {
                 position > 0 && len > 1 && heading_at(window, position - 1).is_some()
@@ -640,7 +655,7 @@ impl FavoritesPicker {
             text: self.query.clone(),
             source: self.source,
             offset: self.page,
-            len: self.fetch_len.max(1),
+            len: self.requested_len.max(1),
             expected_revision: None,
             mode: quickthorn_api::FolderSearchMode::Browse,
             generation: 0,
@@ -653,7 +668,6 @@ impl FavoritesPicker {
             return false;
         }
         self.requested_len = len;
-        self.fetch_len = self.fetch_len.max(len);
         true
     }
 
@@ -1492,7 +1506,8 @@ impl FavoritesPicker {
             }
         }
         let mut project_header = self.source == FolderSearchSource::Favorites;
-        for item in positions(window) {
+        for (index, item) in positions(window).into_iter().enumerate() {
+            let indent = indent(window, self.page + index as u64);
             let row = match item {
                 FolderOutlineItem::Heading { section } => {
                     if let Some(section) = sections(window).get(section as usize) {
@@ -1502,7 +1517,7 @@ impl FavoritesPicker {
                 }
                 FolderOutlineItem::Pair { pair } => {
                     if let Some(pair) = window.pairs.get(pair as usize) {
-                        blocks.push(self.pair_block(pair, cells));
+                        blocks.push(self.pair_block(pair, indent, cells));
                     }
                     continue;
                 }
@@ -1544,12 +1559,18 @@ impl FavoritesPicker {
                 };
                 format!("Id:{} {}{badge}", row.id, row.name)
             };
-            let mut heading = self.indent() + &presentation::escape(&heading);
+            let mut heading = indent.to_owned() + &presentation::escape(&heading);
             let mut notes: Vec<(String, LineKind)> =
                 crate::favorite_observations::labels(row.health.as_ref(), row.identity.as_ref())
                     .into_iter()
                     .map(|text| (text, LineKind::Muted))
                     .collect();
+            // Typed results are not under their group's heading.
+            if let Some(group) = row.group.as_ref().filter(|_| {
+                row.project.is_none() && row.favorite_id.is_some() && !window.text.is_empty()
+            }) {
+                heading.push_str(&format!(" · {}", presentation::escape(group)));
+            }
             if let Some(project) = &row.project {
                 let group = row.group.as_ref().map(|group| format!(" · {group}"));
                 let group = group.unwrap_or_default();
@@ -1621,16 +1642,6 @@ impl FavoritesPicker {
         blocks
     }
 
-    /// Saved entries are indented under their group headings.
-    fn indent(&self) -> String {
-        let grouped = self.window.as_ref().is_some_and(|window| {
-            sections(window)
-                .iter()
-                .any(|section| section.kind == FolderOutlineSectionKind::Group)
-        });
-        if grouped { "  " } else { "" }.into()
-    }
-
     fn heading_block(&self, section: &FolderOutlineSection) -> Block {
         let selected = section.folded
             && matches!(&self.selected, Some(Selected::Group(id)) if Some(id) == section.id.as_ref());
@@ -1653,22 +1664,17 @@ impl FavoritesPicker {
         Block::single(selected, styled(text, kind))
     }
 
-    fn pair_block(&self, pair: &FolderSearchPairRow, cells: usize) -> Block {
+    fn pair_block(&self, pair: &FolderSearchPairRow, indent: &str, cells: usize) -> Block {
         let selected = self.selected == Some(Selected::Pair(pair.id.clone()));
         let labels =
             crate::favorite_observations::labels(pair.health.as_ref(), pair.identity.as_ref());
         let group = pair
             .group
             .as_ref()
-            .filter(|_| self.indent().is_empty())
+            .filter(|_| indent.is_empty())
             .map(|group| format!(" · {group}"))
             .unwrap_or_default();
-        let mut heading = format!(
-            "{}Pair:{} {}  Pair{group}",
-            self.indent(),
-            pair.id,
-            pair.name
-        );
+        let mut heading = format!("{indent}Pair:{} {}  Pair{group}", pair.id, pair.name);
         if !selected {
             let notes: Vec<_> = labels
                 .iter()
@@ -1719,7 +1725,11 @@ impl FavoritesPicker {
                     LineKind::Plain,
                 ));
             }
-            if let Some(binding) = self.bindings().and_then(|b| b.show_target.as_deref()) {
+            if let Some(binding) = self
+                .bindings()
+                .and_then(|b| b.show_target.as_deref())
+                .filter(|_| has_dynamic_side(pair))
+            {
                 block.detail.extend(detail_lines(
                     &format!("Left/Right select side · {binding} Show target"),
                     cells,
