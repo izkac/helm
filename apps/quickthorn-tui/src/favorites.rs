@@ -1505,9 +1505,8 @@ impl FavoritesPicker {
                 blocks.push(block);
             }
         }
-        let mut project_header = self.source == FolderSearchSource::Favorites;
         for (index, item) in positions(window).into_iter().enumerate() {
-            let indent = indent(window, self.page + index as u64);
+            let indent = indent(window, window.offset + index as u64);
             let row = match item {
                 FolderOutlineItem::Heading { section } => {
                     if let Some(section) = sections(window).get(section as usize) {
@@ -1524,20 +1523,6 @@ impl FavoritesPicker {
                 FolderOutlineItem::Folder { row } => window.rows.get(row as usize),
             };
             let Some(row) = row else { continue };
-            if let Some(project) = row.project.as_ref().filter(|_| !project_header) {
-                let root = project
-                    .project_root
-                    .as_str()
-                    .trim_end_matches('/')
-                    .rsplit('/')
-                    .next()
-                    .unwrap_or("");
-                blocks.push(Block::single(
-                    false,
-                    styled(format!("Project · {root}"), LineKind::Muted),
-                ));
-                project_header = true;
-            }
             let selected = self.selected == Some(Selected::Row(row.id.clone()));
             let heading = if row.project.is_some() && row.favorite_id.is_none() {
                 format!("{}  Project", row.name)
@@ -1567,7 +1552,7 @@ impl FavoritesPicker {
                     .collect();
             // Typed results are not under their group's heading.
             if let Some(group) = row.group.as_ref().filter(|_| {
-                row.project.is_none() && row.favorite_id.is_some() && !window.text.is_empty()
+                row.project.is_none() && row.favorite_id.is_some() && !window.text.trim().is_empty()
             }) {
                 heading.push_str(&format!(" · {}", presentation::escape(group)));
             }

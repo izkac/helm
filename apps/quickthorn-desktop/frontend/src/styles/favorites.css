@@ -78,6 +78,7 @@ dialog.favorites-picker::backdrop { background: transparent; }
 .favorites-picker__menu { position: absolute; right: var(--space-3); bottom: calc(100% - var(--space-2)); display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); padding: var(--space-2); max-height: min(50vh, var(--favorites-menu-available-height, 50vh)); overflow: auto; background: var(--surface-raised); box-shadow: 0 0 0 1px var(--border-subtle), var(--shadow-dialog); border-radius: var(--radius-md); z-index: 1; }
 .favorites-picker__menu button { flex: none; text-align: left; color: var(--text-primary); white-space: normal; }
 .favorites-picker button:disabled:not(.shell-overlay__btn), .favorites-manager button:disabled:not(.shell-overlay__btn) { cursor: default; color: var(--text-secondary); }
+.favorites-picker .favorites-picker__line--selected .favorites-picker__tabs:disabled { color: inherit; opacity: 0.7; }
 .favorites-picker__preset, .favorites-picker__side { font: var(--text-xs) var(--font-ui); color: var(--text-secondary); }
 .favorites-picker__side { display: inline-block; min-width: 3.25em; font-weight: 600; }
 .favorites-picker__row--selected .favorites-picker__preset, .favorites-picker__row--selected .favorites-picker__side { color: inherit; }
@@ -241,7 +242,7 @@ dialog.favorites-interchange { width: min(52rem, calc(100vw - 2rem)); max-height
 .favorites-quick-menu__keys { flex: 0 1 auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
 .favorites-quick-menu [role="separator"] { margin: var(--space-1); border-top: 1px solid var(--border-subtle); }
 .favorites-quick-menu p { padding: var(--space-1) var(--space-2); }
-/* Suggested band (folder-suggestions): a quiet section label between Favorites and Recent. */
+/* Project root details above the Project view's rows. */
 .favorites-picker__section { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-1) var(--space-3) 0; border-top: 1px solid var(--border-subtle); list-style: none; }
 .favorites-picker__section-label { color: var(--text-secondary); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
 .favorites-picker__section .favorites-picker__link { font-size: var(--text-xs); }

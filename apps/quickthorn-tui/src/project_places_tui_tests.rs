@@ -201,6 +201,38 @@ fn project_places_tui_8_1_cells_show_root_marker_relative_target_and_group_at_na
     }
 }
 
+/// favorites-only-picker final review: the old "All" view's own heading stayed behind.
+#[test]
+fn the_project_root_heads_only_the_project_view_and_only_once() {
+    let dir = tempfile::tempdir().expect("root");
+    let mut app = crate::test_support::open_isolated_app(dir.path());
+    let mut saved = project_row();
+    saved.favorite_id = Some(FAVORITE_ID.into());
+    let headings = |app: &mut App| {
+        text(&render(app, 100))
+            .matches("Project · quickthorn")
+            .count()
+    };
+    for (source, expected) in [
+        (FolderSearchSource::Favorites, 0),
+        (FolderSearchSource::Recent, 0),
+        (FolderSearchSource::OpenTabs, 0),
+        (FolderSearchSource::Project, 1),
+    ] {
+        let mut picker = picker(window(ProjectPlacesStatus::Active, vec![saved.clone()]));
+        while picker.search_args().source != source {
+            picker.cycle_source();
+        }
+        let mut found = window(ProjectPlacesStatus::Active, vec![saved.clone()]);
+        found.source = source;
+        found.generation = picker.search_args().generation;
+        picker.apply_search(found);
+        app.favorites = Some(picker);
+        app.mode = UiMode::Favorites;
+        assert_eq!(headings(&mut app), expected, "{source:?}");
+    }
+}
+
 #[test]
 fn project_places_tui_8_1_pending_invalid_disabled_have_one_quiet_status_and_keep_favorites() {
     let dir = tempfile::tempdir().expect("root");

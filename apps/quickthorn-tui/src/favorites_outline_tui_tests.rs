@@ -349,6 +349,19 @@ fn outline_6_1_a_typed_match_names_its_group_and_only_grouped_rows_are_indented(
         !line(&screen, "Id:f-music").contains("Media"),
         "under its heading"
     );
+    // The next page is asked for, but the drawn rows are still this page's.
+    app.favorites.as_mut().expect("picker").seek(500);
+    let waiting = render(&mut app, 100, 30);
+    assert_eq!(
+        line(&waiting, "Id:f-inbox").find("Id:"),
+        Some(column("Id:f-inbox"))
+    );
+    app.favorites.as_mut().expect("picker").seek(1);
+    // Only spaces are not a search: the group headings are still there.
+    type_text(&mut app, " ");
+    let screen = render(&mut app, 100, 30);
+    assert!(!line(&screen, "Id:f-music").contains("Media"), "{screen}");
+    key(&mut app, KeyCode::Backspace);
     app.execute_command(
         "hotlist.fold_groups",
         serde_json::json!({"folded": true, "group_ids": ["g-Media"]}),

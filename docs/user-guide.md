@@ -856,12 +856,14 @@ not network locations, SFTP, archives or virtual folders. It checks at most
 
 Open the **Favorites & folders** picker with **Ctrl+D** and choose its
 **Project** view, or press Ctrl+D until you reach it. It names the project root
-folder; details show the full root path. Rows show the label, relative target, group
-when present, and a Project badge. Search matches these fields and the root
-folder name, also while you type in Favorites. The **Project** view appears
-only for an active or invalid project. The terminal picker uses the same project data, and the compact
-Favorites menu has its own Project section of at most 12 rows; its More action
-opens the full Project picker.
+folder; details show the full root path. Rows show the label, relative target
+and group when present. Search matches these fields and the root folder name,
+also while you type in Favorites, where a match listed under **Not in
+favorites** has a Project badge. The **Project** view appears only for an active
+or invalid project. The terminal picker uses the same project data and badges
+these rows in its Project view too. The compact Favorites menu has its own
+Project section of at most 12 rows; its More action opens the full Project
+picker.
 
 In the terminal picker, **F2** or the picker's own shortcut goes to the next
 view, and **Ctrl+G** opens the group you are in as tabs. Folding uses the same
