@@ -135,20 +135,22 @@ jobs:
       # a crate's own tests alone would call that code untested. The floors stay
       # per crate (not workspace-averaged) so empty shells cannot dilute them.
       # The soak tests stay out: they are run by hand (soak.yml).
-      - name: Run all tests with coverage
+      # No `shell: bash` in these two steps: on Windows that shell lets programs
+      # read any folder, so the tests of unreadable folders would find none.
+      - name: Run all tests but the command line's with coverage
         id: covered-tests
-        shell: bash
         env:
           # A few shared result files per program instead of one per process:
           # the tests start thousands of processes.
           LLVM_PROFILE_FILE_NAME: "quickthorn-%16m.profraw"
-        run: |
-          set -euo pipefail
-          # A failed test does not hide the others, nor the numbers below.
-          failed=0
-          cargo llvm-cov --no-report --no-fail-fast --workspace --exclude quickthorn-cli || failed=1
-          cargo llvm-cov --no-report --no-fail-fast -p quickthorn-cli --lib --bins --test integration || failed=1
-          exit $failed
+        run: cargo llvm-cov --no-report --no-fail-fast --workspace --exclude quickthorn-cli
+
+      # A failed test does not hide the others, nor the numbers below.
+      - name: Run the command line's tests with coverage
+        if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
+        env:
+          LLVM_PROFILE_FILE_NAME: "quickthorn-%16m.profraw"
+        run: cargo llvm-cov --no-report --no-fail-fast -p quickthorn-cli --lib --bins --test integration
 
       # Each gate runs even if one before it is red.
       - name: Coverage gate (quickthorn-core ≥ 90%)
