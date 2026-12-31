@@ -8,7 +8,7 @@ use quickthorn_api::{
     FavoriteViewPreset, SortDirection as ApiSortDirection, SortKey as ApiSortKey,
 };
 use quickthorn_vfs::{
-    is_archive_extension, sniff_archive, MountedProvider, VPath, VfsName, VfsProvider,
+    is_archive_extension, sniff_archive, MountedProvider, ProviderKind, VPath, VfsName, VfsProvider,
 };
 
 use crate::command::PaneSide;
@@ -27,8 +27,7 @@ use super::{side_label, Workspace};
 /// is `path` with one namespace segment dropped. It is a destination only
 /// when [`MountedProvider::resolve`] finds a provider location a tab can
 /// list. The namespace root has nothing to drop. A drive root (`/C` with
-/// nothing mounted at `/`) or a connection root whose namespace parent is
-/// uncovered is the same silent no-op.
+/// nothing mounted at `/`) or a connection root is the same silent no-op.
 pub(crate) fn parent_target_of(mounts: &MountedProvider, path: &VPath) -> Option<VPath> {
     let segments = path.segments();
     if segments.is_empty() {
@@ -37,11 +36,18 @@ pub(crate) fn parent_target_of(mounts: &MountedProvider, path: &VPath) -> Option
     let current_kind = mounts.provider_kind_at(path).ok();
     let target = VPath::from_segments(segments[..segments.len() - 1].to_vec());
     mounts.resolve(&target).ok()?;
-    // A Git revision mount is a synthetic root (`/git-revision/<id>`). Even on
-    // Unix where `/` is mounted as Local, stepping up must never walk out of
-    // the revision mount into the local filesystem root.
-    if current_kind == Some(quickthorn_vfs::ProviderKind::GitRevision)
-        && mounts.provider_kind_at(&target).ok() != Some(quickthorn_vfs::ProviderKind::GitRevision)
+    // A connection (`/remote/sftp/...`) or a Git revision (`/git-revision/<id>`)
+    // sits at a made-up path. On Unix the local `/` covers that path too, so a
+    // step up from its root would open a local folder that does not exist.
+    if matches!(
+        current_kind,
+        Some(
+            ProviderKind::Sftp
+                | ProviderKind::Ftp
+                | ProviderKind::WebDav
+                | ProviderKind::GitRevision
+        )
+    ) && mounts.provider_kind_at(&target).ok() != current_kind
     {
         return None;
     }

@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use quickthorn_api::PaneSide;
 use quickthorn_core::Workspace;
 use quickthorn_testkit::FakeVfs;
-use quickthorn_vfs::{MountTable, VPath};
+use quickthorn_vfs::{MountTable, ProviderKind, VPath};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
@@ -91,6 +91,29 @@ fn local_subfolder_parent_is_where_nav_parent_goes() {
     assert_eq!(path_of(&ws), vp("/docs"));
 }
 
+/// On Unix `/` is a real folder, so the made-up folders above a connection
+/// (`/remote/sftp/...`) would resolve to local folders that do not exist.
+#[test]
+fn connection_root_has_no_parent_when_the_local_root_is_mounted() {
+    for (kind, root) in [
+        (ProviderKind::Sftp, "/remote/sftp/host/22/alice"),
+        (ProviderKind::Ftp, "/remote/ftp/host/21/alice"),
+        (ProviderKind::WebDav, "/remote/davs/host/443/alice"),
+    ] {
+        let local = FakeVfs::builder().dir("/").build();
+        let remote = FakeVfs::builder().dir("/").dir("/docs").build();
+        let mut mounts = root_mount(local.with_kind(ProviderKind::Local));
+        mounts.mount(vp(root), Arc::new(remote.with_kind(kind)));
+        let docs = vp(&format!("{root}/docs"));
+
+        let mut ws = open(mounts, root, "/");
+        assert_eq!(ws.parent_target(&docs), Some(vp(root)), "{kind:?}");
+        assert_eq!(ws.parent_target(&vp(root)), None, "{kind:?}");
+        ws.parent().expect("parent at a connection root is a no-op");
+        assert_eq!(path_of(&ws), vp(root), "{kind:?}");
+    }
+}
+
 #[test]
 fn archive_mount_root_and_inner_folder_follow_nav_parent() {
     check_archive_parent("backup.zip", fixture_zip("nested/inside.txt", b"hello"));
@@ -165,8 +188,7 @@ fn archive_mounted(ws: &Workspace, path: &VPath) -> bool {
 
 #[test]
 fn network_mount_root_parent_matches_nav_parent() {
-    // A connection root is its own mount, the same shape as an SFTP or SMB
-    // location root. The namespace above it is a different provider.
+    // A mount above which the folders really exist, so the parent is listable.
     let remote = FakeVfs::builder().dir("/").dir("/inbox").build();
     let local = FakeVfs::builder()
         .dir("/")
