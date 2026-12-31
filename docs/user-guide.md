@@ -2699,7 +2699,8 @@ each candidate’s depth even if the index returns deeper paths. On Windows,
   setting can affect matches for accented names.
 - On **macOS**, Spotlight uses the built-in `mdfind` tool and needs indexing
   enabled for the volume. It can omit hidden files, system locations and
-  folders excluded in Spotlight Privacy.
+  folders excluded in Spotlight Privacy. It never looks inside a folder whose
+  name starts with a dot, so Quickthorn searches those folders directly.
 - On **Linux**, install `plocate` or `mlocate` and have a readable database
   built by `updatedb`. Quickthorn looks for `plocate` first. The `PRUNE*` settings
   in `/etc/updatedb.conf` can exclude paths, folder names and file systems.
