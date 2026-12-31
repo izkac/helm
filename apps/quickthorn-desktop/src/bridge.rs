@@ -577,10 +577,15 @@ fn ask_in_workspace(
     quickthorn_core::handle_query(Some(workspace), registry, keymap, query)
 }
 
-/// Read the currently persisted theme via the ordinary `Query::Settings` path.
-pub(crate) fn current_theme(state: &ShellState) -> Option<quickthorn_api::ThemeChoice> {
+/// Read the persisted theme and background via the ordinary `Query::Settings` path.
+pub(crate) fn current_appearance(
+    state: &ShellState,
+) -> Option<crate::window_theme::WindowAppearance> {
     match ask(state, Query::Settings) {
-        Ok(QueryResult::Settings(snapshot)) => Some(snapshot.ui.theme),
+        Ok(QueryResult::Settings(snapshot)) => Some(crate::window_theme::WindowAppearance {
+            theme: snapshot.ui.theme,
+            background: snapshot.ui.background,
+        }),
         _ => None,
     }
 }
@@ -620,12 +625,12 @@ pub async fn dispatch_command(
         };
         if result.is_ok() && may_change_theme {
             let app_for_theme = app.clone();
-            if let Ok(Some(theme)) = tauri::async_runtime::spawn_blocking(move || {
-                current_theme(&app_for_theme.state::<ShellState>())
+            if let Ok(Some(appearance)) = tauri::async_runtime::spawn_blocking(move || {
+                current_appearance(&app_for_theme.state::<ShellState>())
             })
             .await
             {
-                crate::window_theme::sync_app(&app, theme);
+                crate::window_theme::sync_app(&app, appearance);
             }
         }
         result

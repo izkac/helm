@@ -4,10 +4,11 @@ use std::path::Path;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use quickthorn_api::{
-    ArchivePasswordRetention, CmdlineSettingsUpdate, Command, DensityChoice, FindIndexSetting,
-    IconSizeChoice, KeymapPreset, PerformanceSettingsUpdate, SettingsSnapshot, SortDirection,
-    SortKey, ThemeChoice, ViewerDefaultMode, WriteMode,
+    ArchivePasswordRetention, BackgroundChoice, CmdlineSettingsUpdate, Command, DensityChoice,
+    FindIndexSetting, IconSizeChoice, KeymapPreset, PerformanceSettingsUpdate, SettingsSnapshot,
+    SortDirection, SortKey, SystemDarkTheme, ThemeChoice, ViewerDefaultMode, WriteMode,
 };
+use quickthorn_core::{parse_accent, ACCENT_PRESETS};
 use ratatui::layout::Rect;
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
@@ -23,6 +24,11 @@ pub(crate) const ARCHIVE_PASSWORD_RETENTION_NOTE: &str =
     "Passwords are kept only in memory and are never saved to disk.";
 pub(crate) const PERFORMANCE_WRITE_MODE_NOTE: &str =
     "Safe stages new files atomically with Undo. Fast writes brand-new unverified files directly for maximum speed (overwrites stay atomic, Undo unavailable).";
+// Why a choice changes nothing here. Each fits one row of a 60-column screen.
+const NO_TRUECOLOR_NOTE: &str = "No 24-bit color here, so only the desktop app shows this.";
+const NO_COLOR_NOTE: &str = "No color here, so only the desktop app shows this.";
+const SYSTEM_THEME_NOTE: &str = "System keeps your terminal's own colors.";
+const COLOR_CODE_ERROR: &str = "Enter a color like #2A9D8F.";
 pub(crate) const PERFORMANCE_NTFS_MFT_NOTE: &str =
     "Read the Windows NTFS MFT directly for space usage when elevated. Falls back cleanly to the normal parallel scanner otherwise.";
 
@@ -105,6 +111,9 @@ pub(crate) enum SettingsAction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FieldId {
     Theme,
+    Background,
+    Accent,
+    SystemDarkTheme,
     FileColors,
     Preset,
     QuickSearch,
@@ -133,6 +142,9 @@ enum FieldId {
 #[derive(Debug, Clone, Default)]
 struct Edits {
     theme: Option<ThemeChoice>,
+    background: Option<BackgroundChoice>,
+    accent: Option<String>,
+    system_dark_theme: Option<SystemDarkTheme>,
     offer_elevated_retry: Option<bool>,
     index_default: Option<FindIndexSetting>,
     archive_passwords: Option<ArchivePasswordRetention>,
@@ -176,6 +188,9 @@ pub(crate) struct SettingsScreen {
     io_failed: bool,
     exclusion_draft: Option<String>,
     transfer_limit_draft: Option<String>,
+    accent_draft: Option<String>,
+    /// (24-bit color, colorless) on this terminal.
+    capabilities: (bool, bool),
     clear_count: Option<u64>,
     suggestion_status: Option<String>,
     suggestions_diagnostic: Option<String>,
@@ -211,6 +226,8 @@ impl SettingsScreen {
             io_failed: false,
             exclusion_draft: None,
             transfer_limit_draft: None,
+            accent_draft: None,
+            capabilities: (false, false),
             clear_count: None,
             suggestion_status: None,
             suggestions_diagnostic: None,
@@ -226,6 +243,10 @@ impl SettingsScreen {
 
     pub(crate) fn set_vcs_quick_actions(&mut self, enabled: bool) {
         self.vcs_quick_actions = enabled;
+    }
+
+    pub(crate) fn set_terminal_capabilities(&mut self, capabilities: (bool, bool)) {
+        self.capabilities = capabilities;
     }
 
     pub(crate) fn handle_key(&mut self, event: KeyEvent) -> SettingsAction {
@@ -264,6 +285,33 @@ impl SettingsScreen {
                         self.save_error = (!draft.is_empty())
                             .then(|| crate::transfer::parse_limit(draft).err())
                             .flatten();
+                    }
+                }
+            }
+            return SettingsAction::Stay;
+        }
+        if let Some(draft) = &mut self.accent_draft {
+            match event.code {
+                KeyCode::Esc => {
+                    self.accent_draft = None;
+                    self.edits.accent = None;
+                    self.save_error = None;
+                    self.io_failed = false;
+                }
+                KeyCode::Enter => {
+                    let code = draft.trim();
+                    let code = format!("#{}", code.strip_prefix('#').unwrap_or(code));
+                    match parse_accent(&code) {
+                        Ok(accent) => {
+                            self.edits.accent = Some(accent);
+                            return SettingsAction::Save;
+                        }
+                        Err(_) => self.fail_validation(COLOR_CODE_ERROR.to_string()),
+                    }
+                }
+                _ => {
+                    if crate::transfer::edit_option_text(draft, event) {
+                        self.save_error = None;
                     }
                 }
             }
@@ -357,6 +405,25 @@ impl SettingsScreen {
             KeyCode::Up => self.move_focus(-1),
             KeyCode::Down => self.move_focus(1),
             KeyCode::Enter => return self.activate_field(),
+            KeyCode::Char('c')
+                if event.modifiers.is_empty() && self.focused_id() == Some(FieldId::Accent) =>
+            {
+                self.accent_draft = Some(String::new());
+                self.saved = false;
+                self.save_error = None;
+            }
+            KeyCode::Char('0') if self.focused_id() == Some(FieldId::Background) => {
+                self.edits.background = Some(BackgroundChoice::default());
+                return SettingsAction::Save;
+            }
+            KeyCode::Char('0') if self.focused_id() == Some(FieldId::Accent) => {
+                self.edits.accent = Some(ACCENT_PRESETS[0].to_string());
+                return SettingsAction::Save;
+            }
+            KeyCode::Char('0') if self.focused_id() == Some(FieldId::SystemDarkTheme) => {
+                self.edits.system_dark_theme = Some(SystemDarkTheme::default());
+                return SettingsAction::Save;
+            }
             KeyCode::Char('0') if self.focused_id() == Some(FieldId::VerifyCopies) => {
                 self.edits.transfer.verify = Some(false);
                 return SettingsAction::Save;
@@ -515,7 +582,7 @@ impl SettingsScreen {
 
     fn fields(&self, snapshot: &SettingsSnapshot) -> Vec<Field> {
         match self.section {
-            Section::Appearance => appearance_fields(snapshot, self.edits.theme),
+            Section::Appearance => appearance_fields(snapshot, &self.edits),
             Section::Keymap => keymap_fields(
                 snapshot,
                 self.edits.preset,
@@ -630,6 +697,44 @@ impl SettingsScreen {
     fn activate_field(&mut self) -> SettingsAction {
         match self.focused_id() {
             Some(FieldId::Theme) => self.cycle_theme(),
+            Some(FieldId::Background) => {
+                let Some(snapshot) = &self.loaded else {
+                    return SettingsAction::Stay;
+                };
+                let current = self.edits.background.unwrap_or(snapshot.ui.background);
+                self.edits.background = Some(match current {
+                    BackgroundChoice::Standard => BackgroundChoice::Soft,
+                    BackgroundChoice::Soft => BackgroundChoice::Standard,
+                });
+                return SettingsAction::Save;
+            }
+            Some(FieldId::Accent) => {
+                let Some(snapshot) = &self.loaded else {
+                    return SettingsAction::Stay;
+                };
+                let current = self.edits.accent.as_ref().unwrap_or(&snapshot.ui.accent);
+                // A custom color goes back to the first name, Brass.
+                let next = ACCENT_PRESETS
+                    .iter()
+                    .position(|name| name == current)
+                    .map_or(0, |index| (index + 1) % ACCENT_PRESETS.len());
+                self.edits.accent = Some(ACCENT_PRESETS[next].to_string());
+                return SettingsAction::Save;
+            }
+            Some(FieldId::SystemDarkTheme) => {
+                let Some(snapshot) = &self.loaded else {
+                    return SettingsAction::Stay;
+                };
+                let current = self
+                    .edits
+                    .system_dark_theme
+                    .unwrap_or(snapshot.ui.system_dark_theme);
+                self.edits.system_dark_theme = Some(match current {
+                    SystemDarkTheme::Dark => SystemDarkTheme::NightQuickthorn,
+                    SystemDarkTheme::NightQuickthorn => SystemDarkTheme::Dark,
+                });
+                return SettingsAction::Save;
+            }
             Some(FieldId::FileColors) => return SettingsAction::OpenFileColors,
             Some(FieldId::Preset) => self.cycle_preset(),
             Some(FieldId::QuickSearch) => self.cycle_quick_search(),
@@ -923,6 +1028,19 @@ fn matches_query(field: &Field, query: &str) -> bool {
             ]
             .iter()
             .any(|term| term.contains(&query)))
+        || (field.id == FieldId::Background
+            && ["ui.background", "brightness", "soft", "standard"]
+                .iter()
+                .any(|word| word.contains(&query)))
+        || (field.id == FieldId::Accent
+            && ["ui.accent", "color", "colour", "custom"]
+                .iter()
+                .chain(ACCENT_PRESETS.iter())
+                .any(|word| word.contains(&query)))
+        || (field.id == FieldId::SystemDarkTheme
+            && ["ui.system_dark_theme", "device", "dark mode", "night"]
+                .iter()
+                .any(|word| word.contains(&query)))
         || (field.id == FieldId::FileColors
             && [
                 "file colors",
@@ -989,6 +1107,13 @@ fn matches_query(field: &Field, query: &str) -> bool {
                 .any(|word| word.contains(&query)))
 }
 
+fn is_look_field(id: FieldId) -> bool {
+    matches!(
+        id,
+        FieldId::Background | FieldId::Accent | FieldId::SystemDarkTheme
+    )
+}
+
 fn is_transfer_field(id: FieldId) -> bool {
     matches!(id, FieldId::VerifyCopies | FieldId::GlobalTransferLimit)
 }
@@ -1005,15 +1130,70 @@ fn is_suggestion_field(id: FieldId) -> bool {
     )
 }
 
-fn appearance_fields(snapshot: &SettingsSnapshot, theme: Option<ThemeChoice>) -> Vec<Field> {
+/// Fields whose note sits on its own lines, followed by the field's keys.
+fn keys_hint(id: FieldId) -> Option<&'static str> {
+    match id {
+        FieldId::Accent => Some("Enter Next color · c Type a code · 0 Reset to default"),
+        FieldId::Background
+        | FieldId::SystemDarkTheme
+        | FieldId::IndexDefault
+        | FieldId::ArchivePasswords
+        | FieldId::PerformanceWriteMode
+        | FieldId::PerformanceNtfsMftScan
+        | FieldId::VcsQuickActions
+        | FieldId::VerifyCopies
+        | FieldId::GlobalTransferLimit => Some("0 Reset to default"),
+        _ => None,
+    }
+}
+
+fn accent_label(accent: &str) -> String {
+    match accent {
+        "brass" => "Brass".into(),
+        "teal" => "Teal".into(),
+        "green" => "Green".into(),
+        "violet" => "Violet".into(),
+        "pink" => "Pink".into(),
+        "graphite" => "Graphite".into(),
+        custom => format!("Custom {custom}"),
+    }
+}
+
+fn appearance_fields(snapshot: &SettingsSnapshot, edits: &Edits) -> Vec<Field> {
     let ui = &snapshot.ui;
-    let theme = theme.unwrap_or(ui.theme);
+    let theme = edits.theme.unwrap_or(ui.theme);
     vec![
         Field {
             id: FieldId::Theme,
             label: "Theme",
             value: format!("{} [{}]", theme_label(theme), theme_id(theme)),
             note: "",
+        },
+        Field {
+            id: FieldId::Background,
+            label: "Background",
+            value: match edits.background.unwrap_or(ui.background) {
+                BackgroundChoice::Standard => "Standard",
+                BackgroundChoice::Soft => "Soft",
+            }
+            .into(),
+            note: "Soft sits between light and dark, and gives each theme its own color.",
+        },
+        Field {
+            id: FieldId::Accent,
+            label: "Accent color",
+            value: accent_label(edits.accent.as_ref().unwrap_or(&ui.accent)),
+            note: "Marks the active pane and the current file.",
+        },
+        Field {
+            id: FieldId::SystemDarkTheme,
+            label: "System dark theme",
+            value: match edits.system_dark_theme.unwrap_or(ui.system_dark_theme) {
+                SystemDarkTheme::Dark => "Dark",
+                SystemDarkTheme::NightQuickthorn => "Night Quickthorn",
+            }
+            .into(),
+            note: "Used by the desktop app when Theme is System and the device is dark.",
         },
         Field {
             id: FieldId::Display,
@@ -1390,17 +1570,7 @@ fn sort_direction_id(direction: SortDirection) -> &'static str {
 
 fn field_line(field: &Field, selected: bool) -> String {
     let marker = if selected { '>' } else { ' ' };
-    let note = if field.note.is_empty()
-        || matches!(
-            field.id,
-            FieldId::IndexDefault
-                | FieldId::ArchivePasswords
-                | FieldId::PerformanceWriteMode
-                | FieldId::PerformanceNtfsMftScan
-                | FieldId::VcsQuickActions
-        )
-        || is_transfer_field(field.id)
-    {
+    let note = if field.note.is_empty() || keys_hint(field.id).is_some() {
         String::new()
     } else {
         format!("  {}", field.note)
@@ -1438,6 +1608,34 @@ impl SettingsScreen {
         }
     }
 
+    /// Why the stored choice changes nothing on this terminal, if it does not.
+    /// A default choice needs no such note until its row is `focused`.
+    fn no_effect_note(&self, id: FieldId, focused: bool) -> Option<&'static str> {
+        let ui = &self.loaded.as_ref()?.ui;
+        let (truecolor, monochrome) = self.capabilities;
+        let (is_default, needs_truecolor) = match id {
+            FieldId::Background => {
+                let soft = self.edits.background.unwrap_or(ui.background) == BackgroundChoice::Soft;
+                (!soft, soft)
+            }
+            FieldId::Accent => {
+                let accent = self.edits.accent.as_ref().unwrap_or(&ui.accent);
+                (accent == ACCENT_PRESETS[0], accent.starts_with('#'))
+            }
+            _ => return None,
+        };
+        if is_default && !focused {
+            return None;
+        }
+        if self.edits.theme.unwrap_or(ui.theme) == ThemeChoice::System {
+            Some(SYSTEM_THEME_NOTE)
+        } else if monochrome {
+            Some(NO_COLOR_NOTE)
+        } else {
+            (needs_truecolor && !truecolor).then_some(NO_TRUECOLOR_NOTE)
+        }
+    }
+
     /// Body rows, and how many leading rows are notices (outcomes, prompts,
     /// errors). Notices stay pinned while the fields below them scroll.
     fn body(&self, width: u16) -> (Vec<Row>, usize) {
@@ -1457,6 +1655,12 @@ impl SettingsScreen {
         if let Some(draft) = &self.transfer_limit_draft {
             rows.push(Row {
                 text: format!("New speed limit: {draft}_  Enter Save · Esc Cancel"),
+                role: Role::Warning,
+            });
+        }
+        if let Some(draft) = &self.accent_draft {
+            rows.push(Row {
+                text: format!("Color code: {draft}_  Enter Save · Esc Cancel"),
                 role: Role::Warning,
             });
         }
@@ -1575,27 +1779,29 @@ impl SettingsScreen {
                     Role::Normal
                 },
             });
-            if matches!(
-                field.id,
-                FieldId::IndexDefault
-                    | FieldId::ArchivePasswords
-                    | FieldId::PerformanceWriteMode
-                    | FieldId::PerformanceNtfsMftScan
-                    | FieldId::VcsQuickActions
-            ) || transfer_field
-            {
+            if let Some(hint) = keys_hint(field.id) {
+                // The three look fields explain themselves only while
+                // focused, so the sample below stays on a short screen. Why
+                // a choice has no effect always shows.
+                let explain = selected || !is_look_field(field.id);
+                let why = self.no_effect_note(field.id, selected);
                 rows.extend(
-                    presentation::wrap(field.note, usize::from(width))
+                    explain
+                        .then_some(field.note)
                         .into_iter()
+                        .chain(why)
+                        .flat_map(|note| presentation::wrap(note, usize::from(width)))
                         .map(|text| Row {
                             text,
                             role: Role::Muted,
                         }),
                 );
-                rows.push(Row {
-                    text: "0 Reset to default".into(),
-                    role: Role::Muted,
-                });
+                if explain {
+                    rows.push(Row {
+                        text: hint.into(),
+                        role: Role::Muted,
+                    });
+                }
             }
         }
         if let Some(snapshot) = self.managed.snapshot() {
@@ -1721,6 +1927,12 @@ impl SettingsScreen {
                     ..Default::default()
                 },
                 vcs_quick_actions: self.edits.vcs_quick_actions,
+                background: self.edits.background.map(|value| value.as_str().into()),
+                accent: self.edits.accent.clone(),
+                system_dark_theme: self
+                    .edits
+                    .system_dark_theme
+                    .map(|value| value.as_str().into()),
                 ..Default::default()
             }),
             preset: self
@@ -1794,6 +2006,7 @@ impl SettingsScreen {
         self.loaded = Some(snapshot);
         self.edits = Edits::default();
         self.transfer_limit_draft = None;
+        self.accent_draft = None;
         self.exclusion_draft = None;
         self.clamp_focus();
         self.save_error = None;
@@ -1822,6 +2035,9 @@ impl SettingsScreen {
         self.edits.transfer.verify.is_some()
             || self.edits.transfer.speed_limit.is_some()
             || self.edits.theme.is_some()
+            || self.edits.background.is_some()
+            || self.edits.accent.is_some()
+            || self.edits.system_dark_theme.is_some()
             || self.edits.offer_elevated_retry.is_some()
             || self.edits.index_default.is_some()
             || self.edits.archive_passwords.is_some()
@@ -1905,6 +2121,19 @@ impl SettingsScreen {
             .edits
             .theme
             .is_some_and(|theme| snapshot.ui.theme != theme)
+            || self
+                .edits
+                .background
+                .is_some_and(|value| snapshot.ui.background != value)
+            || self
+                .edits
+                .accent
+                .as_ref()
+                .is_some_and(|value| &snapshot.ui.accent != value)
+            || self
+                .edits
+                .system_dark_theme
+                .is_some_and(|value| snapshot.ui.system_dark_theme != value)
         {
             return false;
         }

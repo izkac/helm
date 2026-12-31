@@ -1,6 +1,6 @@
 /**
  * Closed product loop for the settings redesign: search reaches a control
- * without changing it; stored Dark stays selected and disclosed; theme /
+ * without changing it; stored Dark stays selected and shown; theme /
  * density / icon-size picks are read from settings.toml and `quickthorn-cli
  * settings --store`, survive a real desktop restart, and a refused write
  * leaves the prior stored value selected with the typed reason visible.
@@ -103,7 +103,7 @@ test.describe("Appearance redesign product loop", () => {
   test.describe.configure({ mode: "serial" });
   test.use({ mode: "tauri" });
 
-  test("search, Dark disclosure, store persistence across restart, and refusal recovery", async ({
+  test("search, Dark tile, store persistence across restart, and refusal recovery", async ({
     tauriPage,
   }) => {
     test.setTimeout(240_000);
@@ -134,10 +134,8 @@ test.describe("Appearance redesign product loop", () => {
     expect(leftNamesBefore.length, "left pane listing is empty").toBeGreaterThan(0);
     const iconSizeBefore = await page.getAttribute("html", "data-icon-size");
 
-    await test.step("stored Dark is disclosed and selected without converting it", async () => {
+    await test.step("stored Dark is shown and selected without converting it", async () => {
       await openSettings(page);
-      const more = page.getByTestId("appearance-more-themes");
-      await expect(more).toHaveAttribute("aria-expanded", "true");
       const darkTile = page.getByTestId("appearance-theme-dark");
       await expect(darkTile).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
       await expect(darkTile).toHaveAttribute("aria-checked", "true");

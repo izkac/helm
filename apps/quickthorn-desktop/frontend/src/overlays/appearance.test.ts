@@ -43,7 +43,7 @@ function settingsFixture(theme: ThemeChoice, density?: DensityChoice): SettingsS
  * (Map-backed get/set/remove), not a spy that only records calls. Stubbed
  * as `globalThis.document` because vitest's `environment: "node"` (see
  * `../../vite.config.ts`) has no DOM; this is the smallest thing that makes
- * `applyTheme`'s actual attribute mutation (imported unmocked from
+ * `applyAppearance`'s actual attribute mutation (imported unmocked from
  * `../theme`) observable, so "genuinely changes the applied attribute" is an
  * assertion on real resulting state rather than proof a function was called.
  */
@@ -166,12 +166,13 @@ describe("selectTheme", () => {
     expect(root.getAttribute("data-theme")).not.toBe("dark");
   });
 
-  it("clears data-theme when the persisted theme is system, mirroring themeAttribute's null mapping", async () => {
+  it("resolves a persisted system theme to the device's side", async () => {
     queryMock.mockResolvedValueOnce({ Settings: settingsFixture("system") });
 
     await selectTheme("night-quickthorn");
 
-    expect(root.getAttribute("data-theme")).toBeNull();
+    // No device query here, which reads as a light device.
+    expect(root.getAttribute("data-theme")).toBe("light");
   });
 });
 

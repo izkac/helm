@@ -12,6 +12,10 @@
  * shell actually renders (see `src/styles/base.css` for the pairings this
  * list is drawn from).
  *
+ * Each theme has two palettes: Standard and Soft (`data-background="soft"`).
+ * A Soft block must declare every color role its Standard theme has, and is
+ * held to the same pairs.
+ *
  * Run: node scripts/check-contrast.mjs
  */
 import { readFileSync } from "node:fs";
@@ -71,9 +75,35 @@ function resolveVars(roles) {
   return resolved;
 }
 
-function loadThemes() {
-  const css = readFileSync(TOKENS_PATH, "utf8");
+/** The three themes: stored id, and the selector of the Standard block. */
+const THEMES = [
+  ["dark", ":root {"],
+  ["light", ':root[data-theme="light"]'],
+  ["night-quickthorn", ':root[data-theme="night-quickthorn"]'],
+];
 
+/**
+ * Color roles a Soft block leaves alone: the scrim is the same in every
+ * theme, and `--pane-row-hover` belongs to the row hover color setting,
+ * which a more specific Soft selector would override.
+ */
+const SOFT_EXEMPT_ROLES = new Set(["scrim", "pane-row-hover"]);
+
+/** Name of a theme's Soft palette in results and failure messages. */
+export const softName = (theme) => `${theme} soft`;
+
+/** The roles of `roles` whose value is a color (directly or through `var()`). */
+function colorRoles(roles) {
+  return Object.entries(resolveVars(roles))
+    .filter(([, value]) => value.startsWith("oklch("))
+    .map(([role]) => role);
+}
+
+/**
+ * All palettes of `tokens.css`, Standard and Soft, with `var()` resolved.
+ * `missing` lists what a Soft palette fails to declare itself.
+ */
+export function loadPalettes(css) {
   const base = parseDeclarations(extractBlock(css, ":root {").body);
   const light = parseDeclarations(extractBlock(css, ':root[data-theme="light"]').body);
   // The same light theme, declared a second time inside the media query for
@@ -95,15 +125,27 @@ function loadThemes() {
   // Every theme's role map is the base :root roles overridden by that
   // theme's own block — exactly how the CSS cascade resolves a custom
   // property this theme doesn't re-pick (e.g. `--entry-file`).
-  return {
-    themes: {
-      dark: resolveVars({ ...base }),
-      light: resolveVars({ ...base, ...light }),
-      "night-quickthorn": resolveVars({ ...base, ...nightQuickthorn }),
-    },
-    light,
-    systemLight,
-  };
+  const themes = {};
+  const missing = [];
+  for (const [theme, selector] of THEMES) {
+    const standard = { ...base, ...parseDeclarations(extractBlock(css, selector).body) };
+    themes[theme] = resolveVars(standard);
+
+    const softSelector = `:root[data-theme="${theme}"][data-background="soft"]`;
+    if (!css.includes(softSelector)) {
+      missing.push(`  [${softName(theme)}] tokens.css has no block for ${softSelector}`);
+      continue;
+    }
+    const soft = parseDeclarations(extractBlock(css, softSelector).body);
+    for (const role of colorRoles(standard)) {
+      if (!soft[role] && !SOFT_EXEMPT_ROLES.has(role)) {
+        missing.push(`  [${softName(theme)}] missing role --${role}`);
+      }
+    }
+    themes[softName(theme)] = resolveVars({ ...standard, ...soft });
+  }
+
+  return { themes, light, systemLight, missing };
 }
 
 /**
@@ -254,11 +296,7 @@ const PAIRS = [
   ["text-primary", "selection-bg-inactive", BODY_TEXT_FLOOR, "primary text on inactive selection fill"],
   // Button text on an accent fill (base.css .name-prompt__btn--primary).
   ["accent-ink", "accent", BODY_TEXT_FLOOR, "accent-ink text on accent fill"],
-  // Accent as text. Raised from the indicator floor to the body-text floor by
-  // workspace-visual-foundation: the approved chrome writes the "● Active
-  // pane" label in this role, which is a text run, not a underline — and the
-  // status bar (sunken) writes `.statusbar__pending` in it too, so all three
-  // surfaces it can sit on are gated at 4.5.
+  // Accent as text, held to the body-text floor on all three surfaces.
   ["accent", "surface-raised", BODY_TEXT_FLOOR, "accent as text on raised surface"],
   ["accent", "surface-base", BODY_TEXT_FLOOR, "accent as text on base surface"],
   ["accent", "surface-sunken", BODY_TEXT_FLOOR, "accent as text on sunken surface"],
@@ -275,33 +313,45 @@ const PAIRS = [
   // …and as a fill: the primary button's label sits on it
   // (base.css .shell-overlay__btn--primary).
   ["action-ink", "action", BODY_TEXT_FLOOR, "action-ink text on action fill"],
+  // Notices (slow folder, pending status, rename error) written as text.
+  ["notice", "surface-base", BODY_TEXT_FLOOR, "notice text on base surface"],
+  ["notice", "surface-raised", BODY_TEXT_FLOOR, "notice text on raised surface"],
+  ["notice", "surface-sunken", BODY_TEXT_FLOOR, "notice text on sunken surface"],
   // Cursor outline: a non-text state indicator (base.css .row--cursor).
   ["cursor-outline", "surface-base", LARGE_OR_INDICATOR_FLOOR, "cursor outline on base surface"],
   ["cursor-outline", "surface-raised", LARGE_OR_INDICATOR_FLOOR, "cursor outline on raised surface"],
 ];
 
+/** The inactive pane's cursor outline, gated in every palette. */
+const INACTIVE_CURSOR_PAIR = [
+  "cursor-outline-inactive",
+  "surface-base",
+  LARGE_OR_INDICATOR_FLOOR,
+  "inactive cursor outline on base surface",
+];
+
 /**
- * `--cursor-outline-inactive` (base.css `.pane[data-active="false"]
- * .row--cursor`) is `var(--border-strong)` in dark and light — both
- * pre-existing, unmodified by this change — and measures ~2.3-2.5:1 there,
- * under the indicator floor. That gap predates this task and touching
- * `--border-strong` would ripple into every border in those two themes, well
- * outside a desktop-theming change; it is reported, not gated. Night Quickthorn's
- * spec requirement ("Night Quickthorn signature theme": non-text indicators
- * >= 3:1) is new and scoped to Night Quickthorn alone, so Night Quickthorn re-picks this
- * role with its own value instead of inheriting the gap, and IS gated.
- *
- * The Mk II identity re-picked the light theme wholesale ("day watch",
- * ADR-0072), including this role — a freshly re-picked theme inherits no
- * legacy exemption, so light is gated too. Only the untouched base dark
- * theme keeps the pre-existing exemption.
+ * Gated for Soft only: the Standard Daylight values are known to fall short
+ * on the sunken surface and keep their approved colors.
  */
-const INACTIVE_CURSOR_PAIR = ["cursor-outline-inactive", "surface-base", "inactive cursor outline on base surface"];
-const GATE_INACTIVE_CURSOR_FOR = new Set(["night-quickthorn", "light"]);
+const SOFT_PAIRS = [
+  ["accent-edge", "surface-sunken", LARGE_OR_INDICATOR_FLOOR, "active-pane edge on sunken surface"],
+  ["cursor-outline", "surface-sunken", LARGE_OR_INDICATOR_FLOOR, "cursor outline on sunken surface"],
+  ...["connected", "idle", "attention"].flatMap((status) =>
+    ["surface-base", "surface-raised", "surface-sunken"].map((surface) => [
+      `network-status-${status}`,
+      surface,
+      LARGE_OR_INDICATOR_FLOOR,
+      `network ${status} dot on ${surface}`,
+    ]),
+  ),
+];
 
 // ---- component pairs read from base.css ----------------------------------
 
-const BASE_CSS_PATH = resolve(here, "../src/styles/base.css");
+/** The stylesheets the component pairs read, in load order. */
+const COMPONENT_CSS_PATHS = ["base.css", "favorites.css"].map((name) => resolve(here, "../src/styles", name));
+const readComponentCss = () => COMPONENT_CSS_PATHS.map((path) => readFileSync(path, "utf8")).join("\n");
 
 /**
  * Pairs whose roles are whatever `base.css` actually writes for a selector,
@@ -343,6 +393,36 @@ const COMPONENT_PAIRS = [
       label: `fed pane strip: ${control.slice(1)}${state} label`,
       text: [`${control}${state}`, control],
       surface: [`${control}${state}`, control],
+    })),
+  ),
+  // Pressed controls moved from the accent to the action role.
+  ...[".viewer-overlay__segment--active", ".find-overlay__segment--active", ".panel__find-badge-label"].map(
+    (selector) => ({ label: `action fill: ${selector.slice(1)} label`, text: [selector], surface: [selector] }),
+  ),
+  ...[
+    ['.viewer-overlay__icon-btn[aria-pressed="true"]', ".shell-overlay"],
+    [".intro-overlay__command--fkey .intro-overlay__command-bindings", ".intro-overlay"],
+    [".job-panel__badge", ".job-panel"],
+    [".locations-menu__row-action", ".locations-menu"],
+  ].map(([selector, surface]) => ({
+    label: `action text: ${selector.slice(1)}`,
+    text: [selector],
+    surface: [surface],
+  })),
+  // …and the same labels on the fill they get when hovered or focused.
+  ...[".panel__find-close-dismiss", ".panel__cancel", ".panel__retry", ".panel__back", ".panel__recovery-stop"].flatMap(
+    (control) =>
+      [":hover", ":focus-visible"].map((state) => ({
+        label: `action text: ${control.slice(1)}${state}`,
+        text: [`${control}${state}`],
+        surface: [`${control}${state}`],
+      })),
+  ),
+  ...[".favorites-picker__link", ".favorites-picker__token"].flatMap((selector) =>
+    [".favorites-picker__line:hover", ".favorites-picker__row:hover"].map((row) => ({
+      label: `action text: ${selector.slice(1)} on ${row.slice(1)}`,
+      text: [selector],
+      surface: [row],
     })),
   ),
   // Disabled primary/action buttons must never pair `--text-secondary` against
@@ -408,11 +488,11 @@ function roleFor(rules, selectors, property) {
     }
     if (role) return role;
   }
-  throw new Error(`base.css has no top-level ${property}: var(--…) for any of ${selectors.join(" | ")}`);
+  throw new Error(`no component stylesheet has a top-level ${property}: var(--…) for any of ${selectors.join(" | ")}`);
 }
 
-function resolveComponentPairs() {
-  const rules = topLevelRules(readFileSync(BASE_CSS_PATH, "utf8"));
+function resolveComponentPairs(baseCss) {
+  const rules = topLevelRules(baseCss);
   return COMPONENT_PAIRS.map(({ label, text, surface }) => [
     roleFor(rules, text, "color"),
     roleFor(rules, surface, "background"),
@@ -423,9 +503,10 @@ function resolveComponentPairs() {
 
 // ---- run -----------------------------------------------------------------
 
-function main() {
-  const { themes, light, systemLight } = loadThemes();
-  const failures = [];
+/** Check every palette of the given `tokens.css` text. */
+export function checkContrast(tokensCss, baseCss = readComponentCss()) {
+  const { themes, light, systemLight, missing } = loadPalettes(tokensCss);
+  const failures = [...missing];
   const results = [];
 
   const lightDrift = lightBlockDivergence(light, systemLight);
@@ -435,16 +516,14 @@ function main() {
         lightDrift.length === 1 ? "y" : "ies"
       }):\n${lightDrift.join("\n")}`,
     );
-  } else {
-    console.log(
-      `light-block parity: PASS  (${Object.keys(light).length} declarations identical in both blocks)`,
-    );
   }
 
-  const componentPairs = resolveComponentPairs();
+  const componentPairs = resolveComponentPairs(baseCss);
 
   for (const [themeName, roles] of Object.entries(themes)) {
-    for (const [fgRole, bgRole, floor, label] of [...PAIRS, ...componentPairs]) {
+    const soft = themeName.endsWith(" soft");
+    const pairs = [...PAIRS, ...componentPairs, INACTIVE_CURSOR_PAIR, ...(soft ? SOFT_PAIRS : [])];
+    for (const [fgRole, bgRole, floor, label] of pairs) {
       const fg = roles[fgRole];
       const bg = roles[bgRole];
       if (!fg || !bg) {
@@ -452,35 +531,28 @@ function main() {
       }
       const ratio = contrastRatio(fg, bg);
       const pass = ratio >= floor;
-      results.push({ themeName, label, ratio, floor, pass, gated: true });
+      results.push({ themeName, label, ratio, floor, pass });
       if (!pass) {
         failures.push(
           `  [${themeName}] ${label}: ${ratio.toFixed(2)}:1 < required ${floor}:1 (--${fgRole} on --${bgRole})`,
         );
       }
     }
-
-    // Reported for every theme; gated (added to `failures`) only where noted above.
-    const [fgRole, bgRole, label] = INACTIVE_CURSOR_PAIR;
-    const ratio = contrastRatio(roles[fgRole], roles[bgRole]);
-    const gated = GATE_INACTIVE_CURSOR_FOR.has(themeName);
-    const pass = ratio >= LARGE_OR_INDICATOR_FLOOR;
-    results.push({
-      themeName,
-      label: gated ? label : `${label} (pre-existing, not gated)`,
-      ratio,
-      floor: LARGE_OR_INDICATOR_FLOOR,
-      pass: gated ? pass : true,
-      gated,
-    });
-    if (gated && !pass) {
-      failures.push(
-        `  [${themeName}] ${label}: ${ratio.toFixed(2)}:1 < required ${LARGE_OR_INDICATOR_FLOOR}:1 (--${fgRole} on --${bgRole})`,
-      );
-    }
   }
 
-  for (const themeName of Object.keys(themes)) {
+  return { themes: Object.keys(themes), results, failures, lightDrift, lightDeclarations: Object.keys(light).length };
+}
+
+function main() {
+  const { themes, results, failures, lightDrift, lightDeclarations } = checkContrast(
+    readFileSync(TOKENS_PATH, "utf8"),
+  );
+
+  if (lightDrift.length === 0) {
+    console.log(`light-block parity: PASS  (${lightDeclarations} declarations identical in both blocks)`);
+  }
+
+  for (const themeName of themes) {
     console.log(`\n${themeName}:`);
     for (const r of results.filter((r) => r.themeName === themeName)) {
       console.log(`  ${r.pass ? "PASS" : "FAIL"}  ${r.ratio.toFixed(2)}:1  (>= ${r.floor}:1)  ${r.label}`);
@@ -493,16 +565,9 @@ function main() {
     return;
   }
 
-  const gatedCount = results.filter((r) => r.gated).length;
-  const ungated = results.filter((r) => !r.gated);
-  const ungatedBelowFloor = ungated.filter((r) => r.ratio < r.floor).length;
-  const ungatedNote =
-    ungated.length > 0
-      ? ` (plus ${ungated.length} ungated pre-existing check${ungated.length === 1 ? "" : "s"} reported above, ${ungatedBelowFloor} below floor)`
-      : "";
-  console.log(
-    `\nAll ${gatedCount} gated contrast checks passed across ${Object.keys(themes).length} themes${ungatedNote}.`,
-  );
+  console.log(`\nAll ${results.length} contrast checks passed across ${themes.length} palettes.`);
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

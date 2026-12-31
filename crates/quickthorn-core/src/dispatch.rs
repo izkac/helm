@@ -2407,6 +2407,9 @@ fn handle_query_core(
             let settings = settings_store(workspace)?.load().map_err(CoreError::from)?;
             Ok(QueryResult::Settings(settings.snapshot()))
         }
+        Query::AccentColors { background, accent } => Ok(QueryResult::AccentColors(
+            crate::accent::resolve_accent_colors(&accent, background).map_err(CoreError::from)?,
+        )),
         Query::EditorDiagnostics { command } => {
             let tools = workspace
                 .and_then(|ws| ws.settings_store())
@@ -3125,6 +3128,15 @@ fn to_api_settings_snapshot(settings: &crate::Settings) -> quickthorn_api::Setti
             selection_opacity: settings.ui.selection_opacity,
             row_hover: settings.ui.row_hover,
             row_hover_color: settings.ui.row_hover_color,
+            background: settings.ui.background,
+            accent: settings.ui.accent.clone(),
+            system_dark_theme: settings.ui.system_dark_theme,
+            // A stored accent has been validated, so this resolves.
+            accent_colors: crate::accent::resolve_accent_colors(
+                &settings.ui.accent,
+                settings.ui.background,
+            )
+            .ok(),
             file_icon_set: settings.ui.file_icon_set,
             toolbar_icon_set: settings.ui.toolbar_icon_set,
             folder_color: settings.ui.folder_color.clone(),
@@ -9631,6 +9643,11 @@ mod dispatch_tests {
                 selection_opacity: 100,
                 row_hover: true,
                 row_hover_color: quickthorn_api::RowHoverColorChoice::Subtle,
+                background: Default::default(),
+                accent: "brass".to_owned(),
+                system_dark_theme: Default::default(),
+                accent_colors: crate::accent::resolve_accent_colors("brass", Default::default())
+                    .ok(),
                 // The fixtures write a settings file, and a file without the
                 // key loads as Outline on every platform.
                 file_icon_set: quickthorn_api::IconSet::Outline,

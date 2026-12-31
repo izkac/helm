@@ -61,9 +61,9 @@ pub(crate) const INTRO_UI_OK: &str = "INTRO_UI_OK";
 /// Machine-readable success token for `QUICKTHORN_UI_AUTORUN=theme-cycle` (F23 /
 /// route 2, Part B): `execute("ui.theme_cycle")` — the same `execute` a
 /// keybinding would reach, since `ui.theme_cycle` ships with none by
-/// deliberate task-4.1 design — changed the `data-theme` attribute with no
-/// restart. See `report_theme_cycle_result` for what "changed" means and why
-/// that, not a hardcoded target value, is the thing asserted.
+/// deliberate task-4.1 design — changed the stored theme, and the document
+/// followed with no restart. See `report_theme_cycle_result` for what
+/// "changed" means and why that, not a hardcoded target value, is asserted.
 pub(crate) const THEME_CYCLE_UI_OK: &str = "THEME_CYCLE_UI_OK";
 
 /// Machine-readable success token for `QUICKTHORN_UI_AUTORUN=overlays`
@@ -208,8 +208,8 @@ pub(crate) enum AutorunMode {
     Intro,
     /// F23 / route 2 (Part B), `QUICKTHORN_UI_AUTORUN=theme-cycle`: dispatch
     /// `execute("ui.theme_cycle")` — the real command-dispatch path, the same
-    /// one a keybinding would reach — and confirm the resolved `data-theme`
-    /// attribute changed with no restart. Separate from `Acceptance` (which
+    /// one a keybinding would reach — and confirm the stored theme changed and
+    /// `data-theme` followed with no restart. Separate from `Acceptance` (which
     /// only reports whatever theme booted the process, `resolved_theme`) and
     /// from `Intro`: this is the one autorun mode that proves a *live*
     /// settings change reaches the DOM.
@@ -308,8 +308,8 @@ pub(crate) struct Report {
     #[serde(default)]
     pub roundtrip_under_scroll_ms: Vec<f64>,
     /// What `document.documentElement` actually resolved `data-theme` to
-    /// (`"dark" | "light" | "night-quickthorn"`, or `None` in system mode — see
-    /// `theme.ts`'s `ThemeAttribute`). F23 / route 1: this is the only way
+    /// (`"dark" | "light" | "night-quickthorn"`; System resolves to one of them,
+    /// so `None` means settings could not be read — see `theme.ts`). F23 / route 1: this is the only way
     /// the theme e2e script can assert that a persisted `ui.theme` reached
     /// the DOM before first render, since nothing else in the shipped
     /// desktop can drive `ui.theme_cycle` to prove it interactively.
@@ -567,11 +567,9 @@ pub(crate) fn theme_cycle_autorun_requested() -> bool {
     matches!(autorun_mode(), AutorunMode::ThemeCycle)
 }
 
-/// Render an optional resolved-theme attribute for the `before=`/`after=`
-/// diagnostic and success token — `None` (system mode, no `data-theme`
-/// attribute) renders as the literal `"none"` rather than an empty string,
-/// so `rg -q 'before=none after=dark'` in the e2e script has something fixed
-/// to match rather than an ambiguous gap.
+/// Render an optional `before=`/`after=` value for the diagnostic and success
+/// token (the frontend sends `<stored theme>/<data-theme>`), with a fixed
+/// `"none"` for a missing one so a script never meets an ambiguous gap.
 ///
 /// Pure and free of `tauri::command` so it is testable without a window —
 /// same split as `judge` above.
@@ -580,14 +578,13 @@ fn format_theme_attr(value: &Option<String>) -> String {
 }
 
 /// Receive what the frontend's theme-cycle autorun actually observed —
-/// `data-theme` immediately before and after driving `execute("ui.theme_cycle")`
-/// — print the machine-readable token, and exit.
+/// the stored theme and `data-theme` immediately before and after driving
+/// `execute("ui.theme_cycle")` — print the machine-readable token, and exit.
 ///
 /// `ok` is decided by the frontend (`themeCycleAutorunSucceeded` in
-/// `theme.ts`, unit-tested there) from nothing but those two raw strings: a
-/// no-op dispatch, a silently-failed persist, or a re-apply that never ran
-/// would all leave `before == after`, which is refused here exactly like a
-/// stub handler must be. This module does not re-derive `ok` from `before`/
+/// `theme.ts`, unit-tested there): a no-op dispatch or a silently-failed
+/// persist leaves the stored theme unchanged, and a re-apply that never ran
+/// leaves the old `data-theme`; both are refused. This module does not re-derive `ok` from `before`/
 /// `after` itself — the wire only carries the verdict plus the two values a
 /// human or a script needs to see *why*.
 #[tauri::command]
@@ -598,7 +595,7 @@ pub(crate) fn report_theme_cycle_result(ok: bool, before: Option<String>, after:
         println!("{THEME_CYCLE_UI_OK} before={before_s} after={after_s}");
     } else {
         eprintln!(
-            "quickthorn-desktop theme-cycle autorun: data-theme did not change after \
+            "quickthorn-desktop theme-cycle autorun: the theme did not change after \
              execute(\"ui.theme_cycle\") (before={before_s}, after={after_s}) — the dispatch may \
              have failed, or the post-execute re-apply never ran; check the settings store path \
              is writable and that core actually advanced the cycle"
@@ -1543,12 +1540,12 @@ mod tests {
         );
     }
 
-    /// System mode resolves to no `data-theme` attribute at all — the report
-    /// carries `None`, not the string `"system"` or `"null"`, and that must
-    /// still travel through `judge` unchanged rather than being coerced into
-    /// a truthy placeholder.
+    /// With no `data-theme` attribute (settings not read) the report carries
+    /// `None`, not the string `"system"` or `"null"`, and that must still travel
+    /// through `judge` unchanged rather than being coerced into a truthy
+    /// placeholder.
     #[test]
-    fn a_system_theme_reports_no_attribute() {
+    fn unread_settings_report_no_theme() {
         let verdict = judge(
             &Report {
                 resolved_theme: None,

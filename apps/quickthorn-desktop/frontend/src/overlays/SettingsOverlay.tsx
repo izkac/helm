@@ -185,7 +185,7 @@ export function SettingsOverlay(props: SettingsOverlayProps) {
     if (entry.section === "managed") {
       setManagedTargetSetting((prev) => ({ id: entry.id, seq: (prev?.seq ?? 0) + 1 }));
     } else {
-      focusSettingWhenPresent(dialogRef, entry.id, rafFocusClock);
+      focusSettingWhenPresent(dialogRef, entry.id, rafFocusClock, undefined, entry.fallbackId);
     }
   }
 

@@ -2467,6 +2467,16 @@ pub enum CommandsAction {
 pub enum SettingsAction {
     /// Show the current settings.
     Show,
+    /// Show the accent colors each theme would use. Saves nothing.
+    Accents {
+        /// Background to show: standard or soft. Default: the saved one.
+        #[arg(long)]
+        background: Option<String>,
+        /// Accent to try: brass, teal, green, violet, pink, graphite, or a
+        /// color like "#2a9d8f". Default: the saved one.
+        #[arg(long)]
+        accent: Option<String>,
+    },
     /// Read one settings field.
     Get {
         /// Settings field name, such as `ui.folder_tree`.
@@ -2476,7 +2486,12 @@ pub enum SettingsAction {
     Set {
         /// Field name — one of `ui.theme`, `ui.first_run_seen`,
         /// `ui.pane_split_percent`, `ui.command_dock`, `ui.folder_tree`, `ui.context_menu` (`quickthorn` or `system`),
-        /// `ui.mouse_back_button` (`previous` or `parent`), `keymap.preset`,
+        /// `ui.mouse_back_button` (`previous` or `parent`),
+        /// `ui.background` (`standard` or `soft`; soft is easier on the eyes),
+        /// `ui.accent` (brass, teal, green, violet, pink, graphite, or a color
+        /// like "#2a9d8f"; marks the active pane, current file and focus),
+        /// `ui.system_dark_theme` (`dark` or `night-quickthorn`; what the
+        /// system theme uses when your device is dark), `keymap.preset`,
         /// `tools.editor`, `tools.shell`, `tools.terminal`,
         /// `viewer.default_mode`, `panel.show_hidden`, `panel.sort_key`,
         /// `panel.sort_direction`, `safety.confirm_permanent_delete`,
@@ -10183,7 +10198,7 @@ pub fn run_settings_show(store: Option<PathBuf>) -> Result<String, CliError> {
     Ok(format!(
         "settings: ui.theme={} ui.first_run_seen={} ui.pane_split_percent={} \
          ui.fn_bar_hidden={} ui.command_dock={} ui.folder_tree={} ui.context_menu={} ui.mouse_back_button={} ui.density={} ui.icon_size={} ui.cursor_style={} \
-         ui.selection_style={} ui.selection_opacity={} ui.row_hover={} ui.row_hover_color={} ui.file_icon_set={} ui.toolbar_icon_set={} ui.folder_color={:?} ui.native_app_icons={} ui.icon_pack={:?} ui.pinned_commands={:?} ui.column_widths={} \
+         ui.selection_style={} ui.selection_opacity={} ui.row_hover={} ui.row_hover_color={} ui.background={} ui.accent={} ui.system_dark_theme={} ui.file_icon_set={} ui.toolbar_icon_set={} ui.folder_color={:?} ui.native_app_icons={} ui.icon_pack={:?} ui.pinned_commands={:?} ui.column_widths={} \
          ui.auto_view={} ui.thumbnail_size={} ui.thumbnail_cache_max_mb={} ui.default_column_set={} \
          keymap.preset={} keymap.quick_search={} tools.editor={:?} tools.shell={:?} tools.terminal={:?} \
          tools.open_created_file_in_editor={} tools.editor_line_args={} \
@@ -10213,6 +10228,9 @@ pub fn run_settings_show(store: Option<PathBuf>) -> Result<String, CliError> {
         snapshot.ui.selection_opacity,
         snapshot.ui.row_hover,
         snapshot.ui.row_hover_color.as_str(),
+        snapshot.ui.background.as_str(),
+        snapshot.ui.accent,
+        snapshot.ui.system_dark_theme.as_str(),
         snapshot.ui.file_icon_set.as_str(),
         snapshot.ui.toolbar_icon_set.as_str(),
         snapshot.ui.folder_color,
@@ -10327,7 +10345,7 @@ fn vcs_quick_actions_enabled(ws: &mut Workspace, ctx: &DispatchContext) -> Resul
 /// them — shared by the unknown-field refusal so the two never drift apart.
 const SETTINGS_FIELD_NAMES: &str =
     "ui.theme, ui.first_run_seen, ui.pane_split_percent, ui.fn_bar_hidden, ui.command_dock, ui.folder_tree, ui.context_menu, ui.mouse_back_button, ui.density, \
-     ui.icon_size, ui.cursor_style, ui.selection_style, ui.selection_opacity, ui.row_hover, ui.row_hover_color, ui.file_icon_set, ui.toolbar_icon_set, ui.folder_color, ui.native_app_icons, ui.icon_pack, ui.pinned_commands, ui.column_widths, \
+     ui.icon_size, ui.cursor_style, ui.selection_style, ui.selection_opacity, ui.row_hover, ui.row_hover_color, ui.background, ui.accent, ui.system_dark_theme, ui.file_icon_set, ui.toolbar_icon_set, ui.folder_color, ui.native_app_icons, ui.icon_pack, ui.pinned_commands, ui.column_widths, \
      ui.auto_view, ui.thumbnail_size, ui.thumbnail_cache_max_mb, ui.default_column_set, \
      keymap.preset, keymap.quick_search, tools.editor, tools.shell, tools.terminal, tools.editor_rules, tools.editor_line_args, tools.open_created_file_in_editor, tools.remote_edit_sync_mode, tools.remote_edit_max_bytes, viewer.default_mode, viewer.wrap_f3, viewer.wrap_quick_view, \
      viewer.maximized_f3, \
@@ -10583,6 +10601,9 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
     let mut mouse_back_button = None;
     let mut row_hover = None;
     let mut row_hover_color = None;
+    let mut background = None;
+    let mut accent = None;
+    let mut system_dark_theme = None;
     let mut file_icon_set = None;
     let mut toolbar_icon_set = None;
     let mut folder_color = None;
@@ -10662,6 +10683,9 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
         }
         "ui.row_hover" => row_hover = Some(parse_settings_bool(field, value)?),
         "ui.row_hover_color" => row_hover_color = Some(value.to_owned()),
+        "ui.background" => background = Some(value.to_owned()),
+        "ui.accent" => accent = Some(value.to_owned()),
+        "ui.system_dark_theme" => system_dark_theme = Some(value.to_owned()),
         "ui.auto_view" => auto_view = Some(parse_settings_bool(field, value)?),
         "ui.thumbnail_size" => thumbnail_size = Some(value.to_owned()),
         "ui.thumbnail_cache_max_mb" => {
@@ -10791,6 +10815,9 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
             mouse_back_button,
             row_hover,
             row_hover_color,
+            background,
+            accent,
+            system_dark_theme,
             file_icon_set,
             toolbar_icon_set,
             folder_color,

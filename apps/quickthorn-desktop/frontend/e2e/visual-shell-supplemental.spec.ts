@@ -751,19 +751,6 @@ test.describe("shell redesign supplemental acceptance", () => {
 
     const setTheme = async (testId: string, expected: string | null): Promise<void> => {
       await openAppearance(page);
-      if (testId === "appearance-theme-dark") {
-        // The neutral Dark option lives behind the "More themes" disclosure,
-        // which is only opened when it is actually closed.
-        const expanded = String(
-          await page.evaluate(
-            `String(document.querySelector('[data-testid="appearance-more-themes"]')?.getAttribute('aria-expanded'))`,
-          ),
-        );
-        if (expanded !== "true") await page.getByTestId("appearance-more-themes").click();
-        await expect(page.getByTestId("appearance-more-themes-panel")).toBeVisible({
-          timeout: ASSERT_TIMEOUT_MS,
-        });
-      }
       await page.getByTestId(testId).click();
       await expect(async () => {
         expect(await page.getAttribute("html", "data-theme")).toBe(expected);
@@ -821,7 +808,10 @@ test.describe("shell redesign supplemental acceptance", () => {
     await measure("night-quickthorn (Night)", "theme-night-quickthorn.png");
     await setTheme("appearance-theme-dark", "dark");
     await measure("dark (neutral Dark)", "theme-dark.png");
-    await setTheme("appearance-theme-system", null);
+    await setTheme(
+      "appearance-theme-system",
+      (await page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`)) as string,
+    );
     const systemState = await readShell(page);
     await measure("system (resolved by the OS preference)", "theme-system.png");
 
@@ -833,7 +823,7 @@ test.describe("shell redesign supplemental acceptance", () => {
         prefersLight: systemState.prefersLight,
         resolvedSurfaceBase: systemState.tokens.surfaceBase,
         note:
-          'System removes `data-theme` entirely, so tokens.css\'s `@media (prefers-color-scheme: light)` block drives the theme. What the media query reports here is the host session\'s own preference — this run measured prefers-dark=' +
+          'System sets `data-theme` to Daylight or the chosen dark theme from the device preference. What the media query reports here is the host session\'s own preference — this run measured prefers-dark=' +
           `${systemState.prefersDark}, prefers-light=${systemState.prefersLight}.`,
       },
       contrastRatios:
@@ -1321,8 +1311,11 @@ test.describe("shell redesign supplemental acceptance", () => {
 
     await openAppearance(page);
     await page.getByTestId("appearance-theme-system").click();
+    const deviceTheme = (await page.evaluate(
+      `matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`,
+    )) as string;
     await expect(async () => {
-      expect(await page.getAttribute("html", "data-theme")).toBe(null);
+      expect(await page.getAttribute("html", "data-theme")).toBe(deviceTheme);
     }).toPass({ timeout: ASSERT_TIMEOUT_MS });
     await closeSettings(page);
     await waitForIconsSettled(page);
@@ -1351,7 +1344,7 @@ test.describe("shell redesign supplemental acceptance", () => {
         ? {
             kind: "match",
             reason:
-              "System carries no data-theme in either run; the same build resolves to the light token block under the host's own GTK preference and to the dark one under GTK_THEME=Adwaita:dark, so both directions of the media query are exercised on the real webview",
+              "System sets data-theme from the device preference; the same build resolves to Daylight under the host's own GTK preference and to Dark under GTK_THEME=Adwaita:dark, so both directions of the media query are exercised on the real webview",
           }
         : {
             kind: "limit",
@@ -1366,9 +1359,10 @@ test.describe("shell redesign supplemental acceptance", () => {
         `System theme: only the ${before.prefersDark ? "dark" : "light"} resolution is verified. GTK_THEME=Adwaita:dark did not move WebKitGTK's prefers-color-scheme on this host, so the other direction is unverified rather than faked.`,
       );
     }
-    // Either way `data-theme` must be absent — that is what makes the media
-    // query the driver at all, and it is the part this change owns.
-    expect(underDark.theme, "System must leave data-theme off the root").toBe(null);
+    // Either way `data-theme` must match what the device reports.
+    expect(underDark.theme, "System must follow the device preference").toBe(
+      underDark.prefersDark ? "dark" : "light",
+    );
     await flush();
   });
 

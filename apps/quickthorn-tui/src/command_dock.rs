@@ -940,11 +940,7 @@ impl App {
                     | CmdlineRunState::Stopped
             )
         });
-        let state_style = if failed {
-            theme.failure
-        } else {
-            theme.active_border
-        };
+        let state_style = if failed { theme.failure } else { theme.state };
         let cwd = output.summary.as_ref().map_or_else(String::new, |summary| {
             clip_folder(
                 &native_folder(summary.cwd.as_ref(), true),

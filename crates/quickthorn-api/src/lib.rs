@@ -2695,6 +2695,14 @@ pub enum Query {
     /// handle hangs off the workspace the way the operation engine does, so
     /// with no workspace there is no store to ask.
     Settings,
+    /// Resolve an accent for one background without saving anything. An
+    /// accent that could not be saved is refused the same way. Needs no
+    /// workspace.
+    AccentColors {
+        background: BackgroundChoice,
+        /// A preset name or `#rrggbb`.
+        accent: String,
+    },
     /// Discover installed editors on this host and validate either an explicit
     /// draft command or the currently configured `tools.editor` + extension rules.
     ///
@@ -3381,6 +3389,8 @@ pub enum QueryResult {
     },
     /// Answers [`Query::Settings`].
     Settings(SettingsSnapshot),
+    /// Answers [`Query::AccentColors`].
+    AccentColors(AccentPalettes),
     /// Answers [`Query::EditorDiagnostics`].
     EditorDiagnostics(EditorDiagnosticsSnapshot),
     /// Answers [`Query::Session`].
@@ -8886,6 +8896,19 @@ pub struct UiSettingsSnapshot {
     #[serde(default = "default_command_dock_visibility")]
     pub command_dock: bool,
     pub theme: ThemeChoice,
+    /// Standard or soft background; default `standard`.
+    #[serde(default)]
+    pub background: BackgroundChoice,
+    /// Accent color: a preset name or a lowercase `#rrggbb`; default `brass`.
+    #[serde(default = "default_accent")]
+    pub accent: String,
+    /// The theme `system` uses on a dark device; default `dark`.
+    #[serde(default)]
+    pub system_dark_theme: SystemDarkTheme,
+    /// The stored accent resolved for the stored background, per theme.
+    /// Absent only in snapshots from before accents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accent_colors: Option<AccentPalettes>,
     /// Set once the first-run keymap intro has been dismissed.
     pub first_run_seen: bool,
     /// Left pane's share of the dual-pane layout (25..=75).
@@ -9034,6 +9057,86 @@ impl RowHoverColorChoice {
             Self::Rose => "rose",
         }
     }
+}
+
+/// How bright the theme's background is (`[ui] background`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum BackgroundChoice {
+    /// The theme's own background (default).
+    #[default]
+    Standard,
+    /// Easier on the eyes: darker in light themes, lighter in dark ones.
+    Soft,
+}
+
+impl BackgroundChoice {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Soft => "soft",
+        }
+    }
+}
+
+/// The theme System uses when the device is dark (`[ui] system_dark_theme`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum SystemDarkTheme {
+    #[default]
+    Dark,
+    NightQuickthorn,
+}
+
+impl SystemDarkTheme {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Dark => "dark",
+            Self::NightQuickthorn => "night-quickthorn",
+        }
+    }
+}
+
+/// How core changed a custom accent to keep it readable.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum AccentAdjustment {
+    #[default]
+    None,
+    Lighter,
+    Darker,
+}
+
+/// An accent resolved for one theme and background. Colors are `#rrggbb`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct AccentRoles {
+    /// The accent as text or a fill.
+    pub accent: String,
+    pub accent_hover: String,
+    /// Text on an accent fill.
+    pub accent_ink: String,
+    /// The edge of the active pane and tab.
+    pub accent_edge: String,
+    pub cursor_outline: String,
+    /// The fill of the current row.
+    pub cursor_bg: String,
+    pub adjustment: AccentAdjustment,
+    /// The markers may be hard to tell from the selection color.
+    pub close_to_selection: bool,
+    /// The markers may be read as a warning or an error.
+    pub close_to_warning: bool,
+}
+
+/// One accent resolved for each explicit theme.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct AccentPalettes {
+    pub light: AccentRoles,
+    pub dark: AccentRoles,
+    pub night_quickthorn: AccentRoles,
+}
+
+fn default_accent() -> String {
+    "brass".to_owned()
 }
 
 /// Which menu opens on a plain right-click in the desktop file panes.
@@ -9329,6 +9432,15 @@ pub struct SettingsUpdateExtras {
     /// Tint colour for hovered file rows (`subtle | teal | green | purple | rose`). Core validates the choice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row_hover_color: Option<String>,
+    /// `[ui] background` — `standard | soft`. Core validates the choice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+    /// `[ui] accent` — a preset name or `#rrggbb`. Core validates the value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accent: Option<String>,
+    /// `[ui] system_dark_theme` — `dark | night-quickthorn`. Core validates the choice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system_dark_theme: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_icon_set: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -13386,6 +13498,10 @@ updates: UpdatesSettings::default(),
                     mouse_back_button: MouseBackButton::Previous,
                     command_dock: true,
                     theme: ThemeChoice::NightQuickthorn,
+                    background: Default::default(),
+                    accent: default_accent(),
+                    system_dark_theme: Default::default(),
+                    accent_colors: None,
                     first_run_seen: true,
                     pane_split_percent: 25 + 25,
                     fn_bar_hidden: true,
@@ -14737,6 +14853,10 @@ quick_search: None,
             mouse_back_button: MouseBackButton::Previous,
             command_dock: true,
             theme: ThemeChoice::System,
+            background: Default::default(),
+            accent: default_accent(),
+            system_dark_theme: Default::default(),
+            accent_colors: None,
             first_run_seen: false,
             pane_split_percent: fixture_percent,
             fn_bar_hidden: false,
@@ -14799,6 +14919,10 @@ quick_search: None,
                 mouse_back_button: MouseBackButton::Previous,
                 command_dock: true,
                 theme: ThemeChoice::NightQuickthorn,
+                background: Default::default(),
+                accent: default_accent(),
+                system_dark_theme: Default::default(),
+                accent_colors: None,
                 first_run_seen: true,
                 pane_split_percent: 25 + 25,
                 fn_bar_hidden: true,
@@ -14948,6 +15072,10 @@ quick_search: None,
                 mouse_back_button: MouseBackButton::Previous,
                 command_dock: true,
                 theme: ThemeChoice::Dark,
+                background: Default::default(),
+                accent: default_accent(),
+                system_dark_theme: Default::default(),
+                accent_colors: None,
                 first_run_seen: false,
                 pane_split_percent: 25 + 25,
                 fn_bar_hidden: true,

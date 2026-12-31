@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use clap::Args;
-use quickthorn_api::{ApiError, ApiErrorKind, Command, QueryResult};
-use quickthorn_core::{handle_command, CoreError, SavedSearchStore, Settings};
+use quickthorn_api::{AccentAdjustment, ApiError, ApiErrorKind, Command, Query, QueryResult};
+use quickthorn_core::{handle_command, handle_query, CoreError, SavedSearchStore, Settings};
 use serde_json::{json, Value};
 
 use crate::{
@@ -39,6 +39,9 @@ pub(super) fn run(
                 format!("{field}={}\n", value.as_str().unwrap_or(&value.to_string()))
             }
         }
+        Some(SettingsAction::Accents { background, accent }) => {
+            accents(store, background, accent, &output)?
+        }
         Some(SettingsAction::Set { field, value }) => set(
             &field,
             &value,
@@ -57,6 +60,84 @@ pub(super) fn run(
     };
     print!("{text}");
     Ok(())
+}
+
+/// `settings accents`: the colors core resolves, without saving anything.
+fn accents(
+    store: Option<PathBuf>,
+    background: Option<String>,
+    accent: Option<String>,
+    output: &SettingsOutput,
+) -> Result<String, CliError> {
+    let refuse = |error: CoreError| output.refusal(error.into());
+    let stored = settings_store_from_flag(store)?
+        .load()
+        .map_err(|error| refuse(error.into()))?;
+    let background = match background {
+        Some(raw) => {
+            quickthorn_core::parse_background(&raw).map_err(|error| refuse(error.into()))?
+        }
+        None => stored.ui.background,
+    };
+    let accent = accent.unwrap_or(stored.ui.accent);
+    let registry =
+        quickthorn_core::build_registry().map_err(|error| CliError::Msg(error.to_string()))?;
+    let keymap =
+        quickthorn_core::default_keymap().map_err(|error| CliError::Msg(error.to_string()))?;
+    let query = Query::AccentColors {
+        background,
+        accent: accent.clone(),
+    };
+    let colors = match handle_query(None, &registry, &keymap, query)
+        .map_err(|error| output.refusal(error))?
+    {
+        QueryResult::AccentColors(colors) => colors,
+        other => unreachable!("Query::AccentColors answers with AccentColors, got {other:?}"),
+    };
+    // Accepted above, so this only lowercases a custom color.
+    let accent = quickthorn_core::parse_accent(&accent).map_err(|error| refuse(error.into()))?;
+    if output.json {
+        return Ok(format!(
+            "{}\n",
+            json!({"background": background.as_str(), "accent": accent, "colors": colors})
+        ));
+    }
+    let mut text = format!("accent: {accent}, background: {}\n", background.as_str());
+    for (theme, roles) in [
+        ("light", &colors.light),
+        ("dark", &colors.dark),
+        ("night-quickthorn", &colors.night_quickthorn),
+    ] {
+        text.push_str(&format!("\n{theme}\n"));
+        for (role, color) in [
+            ("accent", &roles.accent),
+            ("accent_hover", &roles.accent_hover),
+            ("accent_ink", &roles.accent_ink),
+            ("accent_edge", &roles.accent_edge),
+            ("cursor_outline", &roles.cursor_outline),
+            ("cursor_bg", &roles.cursor_bg),
+        ] {
+            text.push_str(&format!("  {role:<15} {color}\n"));
+        }
+        let adjusted = match roles.adjustment {
+            AccentAdjustment::None => None,
+            AccentAdjustment::Lighter => Some("made lighter to stay readable"),
+            AccentAdjustment::Darker => Some("made darker to stay readable"),
+        };
+        let notes = [
+            adjusted,
+            roles
+                .close_to_selection
+                .then_some("close to the selection color"),
+            roles
+                .close_to_warning
+                .then_some("close to the warning colors"),
+        ];
+        for note in notes.into_iter().flatten() {
+            text.push_str(&format!("  note: {note}\n"));
+        }
+    }
+    Ok(text)
 }
 
 pub(super) fn set(

@@ -31,14 +31,21 @@ export function focusSettingWhenPresent(
   id: string,
   clock: FocusSettingClock,
   maxAttempts = DEFAULT_FOCUS_SETTING_ATTEMPTS,
+  fallbackId?: string,
 ): void {
   let attempts = 0;
-  const selector = `[data-setting-id="${id}"]`;
+  const find = (settingId: string) => root?.querySelector(`[data-setting-id="${settingId}"]`);
 
   const attempt = () => {
     attempts += 1;
-    const target = root?.querySelector(selector);
-    if (isFocusable(target)) {
+    const target = find(id) ?? (fallbackId ? find(fallbackId) : null);
+    // A disabled control (its group is still loading) cannot take focus yet.
+    const element = target as Partial<Element> | null | undefined;
+    if (isFocusable(target) && !element?.matches?.(":disabled")) {
+      // A closed group would keep the control out of sight.
+      for (let group = element?.closest?.("details"); group; group = group.parentElement?.closest("details")) {
+        group.open = true;
+      }
       target.focus();
       return;
     }

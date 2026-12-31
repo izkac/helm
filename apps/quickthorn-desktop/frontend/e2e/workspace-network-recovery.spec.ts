@@ -841,10 +841,13 @@ test.describe("network recovery — native product loop", () => {
     // Neutral Dark and System, as the semantic-theme matrix asks, at 1280.
     const reachedVariants = await resizeTo(driver.page, 1280, 800);
     screen("N14").darkSystemViewportReached = reachedVariants;
+    const deviceTheme = (await driver.page.evaluate(
+      `matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`,
+    )) as string;
     for (const [label, theme, expected] of [
       ["dark", "dark", "dark"],
-      ["system", "system", null],
-    ] as [string, string, string | null][]) {
+      ["system", "system", deviceTheme],
+    ] as [string, string, string][]) {
       await closeManager(driver);
       await setTheme(driver.page, theme, expected);
       await driver.exists('[data-testid="pane-left-unavailable"]');
