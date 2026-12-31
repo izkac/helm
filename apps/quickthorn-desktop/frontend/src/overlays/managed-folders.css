@@ -217,7 +217,7 @@
 
 .managed-folders__name { min-width: 0; text-align: left; }
 .managed-folders__name span { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-.managed-folders__name svg, .managed-folders__inspector h3 svg { color: var(--accent); }
+.managed-folders__name svg, .managed-folders__inspector h3 svg { color: var(--entry-dir); }
 .managed-folders[data-section="folders"] .managed-folders__row[aria-selected="true"] {
   background: var(--selection-bg);
   color: var(--selection-text);

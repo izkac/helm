@@ -52,6 +52,8 @@ export interface SettingsSearchEntry {
   /** Short descriptive copy shown under the label in results. */
   description: string;
   keywords: readonly string[];
+  /** Where to put focus while this control is not shown. */
+  fallbackId?: string;
 }
 
 /** Finite, compile-time index. Never contains a stored value, a path, a
@@ -63,6 +65,28 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     label: "Theme",
     description: "Colour scheme for the workspace chrome and panes.",
     keywords: ["colors", "look", "daylight", "night"],
+  },
+  {
+    id: "appearance.system-dark-theme",
+    section: "appearance",
+    label: "When your device is dark",
+    description: "The theme System uses on a dark device. Shown while Theme is System.",
+    keywords: ["system", "night", "dark", "device", "brightness", "glare", "contrast", "dim", "eyes", "ui.system_dark_theme"],
+    fallbackId: "appearance.theme",
+  },
+  {
+    id: "appearance.background",
+    section: "appearance",
+    label: "Background",
+    description: "Standard, or Soft: between light and dark.",
+    keywords: ["soft", "brightness", "glare", "contrast", "night", "dim", "eyes", "standard", "ui.background"],
+  },
+  {
+    id: "appearance.accent",
+    section: "appearance",
+    label: "Accent color",
+    description: "Marks the active pane, the current file and keyboard focus.",
+    keywords: ["color", "colour", "highlight", "brand", "focus", "custom", "ui.accent"],
   },
   {
     id: "appearance.density",

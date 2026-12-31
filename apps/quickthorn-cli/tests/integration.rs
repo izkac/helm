@@ -11,6 +11,7 @@ mod queued_recovery;
 mod support;
 
 mod alias_content_paths;
+mod appearance_settings;
 mod archive_formats_encryption_e2e;
 mod bench;
 mod bench_newest_file;

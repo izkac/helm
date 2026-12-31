@@ -827,6 +827,9 @@ executable path/name and is not shell-parsed,
 | Field | Values | Default | Consumer |
 | --- | --- | --- | --- |
 | `ui.theme` | `system` \| `dark` \| `light` \| `night-quickthorn` | `system` | Desktop theme; `light` and `night-quickthorn` are the measured Daylight/Night Quickthorn targets (ADR-0099), shown in Appearance as Daylight / Night Quickthorn |
+| `ui.background` | `standard` \| `soft` | `standard` | Soft is a palette between light and dark for each explicit theme. Desktop and terminal (terminal needs 24-bit color) |
+| `ui.accent` | `brass` \| `teal` \| `green` \| `violet` \| `pink` \| `graphite` \| `#rrggbb` | `brass` | Marks the active pane, current file, keyboard focus and search matches on the desktop, and the active pane, current file and headings in the terminal (a custom color needs 24-bit color there). Core makes a color lighter or darker when needed to keep it readable |
+| `ui.system_dark_theme` | `dark` \| `night-quickthorn` | `dark` | Theme the desktop app uses when `ui.theme` is `system` and the device is dark |
 | `ui.density` | `compact` \| `default` \| `comfortable` | `default` | Desktop row height — 22/27/33px (workspace-pane-redesign denser defaults; the three IDs are unchanged from ADR-0072), independent of icon size |
 | `ui.folder_tree` | `off` \| `shared` \| `per_pane` | `off` | Shows one folder tree for both panes or a tree beside each pane. Quickthorn reads the ancestors needed to reveal the current folder and loads the other branches on demand. |
 | `ui.mouse_back_button` | `previous` \| `parent` | `previous` | Where the back button on the side of the mouse goes in the desktop panes: the folder shown before (`nav.history_back`) or one folder up (`nav.parent`). The forward button always runs `nav.history_forward` |
@@ -883,6 +886,16 @@ quickthorn-cli settings --store /tmp/demo-settings.toml
 #   viewer.wrap_quick_view=false viewer.maximized_f3=false panel.show_hidden=true
 #   panel.sort_key=size panel.sort_direction=asc safety.confirm_permanent_delete=true
 #   find.record_recent_searches=false
+```
+
+`quickthorn-cli settings accents` prints the accent colors Quickthorn would draw in each theme
+(`accent`, `accent_hover`, `accent_ink`, `accent_edge`, `cursor_outline`, `cursor_bg`) and says
+when a color was made lighter or darker, or is close to the selection or warning colors. It saves
+nothing. Without options it answers for the stored choices; `--background` and `--accent` try
+others, and `--json` gives machine-readable output:
+
+```bash
+quickthorn-cli settings --store /tmp/demo-settings.toml accents --background soft --accent '#2a9d8f' --json
 ```
 
 `quickthorn-cli settings set ui.column_widths 70,90,150` writes the three widths; `settings` shows
@@ -1073,8 +1086,8 @@ seconds; the new menu/chord proof does not establish whole-TUI nonblocking behav
 The desktop **Config UI is now shipped too** (slice 7-ii) and projects this same core state rather
 than owning any of it: `Ctrl+,` (keymap spelling `Ctrl+Comma`, bound to `ui.settings_open`) or
 `Ctrl+P` → *Open Settings*
-opens a five-section overlay with sidebar search — **Appearance** (principal Daylight /
-Night Quickthorn / System tiles plus **More themes** for Dark, a live sample, applies live and
+opens a five-section overlay with sidebar search — **Appearance** (Daylight /
+Dark / Night Quickthorn / System tiles, Background, Accent color, a live sample, applies live and
 persists; **Done** closes),
 **Keymap** (the command list with every live chord, filter, chord capture, rebind/unbind/
 reset-one/reset-all/preset, with what a rebind displaced reported inline), **Tools** (`[tools]
@@ -4707,7 +4720,9 @@ file, recorded only when `[find] record_recent_searches = true` in `settings.tom
   wider both panes render; below 80 only the active pane renders; below 24×6 a safe resize message
   replaces the shell. Directory names show one trailing `/`. The size column can still say `<DIR>`.
 - `Alt+F1` and `Alt+F2` open locations for the left and right panes.
-- Four semantic terminal themes: System, Dark, Daylight (`light`), and Night Quickthorn (`night-quickthorn`). Settings is `Ctrl+,` (`ui.settings_open`) where the terminal reports that chord; otherwise open it from Commands. Theme colors supplement
+- Four semantic terminal themes: System, Dark, Daylight (`light`), and Night Quickthorn (`night-quickthorn`). Settings is `Ctrl+,` (`ui.settings_open`) where the terminal reports that chord; otherwise open it from Commands. Appearance also has Background (Standard or Soft),
+  Accent color and System dark theme. Soft and a custom accent need 24-bit color;
+  System keeps the terminal's own colors. Theme colors supplement
   textual state markers; they are never the only state signal. On a truecolor terminal, Night
   Quickthorn's RGB roles derive from the refreshed desktop `tokens.css` values (ADR-0099) by a checked
   mapping, so the terminal identity cannot drift from the desktop one; other terminals fall back

@@ -497,11 +497,6 @@ test.describe("settings redesign visual comparison", () => {
       expect(await page.getAttribute("html", "data-theme")).toBe("light");
     }).toPass({ timeout: ASSERT_TIMEOUT_MS });
     await waitForThemeSettled(page);
-    await page.getByTestId("appearance-more-themes").click();
-    await expect(page.getByTestId("appearance-more-themes")).toHaveAttribute("aria-expanded", "true");
-    await page.screenshot({ path: join(EVIDENCE, "daylight/appearance-more-themes.png"), type: "png" });
-    await page.getByTestId("appearance-more-themes").click();
-
     await page.getByTestId("settings-section-tab-keymap").click();
     await expect(page.getByTestId("settings-section-keymap")).toBeVisible();
     await page.screenshot({ path: join(EVIDENCE, "daylight/keymap.png"), type: "png" });

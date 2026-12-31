@@ -455,6 +455,85 @@ expression: rendered
     }
   },
   "definitions": {
+    "AccentAdjustment": {
+      "description": "How core changed a custom accent to keep it readable.",
+      "type": "string",
+      "enum": [
+        "none",
+        "lighter",
+        "darker"
+      ]
+    },
+    "AccentPalettes": {
+      "description": "One accent resolved for each explicit theme.",
+      "type": "object",
+      "required": [
+        "dark",
+        "light",
+        "night_quickthorn"
+      ],
+      "properties": {
+        "dark": {
+          "$ref": "#/definitions/AccentRoles"
+        },
+        "light": {
+          "$ref": "#/definitions/AccentRoles"
+        },
+        "night_quickthorn": {
+          "$ref": "#/definitions/AccentRoles"
+        }
+      }
+    },
+    "AccentRoles": {
+      "description": "An accent resolved for one theme and background. Colors are `#rrggbb`.",
+      "type": "object",
+      "required": [
+        "accent",
+        "accent_edge",
+        "accent_hover",
+        "accent_ink",
+        "adjustment",
+        "close_to_selection",
+        "close_to_warning",
+        "cursor_bg",
+        "cursor_outline"
+      ],
+      "properties": {
+        "accent": {
+          "description": "The accent as text or a fill.",
+          "type": "string"
+        },
+        "accent_edge": {
+          "description": "The edge of the active pane and tab.",
+          "type": "string"
+        },
+        "accent_hover": {
+          "type": "string"
+        },
+        "accent_ink": {
+          "description": "Text on an accent fill.",
+          "type": "string"
+        },
+        "adjustment": {
+          "$ref": "#/definitions/AccentAdjustment"
+        },
+        "close_to_selection": {
+          "description": "The markers may be hard to tell from the selection color.",
+          "type": "boolean"
+        },
+        "close_to_warning": {
+          "description": "The markers may be read as a warning or an error.",
+          "type": "boolean"
+        },
+        "cursor_bg": {
+          "description": "The fill of the current row.",
+          "type": "string"
+        },
+        "cursor_outline": {
+          "type": "string"
+        }
+      }
+    },
     "AffectedJobWindow": {
       "description": "One bounded page of jobs a Stop retrying command affected — the `Engine::jobs_waiting_on` disclosure, windowed with the same default-64/max-128 discipline as [`ConnectionAttemptWindow`] rather than crossing the wire as an unbounded `Vec`.",
       "type": "object",
@@ -3335,6 +3414,25 @@ expression: rendered
           "type": "string"
         }
       }
+    },
+    "BackgroundChoice": {
+      "description": "How bright the theme's background is (`[ui] background`).",
+      "oneOf": [
+        {
+          "description": "The theme's own background (default).",
+          "type": "string",
+          "enum": [
+            "standard"
+          ]
+        },
+        {
+          "description": "Easier on the eyes: darker in light themes, lighter in dark ones.",
+          "type": "string",
+          "enum": [
+            "soft"
+          ]
+        }
+      ]
     },
     "BindingHostWarning": {
       "type": "object",
@@ -6662,10 +6760,24 @@ expression: rendered
               "description": "Boxed fields of `UpdateSettings`, flattened into the command on the wire.",
               "type": "object",
               "properties": {
+                "accent": {
+                  "description": "`[ui] accent` — a preset name or `#rrggbb`. Core validates the value.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "auto_view": {
                   "description": "Use automatic folder layouts.",
                   "type": [
                     "boolean",
+                    "null"
+                  ]
+                },
+                "background": {
+                  "description": "`[ui] background` — `standard | soft`. Core validates the choice.",
+                  "type": [
+                    "string",
                     "null"
                   ]
                 },
@@ -7092,6 +7204,13 @@ expression: rendered
                   "items": {
                     "type": "string"
                   }
+                },
+                "system_dark_theme": {
+                  "description": "`[ui] system_dark_theme` — `dark | night-quickthorn`. Core validates the choice.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "terminal": {
                   "description": "External terminal executable path or name. An empty value restores automatic resolution.",
@@ -31423,6 +31542,32 @@ expression: rendered
           ]
         },
         {
+          "description": "Resolve an accent for one background without saving anything. An accent that could not be saved is refused the same way. Needs no workspace.",
+          "type": "object",
+          "required": [
+            "AccentColors"
+          ],
+          "properties": {
+            "AccentColors": {
+              "type": "object",
+              "required": [
+                "accent",
+                "background"
+              ],
+              "properties": {
+                "accent": {
+                  "description": "A preset name or `#rrggbb`.",
+                  "type": "string"
+                },
+                "background": {
+                  "$ref": "#/definitions/BackgroundChoice"
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
           "description": "Discover installed editors on this host and validate either an explicit draft command or the currently configured `tools.editor` + extension rules.\n\nBounded, read-only stat/`PATH` check; never spawns a process.",
           "type": "object",
           "required": [
@@ -33965,6 +34110,19 @@ expression: rendered
           "properties": {
             "Settings": {
               "$ref": "#/definitions/SettingsSnapshot"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "description": "Answers [`Query::AccentColors`].",
+          "type": "object",
+          "required": [
+            "AccentColors"
+          ],
+          "properties": {
+            "AccentColors": {
+              "$ref": "#/definitions/AccentPalettes"
             }
           },
           "additionalProperties": false
@@ -38433,6 +38591,14 @@ expression: rendered
         }
       }
     },
+    "SystemDarkTheme": {
+      "description": "The theme System uses when the device is dark (`[ui] system_dark_theme`).",
+      "type": "string",
+      "enum": [
+        "dark",
+        "night-quickthorn"
+      ]
+    },
     "TabHistory": {
       "description": "Bounded back/forward directory history for the active tab of the active pane — answers [`Query::TabHistory`].\n\nBoth stacks are oldest-first: `back.last()` / `forward.last()` are what `nav.history_back` / `nav.history_forward` would open next. Paths only — never directory listings (ADR-0002).",
       "type": "object",
@@ -40099,10 +40265,35 @@ expression: rendered
         "theme"
       ],
       "properties": {
+        "accent": {
+          "description": "Accent color: a preset name or a lowercase `#rrggbb`; default `brass`.",
+          "default": "brass",
+          "type": "string"
+        },
+        "accent_colors": {
+          "description": "The stored accent resolved for the stored background, per theme. Absent only in snapshots from before accents.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AccentPalettes"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "auto_view": {
           "description": "Choose folder layouts by name on navigation. Off by default.",
           "default": false,
           "type": "boolean"
+        },
+        "background": {
+          "description": "Standard or soft background; default `standard`.",
+          "default": "standard",
+          "allOf": [
+            {
+              "$ref": "#/definitions/BackgroundChoice"
+            }
+          ]
         },
         "column_widths": {
           "description": "Listing column widths the user dragged; absent until the first resize (frontend defaults apply). Additive and defaulted like the fields above.",
@@ -40261,6 +40452,15 @@ expression: rendered
           "allOf": [
             {
               "$ref": "#/definitions/SelectionStyleChoice"
+            }
+          ]
+        },
+        "system_dark_theme": {
+          "description": "The theme `system` uses on a dark device; default `dark`.",
+          "default": "dark",
+          "allOf": [
+            {
+              "$ref": "#/definitions/SystemDarkTheme"
             }
           ]
         },

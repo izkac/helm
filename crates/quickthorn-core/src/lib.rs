@@ -1,5 +1,6 @@
 //! Quickthorn core (session, listing engine, commands).
 
+mod accent;
 mod alias_paths;
 mod atomic_file;
 mod availability;
@@ -161,6 +162,7 @@ pub use workspace::{PreparedTransferValidation, TransferValidationOutcome};
 // F77 diagnosis (group 1): dev/test-only size accessors — no cost, no
 // symbol, in a default production build (see `ListingTable::diag_sizes`'s
 // doc comment).
+pub use accent::resolve_accent_colors;
 #[cfg(feature = "soak-diag")]
 pub use listing::ListingTableDiagSizes;
 pub use listing_deadline::{EnumerationPhase, ListingBudgets, ListingDeadlinePolicy};
@@ -190,14 +192,15 @@ pub use session_store::{
     TabSession, DEFAULT_TAB_PATH, SCHEMA_VERSION as SESSION_SCHEMA_VERSION,
 };
 pub use settings::{
-    default_path as settings_default_path, parse_column_set, parse_context_menu_mode,
-    parse_folder_tree_layout, parse_mouse_back_button, parse_row_hover_color, parse_thumbnail_size,
+    default_path as settings_default_path, parse_accent, parse_background, parse_column_set,
+    parse_context_menu_mode, parse_folder_tree_layout, parse_mouse_back_button,
+    parse_row_hover_color, parse_system_dark_theme, parse_thumbnail_size,
     resolve_folder_suggestions, validate_thumbnail_cache_mb, validate_transfer_speed_limit,
     CursorStyleChoice, EditorRule, FavoritesSettings, FindSettings, HistorySettings, KeymapPreset,
     KeymapSettings, NavigationSettings, OpsSettings, PanelSettings, RemoteEditSyncMode,
     SafetySettings, SelectionStyleChoice, Settings, SettingsError, SettingsStore, ThemeChoice,
     ToolsSettings, TransferSettings, UiSettings, UseSystemIndex, ViewerDefaultMode, ViewerSettings,
-    DEFAULT_REMOTE_EDIT_MAX_BYTES, SCHEMA_VERSION, SELECTION_OPACITY_DEFAULT,
+    ACCENT_PRESETS, DEFAULT_REMOTE_EDIT_MAX_BYTES, SCHEMA_VERSION, SELECTION_OPACITY_DEFAULT,
     SELECTION_OPACITY_MAX, SELECTION_OPACITY_MIN, UNDO_BACKUP_MAX_MB_LIMIT, UNDO_MAX_STEPS_LIMIT,
 };
 pub use viewer::{

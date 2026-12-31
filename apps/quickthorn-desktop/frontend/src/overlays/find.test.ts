@@ -1248,9 +1248,9 @@ describe("FilePanel find-results badge source shape", () => {
     expect(panel).toContain("data-testid={`pane-${props.side}-breadcrumbs`}");
   });
 
-  it("styles the chip from tokens with the accent fill, no literals", () => {
-    expect(styles).toMatch(/\.panel__find-badge-label\s*\{[^}]*background:\s*var\(--accent\)/s);
-    expect(styles).toMatch(/\.panel__find-badge-label\s*\{[^}]*color:\s*var\(--accent-ink\)/s);
+  it("styles the chip from tokens with the action fill, no literals", () => {
+    expect(styles).toMatch(/\.panel__find-badge-label\s*\{[^}]*background:\s*var\(--action\)/s);
+    expect(styles).toMatch(/\.panel__find-badge-label\s*\{[^}]*color:\s*var\(--action-ink\)/s);
     // The truncating footer pieces and the match highlight exist too.
     expect(styles).toContain(".find-overlay__footer-dir");
     expect(styles).toContain(".find-overlay__hit-match");

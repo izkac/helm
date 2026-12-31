@@ -1,6 +1,6 @@
 # 0049. Theme is a `data-theme` attribute applied before first render
 
-- **Status**: Accepted
+- **Status**: Accepted; how System follows the device amended by [ADR-0227](0227-core-resolves-accent-colors-and-soft-is-a-second-axis.md)
 - **Date**: 2026-08-02
 - **Area**: helm-desktop frontend
 - **Related**: openspec/changes/archive/2026-08-02-phase-7-ux-polish/, ADR-0047

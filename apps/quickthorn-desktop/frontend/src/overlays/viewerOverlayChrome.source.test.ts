@@ -189,8 +189,8 @@ describe("ViewerOverlay chrome: CSS class wiring (pinned)", () => {
   it("reuses gated token pairs for the segmented control's selected state (no new pair)", () => {
     const stylesheet = css();
     const activeBlock = stylesheet.slice(stylesheet.indexOf(".viewer-overlay__segment--active"));
-    expect(activeBlock.slice(0, 200)).toContain("background: var(--accent)");
-    expect(activeBlock.slice(0, 200)).toContain("color: var(--accent-ink)");
+    expect(activeBlock.slice(0, 200)).toContain("background: var(--action)");
+    expect(activeBlock.slice(0, 200)).toContain("color: var(--action-ink)");
   });
 
   it("the viewer-overlay__body loses the 60vh cap in favor of flex: 1; min-height: 0", () => {

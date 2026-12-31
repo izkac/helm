@@ -192,12 +192,10 @@ test.describe("Config UI keyboard-only path", () => {
     });
 
     await test.step("4: picking a different theme from the (focused) list changes <html data-theme>", async () => {
-      // THEME_OPTIONS order is [system, dark, light, night-quickthorn] (theme.ts
-      // EXPLICIT_THEMES insertion order). The fixture pins `dark`, so
-      // ArrowDown moves the highlight to `light` — a theme with its own
-      // concrete `data-theme` value, avoiding the "system" case
-      // (deliberately no attribute at all, ADR-0049) which would make a
-      // "did it really change" assertion ambiguous.
+      // Arrows follow the tiles: [light, dark, night-quickthorn, system]
+      // (THEME_TILE_OPTIONS). The fixture pins `dark`, so ArrowDown moves the
+      // highlight to `night-quickthorn` — an explicit theme, avoiding the
+      // "system" case, whose `data-theme` follows the device.
       const activeThemeRow = page.locator(
         ".shell-overlay__row--active[data-testid^='appearance-theme-']",
       );
@@ -260,7 +258,7 @@ test.describe("Config UI keyboard-only path", () => {
         ).not.toBe(themeBefore);
         expect(
           themeAfter,
-          "data-theme should be a concrete value, not system's null",
+          "data-theme should be set",
         ).not.toBeNull();
       }).toPass({ timeout: 15_000 });
     });

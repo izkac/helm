@@ -242,7 +242,7 @@ use crate::search::{
 };
 use crate::settings::SettingsScreen;
 use crate::state::ShellState;
-use crate::theme::TuiTheme;
+use crate::theme::{ThemeLook, TuiTheme};
 use crate::viewer::{
     parse_goto_offset, project_view, style_text_matches, GotoOffsetError, ProjectionState,
     ViewerInput, ViewerInputKind, ViewerOffsets,
@@ -682,7 +682,10 @@ pub struct App {
     left_scroll: PaneScroll,
     right_scroll: PaneScroll,
     live_frame_now: Option<i64>,
-    cached_live_theme: std::cell::Cell<Option<(i64, ThemeChoice)>>,
+    cached_live_theme: std::cell::Cell<Option<(i64, ThemeLook)>>,
+    /// (24-bit color, colorless), so render tests do not read the environment.
+    #[cfg(test)]
+    theme_capabilities: Option<(bool, bool)>,
     /// Travel hint for the next reveal: cursor commands declare how the
     /// cursor moved (directional steps get context-row margins; page keys
     /// and absolute jumps keep bare visibility so a kept screen line is
@@ -942,6 +945,8 @@ impl App {
             right_scroll: PaneScroll::default(),
             live_frame_now: None,
             cached_live_theme: std::cell::Cell::new(None),
+            #[cfg(test)]
+            theme_capabilities: None,
             active_side: std::cell::Cell::new(PaneSide::Left),
             pending_travel: std::cell::Cell::new(None),
             page_rows: std::cell::Cell::new(1),
@@ -3056,6 +3061,7 @@ impl App {
         let mut screen = SettingsScreen::from_loaded(loaded, path, keymap_note);
         screen.set_index_availability(probe.as_ref().map(index_availability_label));
         screen.set_vcs_quick_actions(self.vcs_quick_actions_setting);
+        screen.set_terminal_capabilities(self.terminal_capabilities());
         screen.install_managed(
             self.query_managed_settings()
                 .map_err(|error| format_actionable_api_error(&error)),
@@ -8825,7 +8831,7 @@ impl App {
             self.displayed_activity.clear();
         }
         let (theme, settings_error) = match self.query_theme() {
-            Ok(choice) => (TuiTheme::from_choice(choice), None),
+            Ok(look) => (self.theme_for(look), None),
             Err(err) => {
                 let reason = self
                     .shell
@@ -14215,28 +14221,47 @@ impl App {
         }
     }
 
-    fn query_theme(&self) -> Result<ThemeChoice, ApiError> {
+    /// (24-bit color, colorless).
+    fn terminal_capabilities(&self) -> (bool, bool) {
+        #[cfg(test)]
+        if let Some(capabilities) = self.theme_capabilities {
+            return capabilities;
+        }
+        crate::theme::terminal_capabilities()
+    }
+
+    fn theme_for(&self, look: ThemeLook) -> TuiTheme {
+        let (truecolor, monochrome) = self.terminal_capabilities();
+        TuiTheme::from_look_capabilities(look, truecolor, monochrome)
+    }
+
+    fn query_theme(&self) -> Result<ThemeLook, ApiError> {
         if let Some(now) = self.live_frame_now {
-            if let Some((fetched_at, choice)) = self.cached_live_theme.get() {
+            if let Some((fetched_at, look)) = self.cached_live_theme.get() {
                 if now.saturating_sub(fetched_at) < 2 {
-                    return Ok(choice);
+                    return Ok(look);
                 }
             }
         }
-        let choice = self.shell.with_workspace(|ws, reg, km| {
+        let look = self.shell.with_workspace(|ws, reg, km| {
             match handle_query(Some(ws), reg, km, Query::Settings)? {
                 QueryResult::Settings(settings) => {
                     self.filename_search_mode.set(settings.keymap.quick_search);
                     self.dock_visible.set(settings.ui.command_dock);
-                    Ok(settings.ui.theme)
+                    Ok(ThemeLook::resolved(
+                        settings.ui.theme,
+                        settings.ui.background,
+                        &settings.ui.accent,
+                        settings.ui.accent_colors.as_ref(),
+                    ))
                 }
                 other => Err(api_internal(format!("expected Settings, got {other:?}"))),
             }
         })?;
         if let Some(now) = self.live_frame_now {
-            self.cached_live_theme.set(Some((now, choice)));
+            self.cached_live_theme.set(Some((now, look)));
         }
-        Ok(choice)
+        Ok(look)
     }
 
     fn query_view(&self, offset: u64) -> Result<ViewResult, ApiError> {
@@ -15828,7 +15853,7 @@ fn usage_size_style(entry: Option<&quickthorn_api::UsageEntry>, theme: &TuiTheme
     match entry {
         Some(e) => match e.state {
             quickthorn_api::UsageState::Done if e.bytes > 0 => theme.primary,
-            quickthorn_api::UsageState::Scanning => theme.active_border,
+            quickthorn_api::UsageState::Scanning => theme.state,
             quickthorn_api::UsageState::Incomplete | quickthorn_api::UsageState::Stale => {
                 theme.warning
             }
@@ -20221,6 +20246,103 @@ id = "c{id:016x}"
         assert_eq!(
             app.query_find(0, 1).unwrap_err().kind,
             quickthorn_api::ApiErrorKind::NoFindSession
+        );
+    }
+
+    #[test]
+    fn appearance_look_from_settings_colors_the_active_border_and_cursor_marker() {
+        let fixture = fixture();
+        let mut app = crate::test_support::open_isolated_app_with_settings(
+            fixture.path(),
+            "version = 1\n[ui]\ntheme = \"night-quickthorn\"\nbackground = \"soft\"\n\
+             accent = \"teal\"\n",
+        );
+        app.theme_capabilities = Some((true, false));
+        let colors =
+            quickthorn_core::resolve_accent_colors("teal", quickthorn_api::BackgroundChoice::Soft)
+                .expect("teal");
+        let hex = colors.night_quickthorn.accent;
+        let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex");
+        let teal = ratatui::style::Color::Rgb(channel(1), channel(3), channel(5));
+        let buffer = render_buffer(&mut app, 120, 36);
+        let accented = buffer
+            .content()
+            .iter()
+            .filter(|cell| cell.fg == teal)
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(accented.contains('>'), "cursor marker: {accented:?}");
+        assert!(
+            accented.contains("[L active]"),
+            "active pane heading: {accented:?}"
+        );
+    }
+
+    /// A red accent must not make "Scanning" or "Exited 0" look like a failure.
+    #[test]
+    fn appearance_look_accent_never_colors_a_state() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+        let fixture = fixture();
+        let mut app = crate::test_support::open_isolated_app_with_settings(
+            fixture.path(),
+            "version = 1\n[ui]\ntheme = \"dark\"\naccent = \"#ff3030\"\n",
+        );
+        app.theme_capabilities = Some((true, false));
+        let look = app.query_theme().unwrap();
+        let theme = app.theme_for(look);
+        let brass = app.theme_for(ThemeChoice::Dark.into());
+        assert_ne!(theme.active_border, brass.active_border);
+
+        let scanning = quickthorn_api::UsageEntry {
+            state: quickthorn_api::UsageState::Scanning,
+            bytes: 0,
+            share_bps: None,
+            approximate: false,
+        };
+        assert_eq!(
+            usage_size_style(Some(&scanning), &theme),
+            brass.active_border
+        );
+
+        let runner = std::sync::Arc::new(quickthorn_platform::shell::FakeShellRunner::new([
+            quickthorn_platform::shell::FakeShellRun::Output {
+                chunks: Vec::new(),
+                exit_code: 0,
+            },
+        ]));
+        app.shell()
+            .with_workspace_mut(|ws, _| ws.set_shell_runner(runner));
+        let events = app.shell().subscribe();
+        app.handle_key(KeyEvent::new(KeyCode::Char('o'), KeyModifiers::CONTROL));
+        app.handle_key(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE));
+        app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let buffer = loop {
+            app.handle_events(
+                events
+                    .drain()
+                    .into_iter()
+                    .filter_map(quickthorn_core::to_api_event),
+            );
+            let buffer = render_buffer(&mut app, 100, 24);
+            if buffer_text(&buffer).contains("Exited 0") {
+                break buffer;
+            }
+            assert!(std::time::Instant::now() < deadline, "the run never ended");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
+        let header = (0..24)
+            .find(|y| {
+                (0..100)
+                    .map(|x| buffer[(x, *y)].symbol())
+                    .collect::<String>()
+                    .starts_with("Command Output")
+            })
+            .expect("output heading");
+        assert_eq!(
+            Some(buffer[(0, header)].fg),
+            brass.active_border.fg,
+            "a finished command keeps its own color"
         );
     }
 
@@ -26026,7 +26148,7 @@ record_recent_folders = false
         );
         assert!(previous.search.as_ref().unwrap().wrapped);
         let buffer = render_buffer(&mut app, 80, 10);
-        let theme = TuiTheme::from_choice(app.query_theme().unwrap());
+        let theme = app.theme_for(app.query_theme().unwrap());
         let quickthorn_api::ViewPayload::Text(window) = &previous.payload else {
             panic!("actual text payload");
         };

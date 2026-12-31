@@ -44,7 +44,7 @@ These corrections preserve product truth from the written proposal; each must be
 1. Generated file counts, timestamps, sizes and progress arithmetic use deterministic, internally consistent fixture values. Name displays full filenames and Ext remains separate as pictured.
 2. Capacity appears once per pane, in the footer. Remove duplicate header capacity and duplicate free-space text; retain real pending/unavailable states.
 3. Appearance helper copy states “Changes apply immediately; use this sample to compare readability.” Persistence feedback must be truthful.
-4. Keep the reference's three principal theme tiles; expose the omitted neutral Dark choice in a labeled additional-themes disclosure. Do not delete saved theme support.
+4. Keep the reference's three principal theme tiles; expose the omitted neutral Dark choice in a labeled additional-themes disclosure. Do not delete saved theme support. **Superseded** by “Appearance choices correction” below: all four themes are tiles.
 5. Keep global Undo in the activity row and refresh access in pane chrome/menu. Integrate them with the same sizing and icon language; these are required omitted controls, not new decoration.
 6. Show live shortcut bindings and truthful labels. A bound bare function key wins the cap (UX-20, 2026-11-21: the pictured `Delete Delete` cell reads `F8 Delete`, as in Total Commander); retain F8, Delete and all registry commands. No painted keys that disagree with core.
 7. Native window decorations and their OS controls remain native. Compare the app-owned client area; omit the external concept caption. Never ship an image as the UI or fake OS titlebar buttons to mimic the artwork.
@@ -294,6 +294,21 @@ enumerated corrections; the shipped values and ratios are recorded in
 `reference-manifest.json` `approvedContrastCorrection.finalColors` and in
 `evidence/workspace-visual-foundation/comparison.md`. No other reference colour
 is altered.
+
+## Appearance choices correction — December 31, 2026
+
+Approved in the `appearance-customization` change
+(`openspec/changes/archive/2026-12-31-appearance-customization/design.md`, ADR-0227):
+
+- Appearance shows four theme tiles in one group: Daylight, Dark, Night
+  Quickthorn and System. The “More themes” disclosure is gone.
+- Each theme also has a Soft palette, chosen by Background, and a choice of
+  accent colors. The Standard palettes with the Brass accent keep their approved
+  values and remain what the reference images are compared against.
+- One Standard value changes: Dark has a stronger inactive pane cursor outline
+  (3:1 or better), and its contrast exemption is removed.
+- Row, icon and folder tree settings sit in a closed group, Rows, icons and
+  more.
 
 ## Network proposal scope — September 8, 2026
 

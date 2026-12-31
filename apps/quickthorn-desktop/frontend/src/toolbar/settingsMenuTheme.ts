@@ -3,11 +3,12 @@
  *
  * Appearance's ThemeListController applies on every arrow. This picker must
  * not: arrows move a pending highlight; Enter/Space/click writes through the
- * same `loadTheme` / `selectTheme` path Appearance uses. Writes are
+ * same `selectTheme` path Appearance uses. Writes are
  * serialized. A dismissed panel does not cancel an in-flight write.
  */
-import type { ThemeChoice } from "../generated/api";
-import { loadTheme, selectTheme, THEME_OPTIONS } from "../overlays/appearance";
+import type { SystemDarkTheme, ThemeChoice, UiSettingsSnapshot } from "../generated/api";
+import { selectTheme, THEME_OPTIONS } from "../overlays/appearance";
+import { loadSettingsSnapshot } from "../overlays/setting-controls";
 
 /** Pictured order: Daylight, Night Quickthorn, System, Dark. */
 const MENU_THEME_ORDER = ["light", "night-quickthorn", "system", "dark"] as const;
@@ -75,6 +76,8 @@ export interface SettingsMenuThemeSnapshot {
   current: ThemeChoice | null;
   highlight: ThemeChoice | null;
   pending: ThemeChoice | null;
+  /** The theme System uses on a dark device, for its color sample. */
+  systemDarkTheme: SystemDarkTheme;
   readError: string | null;
   saveError: string | null;
   status: string | null;
@@ -87,7 +90,7 @@ export interface SettingsMenuThemeCallbacks {
 }
 
 export interface SettingsMenuThemeIo {
-  load?: () => Promise<ThemeChoice>;
+  load?: () => Promise<ThemeChoice | Pick<UiSettingsSnapshot, "theme" | "system_dark_theme">>;
   write?: (theme: ThemeChoice) => Promise<ThemeChoice>;
 }
 
@@ -98,6 +101,7 @@ function emptySnapshot(): SettingsMenuThemeSnapshot {
     current: null,
     highlight: null,
     pending: null,
+    systemDarkTheme: "dark",
     readError: null,
     saveError: null,
     status: LOADING_THEME_COPY,
@@ -125,7 +129,7 @@ export function menuThemeIdsMatchAppearance(): boolean {
 }
 
 export class SettingsMenuThemeController {
-  readonly #load: () => Promise<ThemeChoice>;
+  readonly #load: NonNullable<SettingsMenuThemeIo["load"]>;
   readonly #write: (theme: ThemeChoice) => Promise<ThemeChoice>;
   readonly #onChange: (snapshot: SettingsMenuThemeSnapshot) => void;
   readonly #onLateError?: (message: string) => void;
@@ -137,7 +141,7 @@ export class SettingsMenuThemeController {
   #snapshot: SettingsMenuThemeSnapshot = emptySnapshot();
 
   constructor(callbacks: SettingsMenuThemeCallbacks, io: SettingsMenuThemeIo = {}) {
-    this.#load = io.load ?? loadTheme;
+    this.#load = io.load ?? (async () => (await loadSettingsSnapshot()).ui);
     this.#write = io.write ?? selectTheme;
     this.#onChange = callbacks.onChange;
     this.#onLateError = callbacks.onLateError;
@@ -205,9 +209,12 @@ export class SettingsMenuThemeController {
     };
     this.#emit();
     try {
-      const current = await this.#load();
+      const loaded = await this.#load();
       if (generation !== this.#readGeneration || this.#writing) return;
+      const ui = typeof loaded === "string" ? { theme: loaded } : loaded;
+      const current = ui.theme;
       this.#snapshot = {
+        systemDarkTheme: ui.system_dark_theme ?? "dark",
         read: "ready",
         write: "idle",
         current,
@@ -221,6 +228,7 @@ export class SettingsMenuThemeController {
     } catch {
       if (generation !== this.#readGeneration || this.#writing) return;
       this.#snapshot = {
+        systemDarkTheme: "dark",
         read: "read-error",
         write: "idle",
         current: null,
@@ -253,6 +261,7 @@ export class SettingsMenuThemeController {
       if (generation !== this.#writeGeneration) return;
       this.#writing = false;
       this.#snapshot = {
+        systemDarkTheme: this.#snapshot.systemDarkTheme,
         read: "ready",
         write: "idle",
         current: persisted,

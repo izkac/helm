@@ -345,7 +345,11 @@ test.describe("Keyboard Help visual capture", () => {
     await captureDialog(page, "help-dialog", "dark.png");
     await closeHelp(page);
 
-    await setTheme(page, "system", null);
+    await setTheme(
+      page,
+      "system",
+      (await page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`)) as string,
+    );
     await openHelp(page);
     notes.system = { capture: "system.png", stored: "system" };
     await captureDialog(page, "help-dialog", "system.png");

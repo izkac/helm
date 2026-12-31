@@ -1,0 +1,21 @@
+{
+  "change": "appearance-customization",
+  "notApplicable": null,
+  "steps": [
+    {
+      "name": "CLI: save, reopen, resolve, preview without a write, refuse a bad value",
+      "cmd": "scripts/ci/test-module.sh quickthorn-cli appearance_settings",
+      "timeoutMs": 1800000
+    },
+    {
+      "name": "Terminal: Soft and accent colors in a real terminal, still there after a restart",
+      "cmd": "cargo build -p quickthorn-tui --jobs 2 && python3 apps/quickthorn-tui/tests/appearance-pty.py target/debug/quickthorn-tui",
+      "timeoutMs": 1800000
+    },
+    {
+      "name": "Desktop: painted colors, restart and a change made through the CLI",
+      "cmd": "cargo build -p quickthorn-cli --jobs 2 && (cd apps/quickthorn-desktop/frontend && npm run build) && cargo build -p quickthorn-desktop --features e2e-testing --jobs 2 && QUICKTHORN_CLI_BIN=\"$PWD/target/debug/quickthorn-cli\" QUICKTHORN_DESKTOP_BIN=\"$PWD/target/debug/quickthorn-desktop\" bash apps/quickthorn-desktop/frontend/e2e/run-isolated-native.sh e2e/appearance-customization-native.spec.ts",
+      "timeoutMs": 1800000
+    }
+  ]
+}

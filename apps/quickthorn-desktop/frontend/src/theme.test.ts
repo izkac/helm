@@ -153,18 +153,20 @@ describe("mapping persisted selection style and opacity", () => {
   });
 });
 
-describe("judging whether QUICKTHORN_UI_AUTORUN=theme-cycle actually flipped the theme", () => {
-  it("succeeds when the resolved attribute differs after execute(\"ui.theme_cycle\")", () => {
-    expect(themeCycleAutorunSucceeded(null, "dark")).toBe(true);
-    expect(themeCycleAutorunSucceeded("dark", "light")).toBe(true);
-    expect(themeCycleAutorunSucceeded("night-quickthorn", null)).toBe(true);
+describe("judging whether QUICKTHORN_UI_AUTORUN=theme-cycle actually changed the theme", () => {
+  const seen = (stored: string, attr: string | null) => ({ stored, attr });
+
+  it("succeeds when the stored theme changed and the document shows it", () => {
+    expect(themeCycleAutorunSucceeded(seen("dark", "dark"), seen("light", "light"), "light")).toBe(true);
+    // System on a dark device and Dark render alike; the stored theme differs.
+    expect(themeCycleAutorunSucceeded(seen("system", "dark"), seen("dark", "dark"), "dark")).toBe(true);
   });
 
-  it("fails when the attribute is unchanged — the guard a no-op dispatch must trip", () => {
-    // The exact case a stub handler (or a dispatch that silently failed to
-    // persist, or a re-apply that never ran) would produce: `before` and
-    // `after` read the same value because nothing really happened.
-    expect(themeCycleAutorunSucceeded("dark", "dark")).toBe(false);
-    expect(themeCycleAutorunSucceeded(null, null)).toBe(false);
+  it("fails when nothing was stored — the guard a no-op dispatch must trip", () => {
+    expect(themeCycleAutorunSucceeded(seen("dark", "dark"), seen("dark", "dark"), "dark")).toBe(false);
+  });
+
+  it("fails when the document still shows the old theme", () => {
+    expect(themeCycleAutorunSucceeded(seen("dark", "dark"), seen("light", "dark"), "light")).toBe(false);
   });
 });

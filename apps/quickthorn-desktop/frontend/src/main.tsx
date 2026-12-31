@@ -389,7 +389,9 @@ import {
   applyRowHoverColor,
   applySelectionOpacity,
   applySelectionStyle,
-  applyTheme,
+  applyAppearance,
+  expectedThemeAttribute,
+  isDarkThemeActive,
 } from "./theme";
 import {
   activePanePath,
@@ -520,12 +522,12 @@ function viewPayloadKind(view: ViewResult): "text" | "hex" | "image" | null {
 }
 
 /**
- * Read the persisted theme and set `data-theme` on `<html>`.
+ * Read the settings and apply theme, background and accent to the document.
  *
  * Used both at boot (before first render, so no frame paints in the wrong
  * theme) and after `ui.theme_cycle` executes (so the live shell re-applies
  * without a restart). A settings query failure must not block either path —
- * it leaves the attribute as it was (system, on first boot) and lets the
+ * it leaves the document as it was (no attribute, on first boot) and lets the
  * rest of the shell surface its own errors.
  *
  * Returns the fetched snapshot (or `null` on failure/mismatch) rather than
@@ -539,7 +541,7 @@ async function loadAndApplyTheme(): Promise<SettingsSnapshot | null> {
   try {
     const result: QueryResult = await query("Settings");
     if ("Settings" in result) {
-      applyTheme(result.Settings.ui.theme);
+      applyAppearance(result.Settings.ui);
       applyDensity(result.Settings.ui.density ?? "default");
       applyIconSize(result.Settings.ui.icon_size ?? "medium");
       applyIcons(iconOptions(result.Settings.ui));
@@ -1976,13 +1978,6 @@ function App(props: AppProps) {
     }
   });
 
-  function isDarkThemeActive(): boolean {
-    const attr = document.documentElement.getAttribute("data-theme");
-    if (attr === "dark") return true;
-    if (attr === "light") return false;
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-  }
-
   function setShellMenuLoadingState(loading: boolean): void {
     if (loading) {
       setMessage(SHELL_MENU_LOADING_MESSAGE);
@@ -2754,14 +2749,13 @@ function App(props: AppProps) {
    * a parallel one invented for the test. The only thing missing really is
    * the binding.
    *
-   * After dispatch, this calls `loadAndApplyTheme()` — production code, not
+   * Before and after dispatch, this calls `loadAndApplyTheme()` — production code, not
    * harness code: it is the exact re-apply the `onKeyDown` switch below
    * triggers for a *bound* `ui.theme_cycle` execution, doing a real
    * `Query::Settings` round trip against core rather than assuming what
    * `execute` wrote. That distinction matters here the same way it did for
    * the intro (see `runIntroAutorun`'s doc): if `execute` silently failed to
-   * persist, this re-query would read back the *old* theme and `before` would
-   * equal `after`, which `themeCycleAutorunSucceeded` treats as failure — the
+   * persist, this re-query would read back the *old* theme, which `themeCycleAutorunSucceeded` treats as failure — the
    * assertion cannot pass on a dispatch that did nothing.
    *
    * What this does NOT do, on purpose: write `data-theme` itself, or assume
@@ -2769,17 +2763,33 @@ function App(props: AppProps) {
    * dispatch or the re-apply actually worked.
    */
   async function runThemeCycleAutorun(): Promise<void> {
-    const before = document.documentElement.getAttribute("data-theme");
+    const observe = (settings: SettingsSnapshot | null) => ({
+      settings,
+      seen: {
+        stored: settings?.ui.theme ?? "unread",
+        attr: document.documentElement.getAttribute("data-theme"),
+      },
+    });
+    const before = observe(await loadAndApplyTheme());
+    // A failed read or dispatch reports the unchanged state, which fails.
+    const fail = () => reportThemeCycleResult(before.seen, before.seen, "");
+    if (before.settings === null) {
+      await fail();
+      return;
+    }
     try {
       await execute("ui.theme_cycle");
     } catch (err) {
       console.error("theme-cycle autorun: execute(\"ui.theme_cycle\") failed", err);
-      await reportThemeCycleResult(before, before);
+      await fail();
       return;
     }
-    await loadAndApplyTheme();
-    const after = document.documentElement.getAttribute("data-theme");
-    await reportThemeCycleResult(before, after);
+    const after = observe(await loadAndApplyTheme());
+    if (after.settings === null) {
+      await fail();
+      return;
+    }
+    await reportThemeCycleResult(before.seen, after.seen, expectedThemeAttribute(after.settings.ui));
   }
 
   /**
@@ -3002,6 +3012,7 @@ function App(props: AppProps) {
     const picked = pickThemeDifferingFrom(
       THEME_OPTIONS.map((option) => option.id),
       observed.themeBefore,
+      document.documentElement.getAttribute("data-theme"),
     );
     if (picked === null) {
       console.error(
@@ -3012,7 +3023,7 @@ function App(props: AppProps) {
       return;
     }
     try {
-      // The picker's own round trip: UpdateSettings, re-query, applyTheme.
+      // The picker's own round trip: UpdateSettings, re-query, applyAppearance.
       await selectTheme(picked);
       observed.themeAfter = await loadTheme();
       observed.themeAttr = document.documentElement.getAttribute("data-theme");
@@ -8627,7 +8638,7 @@ if (!root) {
   throw new Error("#root is missing from index.html");
 }
 
-// Settings load — and `data-theme` is set — before the first `render()` call,
+// Settings load — and theme, background and accent are applied — before the first `render()` call,
 // per "the shell applies the persisted theme before first render": mounting
 // first and applying the attribute after would paint one frame in whatever
 // theme the OS default happens to be. The same snapshot also decides

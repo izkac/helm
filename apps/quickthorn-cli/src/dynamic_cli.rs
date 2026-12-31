@@ -302,11 +302,14 @@ impl PendingGroups {
         }
         Ok(())
     }
+    /// Cancel what is left when the script ends. A worker stuck on a drive that
+    /// does not answer is left behind, not waited for: its group is cancelled,
+    /// so nothing it could still return would be used.
     pub fn cancel(&mut self, ws: &mut Workspace) -> Result<(), CliError> {
         for group in &self.0 {
             ws.cancel_folder_work(&group.intent)?;
         }
-        self.wait(ws)
+        self.reap(ws)
     }
     pub fn execute(
         &mut self,

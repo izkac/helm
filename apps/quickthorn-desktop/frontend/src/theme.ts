@@ -1,27 +1,25 @@
 /**
- * Persisted theme → the `data-theme` attribute the shell sets on `<html>`.
+ * Persisted appearance → what the shell puts on the document: the
+ * `data-theme` and `data-background` attributes on `<html>`, and a style
+ * element with a custom accent's colors.
  *
- * `"system"` (and anything the settings schema does not recognize) maps to
- * `null` — no attribute — which is what lets `tokens.css`'s
- * `@media (prefers-color-scheme: …)` block keep driving the theme from the
- * OS. An explicit `"dark" | "light" | "night-quickthorn"` passes through and
- * `tokens.css` gives the `[data-theme="…"]` selectors higher specificity
- * than the media query, so an explicit theme wins regardless of what the OS
- * reports.
- *
- * Kept as a pure mapping (no DOM access) so it is unit-testable without a
- * browser environment — see `../vite.config.ts`'s `test.environment: "node"`
- * comment. `applyTheme` below is the thin DOM-touching wrapper; it is not
- * itself unit-tested for the same reason.
+ * Once settings have been read `data-theme` is always explicit: `"system"`
+ * resolves to Daylight on a light device and to `ui.system_dark_theme` on a
+ * dark one, and follows the device from then on. Before that, or when
+ * settings cannot be read, the attribute is absent and `tokens.css`'s
+ * `@media (prefers-color-scheme: …)` block decides.
  */
 import { createSignal } from "solid-js";
 import type {
+  AccentPalettes,
+  AccentRoles,
   CursorStyleChoice,
   DensityChoice,
   IconSizeChoice,
   RowHoverColorChoice,
   SelectionStyleChoice,
   ThemeChoice,
+  UiSettingsSnapshot,
 } from "./generated/api";
 
 /** Every theme id besides `"system"` — the wire union minus the one value
@@ -52,15 +50,15 @@ export const EXPLICIT_THEMES: Set<ExplicitTheme> = new Set(
   Object.keys(EXPLICIT_THEME_MEMBERSHIP) as ExplicitTheme[],
 );
 
-/** The attribute value to set, or `null` to remove it (system mode). Derived
+/** A theme's own `data-theme` value, or `null` for System. Derived
  *  from `ExplicitTheme` rather than hand-typed, so a theme added to
  *  `ThemeChoice` cannot silently drift out of sync with this union too —
  *  the same derivation `EXPLICIT_THEMES` above already applies. */
 export type ThemeAttribute = ExplicitTheme | null;
 
 /**
- * Map a theme string as it arrives from `Query::Settings` /
- * `Command::UpdateSettings` to the `data-theme` attribute value.
+ * The explicit theme a stored theme string names, or `null` for System (which
+ * {@link resolveTheme} turns into one of the explicit themes).
  */
 export function themeAttribute(theme: string): ThemeAttribute {
   if (theme === "system") {
@@ -81,18 +79,153 @@ export function themeAttribute(theme: string): ThemeAttribute {
   return null;
 }
 
-/**
- * Set (or clear) `data-theme` on the root element for the given persisted
- * theme. Called once at boot (before first render) and again whenever a
- * settings command changes `ui.theme` while the shell is running.
- */
-export function applyTheme(theme: string): void {
-  const attr = themeAttribute(theme);
-  if (attr === null) {
-    document.documentElement.removeAttribute("data-theme");
-  } else {
-    document.documentElement.setAttribute("data-theme", attr);
+/** The theme that renders: an explicit choice as it is, System by the device. */
+export function resolveTheme(theme: string, systemDarkTheme: string, deviceIsDark: boolean): ExplicitTheme {
+  const explicit = themeAttribute(theme);
+  if (explicit !== null) {
+    return explicit;
   }
+  if (!deviceIsDark) {
+    return "light";
+  }
+  return systemDarkTheme === "night-quickthorn" ? "night-quickthorn" : "dark";
+}
+
+const DARK_DEVICE = "(prefers-color-scheme: dark)";
+
+function deviceIsDark(): boolean {
+  return globalThis.matchMedia?.(DARK_DEVICE).matches ?? false;
+}
+
+/** The settings that decide the colors. */
+export type AppearanceSettings = Pick<
+  UiSettingsSnapshot,
+  "theme" | "system_dark_theme" | "background" | "accent" | "accent_colors"
+>;
+
+const [renderedTheme, setRenderedTheme] = createSignal<ExplicitTheme | null>(null);
+/** The theme last put on the document, for views that draw its colors. */
+export { renderedTheme };
+
+/** The last applied settings; `null` until settings have been read. */
+let applied: AppearanceSettings | null = null;
+let watchingDevice = false;
+
+function render(settings: AppearanceSettings): void {
+  const root = document.documentElement;
+  const theme = expectedThemeAttribute(settings);
+  root.setAttribute("data-theme", theme);
+  setRenderedTheme(theme);
+  if (settings.background === "soft") {
+    root.setAttribute("data-background", "soft");
+  } else {
+    root.removeAttribute("data-background");
+  }
+  applyAccentStyle(settings.accent ?? "brass", settings.accent_colors ?? null);
+}
+
+/** One listener for the whole run: System follows the device without asking core. */
+function watchDevice(): void {
+  const media = globalThis.matchMedia?.(DARK_DEVICE);
+  if (watchingDevice || !media?.addEventListener) {
+    return;
+  }
+  watchingDevice = true;
+  media.addEventListener("change", () => {
+    if (applied !== null && themeAttribute(applied.theme) === null) {
+      render(applied);
+    }
+  });
+}
+
+/**
+ * Apply theme, background and accent from a settings snapshot. Called at boot
+ * (before the first render) and whenever settings are read again.
+ */
+export function applyAppearance(settings: AppearanceSettings): void {
+  applied = settings;
+  watchDevice();
+  render(settings);
+}
+
+/** The `data-theme` value `settings` should put on the document right now. */
+export function expectedThemeAttribute(settings: AppearanceSettings): ExplicitTheme {
+  return resolveTheme(settings.theme, settings.system_dark_theme ?? "dark", deviceIsDark());
+}
+
+/** Does the shell currently render a dark theme? */
+export function isDarkThemeActive(): boolean {
+  const attr = document.documentElement.getAttribute("data-theme");
+  if (attr === "light") return false;
+  if (attr === "dark" || attr === "night-quickthorn") return true;
+  return deviceIsDark();
+}
+
+const ACCENT_STYLE_ID = "quickthorn-accent";
+/** The `--focus-ring` alpha each theme uses in `tokens.css`. */
+const FOCUS_RING_ALPHA: Record<ExplicitTheme, number> = {
+  dark: 0.4,
+  light: 0.35,
+  "night-quickthorn": 0.4,
+};
+
+/**
+ * The rule for one theme, on the root, its Appearance tile and its toolbar
+ * pane. `:root` is repeated so the rule outranks the Soft blocks in
+ * `tokens.css`. A theme with a color that is not `#rrggbb` gets no rule.
+ */
+function accentRule(theme: ExplicitTheme, roles: AccentRoles): string {
+  const colors = [
+    ["--accent", roles.accent],
+    ["--accent-hover", roles.accent_hover],
+    ["--accent-ink", roles.accent_ink],
+    ["--accent-edge", roles.accent_edge],
+    ["--cursor-outline", roles.cursor_outline],
+    ["--cursor-bg", roles.cursor_bg],
+  ] as const;
+  if (!colors.every(([, value]) => /^#[0-9a-f]{6}$/.test(value))) {
+    return "";
+  }
+  const channels = [1, 3, 5].map((i) => parseInt(roles.accent.slice(i, i + 2), 16)).join(" ");
+  const declarations = [
+    ...colors.map(([name, value]) => `${name}: ${value};`),
+    `--focus-ring: rgb(${channels} / ${FOCUS_RING_ALPHA[theme]});`,
+  ];
+  const at = `[data-theme="${theme}"]`;
+  return [
+    `:root:root:root${at}`,
+    `:root:root:root .appearance-theme-tile__scene${at}`,
+    `:root:root:root .toolbar-popover__swatch-pane${at}`,
+  ].join(", ") + ` { ${declarations.join(" ")} }`;
+}
+
+/**
+ * Write the colors core resolved for a non-Brass accent. Brass writes nothing,
+ * so `tokens.css` keeps its exact values.
+ */
+function applyAccentStyle(accent: string, palettes: AccentPalettes | null): void {
+  const css =
+    accent === "brass" || palettes === null
+      ? ""
+      : [
+          accentRule("dark", palettes.dark),
+          accentRule("light", palettes.light),
+          accentRule("night-quickthorn", palettes.night_quickthorn),
+        ]
+          .filter(Boolean)
+          .join("\n");
+  let style = document.getElementById?.(ACCENT_STYLE_ID) ?? null;
+  if (css === "") {
+    style?.remove();
+    return;
+  }
+  if (style === null) {
+    // The CSP allows this: `style-src` has 'unsafe-inline' (tauri.conf.json).
+    style = document.createElement("style");
+    style.id = ACCENT_STYLE_ID;
+    document.head.append(style);
+  }
+  style.textContent = css;
 }
 
 /** Every density id besides `"default"` — the wire union minus the value
@@ -141,7 +274,7 @@ export function densityAttribute(density: string): DensityAttribute {
  * Set (or clear) `data-density` on the root element. `tokens.css` re-picks
  * `--row-height` per density; the virtualized panel re-reads the token when
  * this attribute changes. Icon size is a separate attribute
- * ({@link applyIconSize}) picking a separate token. Called at boot next to `applyTheme` and
+ * ({@link applyIconSize}) picking a separate token. Called at boot next to `applyAppearance` and
  * whenever a settings command changes `ui.density` while running.
  */
 export function applyDensity(density: string): void {
@@ -437,23 +570,27 @@ export function applyRowHoverColor(color: string): void {
   }
 }
 
+/** What the theme-cycle autorun reads before and after the command. */
+export interface ThemeObservation {
+  /** `ui.theme` as `Query::Settings` answered. */
+  stored: string;
+  /** `data-theme` on the document. */
+  attr: string | null;
+}
+
 /**
- * Did `QUICKTHORN_UI_AUTORUN=theme-cycle` actually flip the resolved theme?
+ * Did `QUICKTHORN_UI_AUTORUN=theme-cycle` actually change the theme?
  *
- * F23 / route 2 (Part B): the autorun reads `data-theme` before dispatching
- * `execute("ui.theme_cycle")`, re-applies the persisted theme (a real
- * `Query::Settings` round trip, same call a bound key's handler makes), reads
- * `data-theme` again, and hands both raw strings here. `!==` is deliberately
- * the whole rule — this function does not know or assert core's cycle order
- * (system → dark → light → night-quickthorn → system, `settings.rs`); duplicating
- * that here would drift the moment the cycle changes. What it must catch is
- * the no-op case: a dispatch that silently failed, or a re-apply that never
- * ran, both leave `before === after`, which reads as failure here exactly as
- * it would against a stubbed handler.
+ * The stored theme must differ, which a dispatch that did nothing fails, and
+ * the document must show what the new setting resolves to (`expected`, from
+ * {@link expectedThemeAttribute}), which a missing re-apply fails. The
+ * attribute alone is not enough: System on a dark device and Dark look the
+ * same. Core's cycle order is deliberately not repeated here.
  */
 export function themeCycleAutorunSucceeded(
-  before: string | null,
-  after: string | null,
+  before: ThemeObservation,
+  after: ThemeObservation,
+  expected: string,
 ): boolean {
-  return before !== after;
+  return before.stored !== after.stored && after.attr === expected;
 }

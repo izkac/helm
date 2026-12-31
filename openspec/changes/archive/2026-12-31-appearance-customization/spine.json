@@ -1,0 +1,42 @@
+{
+  "change": "appearance-customization",
+  "notApplicable": null,
+  "rows": [
+    {
+      "capability": "settings-store: ui.background, ui.accent, ui.system_dark_theme",
+      "library": "crates/quickthorn-core/src/settings.rs",
+      "runtimeOwner": "Command::UpdateSettings through crates/quickthorn-core/src/workspace/health_settings.rs; quickthorn-cli settings set",
+      "writes": "settings.toml [ui] background, accent, system_dark_theme",
+      "reads": "settings.toml [ui]",
+      "uiConsumer": "desktop Settings Appearance, terminal Settings Appearance, quickthorn-cli settings show/get",
+      "evidence": "openspec/changes/appearance-customization/e2e-results.json"
+    },
+    {
+      "capability": "frontend-api: resolved accent colors",
+      "library": "accent color module in crates/quickthorn-core/src",
+      "runtimeOwner": "Query::Settings and Query::AccentColors in crates/quickthorn-core/src/dispatch.rs; quickthorn-cli settings accents",
+      "writes": "N/A (computed, read-only)",
+      "reads": "stored accent and background; surface colors verified against tokens.css",
+      "uiConsumer": "apps/quickthorn-desktop/frontend/src/theme.ts, AppearanceSection.tsx, apps/quickthorn-tui/src/theme.rs",
+      "evidence": "openspec/changes/appearance-customization/e2e-results.json"
+    },
+    {
+      "capability": "desktop-theming and desktop-config-ui: Soft palettes, accent roles, System resolution, Appearance controls",
+      "library": "apps/quickthorn-desktop/frontend/src/styles/tokens.css, theme.ts",
+      "runtimeOwner": "main.tsx startup, AppearanceSection.tsx controls, apps/quickthorn-desktop/src/window_theme.rs",
+      "writes": "root data-theme and data-background, accent style element, settings.toml through UpdateSettings",
+      "reads": "Query::Settings, device color preference",
+      "uiConsumer": "desktop window: panes, sample, theme tiles, toolbar theme menu, window frame",
+      "evidence": "openspec/changes/appearance-customization/e2e-results.json"
+    },
+    {
+      "capability": "quickthorn-tui: Soft, accent and Settings fields",
+      "library": "apps/quickthorn-tui/src/theme.rs, settings.rs",
+      "runtimeOwner": "quickthorn-tui draw loop and terminal Settings",
+      "writes": "settings.toml through UpdateSettings",
+      "reads": "Query::Settings, COLORTERM",
+      "uiConsumer": "terminal panes and Settings",
+      "evidence": "openspec/changes/appearance-customization/e2e-results.json"
+    }
+  ]
+}

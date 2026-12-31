@@ -159,8 +159,11 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
     }
     // Automated runs measure a window of the configured size.
     let remember_window = matches!(mode, acceptance::AutorunMode::Off);
-    let initial_theme =
-        bridge::current_theme(&state).unwrap_or(quickthorn_api::ThemeChoice::System);
+    let initial_appearance =
+        bridge::current_appearance(&state).unwrap_or(window_theme::WindowAppearance {
+            theme: quickthorn_api::ThemeChoice::System,
+            background: quickthorn_api::BackgroundChoice::Standard,
+        });
 
     let builder = tauri::Builder::default()
         .manage(state)
@@ -172,7 +175,7 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
             drag_drop::setup(app).map_err(std::io::Error::other)?;
             #[cfg(target_os = "linux")]
             window_icon::setup(app)?;
-            window_theme::apply_to_app(app.handle(), initial_theme);
+            window_theme::apply_to_app(app.handle(), initial_appearance);
             if remember_window {
                 window_placement::setup(app);
                 for window in app.webview_windows().values() {
@@ -331,7 +334,7 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
     // otherwise probe dropped paths and publish unbounded native lists.
     for window in &mut context.config_mut().app.windows {
         window.drag_drop_enabled = false;
-        window.theme = window_theme::native_theme(initial_theme);
+        window.theme = window_theme::native_theme(initial_appearance.theme);
         // Placed first, then shown, so it does not open in one spot and jump.
         window.visible = !remember_window;
     }

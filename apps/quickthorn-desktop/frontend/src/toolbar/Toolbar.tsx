@@ -167,6 +167,7 @@ function emptyThemeSnapshot(): SettingsMenuThemeSnapshot {
     current: null,
     highlight: null,
     pending: null,
+    systemDarkTheme: "dark",
     readError: null,
     saveError: null,
     status: null,
