@@ -2,6 +2,8 @@
 //! `file.redo`, the queue strip shows the undo step count and the next redo
 //! action from `Query::Undo`, and a refused redo uses the typed wording.
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 
 use std::str::FromStr;
 use std::time::{Duration, Instant};

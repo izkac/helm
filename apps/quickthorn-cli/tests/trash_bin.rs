@@ -433,6 +433,11 @@ fn workspace_cli_exec_trash_open_and_f8_refusal() {
         output.status.success(),
         "workspace session failed:\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
+    if cfg!(target_os = "macos") {
+        // Only Finder can list and restore Trash items there.
+        assert!(stdout.contains("Open Trash in Finder"), "{stdout}");
+        return;
+    }
     assert!(
         (stdout.contains("NothingChosen")
             || stdout.contains("ConfirmationRequired")

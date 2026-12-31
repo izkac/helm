@@ -1,6 +1,8 @@
 //! Deterministic correctness and batching regressions for Performance Phase 2.
 
 #![allow(clippy::expect_used, clippy::panic)]
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 
 use std::sync::Arc;
 

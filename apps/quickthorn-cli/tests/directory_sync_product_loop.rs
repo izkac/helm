@@ -1,3 +1,5 @@
+// macOS has no exact, checked file access for synchronizing folders yet.
+#![cfg(any(target_os = "linux", windows))]
 use std::{
     fs,
     path::Path,

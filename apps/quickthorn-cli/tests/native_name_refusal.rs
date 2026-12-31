@@ -1,6 +1,8 @@
 //! F78: a name that is not valid Unicode is refused, never replaced by a
 //! look-alike. Command arguments carry paths as text, so `n<invalid>` would
 //! otherwise turn into the ordinary name `n\u{fffd}`, which can also exist.
+// macOS refuses to create a name that is not UTF-8.
+#![cfg(any(target_os = "linux", windows))]
 #![allow(clippy::unwrap_used)]
 
 use std::{ffi::OsString, fs, path::Path, process::Command};
@@ -11,7 +13,7 @@ fn native_name() -> OsString {
         use std::os::windows::ffi::OsStringExt;
         OsString::from_wide(&[u16::from(b'n'), 0xd800])
     }
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     {
         use std::os::unix::ffi::OsStringExt;
         OsString::from_vec(vec![b'n', 0xff])

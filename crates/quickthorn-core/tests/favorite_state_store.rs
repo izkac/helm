@@ -1376,6 +1376,8 @@ fn full_bounded_document_validation_also_latches_a_newer_version() {
     assert!(!state.lock_path().exists());
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn recovery_retains_native_non_utf8_sidecar_and_corrupt_sibling_names() {
     let native = quickthorn_platform::native_names::decode("windows-utf16le", "610000d8")

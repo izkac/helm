@@ -2,6 +2,8 @@
 //! when anything is wrong.
 
 #![allow(clippy::expect_used, clippy::panic)]
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 
 use std::path::Path;
 use std::sync::Arc;

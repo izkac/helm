@@ -66,7 +66,8 @@ fn project_places_strict_metadata_reports_links_without_target_hints() {
     assert_eq!(strict.is_hidden, ordinary.is_hidden);
 }
 
-#[cfg(any(unix, windows))]
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn project_places_strict_operations_preserve_opaque_native_root_names() {
     let root = tempfile::tempdir().expect("owned opaque-root fixture");

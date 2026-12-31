@@ -540,6 +540,9 @@ fn each_pane_queries_its_own_cached_project() {
     let mut workspace = workspace_at(&vfs, "/work/alpha/src", "/work/beta/src");
     wait_status(&workspace, PaneSide::Left, ProjectPlacesStatus::Active);
     wait_status(&workspace, PaneSide::Right, ProjectPlacesStatus::Active);
+    // The panes' own listings must not be counted as the query's.
+    wait_listed(&workspace, PaneSide::Left);
+    wait_listed(&workspace, PaneSide::Right);
     arm_provider_counters(&vfs);
     workspace.set_active_side(PaneSide::Left);
     let left = search(&workspace, "release", FolderSearchSource::All);

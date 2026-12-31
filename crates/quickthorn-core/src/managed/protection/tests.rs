@@ -1,7 +1,11 @@
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 use super::*;
 use quickthorn_platform::scheduler::ProtectionTask;
 use std::cell::Cell;
 
+// Cargo output is never cleaned up on macOS: its lock cannot be checked there.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn preview_never_authorizes_unseen_pages() {
     let tmp = tempfile::tempdir().unwrap();
@@ -195,6 +199,8 @@ impl ProtectionTask for Schedule {
     }
 }
 
+// Cargo output is never cleaned up on macOS: its lock cannot be checked there.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn failed_enable_rolls_back_and_missing_task_suspends_cleanup() {
     use StorageAction::*;
@@ -252,6 +258,8 @@ fn failed_enable_rolls_back_and_missing_task_suspends_cleanup() {
 
 /// A watched folder was deleted and created again, and Quickthorn then moved:
 /// repair refused until the folder was confirmed, and confirming refused until the repair.
+// Cargo output is never cleaned up on macOS: its lock cannot be checked there.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn storage_regression_repair_works_with_a_recreated_folder() {
     use StorageAction::*;
@@ -534,6 +542,8 @@ fn storage_selection() {
         .iter()
         .any(|t| t["id"] == "jest" && t["selected"] == false));
 }
+// Cargo output is never cleaned up on macOS: its lock cannot be checked there.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn storage_excluded() {
     let tmp = tempfile::tempdir().unwrap();

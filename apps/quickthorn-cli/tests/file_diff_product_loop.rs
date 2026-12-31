@@ -1,6 +1,7 @@
 use std::{fs, io::Write, process::Command};
 
-#[cfg(any(unix, windows))]
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn diff_does_not_read_the_display_alias_of_a_native_file() {
     use std::ffi::OsString;

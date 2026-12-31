@@ -207,7 +207,8 @@ fn desktop_file_tools_refuses_stale_exports_and_invalid_imports_without_jobs() {
     assert!(!h.root.path().join("dst/alpha.txt").exists());
 }
 
-#[cfg(unix)]
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(target_os = "linux")]
 #[test]
 fn desktop_file_tools_never_aliases_non_utf8_names() {
     use std::os::unix::ffi::OsStringExt;

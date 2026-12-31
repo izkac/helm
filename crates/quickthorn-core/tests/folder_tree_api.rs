@@ -220,15 +220,17 @@ fn folder_tree_api_wakes_queued_load_after_cancelled_provider_releases_slot() {
     );
     let events = fixture.workspace.subscribe();
     first.0.release();
-    let released = next_tree_change(&events, waiting.generation);
+    next_tree_change(&events, waiting.generation);
 
     // The subscriber's first query after release starts the queued load.
     fixture.window(view, 0, 100);
     queued.wait_until_entered();
     queued.0.release();
-    next_tree_change(&events, released);
-    let loaded = fixture.window(view, 0, 100);
-    assert_eq!(loaded.pending_loads, 1, "the second provider stays blocked");
+    // On a slow machine the change may arrive in more than one step.
+    let loaded = until(|| {
+        let window = fixture.window(view, 0, 100);
+        (window.pending_loads == 1).then_some(window)
+    });
     assert!(loaded
         .rows
         .iter()

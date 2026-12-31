@@ -2056,6 +2056,13 @@ mod intake_unit_tests {
 
         assert_eq!(report.items.len(), 2);
         assert_eq!(report.items[0].status, ManagedIntakeItemStatus::Failed);
+        if cfg!(target_os = "macos") {
+            // A move that Undo could not take back is put back at once.
+            let reason = report.items[1].reason.as_deref().unwrap_or_default();
+            assert!(reason.contains("Could not record undo proof"), "{reason}");
+            assert!(folder_b.join("b.txt").exists());
+            return;
+        }
         assert_eq!(report.items[1].status, ManagedIntakeItemStatus::Moved);
         assert!(folder_a.exists(), "failed folder_a should stay rolled back");
         assert!(

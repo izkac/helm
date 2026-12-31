@@ -100,7 +100,7 @@ fn workspace(
     command
         .env_clear()
         .envs(
-            ["SystemRoot", "TEMP", "TMP"]
+            ["SystemRoot", "TEMP", "TMP", "TMPDIR"]
                 .into_iter()
                 .filter_map(|key| std::env::var_os(key).map(|value| (key, value))),
         )
@@ -439,7 +439,7 @@ fn workspace_opens_when_the_default_suggestions_path_cannot_be_resolved() {
     command
         .env_clear()
         .envs(
-            ["SystemRoot", "TEMP", "TMP", "PATH"]
+            ["SystemRoot", "TEMP", "TMP", "TMPDIR", "PATH"]
                 .into_iter()
                 .filter_map(|key| std::env::var_os(key).map(|value| (key, value))),
         )

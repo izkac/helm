@@ -117,6 +117,8 @@ const PDF_PAGES: &[u8] =
 const PDF_ENCRYPTED: &[u8] =
     include_bytes!("../../../crates/quickthorn-core/tests/fixtures/pdf/encrypted.pdf");
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_renders_two_distinct_pages() {
     let dir = tempfile::tempdir().expect("fixture directory");
@@ -139,6 +141,8 @@ fn viewer_pdf_renders_two_distinct_pages() {
     assert_ne!(first["png_base64"], second["png_base64"]);
 }
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_reports_corruption_and_preserves_raw_modes() {
     let dir = tempfile::tempdir().expect("fixture directory");
@@ -149,6 +153,8 @@ fn viewer_pdf_reports_corruption_and_preserves_raw_modes() {
     assert!(view(&path, &["--mode", "hex"]).contains("25 50 44 46"));
 }
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_refuses_encryption_invalid_pages_and_unsupported_input() {
     let dir = tempfile::tempdir().expect("fixture directory");
@@ -164,6 +170,8 @@ fn viewer_pdf_refuses_encryption_invalid_pages_and_unsupported_input() {
         .contains("pdf_preview_fallback: page-out-of-range"));
 }
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_renders_an_archive_member_through_the_workspace() {
     let dir = tempfile::tempdir().expect("fixture directory");

@@ -82,7 +82,7 @@ impl Fixture {
         command
             .env_clear()
             .envs(
-                ["SystemRoot", "TEMP", "TMP", "PATH"]
+                ["SystemRoot", "TEMP", "TMP", "TMPDIR", "PATH"]
                     .into_iter()
                     .filter_map(|key| std::env::var_os(key).map(|value| (key, value))),
             )

@@ -1,3 +1,5 @@
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 use super::*;
 use crate::workspace::commands::build_registry;
 use quickthorn_platform::editor::FakeEditor;
