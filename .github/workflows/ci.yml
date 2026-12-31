@@ -1,39 +1,31 @@
-# Phase 0 CI: fmt, clippy (-D warnings), tests, and per-crate coverage gates.
-#
-# Coverage scoping (ARCHITECTURE §8.4 + design.md exemptions):
-#   - Gated (≥90%): quickthorn-core, quickthorn-vfs, quickthorn-ops
-#   - Gated (≥80%): quickthorn-platform
-#   - Gated (≥65%): apps/quickthorn-desktop — a real floor with a stated reason, not
-#       an exemption; see the note on its gate below
-#   - Exempt (empty shells — do not pad with assertion-free tests):
-#       apps/quickthorn-tui
-#   - Gated (≥90%): quickthorn-testkit — since Phase 3A-i, which gave it the fault
-#       scheduler, the crash substrate and the write conformance suite
-#   - Not gated here: quickthorn-api, quickthorn-cli (covered by tests/snapshots;
-#       coverage floors apply when those crates become reliability-critical)
-#
-# Exemptions are temporary until shells gain real logic; never lower gates to
-# greenwash empty crates.
+# The checks for every push to master and every pull request, on Linux, Windows
+# and macOS. The parts are separate jobs, so they run side by side and a red one
+# does not hide the others. The slow checks are in deep-checks.yml.
 name: CI
 
-# TEMPORARILY DISABLED (2026-07-30): CI was blocking Phase 3B landings
-# (coverage / Windows path-casing noise) without paying for itself. Re-enable
-# by restoring the `on:` triggers below when ready to re-gate the tree.
 on:
+  push:
+    branches: [master]
+  pull_request:
   workflow_dispatch:
-  # push:
-  #   branches: [main, master]
-  # pull_request:
+
+permissions:
+  contents: read
+
+# A newer push replaces a run that has not finished, except on master, where
+# every pushed state gets its own answer.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  ci:
-    name: ci (${{ matrix.os }})
+  frontend:
+    name: frontend (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    env:
-      QUICKTHORN_REQUIRE_SVN_TESTS: "1"
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -42,57 +34,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # -- Tauri's system dependencies (Linux only).
-      #
-      # This must come BEFORE any cargo command, not just before the desktop
-      # build: `apps/quickthorn-desktop` is a workspace member, so `cargo test
-      # --workspace`, `cargo clippy --workspace` and every coverage gate now
-      # link against WebKitGTK. Without these packages the whole job fails at
-      # the first cargo invocation, on a crate most changes never touch.
-      #
-      # macOS uses WKWebView and Windows uses WebView2; both ship with the OS
-      # (WebView2 is present on GitHub's Windows images), so neither needs a
-      # step of its own.
-      - name: Install Tauri system dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libssl-dev \
-            xvfb \
-            subversion
-
-      - name: Install Subversion (macOS)
-        if: matrix.os == 'macos-latest'
-        run: brew install subversion
-
-      - name: Install Subversion (Windows)
-        if: matrix.os == 'windows-latest'
-        run: |
-          # The Chocolatey package enables all MSI features, including the CLI tools.
-          choco install tortoisesvn -y --no-progress
-          if ($LASTEXITCODE -notin 0, 3010) { exit $LASTEXITCODE }
-          $svnBin = Join-Path $env:ProgramFiles 'TortoiseSVN\bin'
-          foreach ($tool in 'svn.exe', 'svnadmin.exe') {
-            & (Join-Path $svnBin $tool) --version --quiet
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          # Windows PowerShell's `>>` writes UTF-16, which GITHUB_PATH ignores.
-          $svnBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Check Subversion is on PATH
-        shell: bash
-        run: svn --version --quiet && svnadmin --version --quiet
-
-      # The desktop shell's frontend. `cargo build` works without Node — a
-      # build script writes a placeholder page — but that placeholder is an
-      # error page, not the app, so CI must build the real thing or it would
-      # be type-checking nothing and the acceptance run would measure a
-      # placeholder.
       - name: Install Node
         uses: actions/setup-node@v4
         with:
@@ -198,10 +139,46 @@ jobs:
           fi
           exit $status
 
+  lint:
+    name: lint (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # -- Tauri's system dependencies (Linux only).
+      #
+      # This must come BEFORE any cargo command, not just before the desktop
+      # build: `apps/quickthorn-desktop` is a workspace member, so `cargo test
+      # --workspace`, `cargo clippy --workspace` and every coverage gate now
+      # link against WebKitGTK. Without these packages the whole job fails at
+      # the first cargo invocation, on a crate most changes never touch.
+      #
+      # macOS uses WKWebView and Windows uses WebView2; both ship with the OS
+      # (WebView2 is present on GitHub's Windows images), so neither needs a
+      # step of its own.
+      - name: Install Tauri system dependencies (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            xvfb \
+            subversion
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy, llvm-tools-preview
+          components: rustfmt, clippy
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
@@ -212,479 +189,87 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Clean Clippy artifacts before tests (Linux)
+  # quickthorn-cli runs on its own because its integration tests take about as
+  # long as all the other crates together. Its soak tests are left out here:
+  # they are a separate, on-demand run (see soak.yml).
+  test:
+    name: test ${{ matrix.part }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      QUICKTHORN_REQUIRE_SVN_TESTS: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        part: [crates, cli]
+        include:
+          - part: crates
+            args: --workspace --exclude quickthorn-cli
+          - part: cli
+            args: -p quickthorn-cli --lib --bins --test integration
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # -- Tauri's system dependencies (Linux only).
+      #
+      # This must come BEFORE any cargo command, not just before the desktop
+      # build: `apps/quickthorn-desktop` is a workspace member, so `cargo test
+      # --workspace`, `cargo clippy --workspace` and every coverage gate now
+      # link against WebKitGTK. Without these packages the whole job fails at
+      # the first cargo invocation, on a crate most changes never touch.
+      #
+      # macOS uses WKWebView and Windows uses WebView2; both ship with the OS
+      # (WebView2 is present on GitHub's Windows images), so neither needs a
+      # step of its own.
+      - name: Install Tauri system dependencies (Linux)
         if: matrix.os == 'ubuntu-latest'
-        run: cargo clean
-
-      # Each crate with a coverage gate below runs its whole suite (except
-      # doctests) inside its `cargo llvm-cov -p <crate>` step. The plain run
-      # skips those crates, so their tests no longer run twice, and the next
-      # step runs their doctests, which llvm-cov does not.
-      - name: Test
-        env:
-          CARGO_PROFILE_TEST_DEBUG: "0"
-        run: >-
-          cargo test --workspace
-          --exclude quickthorn-core --exclude quickthorn-vfs --exclude quickthorn-ops
-          --exclude quickthorn-platform --exclude quickthorn-testkit --exclude quickthorn-desktop
-
-      - name: Doctests (coverage-gated crates)
-        env:
-          CARGO_PROFILE_TEST_DEBUG: "0"
-        run: >-
-          cargo test --doc
-          -p quickthorn-core -p quickthorn-vfs -p quickthorn-ops -p quickthorn-platform -p quickthorn-testkit -p quickthorn-desktop
-
-      - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-llvm-cov
-
-      # Per-package gates (not workspace-averaged) so empty shells cannot dilute floors.
-      - name: Coverage gate (quickthorn-core ≥ 90%)
-        run: cargo llvm-cov -p quickthorn-core --fail-under-lines 90 --summary-only
-
-      - name: Coverage gate (quickthorn-vfs ≥ 90%)
-        run: cargo llvm-cov -p quickthorn-vfs --fail-under-lines 90 --summary-only
-
-      - name: Coverage gate (quickthorn-ops ≥ 90%)
-        run: cargo llvm-cov -p quickthorn-ops --fail-under-lines 90 --summary-only
-
-      - name: Coverage gate (quickthorn-platform ≥ 80%)
-        run: cargo llvm-cov -p quickthorn-platform --fail-under-lines 80 --summary-only
-
-      # quickthorn-testkit graduated into a gated crate with Phase 3A-i. It was
-      # exempt while it was fixture scaffolding; it now carries the fault
-      # scheduler, the crash-simulation substrate and the write-side
-      # conformance suite — the machinery every data-safety claim in the
-      # engine will be argued from. A harness with untested corners cannot
-      # be evidence for anything, which is exactly the "becomes
-      # reliability-critical" trigger the header note reserved.
-      - name: Coverage gate (quickthorn-testkit ≥ 90%)
-        run: cargo llvm-cov -p quickthorn-testkit --fail-under-lines 90 --summary-only
-
-      # -- quickthorn-desktop: a floor, not an exemption, and a low one on purpose.
-      #
-      # The crate stopped being an empty shell in Phase 2B-i, so the old
-      # "empty shells are exempt" note no longer applies to it. It does not
-      # belong at 90% either, and pretending otherwise would mean writing
-      # assertion-free tests to reach a number — exactly the greenwashing the
-      # header warns against.
-      #
-      # What is NOT unit-testable here, measured rather than guessed:
-      #   - `main.rs` and `lib.rs::run` (0%): construct the Tauri application
-      #     and block. There is no way to call them from a test.
-      #   - the `#[tauri::command]` bodies: need a live `State` from a running
-      #     app.
-      #   - the event pump, watchdog and probe threads: need an `AppHandle`,
-      #     and one of them ends in `process::exit`.
-      #
-      # That is ~30% of the crate and it is Tauri plumbing, not logic. The
-      # logic — judging an acceptance report, the WebKitGTK decision, workspace
-      # state, error mapping — is covered by ordinary tests, and the plumbing
-      # is covered by the acceptance run below, which exercises all of it in a
-      # real window.
-      #
-      # 65% is set just under the measured 68.5%: high enough that adding an
-      # untested module fails, low enough that it never tempts anyone to pad.
-      # If this number is ever raised, raise it against a real measurement.
-      - name: Clean accumulated artifacts before desktop coverage (Linux)
-        if: matrix.os == 'ubuntu-latest'
-        run: cargo clean
-
-      - name: Coverage gate (quickthorn-desktop ≥ 65%, see note)
-        run: cargo llvm-cov -p quickthorn-desktop --fail-under-lines 65 --summary-only
-
-      # -- Real-filesystem hostile matrix (spec: "WHEN CI runs on all three
-      # OSes THEN the real-FS fixture tests execute (with per-OS applicability
-      # skips) and pass") -- these tests already run inside the
-      # quickthorn-vfs coverage gate above; these two steps re-run them alone,
-      # under their own name, on all three OSes, purely so a maintainer can
-      # see per-OS hostile/symlink coverage in the Actions UI without
-      # scrolling the whole workspace test log.
-      - name: Hostile filenames (real FS, listing)
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-vfs hostile_local
-      # Creating a hostile name is a different problem from listing one: it
-      # may be uncreatable, may be silently normalised into a different name,
-      # or may collide with an entry already there. This is the step that
-      # runs those on Windows and macOS, where the answers differ — on Linux
-      # every fixture is creatable, so Linux alone would never exercise the
-      # refusal branch at all.
-      #
-      # Each crate's tests are one `integration` binary with a module per
-      # file, so these steps select a module. `scripts/ci/test-module.sh`
-      # rather than a bare `cargo test <filter>`, deliberately: cargo exits 0
-      # when the filter matches NOTHING, so a renamed module would leave this
-      # step green over an empty run. The script fails when no test ran.
-      - name: Hostile filenames (real FS, creation)
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-vfs hostile_write_local
-      # -- The write-side conformance suite, against BOTH providers, on all
-      # three OSes. This is the step that earns the suite: a semantic FakeVfs
-      # and LocalProvider implement differently produces an engine that passes
-      # every in-memory test and corrupts real files, and only running the
-      # same cases against both can see it. The per-OS run matters just as
-      # much — case-insensitivity and reserved names are declared per platform
-      # (`Expectations`), and a wrong declaration fails the case rather than
-      # skipping it.
-      #
-      # Both targets already run inside `cargo test --workspace` above; these
-      # exist so per-OS conformance is visible in the Actions UI without
-      # scrolling the whole log, and so a failure names the suite.
-      #
-      # Neither can pass vacuously: `assert_conformant` refuses a skip as well
-      # as a failure, and both callers additionally assert the passing-case
-      # count equals the registered case count. A provider that quietly
-      # covered less would fail, not skip quietly.
-      - name: Write conformance (FakeVfs + divergent providers)
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-testkit conformance
-      - name: Write conformance (LocalProvider, real FS)
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-vfs conformance_local
-      # Atomic publish against a real disk, checked by reading the directory
-      # with `std::fs` underneath the VFS. LocalProvider hides its staging
-      # files from `list`, which is what lets it satisfy "no temporary is
-      # enumerable" — and which makes the conformance suite structurally
-      # blind to a leaked one. This is the only vantage point that can see it.
-      - name: Atomic publish (real FS)
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-vfs local_write_atomicity
-      # Real symlinks: crates/quickthorn-vfs/src/local.rs's `#[cfg(unix)]`
-      # `symlink_*` tests, its `#[cfg(windows)]`
-      # `windows_symlink_matrix_via_list_and_metadata`, and the
-      # provider-level FakeVfs symlink tests — all matched by the `symlink`
-      # name filter, one plain pass/fail run on every OS.
-      #
-      # This step used to be split in two, with the Windows half piping the
-      # test log through `grep` to catch
-      # `windows_symlink_matrix_via_list_and_metadata` skipping itself when
-      # the runner lacked Developer Mode / SeCreateSymbolicLinkPrivilege.
-      # That guard was unsound: `cargo test <filter>` exits 0 when the filter
-      # matches NOTHING (`cargo test -p quickthorn-vfs --lib zzz_no_such_test` ->
-      # `0 passed; 94 filtered out`, exit 0), so renaming the test or
-      # flipping its `#[cfg]` left the grep reading an empty log and CI green
-      # - exactly the silent gap it was meant to prevent. The assertion now
-      # lives INSIDE the test (`skip_unless_ci` in local.rs: skip on a
-      # developer machine, fail when `CI` is set), where nothing can rename
-      # around it, and it is enforced by the `Test` step above as well as
-      # here.
-      - name: Symlink suite (real FS)
-        run: cargo test -p quickthorn-vfs --lib symlink -- --nocapture
-
-      # -- The operation engine's data-safety matrix, on all three OSes.
-      #
-      # The suite spans both media, but case by case rather than case for
-      # case, and it is worth being exact about which is which. Four cases run
-      # **in memory only** — the scheduled fault matrix, the torn write, the
-      # cancel-under-fault case, and
-      # `an_item_that_could_not_publish_is_not_reported_as_done`, which builds
-      # its `RefusesToPublish(FakeVfs)` provider directly instead of going
-      # through `Medium` and so has no on-disk half at all. The fault scheduler
-      # wraps `FakeVfs`, so a real disk cannot be *told* to fail. Exactly one case
-      # (`an_unfaulted_run_copies_everything_on_both_media`) runs on both, and
-      # exactly one (`the_medium_stays_sound_when_a_real_disk_refuses`) is
-      # real-disk only, making a disk refuse with `chmod` because permissions
-      # are the one lever that is deterministic and genuinely at the layer the
-      # fault comes from.
-      #
-      # So what this step actually asks of each runner's filesystem is the
-      # unfaulted on-disk half: every source arrives byte for byte and
-      # `leftovers()` is empty — publish-by-rename worked and no staging
-      # artefact survived or was enumerable. Those are per-filesystem answers
-      # and worth three of them, which is the whole of the all-OS argument.
-      # An in-memory provider cannot leave a directory entry behind, so its
-      # "no artefact survived" is a property of the model rather than a fact
-      # about disks; that is the blindness 3A-i found when a leaked staging
-      # file passed the whole conformance suite, and only the on-disk half can
-      # fail it.
-      #
-      # The Unix-only case is `#[cfg(unix)]` because Windows enforces this
-      # through ACLs and `chmod` does not deny an owner. Say it plainly: on
-      # Windows the only real-disk case that runs is the unfaulted one, so
-      # this step is weaker there than on Linux and macOS — what a refused
-      # write leaves behind is not asked of NTFS by anything here. It is not
-      # vacuous (five cases run, and the fault scheduling they exercise is
-      # engine logic, which is OS-independent), but it is not the full matrix
-      # either.
-      #
-      # `scripts/ci/test-module.sh`, as everywhere above: `cargo test <filter>`
-      # exits 0 when the filter matches nothing, so a renamed suite would leave
-      # this step green over an empty run; the script fails when no test ran.
-      - name: Operation fault matrix (FakeVfs + real FS, medium stays sound)
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-ops fault_matrix
-      # -- Kill the engine at every persisted checkpoint (ARCHITECTURE §8.1).
-      #
-      # The engine runs in a child process and the parent `SIGKILL`s it once it
-      # sees the checkpoint it is aiming at land in the journal — a real kill,
-      # not a simulated one, because a `panic!` unwinds and unwinding runs
-      # `WriteHandle::Drop`, which abandons the staging artefact cleanly. That
-      # is the one path that already works; the whole question is what happens
-      # when nothing gets to run. This is the step whose red means "a killed
-      # copy left something behind, or could not be resumed" — the invariant
-      # the phase exists for — and it is worth its own name because a hang
-      # (child never killed, parent waiting on a journal record that never
-      # arrives) is a timeout with no assertion text behind it.
-      #
-      # NOT run on Windows, and the `if:` is load-bearing rather than
-      # decorative: `crates/quickthorn-ops/tests/crash.rs` is `#![cfg(unix)]` in its
-      # entirety, because `SIGKILL` has no portable equivalent. On Windows the
-      # module compiles to nothing, so the step would run no tests (and
-      # `test-module.sh` would fail it). The platform where it cannot run says
-      # so out loud instead. macOS is a second kernel's answer to the same question
-      # and does run it.
-      - name: Crash and restart at every checkpoint (engine killed in a child)
-        if: matrix.os != 'windows-latest'
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-ops crash
-      # -- The same guarantee one layer up, through the product entry point.
-      #
-      # The `crash` module proves kill-at-checkpoint *inside* the engine. What it
-      # cannot see is the wiring: whether the CLI's foreground wait, its journal
-      # location, its `queue recover` subcommand and `LocalProvider` still agree
-      # with one another when a real process dies mid-write. This spawns the
-      # real `quickthorn-cli` binary, aborts it mid-copy, and reads the disk with
-      # `std::fs` afterwards — beneath the VFS, since `LocalProvider` hides
-      # staging files from its own listing and that is the only vantage point
-      # from which an orphan is visible.
-      #
-      # All three OSes: the wiring under test is a real filesystem's, and the
-      # journal-plus-rename recovery path is precisely where Windows differs
-      # (an open handle can refuse a rename outright). The kill is
-      # progress-driven rather than time-driven — `QUICKTHORN_ABORT_AFTER_BYTES`
-      # aborts once the job reports a megabyte done — so it lands at the same
-      # point of the same item on a fast runner and a slow one, which is what
-      # makes it safe to run on hosts whose disks we do not control. The
-      # earlier `timeout -s KILL` spelling was measured passing vacuously on a
-      # machine where the copy simply finished first.
-      #
-      # `--features dev-fixtures` spelled out even though it is quickthorn-cli's
-      # default: the whole test file is `#![cfg(feature = "dev-fixtures")]`, so
-      # a future change to the default feature set would empty the module.
-      # Naming the feature keeps it compiled here, and `test-module.sh` fails
-      # the step if the module ever runs no tests.
-      #
-      # Nothing further is needed for the three `abort()`s. On GitHub's runners
-      # `/proc/sys/kernel/core_pattern` is a pipe (Apport), so the kernel hands
-      # each ~190 KB dump to the handler rather than writing a file; where it is
-      # a plain relative path instead, the dump lands in the aborting process's
-      # working directory, which is the per-test `TempDir`. Either way nothing
-      # reaches the checkout, and the working-tree check at the end of this job
-      # would say so if it did.
-      - name: Crash recovery through the real binary (quickthorn-cli, real FS)
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-cli crash_recovery --features dev-fixtures
-      # -- Archive parser fuzz smoke (ci-reliability / Phase 4).
-      #
-      # Replays the checked-in cargo-fuzz corpus under
-      # crates/quickthorn-vfs/fuzz/corpus/{zip_list,tar_list,sevenz_list}/ through the
-      # same ZipArchiveProvider / TarArchiveProvider / SevenZArchiveProvider
-      # `list` path the fuzz targets use. A panic on any seed fails the job;
-      # typed errors are expected for truncated/hostile inputs.
-      #
-      # Corpus replay on stable rather than `cargo fuzz run … -max_total_time=5`
-      # on nightly: the smoke obligation is "malformed never panics on the
-      # in-repo corpus", and libFuzzer + nightly would force a second toolchain
-      # onto every PR for a budget that adds little beyond the seeds. Full
-      # `cargo fuzz` remains documented in crates/quickthorn-vfs/fuzz/README.md for
-      # local / optional nightly use. Linux-only is enough — parsers are
-      # OS-independent; tripling the step on the OS matrix only burns minutes.
-      #
-      # `test-module.sh` so a renamed suite cannot silently match nothing.
-      - name: Archive fuzz corpus replay (zip/tar/7z list)
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: scripts/ci/test-module.sh quickthorn-vfs archive_fuzz_corpus
-      # -- Criterion smoke gate: keeps crates/quickthorn-core/benches/listing.rs
-      # compiling and its bench functions runnable (Criterion's `--test` mode
-      # runs one iteration of each and exits, no statistical sampling) so the
-      # benches can't silently bit-rot between the calibration passes that
-      # actually read their numbers (docs/benchmarks.md). Linux-only: this is
-      # a compile-and-smoke check, not a timing measurement, so there is
-      # nothing OS-specific for it to catch that Linux wouldn't already catch,
-      # and running it 3x over would only add wall-clock for no extra signal.
-      - name: Criterion smoke (quickthorn-core listing benches)
-        if: matrix.os == 'ubuntu-latest'
-        run: cargo bench -p quickthorn-core --bench listing -- --test
-
-      # -- Benchmark budget gate (docs/ARCHITECTURE.md §3 / docs/benchmarks.md):
-      # a real budget violation must fail the build like any other failing
-      # test - no `|| true`, no `continue-on-error`. `QUICKTHORN_BENCH_MULTIPLIER`
-      # (set here, step-scoped since only this step reads it) exists because
-      # shared/virtualized CI runners are noisier than a developer's machine;
-      # enforcing the strict §3 numbers as-is here would eventually produce a
-      # flaky red build on a noisy runner, and a flaky-red gate trains people
-      # to ignore it - worse than no gate at all. 3 is the value
-      # docs/benchmarks.md commits to.
-      #
-      # Linux-only, deliberately, not all three OSes: docs/benchmarks.md's own
-      # reference measurement is 2.5x/2.8x/6.9x headroom (enumerate/re-sort/
-      # filter) on Linux/ext4 - already the TIGHTEST of the three metrics at
-      # just 2.5x before any multiplier is applied. `enumerate` is
-      # syscall-heavy (readdir + 100k lstats), and Windows/macOS GitHub-hosted
-      # runners are documented to be disproportionately - not just uniformly -
-      # slower than Linux specifically for many-small-file filesystem work
-      # (Windows Defender real-time scanning touching every file; differing
-      # virtualized-disk I/O paths), in a way a single flat multiplier can't
-      # safely absorb without recalibrating against real data from those
-      # runners first. We have no such data yet (this change was authored and
-      # measured on Linux only). Rather than guess a per-OS multiplier with no
-      # evidence behind it - which risks either a flaky Windows/macOS gate
-      # (guessed too low) or a gate that can no longer catch a real
-      # regression there (guessed too high, "just in case") - this gate runs
-      # on ubuntu-latest only, matching docs/benchmarks.md's reference
-      # platform, until per-OS numbers exist to calibrate a per-OS multiplier
-      # properly. Real per-OS filesystem behavior is still exercised (and
-      # asserted) by the hostile/symlink steps above and by `cargo test
-      # --workspace`, which do run on all three OSes - only the *timing*
-      # enforcement is Linux-only.
-      - name: Benchmark budget gate (quickthorn-cli bench --check)
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          QUICKTHORN_BENCH_MULTIPLIER: "3"
-        run: cargo run --release -p quickthorn-cli -- bench --check
-
-      - name: Small-file transfer budget (verified durable copy)
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          QUICKTHORN_BENCH_MULTIPLIER: "3"
-        run: cargo run --release -p quickthorn-cli --jobs 2 -- bench --small-files --entries 10000 --iterations 3 --check
-
-      # -- `--no-default-features` gate: `dev-fixtures` is quickthorn-cli's default
-      # feature (bench/fixture-driven ls/watch), but the crate must still
-      # build and lint clean without it - the shape of the feature-gating
-      # (`#[cfg(feature = "dev-fixtures")]` on every fixture-only item) is
-      # what `apps/quickthorn-cli/tests/ls_fixture.rs`'s manifest test asserts
-      # structurally, but that test never actually COMPILES this
-      # configuration, so only this step catches a `cfg` mistake (dead code,
-      # a leftover unconditional reference to a fixture-only item) that would
-      # otherwise ship silently. Linux-only is enough to catch a `cfg`
-      # mistake; it is not an OS-specific concern.
-      - name: Clippy (quickthorn-cli, --no-default-features)
-        if: matrix.os == 'ubuntu-latest'
-        run: cargo clippy -p quickthorn-cli --no-default-features --all-targets -- -D warnings
-
-      # -- The desktop acceptance run: the only gate that can see the half of
-      # this application the Rust suite cannot.
-      #
-      # Two defects in Phase 2B-i were invisible to `cargo test` and visible
-      # only by running the window: a `devUrl` that loaded a dev server that
-      # was not running, and a missing Tauri capability that stopped the
-      # frontend hearing a single event. Both times every test was green. This
-      # run gates that class — it fails if nothing rendered, if the window was
-      # only partly filled, if no invalidation event arrived, or if a windowed
-      # query breaks R2's 5 ms budget.
-      #
-      # Under `xvfb-run` because GitHub runners are headless. Linux-only, for
-      # two reasons that are worth separating:
-      #   1. R9 — the open risk this measures — is specifically about
-      #      WebKitGTK on Linux. macOS and Windows use different webviews and
-      #      would answer a different question.
-      #   2. Neither of those runners offers a reliable GUI session for a
-      #      headless window, so a failure there would more likely be about
-      #      the runner than about Quickthorn — and a gate that flakes gets ignored.
-      # The desktop app is still BUILT and unit-tested on all three by the
-      # steps above; only this behavioural run is Linux-only.
-      #
-      # `QUICKTHORN_UI_TRUST_TIMING` is deliberately NOT set: no CI runner has
-      # accelerated graphics, so frame times are measured and reported but
-      # never enforced. Asserting 60 fps here would be red on every run, and
-      # an always-red gate is ignored within a week — the same reasoning
-      # QUICKTHORN_BENCH_MULTIPLIER already encodes. The structural assertions and
-      # R2 are enforced regardless, because neither depends on a GPU.
-      # UNVERIFIED AS WRITTEN: the acceptance run was proven against a real X
-      # display, but `xvfb-run` could not be installed on the development
-      # machine (no passwordless sudo), so this exact invocation has never
-      # executed. WebKitGTK under a virtual framebuffer — no GPU, no
-      # compositor — is precisely the R9 failure mode, so if this step fails
-      # on its first run the likely cause is the webview refusing to map a
-      # window rather than anything in Quickthorn. `LIBGL_ALWAYS_SOFTWARE` below is
-      # the usual next lever, applied pre-emptively; the shell already sets
-      # `WEBKIT_DISABLE_DMABUF_RENDERER` itself. The watchdog will say
-      # "no report after 120s", which is the symptom to expect.
-      - name: Desktop acceptance run (real window, headless)
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          QUICKTHORN_UI_AUTORUN: "1"
-          # Headless-only hints. Deliberately set HERE and not in the shell:
-          # they are facts about a GPU-less CI box, not settings the product
-          # should carry, and baking them into the binary would make every
-          # user's window render in software.
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          GALLIUM_DRIVER: llvmpipe
         run: |
-          set -euo pipefail
-          target="$(mktemp -d)"
-          # Enough entries that a virtualized panel is doing real work and a
-          # non-virtualized one would be obvious.
-          python3 - "$target" <<'PY'
-          import os, sys
-          root = sys.argv[1]
-          for i in range(5000):
-              open(os.path.join(root, f"entry_{i:06d}.dat"), "w").write("x" * (i % 97))
-          PY
-          cargo build --release -p quickthorn-desktop
-          # Isolate session/settings so a runner-local session.toml cannot
-          # restore panes away from the fixture root (same as Playwright helpers).
-          store="$(mktemp -d)"
-          QUICKTHORN_SESSION_FILE="$store/session.toml" \
-          QUICKTHORN_SETTINGS_FILE="$store/settings.toml" \
-          QUICKTHORN_QUEUE_DIR="$store/queue" \
-            xvfb-run -a ./target/release/quickthorn-desktop "$target"
-
-      # -- Relative perf gate (phase-7-iii / shell-acceptance). Compares
-      # acceptance + viewer-scroll p95s against apps/quickthorn-desktop/perf-baseline.json
-      # with tolerance max(+25%, +2 ms) and one automatic re-run. Does NOT set
-      # QUICKTHORN_UI_TRUST_TIMING — absolute frame budgets stay reported-not-enforced
-      # on CI runners (software rasteriser), exactly as the step above.
-      - name: Desktop relative perf baseline compare
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          GALLIUM_DRIVER: llvmpipe
-        run: |
-          set -euo pipefail
-          # Binary already built by the acceptance step; xvfb for the same
-          # headless reason. Script re-runs acceptance + viewer autorun once
-          # (and once more on regression) against the committed baseline.
-          # Isolates QUICKTHORN_SESSION_FILE internally (see check-perf-baseline.mjs).
-          xvfb-run -a node apps/quickthorn-desktop/frontend/scripts/check-perf-baseline.mjs --report-from-autorun
-
-      # -- Playwright smoke against the real WebKitGTK webview (Phase 2B-ii).
-      # Complementary to QUICKTHORN_UI_AUTORUN above — does not replace it. Builds
-      # with the default-off `e2e-testing` feature (Playwright bridge), installs
-      # Chromium for the Node test-runner host only (assertions hit the native
-      # webview via `/tmp/quickthorn-playwright.sock`), and runs under xvfb.
-      # See apps/quickthorn-desktop/frontend/e2e/README.md.
-      - name: Install Playwright Chromium (e2e runner host)
-        if: matrix.os == 'ubuntu-latest'
-        working-directory: apps/quickthorn-desktop/frontend
-        run: |
-          npx playwright install chromium
-          npx playwright install-deps chromium
-
-      - name: Desktop Playwright smoke (real webview, headless)
-        if: matrix.os == 'ubuntu-latest'
-        env:
-          # Same headless GPU hints as the autorun step — WebKitGTK under xvfb.
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          GALLIUM_DRIVER: llvmpipe
-        run: |
-          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y xdotool wmctrl metacity x11-utils libxtst6
-          cargo build --release -p quickthorn-desktop --features e2e-testing --bin quickthorn-desktop --example e2e_drag_source
-          export QUICKTHORN_DESKTOP_BIN="$PWD/target/release/quickthorn-desktop"
-          export QUICKTHORN_E2E_DRAG_SOURCE_BIN="$PWD/target/release/examples/e2e_drag_source"
-          export QUICKTHORN_NATIVE_EVIDENCE="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-evidence.XXXXXX")"
-          native_state="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-state.XXXXXX")"
-          mkdir -p "$native_state/data" "$native_state/cache" "$native_state/config"
-          export XDG_DATA_HOME="$native_state/data" XDG_CACHE_HOME="$native_state/cache" XDG_CONFIG_HOME="$native_state/config"
-          export QUICKTHORN_FAKE_CREDENTIALS=1
-          cd apps/quickthorn-desktop/frontend
-          xvfb-run -a bash -c 'set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; npm run test:e2e'
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            xvfb \
+            subversion
+
+      - name: Install Subversion (macOS)
+        if: matrix.os == 'macos-latest'
+        run: brew install subversion
+
+      - name: Install Subversion (Windows)
+        if: matrix.os == 'windows-latest'
+        run: |
+          # The Chocolatey package enables all MSI features, including the CLI tools.
+          choco install tortoisesvn -y --no-progress
+          if ($LASTEXITCODE -notin 0, 3010) { exit $LASTEXITCODE }
+          $svnBin = Join-Path $env:ProgramFiles 'TortoiseSVN\bin'
+          foreach ($tool in 'svn.exe', 'svnadmin.exe') {
+            & (Join-Path $svnBin $tool) --version --quiet
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          # Windows PowerShell's `>>` writes UTF-16, which GITHUB_PATH ignores.
+          $svnBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Check Subversion is on PATH
+        shell: bash
+        run: svn --version --quiet && svnadmin --version --quiet
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.part }}
+
+      - name: Test
+        run: cargo test --no-fail-fast ${{ matrix.args }}
 
       # -- "No test writes outside a temporary directory it owns" (task 9.4),
       # enforced rather than audited. The suite has just run several times
