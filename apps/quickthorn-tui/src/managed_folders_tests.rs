@@ -4,8 +4,10 @@ use std::time::{Duration, Instant};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use quickthorn_api::{
-    ManagedConfigEdit, ManagedLocationDraft, ManagedRootMode, ManagedSettingSource,
+    ManagedConfigEdit, ManagedLocationDraft, ManagedRootMode, ManagedSettingSource, Query,
+    QueryResult,
 };
+use quickthorn_core::handle_query;
 use quickthorn_core::managed::ManagedStore;
 use ratatui::{backend::TestBackend, Terminal};
 
@@ -64,6 +66,16 @@ fn wait_for(app: &mut App, text: &str) -> String {
         assert!(Instant::now() < deadline, "{text:?} missing in\n{current}");
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+fn all_jobs_finished(app: &App) -> bool {
+    let jobs = app.shell.with_workspace(|workspace, registry, keymap| {
+        handle_query(Some(workspace), registry, keymap, Query::Jobs)
+    });
+    let Ok(QueryResult::Jobs(jobs)) = jobs else {
+        panic!("expected Jobs, got {jobs:?}");
+    };
+    jobs.iter().all(|job| job.state.is_terminal())
 }
 
 #[test]
@@ -447,8 +459,10 @@ fn reviewed_apply_and_restore_can_be_undone_from_operations() {
             id: "file.undo".into()
         }
     );
+    // The folder is back a moment before the job is over, and a report opened
+    // in between would still count it as set aside.
     let deadline = Instant::now() + Duration::from_secs(60);
-    while !moved.exists() {
+    while !moved.exists() || !all_jobs_finished(&app) {
         assert!(
             Instant::now() < deadline,
             "Undo did not put the folder back"
