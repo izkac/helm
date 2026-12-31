@@ -144,24 +144,27 @@ jobs:
           LLVM_PROFILE_FILE_NAME: "quickthorn-%16m.profraw"
         run: |
           set -euo pipefail
-          cargo llvm-cov --no-report --workspace --exclude quickthorn-cli
-          cargo llvm-cov --no-report -p quickthorn-cli --lib --bins --test integration
+          # A failed test does not hide the others, nor the numbers below.
+          failed=0
+          cargo llvm-cov --no-report --no-fail-fast --workspace --exclude quickthorn-cli || failed=1
+          cargo llvm-cov --no-report --no-fail-fast -p quickthorn-cli --lib --bins --test integration || failed=1
+          exit $failed
 
       # Each gate runs even if one before it is red.
       - name: Coverage gate (quickthorn-core ≥ 90%)
-        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
         run: cargo llvm-cov report -p quickthorn-core --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-vfs ≥ 90%)
-        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
         run: cargo llvm-cov report -p quickthorn-vfs --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-ops ≥ 90%)
-        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
         run: cargo llvm-cov report -p quickthorn-ops --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-platform ≥ 80%)
-        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
         run: cargo llvm-cov report -p quickthorn-platform --fail-under-lines 80 --summary-only
 
       # quickthorn-testkit graduated into a gated crate with Phase 3A-i. It was
@@ -172,7 +175,7 @@ jobs:
       # be evidence for anything, which is exactly the "becomes
       # reliability-critical" trigger the header note reserved.
       - name: Coverage gate (quickthorn-testkit ≥ 90%)
-        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
         run: cargo llvm-cov report -p quickthorn-testkit --fail-under-lines 90 --summary-only
 
       # -- quickthorn-desktop: a floor, not an exemption, and a low one on purpose.
@@ -201,7 +204,7 @@ jobs:
       # untested module fails, low enough that it never tempts anyone to pad.
       # If this number is ever raised, raise it against a real measurement.
       - name: Coverage gate (quickthorn-desktop ≥ 65%, see note)
-        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
         run: cargo llvm-cov report -p quickthorn-desktop --fail-under-lines 65 --summary-only
 
   real-files:
