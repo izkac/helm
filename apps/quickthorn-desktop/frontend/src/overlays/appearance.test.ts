@@ -166,12 +166,13 @@ describe("selectTheme", () => {
     expect(root.getAttribute("data-theme")).not.toBe("dark");
   });
 
-  it("clears data-theme when the persisted theme is system, mirroring themeAttribute's null mapping", async () => {
+  it("resolves a persisted system theme to the device's side", async () => {
     queryMock.mockResolvedValueOnce({ Settings: settingsFixture("system") });
 
     await selectTheme("night-quickthorn");
 
-    expect(root.getAttribute("data-theme")).toBeNull();
+    // No device query here, which reads as a light device.
+    expect(root.getAttribute("data-theme")).toBe("light");
   });
 });
 

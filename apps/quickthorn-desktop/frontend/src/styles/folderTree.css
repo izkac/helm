@@ -263,7 +263,7 @@
   font-size: var(--text-sm);
 }
 
-.folder-tree-setting__choices input { accent-color: var(--accent); }
+.folder-tree-setting__choices input { accent-color: var(--action); }
 .folder-tree-setting__choices button { margin-block-start: var(--space-1); }
 .folder-tree-setting__example {
   flex: 1 1 10rem;

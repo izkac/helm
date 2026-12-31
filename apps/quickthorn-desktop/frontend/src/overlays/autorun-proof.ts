@@ -65,20 +65,19 @@ export function locationsAutorunSucceeded(
  * Pick a theme for `QUICKTHORN_UI_AUTORUN=config-ui` to switch *to*, given what
  * `Query::Settings` currently holds.
  *
- * Two candidates are refused rather than one. The stored theme, obviously —
- * picking it would make "did the theme change" unfalsifiable. And `"system"`,
- * which deliberately resolves to **no** `data-theme` attribute at all
- * (`theme.ts`'s `ThemeAttribute`, ADR-0049): landing there, the autorun could
- * not tell a live re-apply from a shell that never touched the DOM, since
- * both leave the attribute absent. So the pick is always a theme with a
- * concrete attribute of its own, and the target value is read off the app's
- * own option list rather than hardcoded here.
+ * The stored theme is refused — picking it would make "did the theme change"
+ * unfalsifiable. So are `"system"`, which has no attribute of its own, and the
+ * theme already `shown` on the document (System renders as one of the others):
+ * landing on either, the autorun could not tell a live re-apply from a shell
+ * that never touched the DOM. The target value is read off the app's own
+ * option list rather than hardcoded here.
  */
 export function pickThemeDifferingFrom(
   options: readonly ThemeChoice[],
   current: ThemeChoice,
+  shown: string | null = null,
 ): ThemeChoice | null {
-  return options.find((theme) => theme !== "system" && theme !== current) ?? null;
+  return options.find((theme) => theme !== "system" && theme !== current && theme !== shown) ?? null;
 }
 
 /**

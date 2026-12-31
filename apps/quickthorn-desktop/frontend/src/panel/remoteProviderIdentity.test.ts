@@ -30,8 +30,8 @@ describe("remote provider chip identity", () => {
     expect(panelSource).not.toMatch(/snapshot\(\)\.(?:host|username|password|credential)/);
   });
 
-  it("uses the shipped accent token without tinting pane chrome or pane edges", () => {
-    expect(styles).toMatch(/\.panel__provider--accent\s*\{[^}]*color:\s*var\(--accent\);?[^}]*\}/s);
+  it("uses the shipped action token without tinting pane chrome or pane edges", () => {
+    expect(styles).toMatch(/\.panel__provider--accent\s*\{[^}]*color:\s*var\(--action\);?[^}]*\}/s);
     expect(styles).not.toMatch(/\.panel__chrome--(?:remote|accent)/);
     expect(styles).not.toMatch(/\.panel--(?:remote|accent)/);
   });

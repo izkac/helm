@@ -74,7 +74,7 @@ dialog.name-prompt, .operation-form > .name-prompt {
   font-weight: 600;
 }
 
-.operation-icon { color: var(--accent); width: 1.35rem; height: 1.35rem; flex: none; }
+.operation-icon { color: var(--action); width: 1.35rem; height: 1.35rem; flex: none; }
 dialog.confirm-delete { width: min(34rem, calc(100vw - 32px)); }
 dialog.confirm-delete--danger { border-top: 4px solid var(--danger); }
 dialog.confirm-delete--trash { border-top: 3px solid var(--action); }
@@ -191,7 +191,7 @@ dialog.confirm-delete--trash { border-top: 3px solid var(--action); }
 .operation-options[open] > * + * { margin-top: 12px; }
 .operation-conflict { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-size: var(--text-sm); }
 .operation-conflict span { color: var(--text-primary); font-weight: 500; margin-right: auto; }
-.operation-conflict .name-prompt__btn:first-of-type { border-color: var(--accent); }
+.operation-conflict .name-prompt__btn:first-of-type { border-color: var(--action); }
 
 @media (max-width: 520px) {
   .operation-fields, .operation-path { grid-template-columns: minmax(0, 1fr); }

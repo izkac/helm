@@ -87,7 +87,7 @@
 }
 
 .comparison-changed, .comparison-selected {
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface-base));
+  background: color-mix(in srgb, var(--notice) 12%, var(--surface-base));
 }
 
 .comparison-byte-changed {
@@ -96,7 +96,7 @@
 }
 
 .comparison-overlay [aria-pressed="true"] {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--action);
 }
 
 .comparison-overlay select {
@@ -185,7 +185,7 @@
 
 .sync-notice {
   flex-basis: 100%;
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface-base));
+  background: color-mix(in srgb, var(--notice) 12%, var(--surface-base));
   padding: var(--space-2) var(--space-3);
 }
 

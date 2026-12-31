@@ -35,8 +35,8 @@ export interface Report {
   roundtrip_under_scroll_ms: number[];
   /**
    * What `document.documentElement` actually resolved `data-theme` to
-   * (`"dark" | "light" | "night-quickthorn"`, or `null` in system mode — mirrors
-   * `theme.ts`'s `ThemeAttribute`). F23 / route 1: `ui.theme_cycle` has no
+   * (`"dark" | "light" | "night-quickthorn"`; System resolves to one of them,
+   * so `null` means settings could not be read — see `theme.ts`). F23 / route 1: `ui.theme_cycle` has no
    * reachable trigger in the shipped desktop (no default binding, no
    * command palette), so this is the only end-to-end evidence that a
    * persisted theme reaches the DOM before first render — the e2e script

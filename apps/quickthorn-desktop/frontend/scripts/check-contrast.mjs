@@ -296,11 +296,7 @@ const PAIRS = [
   ["text-primary", "selection-bg-inactive", BODY_TEXT_FLOOR, "primary text on inactive selection fill"],
   // Button text on an accent fill (base.css .name-prompt__btn--primary).
   ["accent-ink", "accent", BODY_TEXT_FLOOR, "accent-ink text on accent fill"],
-  // Accent as text. Raised from the indicator floor to the body-text floor by
-  // workspace-visual-foundation: the approved chrome writes the "● Active
-  // pane" label in this role, which is a text run, not a underline — and the
-  // status bar (sunken) writes `.statusbar__pending` in it too, so all three
-  // surfaces it can sit on are gated at 4.5.
+  // Accent as text, held to the body-text floor on all three surfaces.
   ["accent", "surface-raised", BODY_TEXT_FLOOR, "accent as text on raised surface"],
   ["accent", "surface-base", BODY_TEXT_FLOOR, "accent as text on base surface"],
   ["accent", "surface-sunken", BODY_TEXT_FLOOR, "accent as text on sunken surface"],
@@ -353,7 +349,9 @@ const SOFT_PAIRS = [
 
 // ---- component pairs read from base.css ----------------------------------
 
-const BASE_CSS_PATH = resolve(here, "../src/styles/base.css");
+/** The stylesheets the component pairs read, in load order. */
+const COMPONENT_CSS_PATHS = ["base.css", "favorites.css"].map((name) => resolve(here, "../src/styles", name));
+const readComponentCss = () => COMPONENT_CSS_PATHS.map((path) => readFileSync(path, "utf8")).join("\n");
 
 /**
  * Pairs whose roles are whatever `base.css` actually writes for a selector,
@@ -395,6 +393,36 @@ const COMPONENT_PAIRS = [
       label: `fed pane strip: ${control.slice(1)}${state} label`,
       text: [`${control}${state}`, control],
       surface: [`${control}${state}`, control],
+    })),
+  ),
+  // Pressed controls moved from the accent to the action role.
+  ...[".viewer-overlay__segment--active", ".find-overlay__segment--active", ".panel__find-badge-label"].map(
+    (selector) => ({ label: `action fill: ${selector.slice(1)} label`, text: [selector], surface: [selector] }),
+  ),
+  ...[
+    ['.viewer-overlay__icon-btn[aria-pressed="true"]', ".shell-overlay"],
+    [".intro-overlay__command--fkey .intro-overlay__command-bindings", ".intro-overlay"],
+    [".job-panel__badge", ".job-panel"],
+    [".locations-menu__row-action", ".locations-menu"],
+  ].map(([selector, surface]) => ({
+    label: `action text: ${selector.slice(1)}`,
+    text: [selector],
+    surface: [surface],
+  })),
+  // …and the same labels on the fill they get when hovered or focused.
+  ...[".panel__find-close-dismiss", ".panel__cancel", ".panel__retry", ".panel__back", ".panel__recovery-stop"].flatMap(
+    (control) =>
+      [":hover", ":focus-visible"].map((state) => ({
+        label: `action text: ${control.slice(1)}${state}`,
+        text: [`${control}${state}`],
+        surface: [`${control}${state}`],
+      })),
+  ),
+  ...[".favorites-picker__link", ".favorites-picker__token"].flatMap((selector) =>
+    [".favorites-picker__line:hover", ".favorites-picker__row:hover"].map((row) => ({
+      label: `action text: ${selector.slice(1)} on ${row.slice(1)}`,
+      text: [selector],
+      surface: [row],
     })),
   ),
   // Disabled primary/action buttons must never pair `--text-secondary` against
@@ -460,7 +488,7 @@ function roleFor(rules, selectors, property) {
     }
     if (role) return role;
   }
-  throw new Error(`base.css has no top-level ${property}: var(--…) for any of ${selectors.join(" | ")}`);
+  throw new Error(`no component stylesheet has a top-level ${property}: var(--…) for any of ${selectors.join(" | ")}`);
 }
 
 function resolveComponentPairs(baseCss) {
@@ -476,7 +504,7 @@ function resolveComponentPairs(baseCss) {
 // ---- run -----------------------------------------------------------------
 
 /** Check every palette of the given `tokens.css` text. */
-export function checkContrast(tokensCss, baseCss = readFileSync(BASE_CSS_PATH, "utf8")) {
+export function checkContrast(tokensCss, baseCss = readComponentCss()) {
   const { themes, light, systemLight, missing } = loadPalettes(tokensCss);
   const failures = [...missing];
   const results = [];

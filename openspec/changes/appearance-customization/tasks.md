@@ -7,9 +7,9 @@
 
 ## 2. Desktop colors
 
-- [ ] 2.1 Sort every `--accent*` use into accent, action or notice in all stylesheets. Verify with a source test that lists the allowed accent selectors and fails on a new one, plus the contrast gate for the new pairs.
-- [ ] 2.2 Test, then implement, background, device-dark theme and accent in `theme.ts` and startup: the resolved `data-theme`, `data-background`, the accent style element and the device-change listener. Verify with DOM tests: applied before mount, a device change without a core request, failed settings read, Brass writing no style, and malformed colors ignored. Update the tests and self-checks that expect no attribute in System mode.
-- [ ] 2.3 Make the native window frame follow Background, and resync it when Background changes. Verify caption colors for all six palettes against `tokens.css` and that System still leaves the native theme unset.
+- [x] 2.1 Sort every `--accent*` use into accent, action or notice in all stylesheets. Verify with a source test that lists the allowed accent selectors and fails on a new one, plus the contrast gate for the new pairs.
+- [x] 2.2 Test, then implement, background, device-dark theme and accent in `theme.ts` and startup: the resolved `data-theme`, `data-background`, the accent style element and the device-change listener. Verify with DOM tests: applied before mount, a device change without a core request, failed settings read, Brass writing no style, and malformed colors ignored. Update the tests and self-checks that expect no attribute in System mode.
+- [x] 2.3 Make the native window frame follow Background, and resync it when Background changes. Verify caption colors for all six palettes against `tokens.css` and that System still leaves the native theme unset.
 
 ## 3. Appearance screen
 

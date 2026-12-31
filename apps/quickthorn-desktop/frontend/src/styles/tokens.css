@@ -405,10 +405,10 @@
  *
  * Defined twice on purpose. `data-theme` is how an explicit choice
  * (`ui.theme = "light"`) wins regardless of what the OS reports — that has
- * to be a plain selector, unconditional on `prefers-color-scheme`. System
- * mode (attribute absent, or `"system"`) has no explicit theme to key off,
- * so it stays driven by the media query below, which the frontend does not
- * otherwise touch. Same values, two triggers; keep them in sync —
+ * to be a plain selector, unconditional on `prefers-color-scheme`. Before
+ * settings are read, or when they cannot be, the attribute is absent and the
+ * media query below decides; after that `theme.ts` resolves System to an
+ * explicit attribute itself. Same values, two triggers; keep them in sync —
  * `scripts/check-contrast.mjs` fails the build if they drift.
  */
 :root[data-theme="light"],
@@ -520,7 +520,7 @@
   color-scheme: light;
 }
 
-/* System mode only: no `data-theme`, or `data-theme="system"` explicitly.
+/* Only with no `data-theme` (settings not read), or `data-theme="system"`.
    An element carrying `data-theme="dark"` (or "night-quickthorn") must NOT be
    re-picked here even when the OS reports light — that is what "explicit
    theme beats the media query" means. */
