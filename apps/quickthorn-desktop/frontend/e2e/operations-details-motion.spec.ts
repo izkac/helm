@@ -47,12 +47,13 @@ import { verifyBinaryFrontendAssets } from "./helpers/visualCapture.ts";
  * The large file keeps `Observation.current_item` on ONE row for seconds, so
  * "is this the same element as before?" is a question with an answer; the
  * tail keeps the job running long past the measurement so refreshes keep
- * arriving. With only small files a copy of a few hundred MB finished inside
- * a second on this machine and the dialog stopped refreshing mid-probe.
+ * arriving. The app's own speed limit makes that last on a fast disk too.
  */
 const BIG_DIR_NAME = "big-files";
 const BIG_FILE_NAME = "big-current.bin";
-const BIG_FILE_BYTES = 512 * 1024 * 1024;
+const BIG_FILE_BYTES = 128 * 1024 * 1024;
+/** Holds the large file for about half a minute. */
+const SPEED_LIMIT = 4 * 1024 * 1024;
 const FILLER_FILE_COUNT = 1200;
 
 async function writeBigFiles(sourceDir: string): Promise<void> {
@@ -144,7 +145,7 @@ test.beforeAll(async () => {
   test.setTimeout(180_000);
   const selectedBinary = process.env.QUICKTHORN_DESKTOP_BIN;
   if (!selectedBinary) throw new Error("QUICKTHORN_DESKTOP_BIN must select the exact release binary");
-  fixture = await createOperationsFixture();
+  fixture = await createOperationsFixture({ speedLimit: SPEED_LIMIT });
   await writeBigFiles(fixture.sourceDir);
   desktop = await startDesktopWithFixture(fixture, ATTACH_TIMEOUT_MS, CHILD_ENV);
   expect(resolve(desktop.binary)).toBe(resolve(selectedBinary));

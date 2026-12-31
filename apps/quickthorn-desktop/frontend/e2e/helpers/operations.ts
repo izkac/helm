@@ -23,6 +23,8 @@ export const ASSERT_TIMEOUT_MS = 20_000;
 export const COPY_TIMEOUT_MS = 60_000;
 export const ATTACH_TIMEOUT_MS = 60_000;
 export const BULK_FILE_COUNT = 4000;
+/** The bulk folder holds 16 MB, so copying it takes about half a minute. */
+const BULK_SPEED_LIMIT = 512 * 1024;
 export const BULK_DIR_NAME = "bulk";
 export const CHILD_ENV: NodeJS.ProcessEnv = {
   TZ: "UTC",
@@ -61,6 +63,8 @@ export async function createOperationsFixture(options?: {
   withBulk?: boolean;
   withLongName?: boolean;
   theme?: string;
+  /** Bytes per second. Without it only the bulk folder is slowed down. */
+  speedLimit?: number;
 }): Promise<OperationsFixture> {
   const isolation = await mkdtemp(join(tmpdir(), "quickthorn-pw-ops-"));
   const root = join(isolation, "listing");
@@ -110,9 +114,13 @@ export async function createOperationsFixture(options?: {
 
   const theme = options?.theme ?? "light";
   const settingsFile = join(isolation, "settings.toml");
+  // The app's own speed limit keeps a copy running while a spec measures it,
+  // on a fast disk as well as on a slow one.
+  const speedLimit = options?.speedLimit ?? (options?.withBulk ? BULK_SPEED_LIMIT : undefined);
+  const transfer = speedLimit === undefined ? "" : `[transfer]\nspeed_limit = ${speedLimit}\n`;
   await writeFile(
     settingsFile,
-    `version = 1\n[ui]\ntheme = "${theme}"\nfirst_run_seen = true\n`,
+    `version = 1\n[ui]\ntheme = "${theme}"\nfirst_run_seen = true\n${transfer}`,
     "utf8",
   );
 

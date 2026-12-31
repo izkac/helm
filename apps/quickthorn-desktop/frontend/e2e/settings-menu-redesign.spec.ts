@@ -230,13 +230,18 @@ test.describe("Settings popover product loop", () => {
         })
         .toBe(true);
       // System shows Daylight on a light device and Dark (the default device
-      // dark theme) on a dark one.
-      const deviceTheme = (await page.evaluate(
-        `matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`,
-      )) as string;
+      // dark theme) on a dark one. Both are read together: the window reports
+      // the previous theme for a moment after the change.
       await expect
-        .poll(async () => page.getAttribute("html", "data-theme"), { timeout: ASSERT_TIMEOUT_MS })
-        .toBe(deviceTheme);
+        .poll(
+          async () =>
+            page.evaluate(
+              `document.documentElement.dataset.theme ===
+                (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")`,
+            ),
+          { timeout: ASSERT_TIMEOUT_MS },
+        )
+        .toBe(true);
       await expect(page.getByTestId("toolbar-theme-system")).toHaveAttribute("aria-checked", "true");
       const cliOut = await quickthornCliSettings(fixture!.settingsFile);
       expect(cliOut).toMatch(/ui\.theme=system/);
