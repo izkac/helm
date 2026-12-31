@@ -1,0 +1,47 @@
+<!-- forge-brief-specs-hash:5f523a9bc9363bfe -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appearance customization: what will be built</title>
+<style>body{font:17px/1.55 system-ui,sans-serif;color:#1d2330;background:#fff;max-width:48rem;margin:0 auto;padding:2rem 1rem 4rem}h1{font-size:1.7rem;line-height:1.2}h2{font-size:1.2rem;margin-top:2rem}li{margin:.3rem 0}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.45rem .6rem .45rem 0;border-bottom:1px solid #d8dde5;vertical-align:top}code{font-size:.92em}</style></head><body>
+<h1>Appearance customization</h1>
+<h2>In short</h2>
+<p>People will be able to soften the background of any theme and choose an accent color, including their own. It answers a tester who found light mode too bright and dark mode too dark. Today's look stays the default.</p>
+<h2>What you'll get</h2>
+<ul>
+<li><b>Background: Standard or Soft.</b> Soft makes light themes less white and dark themes less black.</li>
+<li><b>Accent color.</b> Brass, Teal, Green, Violet, Pink, Graphite, or any color you pick. It marks the active pane, the current file, keyboard focus and search matches.</li>
+<li><b>Colors that stay visible.</b> If a chosen color would be hard to see, it is made lighter or darker and Settings says so.</li>
+<li><b>A choice for dark devices.</b> System can use Dark or Night Quickthorn.</li>
+<li><b>The same settings everywhere:</b> desktop, terminal app and command line.</li>
+</ul>
+<h2>How it works</h2>
+<p>The three Soft color sets are designed by hand, like today's themes, and checked automatically for readable contrast. Accent colors are worked out in one shared place, so the desktop and terminal apps always show the same result. Colors are ready before the window appears.</p>
+<h2>What changes for you</h2>
+<table>
+<tr><th>Where</th><th>Change</th></tr>
+<tr><td>Everyone, at the defaults</td><td>Pressed buttons and the disk usage bar are blue instead of brass.</td></tr>
+<tr><td>Dark theme</td><td>The outline around the current file in the inactive pane is easier to see.</td></tr>
+<tr><td>Settings, Appearance</td><td>The sample comes first and all four themes are in one row. Row, icon and folder tree settings move into a section you open.</td></tr>
+<tr><td>System theme tile</td><td>It shows the theme you will really get. Today it shows Night Quickthorn but uses Dark.</td></tr>
+<tr><td>Command line</td><td><code>quickthorn-cli settings set ui.background soft</code>, plus <code>ui.accent</code> and <code>ui.system_dark_theme</code>.</td></tr>
+</table>
+<h2>Changed since the mockup you approved</h2>
+<p>The mockup let you choose a theme for both day and night. Only one theme is light, so the day choice had nothing to offer. The plan keeps the night choice only, and the mockup now matches.</p>
+<h2>Risks and open questions</h2>
+<ul>
+<li>A custom blue can look close to selected files, and a custom red close to errors. Both are allowed, with a note.</li>
+<li>In the terminal app, Soft and custom colors need a terminal with full color. System keeps the terminal's own colors.</li>
+<li>Three small contrast shortfalls in Daylight and Night Quickthorn stay as they are, to keep today's look.</li>
+<li>Another session is changing the same settings files for clipboard privacy. Whichever finishes second merges the two.</li>
+</ul>
+<h2>Not included</h2>
+<p>Text size (planned next), fonts, stronger contrast, warm or cool tint, the device's accent color and selection color. Transparency, custom CSS and per-element color pickers are not planned.</p>
+<h2>The work</h2>
+<ul>
+<li>Color sets, settings and accent colors in the shared core (4 tasks)</li>
+<li>Desktop colors and window frame (3 tasks)</li>
+<li>Appearance screen and toolbar menu (4 tasks)</li>
+<li>Terminal app (2 tasks)</li>
+<li>Documentation and checks in the real apps (3 tasks)</li>
+</ul>
+</body></html>
