@@ -197,7 +197,23 @@ export async function selectNames(page: TauriPage, names: string[]): Promise<voi
 }
 
 export async function startCopy(page: TauriPage): Promise<void> {
-  await page.locator('[data-testid="fnbar-file-copy"]').click();
+  const dialog = page.locator("dialog.transfer-request");
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await page.locator('[data-testid="fnbar-file-copy"]').click();
+    await expect(dialog).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
+    // A refresh of a folder the test has just changed can arrive only now. The
+    // dialog then asks to be reopened, so do that.
+    let ready = false;
+    let outOfDate = false;
+    await expect(async () => {
+      ready = await dialog.locator(".shell-overlay__btn--primary").isEnabled();
+      outOfDate = ((await dialog.textContent()) ?? "").includes("Cancel and reopen Copy or Move");
+      expect(ready || outOfDate, "the Copy dialog never became ready").toBe(true);
+    }).toPass({ timeout: ASSERT_TIMEOUT_MS, intervals: [50, 100] });
+    if (ready && !outOfDate) break;
+    await dialog.locator(".transfer-request__close").click();
+    await expect(dialog).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
+  }
   await confirmTransferRequest(page);
 }
 
