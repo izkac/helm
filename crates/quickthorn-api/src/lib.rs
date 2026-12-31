@@ -8878,6 +8878,10 @@ pub struct UiSettingsSnapshot {
     /// input while every newly produced snapshot still carries the value.
     #[serde(default)]
     pub context_menu: ContextMenuMode,
+    /// Where the mouse's back button goes in the desktop panes (`previous` =
+    /// the folder shown before, `parent` = one folder up).
+    #[serde(default)]
+    pub mouse_back_button: MouseBackButton,
     /// Whether the command dock is shown by default.
     #[serde(default = "default_command_dock_visibility")]
     pub command_dock: bool,
@@ -9049,6 +9053,26 @@ impl ContextMenuMode {
         match self {
             Self::Quickthorn => "quickthorn",
             Self::System => "system",
+        }
+    }
+}
+
+/// Where the back button on the side of the mouse goes in the desktop panes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MouseBackButton {
+    /// The folder shown before this one (`nav.history_back`, default).
+    #[default]
+    Previous,
+    /// One folder up (`nav.parent`).
+    Parent,
+}
+
+impl MouseBackButton {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Previous => "previous",
+            Self::Parent => "parent",
         }
     }
 }
@@ -9293,6 +9317,9 @@ pub struct SettingsUpdateExtras {
     /// Default right-click context menu (`quickthorn` or `system`). Core validates the choice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context_menu: Option<String>,
+    /// Where the mouse's back button goes (`previous` or `parent`). Core validates the choice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mouse_back_button: Option<String>,
     /// Enable or disable external VCS quick actions (`[vcs] quick_actions`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vcs_quick_actions: Option<bool>,
@@ -13249,6 +13276,7 @@ transport: Default::default(),
                 ui: UiSettingsSnapshot {
                     folder_tree: FolderTreeLayout::Off,
                     context_menu: ContextMenuMode::Quickthorn,
+                    mouse_back_button: MouseBackButton::Previous,
                     command_dock: true,
                     theme: ThemeChoice::NightQuickthorn,
                     first_run_seen: true,
@@ -14599,6 +14627,7 @@ quick_search: None,
         let ui = UiSettingsSnapshot {
             folder_tree: FolderTreeLayout::Off,
             context_menu: ContextMenuMode::Quickthorn,
+            mouse_back_button: MouseBackButton::Previous,
             command_dock: true,
             theme: ThemeChoice::System,
             first_run_seen: false,
@@ -14658,6 +14687,7 @@ quick_search: None,
             ui: UiSettingsSnapshot {
                 folder_tree: FolderTreeLayout::Off,
                 context_menu: ContextMenuMode::Quickthorn,
+                mouse_back_button: MouseBackButton::Previous,
                 command_dock: true,
                 theme: ThemeChoice::NightQuickthorn,
                 first_run_seen: true,
@@ -14804,6 +14834,7 @@ quick_search: None,
             ui: UiSettingsSnapshot {
                 folder_tree: FolderTreeLayout::Off,
                 context_menu: ContextMenuMode::Quickthorn,
+                mouse_back_button: MouseBackButton::Previous,
                 command_dock: true,
                 theme: ThemeChoice::Dark,
                 first_run_seen: false,

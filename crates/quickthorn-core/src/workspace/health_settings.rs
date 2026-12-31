@@ -146,6 +146,9 @@ fn merge_fields(settings: &mut Settings, command: Command) -> Result<()> {
     if let Some(mode) = dock.context_menu {
         settings.ui.context_menu = crate::settings::parse_context_menu_mode(&mode)?;
     }
+    if let Some(choice) = dock.mouse_back_button {
+        settings.ui.mouse_back_button = crate::settings::parse_mouse_back_button(&choice)?;
+    }
     if let Some(files) = dock.file_icon_set {
         settings.ui.file_icon_set = crate::settings::parse_icon_set("ui.file_icon_set", &files)?;
     }

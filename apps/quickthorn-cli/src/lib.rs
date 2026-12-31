@@ -2469,7 +2469,8 @@ pub enum SettingsAction {
     /// Set one settings field.
     Set {
         /// Field name — one of `ui.theme`, `ui.first_run_seen`,
-        /// `ui.pane_split_percent`, `ui.command_dock`, `ui.folder_tree`, `ui.context_menu` (`quickthorn` or `system`), `keymap.preset`,
+        /// `ui.pane_split_percent`, `ui.command_dock`, `ui.folder_tree`, `ui.context_menu` (`quickthorn` or `system`),
+        /// `ui.mouse_back_button` (`previous` or `parent`), `keymap.preset`,
         /// `tools.editor`, `tools.shell`, `tools.terminal`,
         /// `viewer.default_mode`, `panel.show_hidden`, `panel.sort_key`,
         /// `panel.sort_direction`, `safety.confirm_permanent_delete`,
@@ -10172,7 +10173,7 @@ pub fn run_settings_show(store: Option<PathBuf>) -> Result<String, CliError> {
     let (git_enabled, git_dim_ignored, vcs_badge_position) = git_settings(&mut ws, &ctx)?;
     Ok(format!(
         "settings: ui.theme={} ui.first_run_seen={} ui.pane_split_percent={} \
-         ui.fn_bar_hidden={} ui.command_dock={} ui.folder_tree={} ui.context_menu={} ui.density={} ui.icon_size={} ui.cursor_style={} \
+         ui.fn_bar_hidden={} ui.command_dock={} ui.folder_tree={} ui.context_menu={} ui.mouse_back_button={} ui.density={} ui.icon_size={} ui.cursor_style={} \
          ui.selection_style={} ui.selection_opacity={} ui.row_hover={} ui.row_hover_color={} ui.file_icon_set={} ui.toolbar_icon_set={} ui.folder_color={:?} ui.native_app_icons={} ui.icon_pack={:?} ui.pinned_commands={:?} ui.column_widths={} \
          ui.auto_view={} ui.thumbnail_size={} ui.thumbnail_cache_max_mb={} ui.default_column_set={} \
          keymap.preset={} keymap.quick_search={} tools.editor={:?} tools.shell={:?} tools.terminal={:?} \
@@ -10195,6 +10196,7 @@ pub fn run_settings_show(store: Option<PathBuf>) -> Result<String, CliError> {
         snapshot.ui.command_dock,
         snapshot.ui.folder_tree.as_str(),
         snapshot.ui.context_menu.as_str(),
+        snapshot.ui.mouse_back_button.as_str(),
         density_choice_str(snapshot.ui.density),
         icon_size_choice_str(snapshot.ui.icon_size),
         cursor_style_choice_str(snapshot.ui.cursor_style),
@@ -10312,7 +10314,7 @@ fn vcs_quick_actions_enabled(ws: &mut Workspace, ctx: &DispatchContext) -> Resul
 /// Valid `settings set` field names, in the order `run_settings_show` prints
 /// them — shared by the unknown-field refusal so the two never drift apart.
 const SETTINGS_FIELD_NAMES: &str =
-    "ui.theme, ui.first_run_seen, ui.pane_split_percent, ui.fn_bar_hidden, ui.command_dock, ui.folder_tree, ui.context_menu, ui.density, \
+    "ui.theme, ui.first_run_seen, ui.pane_split_percent, ui.fn_bar_hidden, ui.command_dock, ui.folder_tree, ui.context_menu, ui.mouse_back_button, ui.density, \
      ui.icon_size, ui.cursor_style, ui.selection_style, ui.selection_opacity, ui.row_hover, ui.row_hover_color, ui.file_icon_set, ui.toolbar_icon_set, ui.folder_color, ui.native_app_icons, ui.icon_pack, ui.pinned_commands, ui.column_widths, \
      ui.auto_view, ui.thumbnail_size, ui.thumbnail_cache_max_mb, ui.default_column_set, \
      keymap.preset, keymap.quick_search, tools.editor, tools.shell, tools.terminal, tools.editor_rules, tools.editor_line_args, tools.open_created_file_in_editor, tools.remote_edit_sync_mode, tools.remote_edit_max_bytes, viewer.default_mode, viewer.wrap_f3, viewer.wrap_quick_view, \
@@ -10566,6 +10568,7 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
     let mut use_system_index = None;
     let mut remember_passwords = None;
     let mut context_menu = None;
+    let mut mouse_back_button = None;
     let mut row_hover = None;
     let mut row_hover_color = None;
     let mut file_icon_set = None;
@@ -10631,6 +10634,7 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
         }
         "ui.command_dock" => command_dock = Some(parse_settings_bool(field, value)?),
         "ui.context_menu" => context_menu = Some(value.to_owned()),
+        "ui.mouse_back_button" => mouse_back_button = Some(value.to_owned()),
         "ui.file_icon_set" => file_icon_set = Some(value.to_owned()),
         "ui.toolbar_icon_set" => toolbar_icon_set = Some(value.to_owned()),
         "ui.folder_color" => folder_color = Some(value.to_owned()),
@@ -10761,6 +10765,7 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
         fn_bar_hidden,
         dock: Box::new(quickthorn_api::SettingsUpdateExtras {
             context_menu,
+            mouse_back_button,
             row_hover,
             row_hover_color,
             file_icon_set,

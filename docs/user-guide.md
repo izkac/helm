@@ -42,6 +42,15 @@ command. **Backspace** / **Ctrl+PgUp** go to the parent; **Ctrl+\\** (or
 Ctrl shortcuts on the `\`, `=`, `,` and `` ` `` keys go by the key's position on a US
 keyboard, so they work on any layout.
 
+The back and forward buttons on the side of a mouse work in the desktop app.
+They act on the pane under the pointer, and on the active pane when the pointer
+is elsewhere in the window. Back goes to the folder you were in before, and
+forward returns from it, like **Alt+Left** and **Alt+Right**. To make back go up
+one folder instead, set **Settings → General → Mouse back button**
+(`ui.mouse_back_button`) to **Parent folder**. Trash and Network lists have no
+parent folder, so there back always goes to the previous place. The buttons do
+nothing while a dialog or menu is open.
+
 With a file list focused, type the start of a filename to jump to it. This
 moves the cursor and keeps your marks and filter. After a one-second pause,
 your next character starts a new prefix. Backspace edits it and Escape clears it. Ctrl+Down and

@@ -6781,6 +6781,13 @@ expression: rendered
                     "null"
                   ]
                 },
+                "mouse_back_button": {
+                  "description": "Where the mouse's back button goes (`previous` or `parent`). Core validates the choice.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "native_app_icons": {
                   "type": [
                     "boolean",
@@ -26894,6 +26901,25 @@ expression: rendered
         }
       }
     },
+    "MouseBackButton": {
+      "description": "Where the back button on the side of the mouse goes in the desktop panes.",
+      "oneOf": [
+        {
+          "description": "The folder shown before this one (`nav.history_back`, default).",
+          "type": "string",
+          "enum": [
+            "previous"
+          ]
+        },
+        {
+          "description": "One folder up (`nav.parent`).",
+          "type": "string",
+          "enum": [
+            "parent"
+          ]
+        }
+      ]
+    },
     "MultiRenameCase": {
       "description": "Case transform applied after the mask, search and replacement.",
       "type": "string",
@@ -40058,6 +40084,15 @@ expression: rendered
           "allOf": [
             {
               "$ref": "#/definitions/IconSizeChoice"
+            }
+          ]
+        },
+        "mouse_back_button": {
+          "description": "Where the mouse's back button goes in the desktop panes (`previous` = the folder shown before, `parent` = one folder up).",
+          "default": "previous",
+          "allOf": [
+            {
+              "$ref": "#/definitions/MouseBackButton"
             }
           ]
         },

@@ -20,6 +20,7 @@
 //! density = "default"           # compact | default | comfortable
 //! folder_tree = "off"           # off | shared | per_pane
 //! context_menu = "quickthorn"         # quickthorn | system (Windows Explorer menu)
+//! mouse_back_button = "previous" # previous | parent
 //! icon_size = "medium"          # small | medium | large
 //! auto_view = false            # match familiar folder names
 //! thumbnail_size = "medium"     # small | medium | large (64/128/256 px)
@@ -411,6 +412,23 @@ pub fn parse_context_menu_mode(
     }
 }
 
+/// Parse where the mouse's back button goes and name the available choices on error.
+pub fn parse_mouse_back_button(
+    raw: &str,
+) -> Result<quickthorn_api::MouseBackButton, SettingsError> {
+    use quickthorn_api::MouseBackButton;
+
+    match raw {
+        "previous" => Ok(MouseBackButton::Previous),
+        "parent" => Ok(MouseBackButton::Parent),
+        other => Err(SettingsError::InvalidChoice {
+            key: "ui.mouse_back_button".to_owned(),
+            value: other.to_owned(),
+            expected: "previous | parent".to_owned(),
+        }),
+    }
+}
+
 /// Parse the stored row hover tint colour and name the available choices on error.
 pub fn parse_row_hover_color(
     raw: &str,
@@ -597,6 +615,8 @@ pub struct UiSettings {
     pub folder_tree: quickthorn_api::FolderTreeLayout,
     /// Which menu opens on a plain right-click in the desktop panes.
     pub context_menu: quickthorn_api::ContextMenuMode,
+    /// Where the mouse's back button goes in the desktop panes.
+    pub mouse_back_button: quickthorn_api::MouseBackButton,
     /// Theme selection; default `system`.
     pub theme: ThemeChoice,
     /// Set once the first-run keymap intro has been dismissed.
@@ -652,6 +672,7 @@ impl Default for UiSettings {
             density: DensityChoice::Default,
             folder_tree: quickthorn_api::FolderTreeLayout::Off,
             context_menu: quickthorn_api::ContextMenuMode::Quickthorn,
+            mouse_back_button: quickthorn_api::MouseBackButton::Previous,
             icon_size: IconSizeChoice::Medium,
             cursor_style: CursorStyleChoice::Outline,
             selection_style: SelectionStyleChoice::Fill,
@@ -1559,6 +1580,7 @@ impl SettingsStore {
                 density: settings.ui.density.as_str(),
                 folder_tree: settings.ui.folder_tree.as_str(),
                 context_menu: settings.ui.context_menu.as_str(),
+                mouse_back_button: settings.ui.mouse_back_button.as_str(),
                 icon_size: settings.ui.icon_size.as_str(),
                 cursor_style: settings.ui.cursor_style.as_str(),
                 selection_style: settings.ui.selection_style.as_str(),
@@ -1754,6 +1776,7 @@ fn default_version() -> u64 {
 struct RawUiSettings {
     folder_tree: Option<toml::Value>,
     context_menu: Option<toml::Value>,
+    mouse_back_button: Option<toml::Value>,
     #[serde(default)]
     theme: Option<String>,
     #[serde(default)]
@@ -1951,6 +1974,7 @@ struct RawNavigationSettingsOut<'a> {
 struct RawUiSettingsOut<'a> {
     folder_tree: &'a str,
     context_menu: &'a str,
+    mouse_back_button: &'a str,
     theme: &'a str,
     first_run_seen: bool,
     pane_split_percent: u8,
@@ -2232,6 +2256,17 @@ fn parse_settings_toml(path: &Path, source: &str) -> Result<Settings, SettingsEr
         .transpose()?
         .unwrap_or_default();
 
+    let mouse_back_button = doc
+        .ui
+        .mouse_back_button
+        .as_ref()
+        .map(|value| match value.as_str() {
+            Some(raw) => parse_mouse_back_button(raw),
+            None => parse_mouse_back_button(&value.to_string()),
+        })
+        .transpose()?
+        .unwrap_or_default();
+
     let density = match doc.ui.density {
         Some(raw) => DensityChoice::parse(&raw)?,
         None => DensityChoice::default(),
@@ -2354,6 +2389,7 @@ fn parse_settings_toml(path: &Path, source: &str) -> Result<Settings, SettingsEr
             command_dock: doc.ui.command_dock.unwrap_or(true),
             folder_tree,
             context_menu,
+            mouse_back_button,
             density,
             icon_size,
             cursor_style,
@@ -3070,6 +3106,42 @@ mod tests {
             std::fs::read_to_string(store.path()).expect("file unchanged"),
             before
         );
+    }
+
+    #[test]
+    fn mouse_back_button_defaults_round_trips_and_validates() {
+        use quickthorn_api::MouseBackButton;
+
+        let (_dir, store) = store_with("version = 1\n[ui]\ntheme = \"dark\"\n");
+        let loaded = store.load().expect("absent mouse_back_button defaults");
+        assert_eq!(loaded.ui.mouse_back_button, MouseBackButton::Previous);
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = SettingsStore::at(dir.path().join("settings.toml"));
+        for choice in [MouseBackButton::Parent, MouseBackButton::Previous] {
+            let expected = Settings {
+                ui: UiSettings {
+                    mouse_back_button: choice,
+                    ..UiSettings::default()
+                },
+                ..Settings::default()
+            };
+            store.save(&expected).expect("save mouse_back_button");
+            let on_disk = std::fs::read_to_string(store.path()).expect("read saved settings");
+            assert!(on_disk.contains(&format!("mouse_back_button = \"{}\"", choice.as_str())));
+            let reloaded = store.load().expect("reload mouse_back_button");
+            assert_eq!(reloaded.ui.mouse_back_button, choice);
+        }
+
+        for bad in ["\"up\"", "3"] {
+            let (_dir, store) =
+                store_with(&format!("version = 1\n[ui]\nmouse_back_button = {bad}\n"));
+            let err = store
+                .load()
+                .expect_err("unknown mouse_back_button must fail");
+            assert!(err.to_string().contains("ui.mouse_back_button"));
+            assert!(err.to_string().contains("previous | parent"));
+        }
     }
 
     #[test]
@@ -4041,6 +4113,7 @@ mod tests {
             ui: UiSettings {
                 folder_tree: quickthorn_api::FolderTreeLayout::Off,
                 context_menu: quickthorn_api::ContextMenuMode::System,
+                mouse_back_button: quickthorn_api::MouseBackButton::Parent,
                 theme: ThemeChoice::Light,
                 first_run_seen: true,
                 pane_split_percent: PANE_SPLIT_MAX_PERCENT,

@@ -190,7 +190,7 @@ pub use session_store::{
 };
 pub use settings::{
     default_path as settings_default_path, parse_column_set, parse_context_menu_mode,
-    parse_folder_tree_layout, parse_row_hover_color, parse_thumbnail_size,
+    parse_folder_tree_layout, parse_mouse_back_button, parse_row_hover_color, parse_thumbnail_size,
     resolve_folder_suggestions, validate_thumbnail_cache_mb, validate_transfer_speed_limit,
     CursorStyleChoice, EditorRule, FavoritesSettings, FindSettings, HistorySettings, KeymapPreset,
     KeymapSettings, NavigationSettings, OpsSettings, PanelSettings, RemoteEditSyncMode,

@@ -2366,6 +2366,11 @@ fn classify(
             Some(key.clone()),
             Some("Set ui.context_menu to quickthorn or system."),
         ),
+        CoreError::SettingsInvalidChoice { key, .. } if key == "ui.mouse_back_button" => (
+            Kind::SettingsInvalidChoice,
+            Some(key.clone()),
+            Some("Set ui.mouse_back_button to previous or parent."),
+        ),
         CoreError::SettingsInvalidChoice { key, .. } if key == "ui.row_hover_color" => (
             Kind::SettingsInvalidChoice,
             Some(key.clone()),

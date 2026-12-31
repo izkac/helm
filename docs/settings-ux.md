@@ -72,6 +72,8 @@ does, change it safely and undo it. An LLM agent can do the same for them throug
 | `while_open` / `until_exit` | While the archive is open / Until Quickthorn closes |
 | `ui.context_menu` | Right-click menu |
 | `quickthorn` / `system` | Quickthorn menu / Windows Explorer menu |
+| `ui.mouse_back_button` | Mouse back button |
+| `previous` / `parent` | Previous folder / Parent folder |
 | `ui.row_hover` | Row hover highlight |
 | `ui.row_hover_color` | Row hover color (`Subtle` / `Teal` / `Green` / `Purple` / `Rose`) |
 | `vcs.quick_actions` | Quick VCS actions |

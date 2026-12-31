@@ -278,7 +278,7 @@ import { routeCatalogueKey } from "./panel/catalogueKeys";
 import { FilePanel, type RowActivateTarget } from "./panel/FilePanel";
 import { FolderTree, treeViewAddress, type SubscribeFolderTree } from "./panel/FolderTree";
 import { FolderTreeColumn } from "./panel/FolderTreeColumn";
-import type { ContextMenuMode, FolderTreeLayout } from "./generated/api";
+import type { ContextMenuMode, FolderTreeLayout, MouseBackButton } from "./generated/api";
 import { CataloguePanel, type OpenTarget } from "./panel/CataloguePanel.tsx";
 import { TrashPanel } from "./panel/TrashPanel.tsx";
 import { buildTrashCapture } from "./panel/trashPanel";
@@ -347,6 +347,7 @@ import {
   type PointerCommandStep,
   type PointerModifiers,
 } from "./panel/pointerRoute";
+import { createSideButtons, sideButtonCommand } from "./panel/sideButtons";
 import {
   executedPaneTab,
   pageRows,
@@ -1022,6 +1023,7 @@ function Pane(props: {
 interface AppProps {
   initialFolderTree: FolderTreeLayout;
   initialContextMenuMode: ContextMenuMode;
+  initialMouseBackButton: MouseBackButton;
   /** Whether the boot-time `Query::Settings` snapshot says the first-run
    *  intro has not been dismissed yet — decided before mount (`shouldShowIntro`)
    *  so the dialog either exists or doesn't from the very first frame. */
@@ -1231,6 +1233,9 @@ function App(props: AppProps) {
   const [contextMenuMode, setContextMenuMode] = createSignal<ContextMenuMode>(
     props.initialContextMenuMode,
   );
+  const [mouseBackButton, setMouseBackButton] = createSignal<MouseBackButton>(
+    props.initialMouseBackButton,
+  );
   const [fnBarCommands, { refetch: refetchCommands }] = createResource(() =>
     loadPaletteCommands(""),
   );
@@ -1263,6 +1268,7 @@ function App(props: AppProps) {
       resolver.invalidateCache();
       setDockEnabled(settings.ui.command_dock ?? true);
       setContextMenuMode(settings.ui.context_menu ?? "quickthorn");
+      setMouseBackButton(settings.ui.mouse_back_button ?? "previous");
       dock.refreshState(value => value + 1);
     } catch {
       // A settings read failure leaves the last-known visibility in place —
@@ -6190,6 +6196,17 @@ function App(props: AppProps) {
     }
   }
 
+  /** A side mouse button: activate the pane it was pressed over, then go back or forward there. */
+  async function navigateFromSideButton(side: PaneSide, direction: "back" | "forward"): Promise<void> {
+    suspendRename("left-the-row");
+    await focusTrashPane(side);
+    // The tab closed or the switch failed: never navigate the other pane.
+    if (resolveActiveSide() !== side) return;
+    const pane = workspace.error == null ? workspace()?.[side] : undefined;
+    const route = pane?.tabs.find(tab => tab.tab === pane.active_tab)?.route.kind;
+    await activateShellCommand(sideButtonCommand(direction, mouseBackButton(), route));
+  }
+
   function contextMenuIdentityIsCurrent(
     identity: Pick<ContextMenuIntent, "side" | "tab">,
   ): boolean {
@@ -6802,6 +6819,17 @@ function App(props: AppProps) {
       event.preventDefault();
       event.stopPropagation();
     };
+    const sideButtons = createSideButtons({
+      blocked: () => shouldSuppressChords(overlayChordState()) || folderMenuIntent() != null ||
+        tabMenuIntent() != null || document.querySelector("dialog[open]") != null,
+      activeSide: resolveActiveSide,
+      navigate: (side, direction) => void navigateFromSideButton(side, direction),
+    });
+    // Before the listeners below, and in the capture phase: menus close on
+    // `pointerdown`, and the press must still see them open.
+    window.addEventListener("pointerdown", sideButtons.press, true);
+    window.addEventListener("mousedown", sideButtons.press, true);
+    window.addEventListener("mouseup", sideButtons.release, true);
     window.addEventListener("keydown", freezeKeyDuringShellMenu, true);
     window.addEventListener("pointerdown", freezePointerDuringShellMenu, true);
     window.addEventListener("mousedown", freezePointerDuringShellMenu, true);
@@ -6825,6 +6853,9 @@ function App(props: AppProps) {
       favoriteDropMenu.finish();
       nativeDrag.dispose();
       pointerDrag.cancel();
+      window.removeEventListener("pointerdown", sideButtons.press, true);
+      window.removeEventListener("mousedown", sideButtons.press, true);
+      window.removeEventListener("mouseup", sideButtons.release, true);
       window.removeEventListener("keydown", freezeKeyDuringShellMenu, true);
       window.removeEventListener("pointerdown", freezePointerDuringShellMenu, true);
       window.removeEventListener("mousedown", freezePointerDuringShellMenu, true);
@@ -7927,6 +7958,7 @@ function App(props: AppProps) {
           folderTree={folderTreeLayout()}
           onFolderTreeSaved={setFolderTreeLayout}
           onContextMenuModeSaved={setContextMenuMode}
+          onMouseBackButtonSaved={setMouseBackButton}
           gitSettings={gitSettings()}
           onGitSettingChange={async (enabled) => {
             await coreCommands.dispatch({ SetGitEnabled: { enabled } });
@@ -8607,6 +8639,7 @@ void Promise.all([loadAndApplyTheme(), enableInstrumentationForAutorun()]).then(
         <App
           initialFolderTree={settings?.ui.folder_tree ?? "off"}
           initialContextMenuMode={settings?.ui.context_menu ?? "quickthorn"}
+          initialMouseBackButton={settings?.ui.mouse_back_button ?? "previous"}
           initialShowIntro={settings != null && shouldShowIntro(settings)}
           initialPaneSplitPercent={paneSplitFromSettings(settings)}
           initialFnBarHidden={fnBarHiddenFromSettings(settings)}

@@ -3110,6 +3110,7 @@ fn to_api_settings_snapshot(settings: &crate::Settings) -> quickthorn_api::Setti
         ui: quickthorn_api::UiSettingsSnapshot {
             folder_tree: settings.ui.folder_tree,
             context_menu: settings.ui.context_menu,
+            mouse_back_button: settings.ui.mouse_back_button,
             theme: to_api_theme(settings.ui.theme),
             first_run_seen: settings.ui.first_run_seen,
             pane_split_percent: settings.ui.pane_split_percent,
@@ -9612,6 +9613,7 @@ mod dispatch_tests {
             ui: quickthorn_api::UiSettingsSnapshot {
                 folder_tree: quickthorn_api::FolderTreeLayout::Off,
                 context_menu: quickthorn_api::ContextMenuMode::Quickthorn,
+                mouse_back_button: quickthorn_api::MouseBackButton::Previous,
                 theme,
                 first_run_seen,
                 pane_split_percent: crate::settings::PANE_SPLIT_DEFAULT_PERCENT,
