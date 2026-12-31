@@ -105,9 +105,9 @@ pub struct ShellState {
     /// Forwarded through the [`Self::session_error`] accessor alongside the
     /// field of the same name — see that field's doc comment.
     session_load_error: Option<String>,
-    /// Non-fatal saved-connection, auto-reconnect, or remote-tab restore
-    /// failure collected during staged startup.
-    connections_error: Option<String>,
+    /// Why the saved-connections file path could not be resolved. Reconnect
+    /// and remote-tab failures stay in core: see [`Self::connections_error`].
+    connections_path_error: Option<String>,
     /// Actionable reason the user's keymap.toml overrides layer, or the
     /// keymap-file resolution itself, failed.
     ///
@@ -300,11 +300,13 @@ impl ShellState {
             workspace.set_settings_store(store);
         }
 
-        let mut connection_reasons = Vec::new();
-        match resolve_connections_store() {
-            Ok(store) => workspace.set_connection_store(store),
-            Err(reason) => connection_reasons.push(reason),
-        }
+        let connections_path_error = match resolve_connections_store() {
+            Ok(store) => {
+                workspace.set_connection_store(store);
+                None
+            }
+            Err(reason) => Some(reason),
+        };
 
         // Autorun / CI: inject an empty fake keychain so first-time
         // password → store_password does not need Secret Service. This must
@@ -324,37 +326,26 @@ impl ShellState {
         // admits every flagged entry on the bounded attempt coordinator and
         // returns immediately — it does not await a terminal outcome, so
         // this call (like `restore_session_with_auto_reconnect` below) no
-        // longer holds startup hostage to a slow or held remote. The
-        // settled outcome is read back afterward via `poll_auto_reconnect`,
-        // a best-effort snapshot at that point (almost always incomplete
-        // for a network attempt still in flight) — the retained, readable
-        // core fact a later wire-level snapshot/startup summary exposes
-        // properly (tasks 4.1/5.2), not a stub.
+        // longer holds startup hostage to a slow or held remote. What each
+        // attempt came to is read when asked for: see `connections_error`.
         workspace.begin_auto_reconnect(&quickthorn_core::AutoReconnectOptions::default());
-        let (session_error, session_load_error, tab_failures) = match resolve_session_store() {
+        let (session_error, session_load_error) = match resolve_session_store() {
             Ok(store) => {
-                let report = workspace
+                workspace
                     .restore_session_with_auto_reconnect(store, vpath.clone(), None)
                     .map_err(|err| ShellError::Startup(err.to_string()))?;
                 let load_error = workspace.session_load_error().map(str::to_owned);
-                (None, load_error, report.tab_failures)
+                (None, load_error)
             }
-            Err(reason) => (Some(reason), None, Vec::new()),
+            Err(reason) => (Some(reason), None),
         };
-        connection_reasons.extend(
-            quickthorn_core::WorkspaceRestoreReport {
-                auto_reconnect: workspace.poll_auto_reconnect(),
-                tab_failures,
-            }
-            .failure_messages(),
-        );
-        let connections_error = if connection_reasons.is_empty() {
-            None
-        } else {
-            let joined = connection_reasons.join("; ");
-            eprintln!("quickthorn-desktop: connections: {joined}");
-            Some(joined)
-        };
+        for reason in connections_path_error
+            .iter()
+            .cloned()
+            .chain(workspace.restore_report().failure_messages())
+        {
+            eprintln!("quickthorn-desktop: connections: {reason}");
+        }
 
         if let Some(discovery) = discovery {
             workspace.set_discovery_probe(discovery);
@@ -563,7 +554,7 @@ impl ShellState {
             settings_error,
             session_error,
             session_load_error,
-            connections_error,
+            connections_path_error,
             keymap_error,
             discovery_error,
             keymap_settings_store: settings_store,
@@ -669,9 +660,17 @@ impl ShellState {
         self.session_load_error.as_deref()
     }
 
-    /// Non-fatal saved-connection or remote-session startup failure.
-    pub fn connections_error(&self) -> Option<&str> {
-        self.connections_error.as_deref()
+    /// Non-fatal saved-connection or remote-session startup failures so far.
+    ///
+    /// Read from core on every call: reconnect attempts finish after startup,
+    /// so a value kept from startup would miss nearly every one that failed.
+    pub fn connections_error(&self) -> Option<String> {
+        let mut reasons: Vec<String> = self.connections_path_error.iter().cloned().collect();
+        reasons.extend(
+            self.with_workspace(|workspace, _, _| workspace.restore_report())
+                .failure_messages(),
+        );
+        (!reasons.is_empty()).then(|| reasons.join("; "))
     }
 
     /// Whether the shell claims file / job commands are available.
@@ -1237,7 +1236,66 @@ mod tests {
             .connections_error()
             .expect("connection reason must remain available");
         assert!(reason.contains("could not be parsed"), "reason={reason}");
-        assert_eq!(diagnostics.connections_error.as_deref(), Some(reason));
+        assert_eq!(diagnostics.connections_error, Some(reason));
+    }
+
+    /// Reconnect attempts finish after startup. Settings reads this reason
+    /// whenever it opens, so it must hold what the attempts came to since.
+    #[test]
+    fn a_reconnect_that_fails_after_startup_is_still_explained() {
+        let _guard = quickthorn_testkit::env::env_lock();
+        let root = tempfile::tempdir().expect("workspace tempdir");
+        let stores = tempfile::tempdir().expect("store tempdir");
+        let _pinned = crate::test_support::pin_stores_in(stores.path());
+        let connections_path = stores.path().join("connections.toml");
+        let _connections = quickthorn_testkit::env::scoped_var(
+            crate::connections_file::CONNECTIONS_FILE_ENV,
+            Some(connections_path.as_os_str()),
+        );
+        // Accepts the connection but says nothing until told to, so the
+        // attempt is certain to outlast startup.
+        let server = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = server.local_addr().expect("address").port();
+        std::fs::write(
+            &connections_path,
+            format!(
+                "version = 1\n[[connection]]\nnickname = \"storage\"\nkind = \"sftp\"\n\
+                 host = \"127.0.0.1\"\nport = {port}\nusername = \"alice\"\nauto_reconnect = true\n"
+            ),
+        )
+        .expect("write connections");
+
+        let state = ShellState::open_with_injections(
+            root.path(),
+            DriveCache::new(Box::new(EmptyDriveProbe)),
+            Some(Arc::new(
+                quickthorn_platform::discovery::FakeDiscovery::new(),
+            )),
+            ContinuousDiscoveryOptions::default(),
+            |_workspace, _options| Ok(()),
+        )
+        .expect("a held connection must not hold startup");
+        assert_eq!(state.connections_error(), None);
+
+        // Hang up: the attempt now fails.
+        drop(server);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let reason = loop {
+            if let Some(reason) =
+                crate::bridge::ConfigDiagnostics::from_shell(&state).connections_error
+            {
+                break reason;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the failed reconnect was never explained"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
+        assert!(
+            reason.contains("Saved connection \"storage\""),
+            "reason={reason}"
+        );
     }
 
     /// Open a shell on `dir` with every store path the caller did not choose
