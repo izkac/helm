@@ -240,6 +240,28 @@ impl Wire {
         }
     }
 
+    /// Attach an engine with a queue file, which Undo and Redo require. The
+    /// returned folder holds that file.
+    fn attach_undo_engine(&mut self, vfs: &Arc<FakeVfs>) -> tempfile::TempDir {
+        let queue = tempfile::tempdir().expect("queue directory");
+        let engine = quickthorn_ops::Engine::open_with_provider_identity(
+            Arc::clone(vfs) as Arc<dyn VfsProvider + Send + Sync>,
+            quickthorn_ops::ProviderIdentity::new("fake:undo-cursor"),
+            quickthorn_ops::Journal::open(queue.path().join("queue.jsonl")).expect("journal"),
+            self.ws.job_event_sink(),
+        )
+        .expect("engine");
+        self.ws.attach_engine(Arc::new(engine));
+        queue
+    }
+
+    /// Run `file.undo` or `file.redo` and return the job it queued.
+    fn run_reversal(&mut self, id: &str) -> JobId {
+        self.execute(id, serde_json::Value::Null);
+        let jobs = self.ws.engine().expect("engine").jobs();
+        jobs.iter().map(|job| job.id).max().expect("a queued job")
+    }
+
     /// Copy `names` out of the source pane into the destination pane.
     fn copy(&mut self, names: &[&str], conflict: ConflictPolicy) -> JobId {
         self.submit(
@@ -2855,6 +2877,78 @@ fn navigating_away_revises_a_waiting_cursor_report_as_superseded() {
         }),
         "navigation cancelled the owed landing, so its report cannot stay Waiting"
     );
+}
+
+/// Undo and Redo of a rename move the row like the rename did. Without a
+/// landing the pane was left with no current row at all.
+#[test]
+fn undo_and_redo_of_a_rename_keep_the_renamed_item_current() {
+    let all = ["a.txt", "b.txt", "c.txt"];
+    let renamed_to = "zz.txt";
+    let vfs = tree(&all);
+    let script = vfs.watch_script(&vp(SOURCE_DIR));
+    let mut wire = Wire::plain(&vfs);
+    let _queue = wire.attach_undo_engine(&vfs);
+    wire.settle(all.len());
+    wire.cursor_to(all[0]);
+
+    let follow = |wire: &mut Wire, job, from: &str, to: &str| {
+        assert_eq!(wire.wait_terminal(job), JobState::Completed);
+        // The arrival first, so the freed slot cannot be reused for it.
+        wire.watch_created(&script, to);
+        wire.watch_removed(&script, from);
+        let index = wire.index_of(to);
+        wire.poll();
+        assert_eq!(wire.cursor_name().as_deref(), Some(to));
+        index
+    };
+    let job = wire.submit(
+        JobSubmission::Rename {
+            from: rp(&source(all[0])),
+            to: rp(&source(renamed_to)),
+        },
+        ConflictPolicy::Fail,
+    );
+    let renamed_index = follow(&mut wire, job, all[0], renamed_to);
+    let job = wire.run_reversal("file.undo");
+    let undone_index = follow(&mut wire, job, renamed_to, all[0]);
+    assert_ne!(renamed_index, undone_index, "undo must move the row");
+    let job = wire.run_reversal("file.redo");
+    follow(&mut wire, job, all[0], renamed_to);
+}
+
+#[test]
+fn undo_that_removes_the_current_item_lands_on_its_neighbour() {
+    let vfs = tree(&["a.txt", "z.txt"]);
+    let script = vfs.watch_script(&vp(SOURCE_DIR));
+    let mut wire = Wire::plain(&vfs);
+    let _queue = wire.attach_undo_engine(&vfs);
+    wire.settle(2);
+    let job = wire.submit(
+        JobSubmission::Copy {
+            options: Default::default(),
+            sources: vec![rp(&source("a.txt"))],
+            destination: rp(DEST_DIR),
+        },
+        ConflictPolicy::Fail,
+    );
+    assert_eq!(wire.wait_terminal(job), JobState::Completed);
+    let job = wire.submit(
+        JobSubmission::CreateFile {
+            path: rp(&source("m.txt")),
+        },
+        ConflictPolicy::Fail,
+    );
+    assert_eq!(wire.wait_terminal(job), JobState::Completed);
+    wire.watch_created(&script, "m.txt");
+    wire.poll();
+    wire.cursor_to("m.txt");
+
+    let job = wire.run_reversal("file.undo");
+    assert_eq!(wire.wait_terminal(job), JobState::Completed);
+    wire.watch_removed(&script, "m.txt");
+    wire.poll();
+    assert_eq!(wire.cursor_name().as_deref(), Some("z.txt"));
 }
 
 #[test]

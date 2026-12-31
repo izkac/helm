@@ -2950,20 +2950,20 @@ impl Workspace {
 
     /// Consume the engine-owned global undo slot and queue its reverse job.
     pub(crate) fn submit_undo(&mut self) -> Result<()> {
-        let engine = self.engine().ok_or(CoreError::NoEngine)?;
-        engine
-            .submit_undo()
-            .map(|_| ())
-            .map_err(crate::dispatch::from_ops)
+        let engine = self.engine().ok_or(CoreError::NoEngine)?.clone();
+        let capture = self.plan_reversal_capture(engine.undo_departures());
+        let id = engine.submit_undo().map_err(crate::dispatch::from_ops)?;
+        self.record_operation_capture(id, capture);
+        Ok(())
     }
 
     /// Pop the engine-owned global redo stack and queue its forward job.
     pub(crate) fn submit_redo(&mut self) -> Result<()> {
-        let engine = self.engine().ok_or(CoreError::NoEngine)?;
-        engine
-            .submit_redo()
-            .map(|_| ())
-            .map_err(crate::dispatch::from_ops)
+        let engine = self.engine().ok_or(CoreError::NoEngine)?.clone();
+        let capture = self.plan_reversal_capture(engine.redo_departures());
+        let id = engine.submit_redo().map_err(crate::dispatch::from_ops)?;
+        self.record_operation_capture(id, capture);
+        Ok(())
     }
 
     /// Whether an unconfirmed `file.delete_permanent` must be refused right
