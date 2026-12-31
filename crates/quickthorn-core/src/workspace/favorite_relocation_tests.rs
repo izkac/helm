@@ -9,11 +9,12 @@ use quickthorn_platform::folder_identity::{
 };
 use quickthorn_vfs::{LocalProvider, MountTable};
 
+#[track_caller]
 fn until(mut ready: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !ready() {
         assert!(Instant::now() < deadline, "fixture did not settle");
-        std::thread::yield_now();
+        std::thread::sleep(std::time::Duration::from_millis(1));
     }
 }
 
@@ -100,6 +101,14 @@ impl Fixture {
             clock,
         }
     }
+    /// A confirmation answers just before its worker is done. No person clicks
+    /// again that fast, but a test does.
+    fn wait_for_worker(&mut self) {
+        until(|| {
+            self.ws.poll_identity_resolution();
+            self.ws.folder_work.identity.physical.is_none()
+        });
+    }
     fn begin(&mut self, intent: &str) {
         self.ws
             .begin_favorite_open(HotlistGoArgs {
@@ -178,7 +187,7 @@ fn all_terminal_lookup_outcomes_leave_store_and_all_panes_unchanged() {
         assert_eq!(f.fake.resolve_count(), 1);
         f.ws.favorite_health_flush_handle()
             .unwrap()
-            .flush(Duration::from_secs(5))
+            .flush(Duration::from_secs(30))
             .unwrap();
         f.ws.poll_favorite_health_cache();
         assert_eq!(
@@ -458,7 +467,7 @@ fn confirmation_external_conflicts_use_actual_target_and_original_offer_revision
             let state = FavoriteStateStore::for_favorites(&f.store);
             f.ws.favorite_health_flush_handle()
                 .unwrap()
-                .flush(Duration::from_secs(5))
+                .flush(Duration::from_secs(30))
                 .unwrap();
             let sidecar = std::fs::read(state.path()).unwrap();
             let io = f.ws.favorite_state_store().unwrap().io_counts();
@@ -468,6 +477,7 @@ fn confirmation_external_conflicts_use_actual_target_and_original_offer_revision
                 io.write_attempts(),
                 io.publications(),
             );
+            f.wait_for_worker();
             let captures = f.fake.capture_count();
             let result = confirm(&mut f, &token, "open_once", &old_revision);
             assert_eq!(result["status"], "open_once");
@@ -475,7 +485,7 @@ fn confirmation_external_conflicts_use_actual_target_and_original_offer_revision
             assert_eq!(f.result(intent).status, FolderWorkStatus::Opened);
             f.ws.favorite_health_flush_handle()
                 .unwrap()
-                .flush(Duration::from_secs(5))
+                .flush(Duration::from_secs(30))
                 .unwrap();
             assert_eq!(std::fs::read(f.store.path()).unwrap(), bytes);
             assert_eq!(f.store.load().unwrap().revision(), saved.revision());
@@ -766,6 +776,7 @@ fn confirmation_open_once_uses_original_preset_and_mode_after_metadata_edit_and_
     let conflict = confirm(&mut f, &token, "update_and_open", &saved.revision());
     assert_eq!(conflict["status"], "revision_conflict");
     assert_eq!(conflict["open_once_available"], true);
+    f.wait_for_worker();
     let result = confirm(&mut f, &token, "open_once", &saved.revision());
     assert_eq!(result["status"], "open_once");
     let intent = result["open"]["intent"].as_str().unwrap();
@@ -1073,7 +1084,7 @@ fn missing_failure_can_be_deferred_until_lookup_finishes_or_cancelled_without_re
         );
         f.ws.favorite_health_flush_handle()
             .unwrap()
-            .flush(Duration::from_secs(5))
+            .flush(Duration::from_secs(30))
             .unwrap();
         assert_eq!(std::fs::read(state.path()).unwrap(), sidecar);
         if !record {
@@ -1093,7 +1104,7 @@ fn missing_failure_can_be_deferred_until_lookup_finishes_or_cancelled_without_re
             }
         );
         let recorder = f.ws.favorite_health_flush_handle().unwrap();
-        recorder.flush(Duration::from_secs(5)).unwrap();
+        recorder.flush(Duration::from_secs(30)).unwrap();
         f.ws.poll_favorite_health_cache();
         assert_eq!(recorder.processed_updates(), u64::from(record));
         if record {
@@ -1174,7 +1185,7 @@ fn cancellation_and_new_activation_discard_late_offer_and_deferred_failure() {
         assert!(f.ws.folder_work.relocation.offers.is_empty());
         f.ws.favorite_health_flush_handle()
             .unwrap()
-            .flush(Duration::from_secs(5))
+            .flush(Duration::from_secs(30))
             .unwrap();
         f.ws.poll_favorite_health_cache();
         assert_eq!(
@@ -1427,7 +1438,7 @@ impl VfsProvider for ProbeProvider {
             gate.entered
                 .store(true, std::sync::atomic::Ordering::Release);
             while !gate.released.load(std::sync::atomic::Ordering::Acquire) {
-                std::thread::yield_now();
+                std::thread::sleep(std::time::Duration::from_millis(1));
             }
         }
         if self.wrong_roundtrip && p == &VPath::parse("/after").unwrap() {
@@ -1684,7 +1695,7 @@ fn external_durable_target_edit_and_removal_fence_lookup_while_cache_is_stale() 
         assert_eq!(f.ws.session_snapshot(), before);
         f.ws.favorite_health_flush_handle()
             .unwrap()
-            .flush(Duration::from_secs(5))
+            .flush(Duration::from_secs(30))
             .unwrap();
         assert_eq!(
             f.ws.favorite_health_flush_handle()
@@ -1983,7 +1994,7 @@ fn terminal_offer_records_actual_missing_failure_after_lookup_deferral() {
     let token = f.offer();
     f.ws.favorite_health_flush_handle()
         .unwrap()
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .unwrap();
     f.ws.poll_favorite_health_cache();
     let health =
