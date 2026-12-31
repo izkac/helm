@@ -104,3 +104,35 @@ it("names the key that reads the preview, then the keys that work inside it", as
   setReadKey(undefined);
   expect(byId("quick-view-keys")).toBeNull();
 });
+
+it("returns the keyboard to where it was when full window closes", () => {
+  // jsdom has no modal dialogs; only the open state matters here.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+  query.mockRejectedValue({ kind: "NoViewerSession", reason: "none" });
+  const controller = createFilePreviewController({ source: "quick-view", query });
+  const list = document.createElement("button");
+  document.body.append(list);
+  dispose = render(() => QuickView({ controller, onBarClosed: () => list.focus() }), document.body);
+  const pane = byId("quick-view");
+  const isOpen = () => document.querySelector("dialog")!.open;
+  const altEnter = () =>
+    pane.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", altKey: true, bubbles: true, cancelable: true }));
+
+  focusQuickViewReader();
+  for (const leave of [altEnter, () => press(pane, "Escape")]) {
+    altEnter();
+    expect(isOpen()).toBe(true);
+    leave();
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(pane);
+    expect(pane.classList).toContain("quick-view--focused");
+  }
+
+  // The shell's shortcut expands from the list by clicking the button for it.
+  list.focus();
+  byId("quick-view-expand").click();
+  expect(isOpen()).toBe(true);
+  press(pane, "Escape");
+  expect(document.activeElement).toBe(list);
+});

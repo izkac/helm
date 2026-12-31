@@ -2582,8 +2582,9 @@ to cancel active comparison work.
   **Ctrl+Shift+Q** or the expand icon fills the Quickthorn window with the current
   preview. **Left Alt+Enter** expands it directly from the file list if that
   shortcut is unassigned. **Alt+Enter** toggles its size in the preview.
-  **Esc** returns to the split with the same file and mode. An active search
-  field takes the first Esc. To jump in a PDF or table, edit **Page** or **Row**
+  **Esc** returns to the split with the same file and mode, and puts the
+  keyboard back where it was: in the preview or in the file list. An active
+  search field takes the first Esc. To jump in a PDF or table, edit **Page** or **Row**
   and press **Enter**.
   To read the preview without expanding it, press **Tab** (or click it). The
   arrow keys, **PgUp**/**PgDn**, **Home**/**End** and **Space** then scroll the

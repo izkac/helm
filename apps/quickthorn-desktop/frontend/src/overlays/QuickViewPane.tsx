@@ -89,6 +89,8 @@ export function QuickView(props: QuickViewProps) {
   let hostRef!: HTMLDivElement;
   let dialogRef!: HTMLDialogElement;
   const [expanded, setExpanded] = createSignal(false);
+  /** The keyboard was in the split preview when it was expanded, not in the list. */
+  let expandedFromPreview = false;
   // A chosen Git diff replaces the file body; the preview stays mounted.
   const [gitDiffShown, setGitDiffShown] = createSignal(false);
   const path = () => displayPath(snap().path ?? snap().folder?.path ?? "");
@@ -119,8 +121,10 @@ export function QuickView(props: QuickViewProps) {
       dialogRef.close();
       hostRef.append(rootRef);
       setExpanded(false);
-      props.onBarClosed?.();
+      if (expandedFromPreview) reader?.focus();
+      else props.onBarClosed?.();
     } else {
+      expandedFromPreview = rootRef.contains(document.activeElement);
       dialogRef.append(rootRef);
       dialogRef.showModal();
       setExpanded(true);
