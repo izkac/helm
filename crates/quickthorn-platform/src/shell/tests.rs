@@ -71,6 +71,29 @@ fn fake_pending_run_stops_through_a_separate_handle() {
     );
 }
 
+/// macOS answers a signal to such a group with "not permitted", and a stopped
+/// command was then reported as failed.
+#[test]
+#[cfg(unix)]
+fn stopping_a_group_that_has_already_ended_is_no_error() {
+    let (mut child, group) =
+        super::process::spawn(std::process::Command::new("sh").args(["-c", "exit 0"])).unwrap();
+    // SAFETY: the buffer is valid, and WNOWAIT leaves the child to be reaped.
+    let ended = unsafe {
+        let mut info: libc::siginfo_t = std::mem::zeroed();
+        libc::waitid(
+            libc::P_PID,
+            child.id() as libc::id_t,
+            &mut info,
+            libc::WEXITED | libc::WNOWAIT,
+        )
+    };
+    assert_eq!(ended, 0);
+    let stopped = group.stop();
+    child.wait().unwrap();
+    stopped.unwrap();
+}
+
 #[test]
 #[cfg(any(windows, unix))]
 fn real_shell_stop_ends_shell_and_sleeping_child() {

@@ -1187,6 +1187,12 @@ mod native {
         }
     }
 
+    /// Whether no process of the group runs any more, its leader included.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn process_group_has_ended(pgid: libc::pid_t) -> Result<bool, String> {
+        other_pgid_members(pgid, 0).map(|members| members.is_empty())
+    }
+
     #[cfg(target_os = "macos")]
     fn other_pgid_members(pgid: libc::pid_t, leader_pid: libc::pid_t) -> Result<Vec<u32>, String> {
         const SZOMB: u32 = 5;
@@ -1366,6 +1372,9 @@ mod native {
         ))
     }
 }
+
+#[cfg(target_os = "macos")]
+pub(crate) use native::process_group_has_ended;
 
 fn run_supervised(request: &ExecRequest<'_>) -> io::Result<ExecOutcome> {
     native::run_supervised(request)
