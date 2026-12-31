@@ -250,9 +250,12 @@ try {
   await body.press("F8");
   await body.press("Escape");
   await expect(expandedReader).toBeHidden();
-  await expect(page.getByTestId("pane-left-rows")).toBeFocused();
+  // The page buttons were used in the preview, so the keyboard returns there.
+  await expect(body).toBeFocused();
   expect(await body.evaluate((el, original) => el === original, sameBody)).toBe(true);
   await expectPdfPage("quick-view", 8, 9);
+  await body.press("Escape");
+  await expect(page.getByTestId("pane-left-rows")).toBeFocused();
   await page.keyboard.press("Control+Shift+q");
   await expect(expandedReader).toBeVisible();
   await page.getByTestId("quick-view-expand").click();

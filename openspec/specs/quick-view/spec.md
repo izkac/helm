@@ -144,11 +144,12 @@ immediately when the active pane cursor moves to another row.
 
 ### Requirement: Desktop Quick View can fill the shell
 
-The desktop SHALL offer an expand control and keyboard shortcut for any Quick View content. Expansion SHALL keep the mounted reader, file mode and current PDF page, confine input to the reader, and return to the split with Escape.
+The desktop SHALL offer an expand control and keyboard shortcut for any Quick View content. Expansion SHALL keep the mounted reader, file mode and current PDF page, confine input to the reader, and return to the split with Escape. Returning SHALL put the keyboard back where it was before expanding: in the split preview, or in the file list.
 
 #### Scenario: Expand a PDF and resume file browsing
 - **WHEN** a reader expands Quick View on a later PDF page and presses Escape
-- **THEN** the split returns with that PDF page visible and the source listing ready for keyboard input
+- **THEN** the split returns with that PDF page visible and the preview still focused at that page
+- **AND** if the reader expanded it from the file list, the list is ready for keyboard input instead
 
 #### Scenario: Expand from the source listing
 - **WHEN** Quick View is open and the user presses Left Alt+Enter in the focused file list

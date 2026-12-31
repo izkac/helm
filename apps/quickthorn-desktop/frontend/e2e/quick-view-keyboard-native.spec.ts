@@ -74,6 +74,31 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
   await poll(() => scroll("Left")).toBeGreaterThan(0);
   expect(await cursor()).toBe("a-notes.txt");
 
+  // Full window and back: still reading, at the same place.
+  const top = await scroll("Top");
+  for (const leave of [() => nativeKeyInput({ key: "Return", altKey: true }), () => press("Escape")]) {
+    await nativeKeyInput({ key: "Return", altKey: true });
+    await poll(() => read(`document.querySelector('.quick-view-window').open`)).toBe("true");
+    await leave();
+    await poll(() => read(`document.querySelector('.quick-view-window').open`)).toBe("false");
+    await poll(focus).toBe("quick-view-scroller");
+    expect(await edged()).toBe("right");
+    expect(await scroll("Top")).toBe(top);
+  }
+
+  // The icon does the same with the mouse, from the preview and from the list.
+  for (const from of ["quick-view-scroller", "pane-left-rows"]) {
+    if (from === "pane-left-rows") await press("Escape");
+    await poll(focus).toBe(from);
+    await nativeClickSelector(page, '[data-testid="quick-view-expand"]');
+    await poll(() => read(`document.querySelector('.quick-view-window').open`)).toBe("true");
+    await press("Escape");
+    await poll(() => read(`document.querySelector('.quick-view-window').open`)).toBe("false");
+    await poll(focus).toBe(from);
+  }
+  await press("Tab");
+  await poll(focus).toBe("quick-view-scroller");
+
   // The next file replaces the focused element; the reader stays in the preview, at its top.
   await press("n");
   await poll(shown).toBe("b-guide.md");
@@ -125,6 +150,18 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
   await press("q", true);
   await poll(() => read(`document.querySelector('[data-testid="quick-view"]')`)).toBe("null");
   await poll(focus).toBe("pane-left-rows");
+
+  // The same from full window, where the preview had the keyboard.
+  await press("q", true);
+  await page.waitForSelector('[data-testid="quick-view-folder-summary"]', 10_000);
+  await press("Tab");
+  await poll(focus).toBe("quick-view");
+  await nativeKeyInput({ key: "Return", altKey: true });
+  await poll(() => read(`document.querySelector('.quick-view-window').open`)).toBe("true");
+  await press("q", true);
+  await poll(() => read(`document.querySelector('[data-testid="quick-view"]')`)).toBe("null");
+  await poll(focus).toBe("pane-left-rows");
+
   await press("Tab");
   await poll(active).toBe("right");
 });
