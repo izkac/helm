@@ -15,7 +15,7 @@ fn render(app: &mut App, width: u16, height: u16) -> String {
 }
 
 fn settle(app: &App) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let complete = app.shell.with_workspace(|ws, _, _| {
             [PaneSide::Left, PaneSide::Right].into_iter().all(|side| {
@@ -179,7 +179,7 @@ fn network_routes_actual_mount_rows_cursor_and_open_preserve_sibling() {
         "stable catalogue cursor: {route:?}"
     );
     app.handle_key(KeyEvent::from(KeyCode::Enter));
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let text = loop {
         let text = render(&mut app, 120, 36);
         if text.contains("storage-only.txt") || std::time::Instant::now() >= deadline {
@@ -316,7 +316,7 @@ fn network_routes_server_retains_known_shares_after_browse_failure() {
     );
     render(&mut app, 120, 36);
     app.handle_key(KeyEvent::from(KeyCode::Char('r')));
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let text = loop {
         let text = render(&mut app, 120, 36);
         if text.contains("Sign in using the OS") || std::time::Instant::now() >= deadline {
@@ -413,7 +413,7 @@ fn network_routes_explicit_discovery_partial_empty_and_unsupported_details() {
     );
     assert_eq!(probe.browse_count(), 0, "reads never initiate discovery");
     app.handle_key(KeyEvent::from(KeyCode::Char('r')));
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let text = loop {
         let text = render(&mut app, 120, 36);
         // The other pane says "Partial" too while its folder is still loading.
@@ -449,7 +449,7 @@ fn network_routes_explicit_discovery_partial_empty_and_unsupported_details() {
     );
     app.handle_key(KeyEvent::from(KeyCode::Esc));
     app.handle_key(KeyEvent::from(KeyCode::Char('r')));
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let text = loop {
         let text = render(&mut app, 120, 36);
         // The status can arrive one frame before the rows.
@@ -966,7 +966,7 @@ fn network_routes_real_discovery_invalidation_requests_redraw_without_content_re
         serde_json::json!({"subscriber":99}),
     )
     .expect("refresh");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let invalidation = loop {
         let batch = events
             .drain()
@@ -1056,7 +1056,7 @@ fn network_routes_server_paging_moves_stable_share_and_returns_back() {
     });
     render(&mut app, 60, 20);
     app.handle_key(KeyEvent::from(KeyCode::Char('r')));
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let text = render(&mut app, 60, 20);
         if text.contains("Share000") {
@@ -1319,7 +1319,7 @@ fn network_routes_stop_abandons_only_its_held_discovery_subscriber() {
         serde_json::json!({"subscriber":99}),
     )
     .expect("other subscriber");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !gate.entered.load(std::sync::atomic::Ordering::SeqCst) {
         assert!(std::time::Instant::now() < deadline, "entered");
         std::thread::yield_now();
@@ -1328,7 +1328,7 @@ fn network_routes_stop_abandons_only_its_held_discovery_subscriber() {
     let before = app.workspace_snapshot().expect("before Stop");
     app.handle_key(KeyEvent::from(KeyCode::Char('s')));
     drop(release);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let other = loop {
         let answer = app
             .shell

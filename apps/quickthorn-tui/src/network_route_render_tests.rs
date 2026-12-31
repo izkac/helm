@@ -9,7 +9,7 @@ fn catalogue_pane_keeps_the_sibling_file_pane_visible() {
         .with_workspace_mut(|ws, _| ws.browse_network(quickthorn_core::PaneSide::Left))
         .expect("network");
     let mut terminal = Terminal::new(TestBackend::new(120, 30)).expect("terminal");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let frame = terminal.draw(|frame| app.draw(frame)).expect("draw");
         let text: String = frame

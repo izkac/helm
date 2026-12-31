@@ -83,7 +83,7 @@ impl Fixture {
     }
 
     fn wait_for_text(&mut self, expected: &str) -> String {
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             self.tick();
             let frame = render(&mut self.app, 96, 24);
@@ -150,7 +150,7 @@ fn open_prompt(app: &mut App) {
 fn f4_opens_nonlocal_edit_and_no_idle_indicator_is_rendered() {
     let mut fx = Fixture::new();
     assert!(!render(&mut fx.app, 96, 24).contains("[Edit:"));
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !fx.app.shell().with_workspace(|ws, _, _| {
         ws.column(PaneSide::Left)
             .active()

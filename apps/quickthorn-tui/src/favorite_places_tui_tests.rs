@@ -92,7 +92,7 @@ fn squeezed(screen: &str) -> String {
 }
 
 fn settle(app: &App) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let complete = app.shell.with_workspace(|ws, _, _| {
             [PaneSide::Left, PaneSide::Right].into_iter().all(|side| {

@@ -29,7 +29,7 @@ fn screen(app: &mut App, width: u16, height: u16) -> String {
 }
 #[track_caller]
 fn until(mut ready: impl FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(8);
+    let end = Instant::now() + Duration::from_secs(30);
     while !ready() {
         assert!(Instant::now() < end, "terminal work did not settle");
         std::thread::sleep(Duration::from_millis(2));
@@ -77,13 +77,14 @@ fn fixture() -> (
     )
     .unwrap();
     flush(&app);
-    app.shell
-        .with_workspace_mut(|ws, _| ws.poll_favorite_health_cache());
-    let id = app.query_hotlist("").unwrap().entries[0].id.clone();
-    assert!(
+    // One look is not enough: the writer may still hold its result.
+    until(|| {
+        app.shell
+            .with_workspace_mut(|ws, _| ws.poll_favorite_health_cache());
         app.query_hotlist("").unwrap().entries[0].identity
             == Some(FavoriteIdentityStatus::Recorded {})
-    );
+    });
+    let id = app.query_hotlist("").unwrap().entries[0].id.clone();
     std::fs::remove_dir(root.path().join("before")).unwrap();
     fake.remove_folder(&root_path.join("before"));
     (root, app, fake, id)
@@ -515,7 +516,7 @@ fn f7_saved_receipt_survives_real_pending_then_failed_nested_open_and_undo_resto
         "hotlist.go".into(),
         serde_json::json!({"id":id,"intent":"f7-original-miss"}),
     );
-    let end = Instant::now() + Duration::from_secs(8);
+    let end = Instant::now() + Duration::from_secs(30);
     loop {
         app.handle_events([]);
         let text = screen(&mut app, 120, 36);

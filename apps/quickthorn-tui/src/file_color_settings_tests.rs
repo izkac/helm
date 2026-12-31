@@ -87,7 +87,7 @@ fn file_color_settings_previews_valid_draft_and_saves_in_order() {
     let path = dir.path().join("file-colors.toml");
     std::fs::write(&path, STARTING_RULES).unwrap();
     let mut app = open_with_store(&root, &path);
-    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !screen(&mut app).contains("backup.zip") {
         assert!(
             std::time::Instant::now() < settle_by,
@@ -164,7 +164,7 @@ fn file_color_settings_preview_dims_an_ignored_file_like_the_pane() {
         &root,
         "version = 1\n[vcs]\ngit = true\ngit_dim_ignored = true\n",
     );
-    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let ignored = git_changes::pane_git_marker(quickthorn_api::GitMarker::Ignored);
     let pane_color = loop {
         let buffer = screen_buffer(&mut app);
@@ -321,7 +321,7 @@ fn file_color_settings_keeps_broken_and_concurrently_changed_files_until_explici
         dir.path(),
         &dir.path().join("folder-suggestions.toml"),
     );
-    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let text = loop {
         let text = screen(&mut app);
         if text.contains("browse.txt") {

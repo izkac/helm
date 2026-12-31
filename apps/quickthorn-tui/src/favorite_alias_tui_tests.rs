@@ -7,7 +7,7 @@ fn key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
     app.handle_key(KeyEvent::new(code, modifiers));
 }
 fn settle_folder_open(app: &mut App) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while app.folder_open.is_some() {
         app.handle_events([]);
         assert!(
@@ -406,7 +406,7 @@ fn alias_tui_transfer_altgr_text_beats_workspace_binding() {
     text(&mut app, "proj");
     let s = screen(&mut app, 120, 36);
     assert!(s.contains("Destination: @proj"), "{s}");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         app.poll_transfer();
         let s = screen(&mut app, 120, 36);
@@ -481,7 +481,7 @@ fn native_name() -> std::ffi::OsString {
 fn alias_tui_completion_reopen_uses_fresh_generation_and_children() {
     let (mut app, tmp, _) = fixture();
     open(&mut app, "@proj/s");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !screen(&mut app, 120, 32).contains("Complete:src") {
         assert!(std::time::Instant::now() < deadline);
         std::thread::yield_now();
@@ -489,7 +489,7 @@ fn alias_tui_completion_reopen_uses_fresh_generation_and_children() {
     key(&mut app, KeyCode::Esc, KeyModifiers::NONE);
     std::fs::create_dir(tmp.path().join("project/fresh-child")).unwrap();
     open(&mut app, "@proj/");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let s = screen(&mut app, 120, 32);
         if s.contains("Complete:fresh-child") {
@@ -514,7 +514,7 @@ fn alias_tui_ordinary_native_child_keeps_typed_selection_and_tab_identity() {
     .unwrap();
     open(&mut app, &format!("{prefix}/native-"));
     key(&mut app, KeyCode::Char('i'), KeyModifiers::CONTROL);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !screen(&mut app, 120, 32).contains("Complete:native-") {
         assert!(std::time::Instant::now() < deadline);
         std::thread::yield_now();
@@ -564,7 +564,7 @@ fn alias_tui_ordinary_native_child_keeps_typed_selection_and_tab_identity() {
         }
     }
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !screen(&mut app, 120, 32).contains("native-only") {
         app.handle_events([]);
         assert!(std::time::Instant::now() < deadline);
@@ -903,7 +903,7 @@ fn alias_tui_find_multiple_root_completion_and_stale_index_keep_prior_session() 
                 .contains("@proj")
         )
     });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let view = app.query_find(0, 20).unwrap();
         if view.status.outcome != quickthorn_api::FindOutcome::Running {

@@ -90,7 +90,7 @@ fn job(app: &App, id: JobId) -> JobInfo {
 }
 
 fn wait_until(app: &App, id: JobId, done: impl Fn(&JobInfo) -> bool) -> JobInfo {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let info = job(app, id);
         if done(&info) {

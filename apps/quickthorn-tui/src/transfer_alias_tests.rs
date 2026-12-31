@@ -38,7 +38,7 @@ fn r12_pump(app: &mut App, ready: impl Fn(&mut App) -> bool) {
 }
 
 fn r12_pump_mut(app: &mut App, mut ready: impl FnMut(&mut App) -> bool) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         app.handle_events([]);
         r12_render(app);

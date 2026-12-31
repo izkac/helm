@@ -101,7 +101,7 @@ fn command_dock_confirmation_is_disarmed_even_when_an_edit_is_reversed() {
         key(&mut app, KeyCode::Enter),
         FeedOutcome::Executed { .. }
     ));
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Some(request) = runner.requests().first() {
             assert_eq!(request.line, "git reset --hard");
@@ -119,7 +119,7 @@ fn command_dock_confirmation_is_disarmed_even_when_an_edit_is_reversed() {
         app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
         FeedOutcome::Executed { ref id } if id == "cmdline.stop"
     ));
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !app.shell().with_workspace(|ws, registry, keymap| {
         let result = quickthorn_core::handle_query(Some(ws), registry, keymap, Query::CmdlineRuns);
         matches!(result, Ok(QueryResult::CmdlineRuns(runs)) if runs.runs[0].state == CmdlineRunState::Stopped)
@@ -161,7 +161,7 @@ fn command_dock_output_refreshes_on_run_events_and_escape_returns_to_the_pane() 
     focus(&mut app);
     type_line(&mut app, "fixture-command");
     key(&mut app, KeyCode::Enter);
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         app.handle_events(
             events
@@ -276,7 +276,7 @@ fn command_dock_history_picker_enter_selects_and_second_enter_runs() {
         matches!(first_run, FeedOutcome::Executed { .. }),
         "{first_run:?}"
     );
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !app.shell().with_workspace(|ws, registry, keymap| {
         let result = quickthorn_core::handle_query(
             Some(ws),

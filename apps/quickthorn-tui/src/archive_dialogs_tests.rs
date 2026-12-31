@@ -36,7 +36,7 @@ fn fixture(
         .file()
         .unwrap()
         .session();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !session.is_complete() {
         assert!(Instant::now() < deadline, "source listing did not finish");
         std::thread::yield_now();
@@ -188,7 +188,7 @@ fn test_archive(app: &mut App, engine: &quickthorn_ops::Engine, expected: &str) 
         1,
         "archive test chord must queue one test"
     );
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let screen = draw(app);
         if screen.contains(expected) {

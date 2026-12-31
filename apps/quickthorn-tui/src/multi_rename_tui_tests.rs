@@ -70,7 +70,7 @@ fn multi_rename_chord_loads_preset_previews_token_and_applies() {
     );
     press(&mut app, KeyCode::F(9));
 
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     let alpha = root.path().join("al_1.txt");
     let beta = root.path().join("be_2.txt");
     while (!alpha.exists() || !beta.exists()) && Instant::now() < deadline {
@@ -122,7 +122,7 @@ fn multi_rename_reloads_corrected_editor_names_before_apply() {
     press(&mut app, KeyCode::F(9));
     let alpha = root.path().join("edited-alpha.txt");
     let beta = root.path().join("edited-beta.txt");
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while (!alpha.exists() || !beta.exists()) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(5));
     }

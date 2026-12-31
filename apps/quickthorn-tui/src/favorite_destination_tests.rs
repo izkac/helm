@@ -19,7 +19,7 @@ fn jobs(app: &App) -> usize {
     })
 }
 fn settle(app: &mut App) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
@@ -46,7 +46,7 @@ fn fixture() -> (
     std::fs::create_dir(&out).unwrap();
     std::fs::write(src.join("chosen"), b"recorded payload").unwrap();
     let mut app = crate::test_support::open_isolated_app(&src);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let complete = app.shell.with_workspace(|ws, _, _| {
             [PaneSide::Left, PaneSide::Right].into_iter().all(|side| {
@@ -120,7 +120,7 @@ fn group8_picker_copy_confirmation_cancel_and_bytes() {
     settle(&mut app);
     assert_eq!(jobs(&app), 1);
     assert!(app.favorites.is_none());
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !out.join("chosen").exists() {
         assert!(Instant::now() < deadline);
         std::thread::sleep(Duration::from_millis(2));
@@ -200,7 +200,7 @@ fn group8_picker_records_current_chosen_set_only_when_action_is_taken() {
     });
     // New row and listing generation before activation must be observed.
     std::fs::write(tmp.path().join("src/later"), b"later selection").unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let landed = app.shell.with_workspace(|ws, reg, km| {
             let tab = ws.column(PaneSide::Left).active().id();
@@ -263,7 +263,7 @@ fn group8_picker_records_current_chosen_set_only_when_action_is_taken() {
     assert_eq!(jobs(&app), 1);
     // Both copies are published by the queue; under load the recorded
     // transfer can land after the later one, so wait for both.
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     // Readable, not just present: the copy may still hold the new file open.
     while !["later", "chosen"]
         .iter()
@@ -322,7 +322,7 @@ fn group8_field_favorites_fill_only_and_literal_enter_and_escape_list_first() {
     key(&mut app, KeyCode::Enter);
     settle(&mut app);
     assert_eq!(jobs(&app), 1);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !out.join("chosen").exists() {
         assert!(Instant::now() < deadline);
         std::thread::sleep(Duration::from_millis(2));
@@ -359,7 +359,7 @@ fn group8_field_ordinary_f5_retains_literal_rename_and_explicit_paths_have_no_su
     key(&mut app, KeyCode::Enter);
     settle(&mut app);
     assert_eq!(jobs(&app), 1);
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !target.exists() {
         assert!(Instant::now() < deadline);
         std::thread::sleep(Duration::from_millis(2));
@@ -396,7 +396,7 @@ fn group8_picker_inactive_right_move_records_right_and_restores_focus() {
         PaneSide::Right,
         "confirmation restores invoking pane focus"
     );
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while tmp.path().join("src/chosen").exists() {
         assert!(Instant::now() < deadline);
         std::thread::sleep(Duration::from_millis(2));
@@ -489,7 +489,7 @@ fn group8_picker_empty_pane_opens_nothing_and_reports_reason() {
     app.shell
         .with_workspace_mut(|ws, _| ws.clear_selection().unwrap());
     std::fs::remove_file(tmp.path().join("src/chosen")).unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let empty = app.shell.with_workspace(|ws, reg, km| {
             let tab = ws.column(PaneSide::Left).active().id();

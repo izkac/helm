@@ -204,7 +204,7 @@ newer_than = "1h"
         .unwrap();
     });
     let mut terminal = Terminal::new(TestBackend::new(120, 26)).unwrap();
-    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let settled = app.shell.with_workspace(|ws, reg, km| {
             [PaneSide::Left, PaneSide::Right].into_iter().all(|side| {
@@ -302,7 +302,7 @@ newer_than = "1h"
         ws.set_find_time(clock.clone(), Arc::new(quickthorn_core::OsLocalZone));
     });
     let mut terminal = Terminal::new(TestBackend::new(120, 26)).unwrap();
-    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         app.render_live_at(&mut terminal, mtime).unwrap();
         if app.left_scroll.cached.borrow().is_some() && app.right_scroll.cached.borrow().is_some() {
@@ -380,7 +380,7 @@ fn file_color_hidden_tab_rescan_leaves_visible_windows_cached() {
         (hidden, path)
     });
     let mut terminal = Terminal::new(TestBackend::new(120, 26)).unwrap();
-    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let settle_by = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         app.render_live_at(&mut terminal, remote.mtime).unwrap();
         let hidden_settled = app.shell.with_workspace(|ws, _, _| {

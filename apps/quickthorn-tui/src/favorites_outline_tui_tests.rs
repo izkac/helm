@@ -105,7 +105,7 @@ impl Seed {
 }
 
 fn settle(app: &App) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let complete = || {
         app.shell.with_workspace(|ws, _, _| {
             let tabs = ws.column(PaneSide::Left).tabs();

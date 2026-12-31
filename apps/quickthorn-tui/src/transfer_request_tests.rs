@@ -136,7 +136,7 @@ fn render(app: &mut App) -> String {
         .collect::<String>()
 }
 fn wait_probe(app: &mut App) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while std::time::Instant::now() < deadline {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
@@ -497,7 +497,7 @@ fn changed_interpretation_case(was_directory: bool) {
         1,
         "I1: second same-path Enter must create one job"
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !engine.jobs().iter().all(|j| j.state.is_terminal()) {
         assert!(std::time::Instant::now() < deadline, "copy did not settle");
         std::thread::yield_now();

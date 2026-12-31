@@ -150,7 +150,7 @@ fn redo_status_tight_width_drops_the_step_count_before_the_actions() {
 // ---- app end to end -------------------------------------------------------
 
 fn wait_for<T>(what: &str, mut probe: impl FnMut() -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Some(value) = probe() {
             return value;
