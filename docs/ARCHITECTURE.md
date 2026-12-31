@@ -326,7 +326,7 @@ therefore mechanically enforced rather than aspirational.
 
 | Key | Command |
 |---|---|
-| `Tab` | Switch active pane |
+| `Tab` | Switch active pane. While desktop Quick View covers the other pane, move into the preview and back, as TC does |
 | `F1` | Keyboard Help |
 | `F3` | View file (internal viewer) |
 | `Ctrl+F` | Active pane filter; inside the modal F3 text viewer, open viewer search |

@@ -17,7 +17,8 @@ import {
   createFilePreviewController,
   type FilePreviewController,
 } from "./filePreview";
-import { isQuickViewPreviewFocusTarget, isQuickViewSizeShortcut } from "./quickview";
+import { isQuickViewSizeShortcut } from "./quickview";
+import { createQuickViewReader } from "./quickViewReader";
 
 /** Find the visible paragraph or table row before a change in reading width. */
 function readingAnchor(scroller: HTMLElement | null) {
@@ -46,6 +47,8 @@ export interface QuickViewProps {
   revision?: number;
   /** Changes when a Git scan lands or Git is switched on or off. */
   gitRevision?: string;
+  /** Key that moves the keyboard into the split preview; shown in the header. */
+  readKey?: string;
   onControllerReady?: (controller: FilePreviewController | null) => void;
   onBarClosed?: () => void;
 }
@@ -76,13 +79,12 @@ export function QuickView(props: QuickViewProps) {
     return controller.snapshot();
   };
 
-  // TC-style click-to-focus (quick-view-focus-and-rich-preview): DOM focus
-  // only, routed around by `keys/keyboardRoute.ts` — core's `active_side`
-  // never learns about it. `focused` drives the active-pane chrome
-  // treatment below; `focusin`/`focusout` bubble, so one pair of handlers
-  // on the root covers the scroller and any control that steals focus back
-  // (search/goto inputs and buttons already focus themselves natively).
+  // TC-style focus (quick-view-focus-and-rich-preview): DOM focus only,
+  // routed around by `keys/keyboardRoute.ts` — core's `active_side` never
+  // learns about it. `focused` drives the active-pane chrome and key hint
+  // below; the reader reports it and holds focus while the body is replaced.
   const [focused, setFocused] = createSignal(false);
+  let reader: ReturnType<typeof createQuickViewReader> | undefined;
   let rootRef!: HTMLDivElement;
   let hostRef!: HTMLDivElement;
   let dialogRef!: HTMLDialogElement;
@@ -158,16 +160,18 @@ export function QuickView(props: QuickViewProps) {
     }
   }
 
-  /** Click anywhere in the pane focuses the preview scroller — unless the
-   *  click already natively focused something inside (a search/goto
-   *  control), which must keep its own focus. */
+  /** Click anywhere in the pane focuses the preview — unless the click
+   *  already natively focused something inside (a search/goto control),
+   *  which must keep its own focus. */
   function focusPreviewOnClick() {
     const active = document.activeElement;
-    if (active instanceof HTMLElement && rootRef?.contains(active)) return;
-    rootRef?.querySelector<HTMLElement>('[data-testid="quick-view-scroller"]')?.focus();
+    if (active instanceof HTMLElement && active !== rootRef && rootRef?.contains(active)) return;
+    reader?.focus();
   }
 
   onMount(() => {
+    reader = createQuickViewReader(rootRef, setFocused);
+    onCleanup(() => reader?.dispose());
     // The header renders path/meta from the controller too — its own
     // subscription, cleaned on unmount (FilePreview subscribes separately
     // for the body).
@@ -209,17 +213,21 @@ export function QuickView(props: QuickViewProps) {
         classList={{ "quick-view--focused": focused() }}
         data-testid="quick-view"
         aria-label="Quick view"
+        tabindex="-1"
         ref={rootRef}
         onClick={focusPreviewOnClick}
-        onFocusIn={(event) => setFocused(isQuickViewPreviewFocusTarget(event.target))}
-        onFocusOut={(event) =>
-          setFocused(isQuickViewPreviewFocusTarget(event.relatedTarget))
-        }
       >
         <header class="quick-view__header">
           <p class="quick-view__meta" data-testid="quick-view-meta">
             <span data-testid="quick-view-path" title={path()}>{path().split(/[\\/]/).at(-1) || path() || "—"}</span>
-            <Show when={meta()}>{(label) => <span data-testid="quick-view-stats">{label()}</span>}</Show>
+            <Show when={meta()}>{(label) => <span class="quick-view__stats" data-testid="quick-view-stats">{label()}</span>}</Show>
+            <Show when={!expanded() && (focused() || props.readKey)}>
+              <span class="quick-view__keys" data-testid="quick-view-keys">
+                <Show when={focused()} fallback={<><kbd>{props.readKey}</kbd> Read</>}>
+                  <kbd>N</kbd> Next <kbd>P</kbd> Previous <kbd>Esc</kbd> Back
+                </Show>
+              </span>
+            </Show>
           </p>
         </header>
         <QuickViewGitDiff revision={props.revision ?? 0} gitRevision={props.gitRevision ?? ""} onShown={setGitDiffShown} />

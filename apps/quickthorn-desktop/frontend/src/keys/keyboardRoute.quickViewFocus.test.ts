@@ -111,7 +111,7 @@ function focusedPreviewEvent(key: string, mods: Record<string, boolean> = {}) {
 }
 
 describe("focused quick-view preview: nav keys reach native scrolling", () => {
-  it.each(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "])(
+  it.each(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "PageDown", "PageUp", "Home", "End", " "])(
     "does not feed %j to the keymap and does not preventDefault it",
     async (key) => {
       const h = harness(() => Promise.resolve({ kind: "executed", id: "cursor.down" }));
@@ -124,6 +124,18 @@ describe("focused quick-view preview: nav keys reach native scrolling", () => {
       expect(h.executed).toEqual([]);
     },
   );
+});
+
+describe("focused quick-view preview: Shift+Space scrolls back", () => {
+  it("leaves Shift+Space native but still routes Shift+Down", async () => {
+    const h = harness(() => Promise.resolve({ kind: "unbound", sequence: [] }));
+    const space = focusedPreviewEvent(" ", { shiftKey: true });
+    await routeKeyDown(space.value, h.deps);
+    expect(h.fed).toEqual([]);
+    expect(space.prevented()).toBe(0);
+    await routeKeyDown(focusedPreviewEvent("ArrowDown", { shiftKey: true }).value, h.deps);
+    expect(h.fed).toHaveLength(1);
+  });
 });
 
 describe("unfocused quick view: Down still feeds the keymap as today", () => {

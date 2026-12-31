@@ -7,6 +7,7 @@
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { query } from "../api";
 import { dispatch } from "../coreCommandGateway";
+import { pageBeyondEdge } from "./pageBeyondEdge";
 import type { GitDiffKind, QuickViewGitDiff as Answer } from "../generated/api";
 import "./comparison.css";
 
@@ -66,13 +67,15 @@ export function QuickViewGitDiff(props: {
     }
   }
 
-  function page(forward: boolean) {
+  /** Continue reading where the previous slice stopped. */
+  async function page(forward: boolean, scroller: HTMLElement) {
     const window = answer()?.window;
     const total = window?.total_rows ?? 0;
     const next = Math.max(0, offset() + (forward ? WINDOW_ROWS : -WINDOW_ROWS));
     if (!window || next === offset() || next >= total) return;
     setOffset(next);
-    void refresh();
+    await refresh();
+    scroller.scrollTop = forward ? 0 : scroller.scrollHeight;
   }
 
   createEffect(on(() => [props.revision, props.gitRevision], () => void refresh()));
@@ -102,10 +105,11 @@ export function QuickViewGitDiff(props: {
         <Show when={answer()?.window}>{(view) =>
           <div class="quick-view__git-diff comparison-window" tabIndex={0} aria-label="Git diff"
             data-testid="quick-view-git-diff" onKeyDown={(event) => {
-              if (event.key !== "PageDown" && event.key !== "PageUp") return;
+              const direction = pageBeyondEdge(event, event.currentTarget);
+              if (direction !== "up" && direction !== "down") return;
               event.preventDefault();
               event.stopPropagation();
-              page(event.key === "PageDown");
+              void page(direction === "down", event.currentTarget);
             }}>
             <Show when={view().labels}>{(labels) =>
               <div class="comparison-roots"><span>{labels()[0]}</span><span>{labels()[1]}</span></div>

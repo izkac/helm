@@ -3476,18 +3476,21 @@ toggled off. Up/Down keep selecting files through core while the preview follows
 PgUp/PgDn, Left/Right, and Home move only the preview. The close hint is one word, `Ctrl+Q Close`.
 
 **Focused quick view (quick-view-focus-and-rich-preview):** clicking anywhere
-in the desktop quick-view pane focuses the preview and marks the pane
+in the desktop quick-view pane, or pressing the `panel.switch` key (**Tab**) in
+the file list, focuses the preview and marks the pane
 selected with the existing active-pane styling (`quick-view--focused`).
-While focused, ArrowUp/ArrowDown, PageUp/PageDown, Home/End, and Space scroll
+While focused, the arrows, PageUp/PageDown, Home/End, and Space scroll
 the preview itself instead of moving the active pane's cursor — the core
 active pane never changes, and this is DOM focus only, so workspace chords
-(Ctrl+P, Ctrl+Q, …) stay live throughout. **Esc** or **Tab** returns the
+(Ctrl+P, Ctrl+Q, …) stay live throughout. **N** / **P** run
+`cursor.page_down` / `cursor.page_up` with `{"rows":1}` and keep the focus in
+the preview while the next file loads. **Esc** or **Tab** returns the
 keyboard to the active pane's rows without switching panes; clicking a file
 listing does the same and also runs that click's normal pointer plan (which
 may move the cursor or switch panes). Toggling quick view off while the
 preview is focused also returns the keyboard to the active pane. None of this
-touches the wheel-scroll-without-stealing-focus behavior above — clicking is
-the only way in, and Esc/Tab/a listing click are the only ways out.
+touches the wheel-scroll-without-stealing-focus behavior above. The command
+itself (`exec panel.switch`, or the command palette) still switches panes.
 
 **Workspace session:**
 

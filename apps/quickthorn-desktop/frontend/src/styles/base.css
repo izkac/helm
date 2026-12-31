@@ -422,6 +422,25 @@ body {
   border-bottom-color: var(--accent);
 }
 
+/* While the split preview is read, one ring marks the whole pane and the
+   list's cursor steps back, so it is plain where the keys go. */
+.quick-view-host > .quick-view--focused { position: relative; }
+/* An outline on the pane itself would be painted under the scrolling body. */
+.quick-view-host > .quick-view--focused::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+.quick-view-host > .quick-view--focused:focus-visible,
+.quick-view-host > .quick-view--focused [data-preview-body]:focus-visible,
+.quick-view-host > .quick-view--focused .quick-view__git-diff:focus-visible {
+  outline: none;
+}
+.app:has(.quick-view-host > .quick-view--focused) .pane[data-active="true"] { --cursor-outline: var(--cursor-outline-inactive); }
+
 .quick-view__meta {
   margin: 0;
   white-space: nowrap;
@@ -13496,11 +13515,13 @@ td.catalogue__name-cell {
   font-weight: 600;
   color: var(--text-primary);
 }
-.quick-view__meta > :last-child:not(:first-child) {
+.quick-view__stats, .quick-view__keys {
   flex: none;
-  margin-inline-start: auto;
   font-size: var(--text-xs);
 }
+.quick-view__meta > :nth-child(2) { margin-inline-start: auto; }
+.quick-view__keys kbd { font-family: inherit; font-weight: 600; color: var(--text-primary); }
+.quick-view__keys kbd:not(:first-child) { margin-inline-start: var(--space-2); }
 
 .reader-toolbar, .reader-navigation, .reader-navigation__axis, .reader-navigation form {
   display: flex;

@@ -8,6 +8,7 @@
  * quick-view autorun still asserts with.
  */
 import type { PaneSide } from "../generated/api";
+import { chordFromEvent, type KeyEventLike } from "../keys/chord";
 import { isMaximizeShortcut } from "./viewerChrome";
 
 /**
@@ -57,20 +58,51 @@ export function isQuickViewEditableShortcut(
   return target?.getAttribute?.("data-testid") === "quick-view-search-input";
 }
 
+/** The scrollable content of Quick View: any preview body, or the Git diff. */
+export const QUICK_VIEW_BODY =
+  '[data-testid="quick-view"] [data-preview-body], [data-testid="quick-view-git-diff"]';
+
 /**
- * True when `target` sits inside the quick-view preview scroller — the
- * narrow, testable predicate `routeKeyDown` uses to decide whether a
- * keydown belongs to the focused preview (TC-style click-to-focus:
- * quick-view-focus-and-rich-preview). Keyed off the scroller's
- * `data-testid`, same precedent as {@link isQuickViewEditableShortcut}'s
- * search-input check above, rather than a live DOM query — a plain object
- * exposing `closest()` is enough to exercise this without a DOM.
+ * True when `target` is the part of Quick View being read — the narrow,
+ * testable predicate `routeKeyDown` uses to decide whether a keydown belongs
+ * to the focused preview (TC-style focus: quick-view-focus-and-rich-preview).
+ * That is a {@link QUICK_VIEW_BODY}, or the pane root for content without one.
+ * Quick View's own buttons and inputs are not part of it.
  */
 export function isQuickViewPreviewFocusTarget(target: unknown): boolean {
   if (typeof target !== "object" || target === null) return false;
-  const element = target as { closest?: (selector: string) => unknown };
+  const element = target as {
+    closest?: (selector: string) => unknown;
+    getAttribute?: (name: string) => string | null;
+  };
   if (typeof element.closest !== "function") return false;
-  return element.closest('[data-testid="quick-view-scroller"]') !== null;
+  return element.getAttribute?.("data-testid") === "quick-view" || element.closest(QUICK_VIEW_BODY) !== null;
+}
+
+export type QuickViewReaderAction = "enter" | "leave" | "next" | "previous" | "ignore";
+
+/**
+ * Keys that move between the file list and the split preview, or change file
+ * from inside it. `switchChords` are the bindings of `panel.switch` (Tab by
+ * default): while Quick View covers the other pane, they switch to the preview
+ * instead. Null leaves the key to its normal route.
+ */
+export function quickViewReaderAction(
+  event: KeyEventLike & { repeat?: boolean; target?: unknown },
+  switchChords: ReadonlySet<string>,
+): QuickViewReaderAction | null {
+  const reading = isQuickViewPreviewFocusTarget(event.target);
+  const chord = chordFromEvent(event);
+  if (chord != null && switchChords.has(chord)) {
+    // The folder tree owns its keys, including the one that leaves it.
+    const element = event.target as { closest?: (selector: string) => unknown } | null | undefined;
+    if (!reading && element?.closest?.(".folder-tree") != null) return null;
+    if (event.repeat) return "ignore";
+    return reading ? "leave" : "enter";
+  }
+  if (!reading || event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return null;
+  const key = event.key.toLowerCase();
+  return key === "n" ? "next" : key === "p" ? "previous" : null;
 }
 
 /** Enter reports the location of Enter itself, so use the shell's physical Alt tracking. */

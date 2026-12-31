@@ -102,7 +102,7 @@ import {
   confirmationRequiredTarget,
   type ConfirmDeleteRequest,
 } from "./keys/confirmDelete";
-import { claimsBrowserAccelerator, CommandKeyHold, routeKeyDown } from "./keys/keyboardRoute";
+import { claimsBrowserAccelerator, CommandKeyHold, routeKeyDown, type RoutableKeyEvent } from "./keys/keyboardRoute";
 import { applyFilenameSearchMode, filenameSearchInput, filenameSearchMode, isRightAltPressed, quickFilterSeedInput, setRightAltPressed } from "./keys/quickSearchInput";
 import { routeFilenameSearch } from "./keys/filenameSearchRoute";
 import { previewSelectionCommand } from "./panel/selectionPreview";
@@ -223,8 +223,10 @@ import {
   isQuickViewPreviewFocusTarget,
   paneShowsQuickView,
   QUICKVIEW_WINDOW_LEN,
+  quickViewReaderAction,
   routeQuickViewLocalShortcut,
 } from "./overlays/quickview";
+import { focusQuickViewReader, quickViewReaderKeepsFocus } from "./overlays/quickViewReader";
 import type { FilePreviewController } from "./overlays/filePreview";
 import { dismissFind, findPaneFolder, returnFindFocus } from "./overlays/find";
 import { dismissMultiRename } from "./overlays/multirename";
@@ -629,6 +631,8 @@ function Pane(props: {
   quickViewRevision: number;
   /** Changes when a Git scan lands or Git is switched on or off. */
   quickViewGitRevision: string;
+  /** Binding that moves the keyboard into the preview (`panel.switch`). */
+  quickViewReadKey?: string;
   onQuickViewControllerReady: (controller: FilePreviewController | null) => void;
   onQuickViewBarClosed: () => void;
   /** Refresh Workspace after addressed activation so the gateway can confirm it. */
@@ -1000,6 +1004,7 @@ function Pane(props: {
             <QuickView
               revision={props.quickViewRevision}
               gitRevision={props.quickViewGitRevision}
+              readKey={props.quickViewReadKey}
               withArchivePassword={props.withQuickViewArchivePassword}
               onControllerReady={props.onQuickViewControllerReady}
               onBarClosed={props.onQuickViewBarClosed}
@@ -1230,6 +1235,8 @@ function App(props: AppProps) {
     loadPaletteCommands(""),
   );
   const dockBindings = createMemo(() => commandDockBindings(fnBarCommands() ?? []));
+  const paneSwitchBindings = createMemo(() =>
+    new Set(fnBarCommands()?.find(command => command.id === "panel.switch")?.bindings));
   const dockBindingHint = (id: string) => fnBarCommands()?.find(command => command.id === id)?.bindings[0];
   // Must come after fnBarCommands: createMemo runs at once, so reading it
   // earlier throws "Cannot access before initialization" on startup.
@@ -6554,6 +6561,7 @@ function App(props: AppProps) {
       return side === "left" || side === "right" ? side : null;
     },
     overlayOwnsFocus: () => shouldSuppressChords(overlayChordState()),
+    readerKeepsFocus: quickViewReaderKeepsFocus,
     operationPromptOpen: () => namePromptId() != null || confirmDeleteGate.pending() != null,
     revision: () => (workspace.error == null ? workspace() : undefined),
     focusPane: focusPaneRows,
@@ -6561,6 +6569,29 @@ function App(props: AppProps) {
   const commandKeyHold = new CommandKeyHold();
   function toggleQuickViewSize() {
     document.querySelector<HTMLButtonElement>('[data-testid="quick-view-expand"]')?.click();
+  }
+
+  /** Tab in and out of the split preview; N / P change file while reading. */
+  function routeQuickViewReader(event: RoutableKeyEvent): boolean {
+    if (!quickViewEnabled() || resolver.sequence.length > 0) return false;
+    const action = quickViewReaderAction(event, paneSwitchBindings());
+    if (action == null || (action === "enter" && !focusQuickViewReader())) return false;
+    event.preventDefault();
+    if (action === "leave") focusPaneRows(resolveActiveSide());
+    if (action === "next" || action === "previous") void stepQuickViewFile(action);
+    return true;
+  }
+
+  async function stepQuickViewFile(direction: "next" | "previous") {
+    // A page of one row moves one entry in every layout; `cursor.down` would
+    // move a whole grid row in Thumbnails.
+    const id = direction === "next" ? "cursor.page_down" : "cursor.page_up";
+    try {
+      await execute(id, { rows: 1 });
+      handleExecutedCommand(id);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
   }
 
   async function onKeyDown(event: KeyboardEvent) {
@@ -6663,7 +6694,8 @@ function App(props: AppProps) {
       allowEditableTarget: (keyEvent) =>
         quickViewEnabled() && isQuickViewEditableShortcut(keyEvent) || isCommandDockChord(keyEvent, dockBindings()),
       routeLocalShortcut: (keyEvent) => quickViewEnabled() && quickViewController != null &&
-        routeQuickViewLocalShortcut(keyEvent, () => quickViewController?.openGoto(), toggleQuickViewSize),
+        routeQuickViewLocalShortcut(keyEvent, () => quickViewController?.openGoto(), toggleQuickViewSize) ||
+        routeQuickViewReader(keyEvent),
       isQuickViewPreviewFocused: (keyEvent) => isQuickViewPreviewFocusTarget(keyEvent.target),
       restoreQuickViewFocus: () => focusPaneRows(resolveActiveSide()),
       setPending,
@@ -7340,6 +7372,7 @@ function App(props: AppProps) {
                   )}
                   quickViewRevision={quickViewRevision()}
                   quickViewGitRevision={quickViewGitRevision()}
+                  quickViewReadKey={dockBindingHint("panel.switch")}
                   withQuickViewArchivePassword={archivePasswords.run}
                   onQuickViewControllerReady={(controller) => (quickViewController = controller)}
                   onQuickViewBarClosed={() => focusPaneRows(resolveActiveSide())}
@@ -7432,6 +7465,7 @@ function App(props: AppProps) {
                   )}
                   quickViewRevision={quickViewRevision()}
                   quickViewGitRevision={quickViewGitRevision()}
+                  quickViewReadKey={dockBindingHint("panel.switch")}
                   withQuickViewArchivePassword={archivePasswords.run}
                   onQuickViewControllerReady={(controller) => (quickViewController = controller)}
                   onQuickViewBarClosed={() => focusPaneRows(resolveActiveSide())}

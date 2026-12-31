@@ -120,11 +120,20 @@ When the cursor is on a folder, the pane SHALL show core's folder summary
 (name, file and folder counts, total size, and a counting / lower-bound note
 while not final) instead of "Nothing to preview.".
 
-Clicking anywhere in the quick-view pane SHALL focus the preview and mark
-the pane visually selected using the existing active-pane treatment. While
-the preview is focused, ArrowUp/ArrowDown, PageUp/PageDown, Home/End, and
-Space SHALL scroll the preview instead of moving the active pane's cursor;
-the core active pane SHALL NOT change. Pressing Esc or Tab while the
+Clicking anywhere in the quick-view pane, or pressing a key bound to
+`panel.switch` (Tab by default) outside the preview, SHALL focus the preview
+and mark the pane visually selected using the existing active-pane treatment,
+while the listing's cursor is shown as inactive. The header SHALL name the key
+that enters the preview and, while it is focused, the keys that work there.
+Every preview type SHALL be focusable, including images, Git diffs, folder
+summaries and loading states. While the preview is focused, the arrow keys,
+PageUp/PageDown, Home/End, Space, and Shift+Space SHALL scroll the preview
+instead of moving the active pane's cursor; the core active pane SHALL NOT
+change. Previews that load one slice at a time SHALL load the neighbouring
+slice when PageUp/PageDown (tables and Git diffs) or ArrowLeft/ArrowRight
+(tables) is pressed at the edge of the loaded one. N and P SHALL move the
+active pane's cursor to the next and previous row, and the preview SHALL stay
+focused while its content is replaced. Pressing Esc or Tab while the
 preview is focused SHALL return the keyboard to the active pane rows
 without switching panes, and clicking a file panel SHALL route the normal
 pointer plan (which may switch panes) and return the keyboard to the
@@ -159,6 +168,21 @@ the keyboard to the active pane rows.
 - **WHEN** the user clicks the quick-view pane and presses PageDown
 - **THEN** the pane shows as selected, the preview scrolls a page deeper,
   and the active pane's cursor has not moved
+
+#### Scenario: Tab enters the preview from the listing
+- **WHEN** quick-view is enabled and the user presses Tab in the file list and
+  then PageDown
+- **THEN** the preview is focused and scrolls a page deeper, the core active
+  side is unchanged, and the active pane's cursor has not moved
+
+#### Scenario: Skim files without leaving the preview
+- **WHEN** the preview is focused and the user presses N, then PageDown
+- **THEN** the cursor moves to the next row, the preview shows that file from
+  its top, and PageDown scrolls it without another key to refocus
+
+#### Scenario: Held Tab does not bounce
+- **WHEN** the user holds Tab down in the file list while quick-view is enabled
+- **THEN** the preview is focused once and stays focused until Tab is pressed again
 
 #### Scenario: Esc and Tab return the keyboard to the panel
 - **WHEN** the quick-view preview is focused and the user presses Esc (or

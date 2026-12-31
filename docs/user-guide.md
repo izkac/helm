@@ -27,7 +27,8 @@ There is also a terminal UI (`quickthorn-tui`) for ssh sessions. In it a person 
 
 ## Navigation
 
-Quickthorn is dual-pane. **Tab** switches the active pane. **Enter** runs
+Quickthorn is dual-pane. **Tab** switches the active pane, or moves in and out
+of the preview while Quick View is open. **Enter** runs
 `file.activate` on the current row: directories, synthetic `..` parents, and
 allowlisted archives navigate once; a platform-runnable file launches; an
 ordinary local file opens with its association (`file.open_system` is
@@ -2584,6 +2585,14 @@ to cancel active comparison work.
   **Esc** returns to the split with the same file and mode. An active search
   field takes the first Esc. To jump in a PDF or table, edit **Page** or **Row**
   and press **Enter**.
+  To read the preview without expanding it, press **Tab** (or click it). The
+  arrow keys, **PgUp**/**PgDn**, **Home**/**End** and **Space** then scroll the
+  preview, and the file list keeps its place. **N** and **P** move to the next
+  and previous row and stay in the preview, so you can skim a folder with
+  **PgDn**, **N**, **PgDn**, **N**. **Tab** or **Esc** returns to the file list. In
+  a table or a Git diff, **PgUp**/**PgDn** at the edge load the rows beyond it;
+  in a table, **Left**/**Right** do the same for columns. To switch to the other
+  file pane, close Quick View first with **Ctrl+Q**.
   With the preview body focused, press **T** for Text, **H** for Hex, or
   **A** to return to the preview. **Ctrl+Shift+F** opens its search and
   **Ctrl+G** jumps to a line. **Ctrl+F** still focuses the active pane filter.

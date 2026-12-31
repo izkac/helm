@@ -71,9 +71,8 @@ export interface KeyboardRouteDeps {
   /** Shell-owned shortcut offered only after editable/modal ownership checks. */
   routeLocalShortcut?: (event: RoutableKeyEvent) => boolean;
   /**
-   * True when this event's target sits inside the focused quick-view
-   * preview scroller (`overlays/quickview.ts`'s
-   * `isQuickViewPreviewFocusTarget`, keyed off the scroller's target).
+   * True when this event's target is the focused quick-view preview
+   * (`overlays/quickview.ts`'s `isQuickViewPreviewFocusTarget`).
    * While true: nav keys ({@link QUICK_VIEW_PREVIEW_SCROLL_KEYS}) skip both
    * the eager native-default claim and the keymap feed, so native scrolling
    * handles them; Esc/Tab are swallowed and call
@@ -367,12 +366,17 @@ const QUICK_VIEW_PREVIEW_SCROLL_KEYS = new Set([
   "PageDown",
   "Home",
   "End",
+  "ArrowLeft",
+  "ArrowRight",
   " ",
 ]);
 
-/** Bare (unmodified) nav key over the focused quick-view preview — let native scrolling run. */
+/**
+ * Bare nav key over the focused quick-view preview — let native scrolling
+ * run. Shift+Space is the one modified key: it scrolls back a page.
+ */
 function isQuickViewPreviewScrollKey(event: KeyEventLike): boolean {
-  if (event.ctrlKey || event.altKey || event.metaKey === true || event.shiftKey) {
+  if (event.ctrlKey || event.altKey || event.metaKey === true || (event.shiftKey && event.key !== " ")) {
     return false;
   }
   return QUICK_VIEW_PREVIEW_SCROLL_KEYS.has(event.key);

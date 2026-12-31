@@ -27,6 +27,8 @@ export interface ActivePaneFocusDeps {
   activeFolder: () => string | null;
   /** True while any modal chrome owns the keyboard (`shouldSuppressChords`). */
   overlayOwnsFocus: () => boolean;
+  /** True while the split Quick View is being read; it restores its own focus. */
+  readerKeepsFocus?: () => boolean;
   /** Native file prompts can restore their toolbar opener on close. */
   operationPromptOpen: () => boolean;
   /** Tracked so a pane re-render (route change) re-checks focus. */
@@ -75,7 +77,7 @@ export function createActivePaneFocus(deps: ActivePaneFocusDeps): void {
   let disposed = false;
 
   function check(sideChanged: boolean, folderChanged: boolean, promptClosed: boolean) {
-    if (disposed || deps.overlayOwnsFocus()) return;
+    if (disposed || deps.overlayOwnsFocus() || deps.readerKeepsFocus?.()) return;
     const side = deps.activeSide();
     if (side == null) return;
     const navigationControl = doc.activeElement?.closest(

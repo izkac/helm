@@ -15,6 +15,7 @@ import {
 } from "./filePreview";
 import { ReaderNavigation, StepButton } from "./ReaderNavigation";
 import { PdfPreview } from "./PdfPreview";
+import { pageBeyondEdge, type PageDirection } from "./pageBeyondEdge";
 import { readRichTable, TABLE_COLUMNS, TABLE_ROWS, type RichKind } from "./richPreview";
 
 function Markdown({ node }: { node: MarkdownNode }): JSX.Element {
@@ -188,11 +189,17 @@ function TextDocumentPreview(props: RichPreviewProps) {
   const [pending, setPending] = createSignal(true);
   const activeKind = createMemo(() => props.kind);
   const activePath = createMemo(() => props.path);
+  let scroller: HTMLDivElement | undefined;
+  /** Paging back lands on the end of the earlier rows or columns. */
+  let arrivedBy: PageDirection | undefined;
 
   createEffect(() => {
     const kind = activeKind();
     void activePath();
     const position = kind === "table" ? tablePosition() : undefined;
+    // Taken by this load alone: another file must open at its start.
+    const from = arrivedBy;
+    arrivedBy = undefined;
     let cancelled = false;
     onCleanup(() => {
       cancelled = true;
@@ -217,7 +224,11 @@ function TextDocumentPreview(props: RichPreviewProps) {
         const result = await readRichTable(query, source, position.row, position.col, () => !cancelled);
         if (cancelled || !result) return;
         if (result.status === "raw-text") props.fallback(`Table preview unavailable (${result.value})`);
-        else setRows(result.value);
+        else {
+          setRows(result.value);
+          if (scroller && from === "up") scroller.scrollTop = scroller.scrollHeight;
+          if (scroller && from === "left") scroller.scrollLeft = scroller.scrollWidth;
+        }
       } else if (kind === "markdown" || kind === "key-value" || kind === "formatted-text") {
         await fetchDocumentPreview(query, source, kind, () => cancelled, setters);
       }
@@ -232,6 +243,24 @@ function TextDocumentPreview(props: RichPreviewProps) {
     const value = input.valueAsNumber;
     if (!Number.isSafeInteger(value) || value < 1) return;
     setTablePosition({ row: value - 1, col: tablePosition().col });
+  }
+
+  function pageTable(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+    const table = rows();
+    if (table == null || pending()) return;
+    const direction = pageBeyondEdge(event, event.currentTarget);
+    if (direction == null) return;
+    const { row_offset: row, column_offset: col } = table;
+    let next: { row: number; col: number };
+    if (direction === "up" && row > 0) next = { row: Math.max(0, row - TABLE_ROWS), col };
+    else if (direction === "down" && !table.exhausted) next = { row: row + table.rows.length, col };
+    else if (direction === "left" && col > 0) next = { row, col: Math.max(0, col - TABLE_COLUMNS) };
+    else if (direction === "right" && col + TABLE_COLUMNS < table.total_columns) next = { row, col: col + TABLE_COLUMNS };
+    else return;
+    arrivedBy = direction;
+    setTablePosition(next);
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   return <>
@@ -257,6 +286,7 @@ function TextDocumentPreview(props: RichPreviewProps) {
       </ReaderNavigation>}
     </Show>
     <div class="file-preview__scroller file-preview__rich" data-testid={`${props.prefix}-scroller`}
+      ref={scroller} onKeyDown={pageTable}
       data-preview-body tabindex={props.focusable ? 0 : undefined} aria-busy={pending()}>
       <Show when={pending()}><p role="status">Loading preview...</p></Show>
       <Show when={blocks()}>

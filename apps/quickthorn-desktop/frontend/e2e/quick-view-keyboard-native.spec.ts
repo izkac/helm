@@ -1,0 +1,124 @@
+/**
+ * Reading the split Quick View with real key presses: Tab in and out, native
+ * scrolling, N / P across preview types, and the pane switch once it closes.
+ * Synthetic keys never scroll a webview, so this needs X11 input. Every file
+ * is made up.
+ */
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PluginClient, TauriPage } from "@srsholmes/tauri-playwright";
+
+import { expect, test } from "./fixtures.ts";
+import { startDesktopWithFixture, stopDesktop, type RunningDesktop } from "./helpers/app.ts";
+import { nativeKeyInput } from "./helpers/nativeInput.ts";
+import { nativeClickSelector } from "./helpers/operations.ts";
+import { QUICKTHORN_PLAYWRIGHT_SOCKET } from "./helpers/socket.ts";
+
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+let isolation: string, desktop: RunningDesktop | undefined, page: TauriPage, client: PluginClient | undefined;
+
+test.beforeAll(async () => {
+  isolation = await realpath(await mkdtemp(join(tmpdir(), "quickthorn-reader-")));
+  const root = join(isolation, "origin");
+  await mkdir(join(root, "0-folder"), { recursive: true });
+  const lines = (count: number, text: (n: number) => string) => Array.from({ length: count }, (_, n) => text(n)).join("\n");
+  await writeFile(join(root, "a-notes.txt"), lines(500, (n) => `line ${n} ${"wide ".repeat(60)}`));
+  await writeFile(join(root, "b-guide.md"), lines(200, (n) => `## Part ${n}\n\nMade up text.\n`));
+  await writeFile(join(root, "c-table.csv"), lines(150, (n) => Array.from({ length: 12 }, (_, c) => `r${n}c${c}`).join(",")));
+  await writeFile(join(root, "d-dot.png"), Buffer.from(PNG, "base64"));
+  const settingsFile = join(isolation, "settings.toml");
+  await writeFile(settingsFile, 'version = 1\n[ui]\nfirst_run_seen = true\n');
+  desktop = await startDesktopWithFixture({ root, isolation, settingsFile, entryNames: ["a-notes.txt"] }, 45_000);
+  client = new PluginClient(QUICKTHORN_PLAYWRIGHT_SOCKET);
+  await client.connect();
+  page = await new TauriPage(client).waitForWindow((window) => window.label === "main", { timeout: 60_000 });
+  await page.waitForSelector('[data-testid="pane-left-rows"] .row', 30_000);
+});
+
+test.afterAll(async () => {
+  client?.disconnect();
+  if (desktop) await stopDesktop(desktop.process);
+  if (isolation) await rm(isolation, { recursive: true, force: true });
+});
+
+const press = (key: string, ctrlKey = false) => nativeKeyInput({ key, ctrlKey });
+const poll = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 10_000 });
+const read = (script: string) => page.evaluate<string>(`String(${script})`);
+const focus = () => read("document.activeElement?.dataset.testid");
+const cursor = () => read(`document.querySelector('.pane[data-active="true"] .row--cursor')?.getAttribute('aria-label')`);
+const shown = () => read(`document.querySelector('[data-testid="quick-view-path"]')?.textContent`);
+const active = () => read(`document.querySelector('.pane[data-active="true"]')?.dataset.side`);
+const scroll = async (axis: "Top" | "Left") => Number(await read(`document.activeElement.scroll${axis}`));
+
+test("reads, skims and leaves the split preview from the keyboard", async () => {
+  test.setTimeout(120_000);
+  await nativeClickSelector(page, '[data-testid="pane-left-rows"] .row[aria-label="a-notes.txt"]');
+  await poll(cursor).toBe("a-notes.txt");
+  await press("q", true);
+  await poll(shown).toBe("a-notes.txt");
+  await page.waitForSelector('[data-testid="quick-view-line-0"]', 10_000);
+  await poll(() => read(`document.querySelector('[data-testid="quick-view-keys"]').textContent`)).toBe("Tab Read");
+
+  await press("Tab");
+  await poll(focus).toBe("quick-view-scroller");
+  expect(await active()).toBe("left");
+  await press("Next");
+  await poll(() => scroll("Top")).toBeGreaterThan(100);
+  await press("Right");
+  await poll(() => scroll("Left")).toBeGreaterThan(0);
+  expect(await cursor()).toBe("a-notes.txt");
+
+  // The next file replaces the focused element; the reader stays in the preview, at its top.
+  await press("n");
+  await poll(shown).toBe("b-guide.md");
+  await page.waitForSelector('[data-testid="quick-view-markdown"]', 10_000);
+  await poll(focus).toBe("quick-view-scroller");
+  expect(await cursor()).toBe("b-guide.md");
+  expect(await scroll("Top")).toBe(0);
+  await press("Next");
+  await poll(() => scroll("Top")).toBeGreaterThan(100);
+
+  await press("n");
+  await page.waitForSelector('[data-testid="quick-view-table"]', 10_000);
+  await poll(focus).toBe("quick-view-scroller");
+  const firstRow = () => read(`document.querySelector('[data-testid="quick-view-table"] tbody th')?.textContent`);
+  expect(await firstRow()).toBe("1");
+  await press("End");
+  await poll(() => scroll("Top")).toBeGreaterThan(100);
+  await expect.poll(async () => { await press("Next"); return firstRow(); }, { timeout: 10_000 }).toBe("65");
+
+  await press("n");
+  await poll(focus).toBe("quick-view-image-frame");
+  await press("Next");
+  await press("Down");
+  expect(await cursor()).toBe("d-dot.png");
+  await press("p");
+  await poll(shown).toBe("c-table.csv");
+  await poll(focus).toBe("quick-view-scroller");
+
+  await press("Escape");
+  await poll(focus).toBe("pane-left-rows");
+  await press("Down");
+  await poll(cursor).toBe("d-dot.png");
+  await press("Tab");
+  await poll(focus).toBe("quick-view-image-frame");
+  await press("Tab");
+  await poll(focus).toBe("pane-left-rows");
+  expect(await active()).toBe("left");
+
+  // A folder summary has nothing to scroll, but its keys still never reach the list.
+  await nativeClickSelector(page, '[data-testid="pane-left-rows"] .row[aria-label="0-folder"]');
+  await page.waitForSelector('[data-testid="quick-view-folder-summary"]', 10_000);
+  await press("Tab");
+  await poll(focus).toBe("quick-view");
+  await press("Down");
+  expect(await cursor()).toBe("0-folder");
+
+  // Closing Quick View hands the keyboard back, and Tab switches panes again.
+  await press("q", true);
+  await poll(() => read(`document.querySelector('[data-testid="quick-view"]')`)).toBe("null");
+  await poll(focus).toBe("pane-left-rows");
+  await press("Tab");
+  await poll(active).toBe("right");
+});
