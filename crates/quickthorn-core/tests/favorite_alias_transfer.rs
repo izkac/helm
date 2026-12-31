@@ -391,7 +391,7 @@ fn alias_transfer_native_repoint_fresh_metadata_confirms_exact_bytes_and_folder_
         .finish_transfer_confirmation(outcome, quickthorn_api::TransferInterpretation::Directory)
         .unwrap();
     let id = confirmation.job.unwrap();
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         if engine.job(id).unwrap().state.is_terminal() {
             break;
         }
@@ -503,7 +503,7 @@ fn alias_transfer_native_preview_preserves_selected_identity_across_unrelated_re
         )
         .unwrap();
     let id = confirmed.job.unwrap();
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         if engine.job(id).unwrap().state.is_terminal() {
             break;
         }
@@ -735,7 +735,7 @@ fn alias_transfer_confirmation_stale_refuses_before_queue_then_one_real_copy() {
         panic!("confirmation")
     };
     let id = confirmation.job.unwrap();
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         if engine.job(id).unwrap().state.is_terminal() {
             break;
         }

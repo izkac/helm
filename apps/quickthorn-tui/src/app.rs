@@ -20394,7 +20394,7 @@ id = "c{id:016x}"
         let outcome = app.handle_key(KeyEvent::from(KeyCode::Char('t')));
         new_gate.release();
         let mut page = find_7_5_core_page(&app);
-        for _ in 0..50_000 {
+        for _ in quickthorn_testkit::tries() {
             page = find_7_5_core_page(&app);
             if page.complete && page.outcome != quickthorn_api::FindOutcome::Running {
                 break;
@@ -21463,7 +21463,7 @@ id = "c{id:016x}"
             )
             .unwrap()
         });
-        for _ in 0..50_000 {
+        for _ in quickthorn_testkit::tries() {
             if app.shell.with_workspace(|ws, _, _| {
                 ws.column(PaneSide::Left)
                     .active()

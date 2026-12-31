@@ -98,7 +98,7 @@ fn transfer_request_5_1_confirm_actual_move_once() {
     let (mut app, vfs, engine, _tmp) = fixture();
     app.route_resolved_command("file.move".into(), serde_json::Value::Null);
     assert_eq!(jobs(&app), 0, "move must remain hypothetical");
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         let mut terminal =
             ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 32)).unwrap();
         terminal.draw(|frame| app.draw(frame)).unwrap();
@@ -109,7 +109,7 @@ fn transfer_request_5_1_confirm_actual_move_once() {
         std::thread::yield_now();
     }
     assert_eq!(jobs(&app), 1);
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         if engine.jobs().iter().all(|j| j.state.is_terminal()) {
             break;
         }
@@ -210,7 +210,7 @@ fn transfer_request_5_2_displays_ambiguous_exact_path_and_renames_one_job() {
     for c in "/new name".chars() {
         app.handle_key(press(KeyCode::Char(c)));
     }
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
             break;
@@ -224,7 +224,7 @@ fn transfer_request_5_2_displays_ambiguous_exact_path_and_renames_one_job() {
     );
     assert_eq!(jobs(&app), 0);
     app.handle_key(press(KeyCode::Enter));
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         render(&mut app);
         if engine.jobs().iter().any(|j| j.state.is_terminal()) {
             break;
@@ -324,7 +324,7 @@ fn blocked_probe_case(confirming: bool) {
             quickthorn_api::ConflictPolicy::Ask,
         ))
         .unwrap();
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         if engine.job(sibling).unwrap().state.is_terminal() {
             break;
         }
@@ -358,7 +358,7 @@ fn blocked_probe_case(confirming: bool) {
     );
     assert!(vfs.read(&VPath::parse("/out/chosen").unwrap()).is_err());
     app.handle_key(press(KeyCode::Esc));
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         if engine.jobs().iter().all(|j| j.state.is_terminal()) {
             break;
         }

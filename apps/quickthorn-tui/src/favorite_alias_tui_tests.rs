@@ -148,7 +148,7 @@ fn alias_tui_picker_previews_completes_errors_and_opens_exact_child() {
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
     settle_folder_open(&mut app);
     assert!(app.favorites.is_none(), "{:?}", app.last_error);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         if screen(&mut app, 120, 32).contains("exact-src") {
             break;
         }
@@ -229,7 +229,7 @@ fn alias_tui_picker_transfer_keeps_raw_identity_and_copies() {
     let (mut app, tmp, _) = fixture();
     open(&mut app, "@proj");
     key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
             break;
@@ -240,7 +240,7 @@ fn alias_tui_picker_transfer_keeps_raw_identity_and_copies() {
     assert!(s.contains("@proj"), "{s}");
     assert!(s.contains("Project fixture"), "{s}");
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if tmp.path().join("project/chosen").exists() {
             break;
@@ -624,7 +624,7 @@ fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
                 std::thread::yield_now();
             }
             open(&mut app, "@proj/native-");
-            for _ in 0..10000 {
+            for _ in quickthorn_testkit::tries() {
                 if screen(&mut app, 120, 32).contains("Complete:native-") {
                     break;
                 }
@@ -719,7 +719,7 @@ fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
                     assert_eq!(ws.column(pane).active().id(), observed[1].tab);
                 }
             });
-            for _ in 0..10000 {
+            for _ in quickthorn_testkit::tries() {
                 if screen(&mut app, 120, 36).contains("native-b") {
                     break;
                 }
@@ -787,7 +787,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
         observations
     });
     open(&mut app, "@proj/native-");
-    for _ in 0..10000 {
+    for _ in quickthorn_testkit::tries() {
         if screen(&mut app, 120, 32).contains("Complete:native-") {
             break;
         }
@@ -821,7 +821,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
         Some(observed[0].clone())
     );
     key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
             break;
@@ -841,7 +841,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
     app.shell
         .with_workspace_mut(|ws, _| ws.attach_hotlist_store(store).unwrap());
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
             break;
@@ -853,7 +853,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
     let s = screen(&mut app, 120, 36);
     assert!(s.contains("changed"), "{s}");
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if native_b.join("chosen").exists() {
             break;

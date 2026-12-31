@@ -377,7 +377,7 @@ fn assert_r12_preview_supersedes_finish(
 }
 
 fn settle(app: &mut App) {
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() && app.transfer_dialog.as_ref().is_some_and(|d| !d.dirty) {
             return;
@@ -443,7 +443,7 @@ fn alias_transfer_field_preserves_raw_preview_completion_and_real_copy() {
         Some(TransferInterpretation::Directory)
     );
     app.handle_transfer_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_dialog.is_none() && out.join("chosen").exists() {
             break;
@@ -545,7 +545,7 @@ fn alias_transfer_stale_refusal_redisplays_new_target_before_second_enter() {
     assert!(!out.path().join("chosen").exists());
     assert!(!changed.path().join("chosen").exists());
     app.handle_transfer_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_dialog.is_none()
             && app.shell.with_workspace(|ws, _, _| {

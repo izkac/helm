@@ -252,7 +252,7 @@ fn native_projection_and_confirmed_job_use_original_rows_after_marks_and_listing
     };
     assert_eq!(confirmation.validation.refusal, None);
     let job = confirmation.job.expect("exactly one confirmation job");
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         if engine.job(job).expect("job").state.is_terminal() {
             break;
         }

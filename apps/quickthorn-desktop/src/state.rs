@@ -1540,7 +1540,7 @@ mod tests {
             other => panic!("expected a workspace snapshot, got {other:?}"),
         };
         let mut settled = None;
-        for _ in 0..10_000 {
+        for _ in quickthorn_testkit::tries() {
             let result = crate::bridge::ask(
                 &state,
                 Query::ListWindow {
