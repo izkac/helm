@@ -5,5 +5,6 @@ export const clipboardNative: ClipboardNative = {
   write: (payload,offer) => invoke("clipboard_write", {payload,offer}),
   read: () => invoke<NativeRead>("clipboard_read"),
   finish: (lease,job) => invoke("clipboard_finish", {lease,job}),
+  clear: () => invoke("clipboard_clear"),
   reconcile: () => invoke<boolean>("clipboard_reconcile"),
 };

@@ -839,6 +839,26 @@ fn a_lost_clipboard_offer_ends_the_pending_state_and_nothing_else() {
     );
 }
 
+/// `clipboard.clear`: the clipboard was emptied on purpose, so the Cut that was
+/// on it is over. It is not a `file.` command, so it also works while a folder
+/// tree has the keyboard.
+#[test]
+fn clearing_the_clipboard_ends_a_pending_cut_and_touches_no_file() {
+    let mut fixture = Fixture::new(&["a.txt", "b.txt"]);
+    fixture.mark("a.txt");
+    fixture.cut();
+    assert_eq!(fixture.pending_on_the_wire(), vec!["a.txt".to_owned()]);
+    let marked_before = fixture.selected_on_the_wire();
+
+    fixture.execute("clipboard.clear", serde_json::Value::Null);
+
+    assert!(fixture.pending_on_the_wire().is_empty());
+    assert_eq!(fixture.selected_on_the_wire(), marked_before);
+    fixture.assert_source_untouched();
+    // Nothing pending is not an error: the clipboard may hold anything.
+    fixture.execute("clipboard.clear", serde_json::Value::Null);
+}
+
 /// Task 2.4b, gap 1: a context-menu Cut is aimed at the row the pointer opened
 /// the menu over, which is not the cursor's row. So the four clipboard
 /// commands take the same optional row address `Query::ExportFiles` already

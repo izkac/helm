@@ -30,7 +30,9 @@ fn exact_string(text: &NSString) -> Result<String> {
     }
     Ok(value)
 }
-pub fn write(payload: Write) -> Result<Publication> {
+/// `skip_history` asks clipboard managers not to keep this copy
+/// (the nspasteboard.org convention; macOS itself has no such mark).
+pub fn write(payload: Write, skip_history: bool) -> Result<Publication> {
     let payload = payload.validate()?;
     let token = format!(
         "quickthorn:{}:{}",
@@ -79,6 +81,14 @@ pub fn write(payload: Write) -> Result<Publication> {
         &NSString::from_str(PRIVATE_TARGET),
     ) {
         return Err("Cannot prepare clipboard ownership marker".into());
+    }
+    if skip_history
+        && !first.setString_forType(
+            &NSString::from_str(""),
+            &NSString::from_str("org.nspasteboard.ConcealedType"),
+        )
+    {
+        return Err("Cannot mark the copy as private".into());
     }
     let objects: Vec<&ProtocolObject<dyn NSPasteboardWriting>> = items
         .iter()
@@ -156,6 +166,24 @@ pub fn clear(_epoch: u64, _token: &str) -> Result<bool> {
     // Checking changeCount then clearContents can erase another application's
     // intervening offer. Retain the consumed payload instead of risking that.
     Ok(false)
+}
+/// Clear this app's own copy once its time is up.
+///
+/// AppKit has no lock, so a copy made by another application between the check
+/// and the clear would be lost. The user asked for copies not to linger, so
+/// here that instant is accepted; [`clear`] keeps refusing it for housekeeping
+/// nobody asked for (ADR-0226).
+pub fn clear_expired(epoch: u64, token: &str) -> Result<bool> {
+    if identity() != (epoch, Some(token.to_owned())) {
+        return Ok(false);
+    }
+    board().clearContents();
+    Ok(true)
+}
+/// Empty the clipboard, whichever application filled it.
+pub fn clear_any() -> Result<()> {
+    board().clearContents();
+    Ok(())
 }
 
 /// Construct and release AppKit pasteboard objects on this worker only.

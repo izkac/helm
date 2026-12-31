@@ -13,6 +13,8 @@ import type { CmdlineHistoryWindow, CmdlineRunSummary, Command, Query, QueryResu
 
 const chordQuery = vi.hoisted(() => vi.fn());
 const chordExecute = vi.hoisted(() => vi.fn());
+const writeText = vi.hoisted(() => vi.fn(async (_text: string) => {}));
+vi.mock("./clipboard/text", () => ({ writeClipboardText: writeText }));
 vi.mock("./api", () => ({ query: chordQuery }));
 vi.mock("./coreCommandGateway", () => ({ execute: chordExecute }));
 
@@ -377,8 +379,6 @@ it("desktop UX shows a failing run on demand with bounded output and only re-que
   t.runs.onRunUpdated(7, 2);
   await vi.advanceTimersByTimeAsync(5000);
   expect(counts()).toBe(done);
-  const writeText = vi.fn(async () => {});
-  vi.stubGlobal("navigator", { clipboard: { writeText } });
   const buttons = [...t.host.querySelectorAll<HTMLButtonElement>("#command-dock-drawer button")];
   buttons.find(button => button.textContent === "Copy")!.click();
   buttons.find(button => button.textContent === "Open in terminal")!.click();

@@ -1770,6 +1770,27 @@ source rows. Successfully moved sources lose it; outstanding sources retain it
 until the offer is replaced or cleared. This indication is separate from both
 selection and the queue's success or failure report.
 
+For privacy, **Clear Clipboard** in the toolbar's **Tools** menu or in **Commands**
+empties the system clipboard, whichever app filled it. A pending Cut ends too; no files are
+touched. It has no shortcut until you assign one to `clipboard.clear`. On Linux,
+text you only selected, for pasting with the middle mouse button, stays.
+
+Two choices in **Settings → General → Clipboard** apply to what you copy in the
+desktop app. Both are off by default:
+
+- **Clear copies after** 30 seconds, 1 minute or 5 minutes
+  (`clipboard.clear_after`). Closing Quickthorn clears the copy at once. Something
+  you copied later, or in another app, is left alone. On macOS the check and the
+  clearing are two steps, so a copy made in that same instant could be lost.
+- **Keep copies out of clipboard history** (`clipboard.skip_history`) marks copies
+  as private. Windows then leaves them out of clipboard history (**Win+V**) and
+  its cloud sync. On Linux and macOS it depends on your clipboard manager.
+
+Neither the command nor the timer removes what a clipboard history has already
+saved. Some clipboard managers also put the last item back when the clipboard
+becomes empty; turn that off in the manager. The terminal UI does not use the
+system clipboard, so none of this applies there.
+
 **Properties**, **Open With**, **Copy Path** and **Copy Names** are in the
 right-click menu and the command palette (**Ctrl+P**); none has a default chord.
 

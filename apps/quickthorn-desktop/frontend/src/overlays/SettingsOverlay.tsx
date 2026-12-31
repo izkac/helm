@@ -16,7 +16,7 @@ import { QUICKTHORN_VERSION } from "../version";
 import { createEffect, createResource, createSignal, For, Match, onMount, Show, Switch } from "solid-js";
 
 import { type PhosphorIconName } from "../icons/phosphor";
-import type { ContextMenuMode, FolderTreeLayout, MouseBackButton, PaneSide } from "../generated/api";
+import type { ClipboardSettings, ContextMenuMode, FolderTreeLayout, MouseBackButton, PaneSide } from "../generated/api";
 import { AppearanceSection } from "./AppearanceSection";
 import { FileColorsSection, type FileColorsCloseGuard } from "./FileColorsSection";
 import { Glyph } from "./Glyph";
@@ -67,6 +67,7 @@ export interface SettingsOverlayProps {
   onFolderTreeSaved?: (layout: FolderTreeLayout) => void;
   onContextMenuModeSaved?: (mode: ContextMenuMode) => void;
   onMouseBackButtonSaved?: (choice: MouseBackButton) => void;
+  onClipboardSaved?: (settings: ClipboardSettings) => void;
   gitSettings?: VcsSectionProps["git"];
   onGitSettingChange?: (enabled: boolean) => Promise<void>;
   onGitDimIgnoredSettingChange?: (enabled: boolean) => Promise<void>;
@@ -500,6 +501,7 @@ export function SettingsOverlay(props: SettingsOverlayProps) {
                 onUndoSettingsSaved={props.onUndoSettingsSaved}
                 onContextMenuModeSaved={props.onContextMenuModeSaved}
                 onMouseBackButtonSaved={props.onMouseBackButtonSaved}
+                onClipboardSaved={props.onClipboardSaved}
               />
             </Match>
             <Match when={activeSection() === "managed"}>

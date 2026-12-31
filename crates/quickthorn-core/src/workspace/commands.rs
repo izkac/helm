@@ -627,6 +627,12 @@ fn attach_file_handlers(registry: &mut Registry<Workspace>) -> Result<()> {
             Ok(())
         },
     )?;
+    // The frontend that owns the OS clipboard empties it first; core only holds
+    // the Cut offer that was on it.
+    registry.attach_handler::<NoArgs, _>(CommandId::new("clipboard.clear"), |ws, NoArgs| {
+        ws.forget_clipboard_offer();
+        Ok(())
+    })?;
     registry.attach_handler::<NoArgs, _>(CommandId::new("file.clipboard_paste"), |_ws, NoArgs| {
         Err(CoreError::InvalidArguments {
             id: "file.clipboard_paste".into(),

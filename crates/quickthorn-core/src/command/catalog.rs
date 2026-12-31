@@ -772,6 +772,15 @@ fn build_phase2a_commands() -> Vec<CommandMeta> {
             None,
         )
         .internal(),
+        // Not in the `file.` family: it acts on no file and stays available
+        // while a folder tree has the keyboard.
+        CommandMeta::new::<NoArgs>(
+            CommandId::new("clipboard.clear"),
+            "Clear Clipboard",
+            Category::Ui,
+            None,
+        )
+        .with_description("Privacy: empty the system clipboard, whichever app filled it, and drop a pending Cut. Files are not touched. Clipboard history and clipboard managers keep their own copies."),
         CommandMeta::new::<ClipboardCaptureArgs>(
             CommandId::new("file.copy_path"),
             "Copy Path to Clipboard",

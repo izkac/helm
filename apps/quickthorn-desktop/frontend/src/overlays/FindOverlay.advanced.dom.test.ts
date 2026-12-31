@@ -31,11 +31,11 @@ import {
   unmountAll,
 } from "./findOverlayHarness";
 
-const writeText = vi.fn(async (_text: string) => undefined);
+const writeText = vi.hoisted(() => vi.fn(async (_text: string) => undefined));
+vi.mock("../clipboard/text", () => ({ writeClipboardText: writeText }));
 
 beforeEach(() => {
   writeText.mockClear();
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
 });
 afterEach(() => unmountAll());
 

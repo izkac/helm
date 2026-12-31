@@ -2478,6 +2478,7 @@ pub enum SettingsAction {
         /// recent-searches history), `find.use_system_index` (off or auto),
         /// `archive.remember_passwords` (while_open or until_exit),
         /// `performance.write_mode` (safe or fast), `performance.ntfs_mft_scan` (true or false),
+        /// `clipboard.clear_after` (off, 30s, 1m or 5m), `clipboard.skip_history` (true or false),
         /// `history.keep_days` (0 through 3650), `history.keep_jobs` (10 through 100000),
         /// `ops.undo_max_steps` (undo steps kept, 1 through 1000), or
         /// `ops.undo_backup_max_mb` (MiB of replaced-file backups undo keeps,
@@ -10187,7 +10188,7 @@ pub fn run_settings_show(store: Option<PathBuf>) -> Result<String, CliError> {
          navigation.suggest_removable_folders={} navigation.suggestion_exclusions={:?} \
          navigation.project_places={} history.keep_days={} history.keep_jobs={} \
          ops.undo_max_steps={} ops.undo_backup_max_mb={} archive.remember_passwords={} \
-         performance.write_mode={} performance.ntfs_mft_scan={} \
+         performance.write_mode={} performance.ntfs_mft_scan={} clipboard.clear_after={} clipboard.skip_history={} \
          vcs.git={} vcs.git_dim_ignored={} vcs.badge_position={} vcs.svn={} vcs.quick_actions={}\n",
         theme_choice_str(snapshot.ui.theme),
         snapshot.ui.first_run_seen,
@@ -10258,6 +10259,8 @@ pub fn run_settings_show(store: Option<PathBuf>) -> Result<String, CliError> {
         snapshot.archive.remember_passwords.as_str(),
         snapshot.performance.write_mode.as_str(),
         snapshot.performance.ntfs_mft_scan,
+        snapshot.clipboard.clear_after.as_str(),
+        snapshot.clipboard.skip_history,
         git_enabled,
         git_dim_ignored,
         vcs_badge_position.as_str(),
@@ -10320,7 +10323,7 @@ const SETTINGS_FIELD_NAMES: &str =
      keymap.preset, keymap.quick_search, tools.editor, tools.shell, tools.terminal, tools.editor_rules, tools.editor_line_args, tools.open_created_file_in_editor, tools.remote_edit_sync_mode, tools.remote_edit_max_bytes, viewer.default_mode, viewer.wrap_f3, viewer.wrap_quick_view, \
      viewer.maximized_f3, \
      panel.show_hidden, panel.sort_key, panel.sort_direction, safety.confirm_permanent_delete, safety.confirm_trash, safety.offer_elevated_retry, \
-     find.record_recent_searches, find.use_system_index, archive.remember_passwords, performance.write_mode, performance.ntfs_mft_scan, favorites.record_health, navigation.record_recent_folders, \
+     find.record_recent_searches, find.use_system_index, archive.remember_passwords, performance.write_mode, performance.ntfs_mft_scan, clipboard.clear_after, clipboard.skip_history, favorites.record_health, navigation.record_recent_folders, \
      navigation.folder_suggestions, navigation.suggest_network_folders, \
      navigation.suggest_removable_folders, navigation.suggestion_exclusions, \
      navigation.project_places, transfer.verify, transfer.speed_limit, history.keep_days, history.keep_jobs, ops.undo_max_steps, ops.undo_backup_max_mb, vcs.git, vcs.git_dim_ignored, vcs.badge_position, vcs.svn, vcs.quick_actions";
@@ -10581,6 +10584,7 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
     let mut thumbnail_cache_max_mb = None;
     let mut default_column_set = None;
     let mut performance = quickthorn_api::PerformanceSettingsUpdate::default();
+    let mut clipboard = quickthorn_api::ClipboardSettingsUpdate::default();
     let mut record_health = None;
     let mut record_recent_folders = None;
     let mut folder_suggestions = None;
@@ -10718,6 +10722,10 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
         }
         "find.use_system_index" => use_system_index = Some(Box::new(value.to_owned())),
         "archive.remember_passwords" => remember_passwords = Some(value.to_owned()),
+        "clipboard.clear_after" => clipboard.clear_after = Some(value.to_owned()),
+        "clipboard.skip_history" => {
+            clipboard.skip_history = Some(parse_settings_bool(field, value)?)
+        }
         "performance.write_mode" => performance.write_mode = Some(value.to_owned()),
         "performance.ntfs_mft_scan" => {
             performance.ntfs_mft_scan = Some(parse_settings_bool(field, value)?)
@@ -10780,6 +10788,8 @@ fn settings_update_command(field: &str, value: &str) -> Result<Command, CliError
             remember_passwords,
             performance: (performance != quickthorn_api::PerformanceSettingsUpdate::default())
                 .then_some(performance),
+            clipboard: (clipboard != quickthorn_api::ClipboardSettingsUpdate::default())
+                .then_some(clipboard),
             transfer: (transfer != quickthorn_api::TransferSettingsUpdate::default())
                 .then_some(transfer),
             ops: None,

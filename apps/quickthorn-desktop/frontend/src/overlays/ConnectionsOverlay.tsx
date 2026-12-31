@@ -6,6 +6,7 @@
  * badges, first-time password prompt, TOFU accept / host-key-mismatch refusal,
  * Disconnect. Keyboard focus stays on the stable record id across row changes.
  */
+import { writeClipboardText } from "../clipboard/text";
 import {
   createEffect,
   createMemo,
@@ -295,7 +296,7 @@ export function ConnectionsOverlay(props: ConnectionsOverlayProps) {
     if (entry == null) return;
     const address = connectionAddress(entry);
     try {
-      await navigator.clipboard.writeText(address);
+      await writeClipboardText(address);
       setAnnouncement("Address copied.");
     } catch {
       setAnnouncement("Could not copy the address.");
@@ -376,9 +377,7 @@ export function ConnectionsOverlay(props: ConnectionsOverlayProps) {
   function copyHostKeyFingerprint() {
     const prompt = hostKey();
     if (prompt == null) return;
-    const write =
-      props.writeClipboard ??
-      ((text: string) => navigator.clipboard.writeText(text));
+    const write = props.writeClipboard ?? writeClipboardText;
     void write(prompt.fingerprint).then(
       () => setAnnouncement("Fingerprint copied."),
       () => setAnnouncement("Could not copy the fingerprint."),

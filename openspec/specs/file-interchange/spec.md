@@ -60,7 +60,7 @@ Quickthorn SHALL export OS-accessible files through native file drag data and ac
 
 ### Requirement: Pending cut is visible without becoming selection state
 
-Native Copy/Cut staging SHALL retain file marks. While Quickthorn can identify its owned Cut offer, the source rows SHALL show a pending-cut state distinct from selection, including an accessible description. Completed moved sources SHALL lose that state; outstanding sources SHALL remain identifiable until the offer is replaced or cleared. Re-pasting an accepted Cut SHALL refer to its existing job, never submit a second destructive move. Completion MUST NOT overwrite a newer clipboard owner; clipboard clearing SHALL retain the existing atomic-ownership restriction.
+Native Copy/Cut staging SHALL retain file marks. While Quickthorn can identify its owned Cut offer, the source rows SHALL show a pending-cut state distinct from selection, including an accessible description. Completed moved sources SHALL lose that state; outstanding sources SHALL remain identifiable until the offer is replaced or cleared. Re-pasting an accepted Cut SHALL refer to its existing job, never submit a second destructive move. Completion MUST NOT overwrite a newer clipboard owner; clearing after completion SHALL retain the existing atomic-ownership restriction.
 
 #### Scenario: Cut does not delete or clear marks
 - **WHEN** the user cuts marked files but has not pasted
@@ -124,3 +124,31 @@ On Windows, clipboard paste and external file drop SHALL accept valid native UNC
 
 - **WHEN** a source is a device path, a URL or contains a dot segment
 - **THEN** Quickthorn refuses the import before submitting a mutation job
+
+### Requirement: Clear the clipboard on request
+
+`clipboard.clear` SHALL empty the system clipboard in the desktop, whichever application filled it, and SHALL then end a pending Cut without changing marks or files. When the system refuses, the desktop SHALL say so and keep the pending Cut. Headless clients SHALL only end the pending Cut. The terminal UI SHALL refuse the command and state that nothing was cleared.
+
+#### Scenario: Another application's content is cleared
+- **WHEN** another application filled the clipboard and the user runs Clear Clipboard
+- **THEN** the clipboard is empty
+
+#### Scenario: A pending Cut ends
+- **WHEN** files are cut but not pasted and the user runs Clear Clipboard
+- **THEN** the rows lose their pending-cut state, marks remain and no file changes
+
+### Requirement: Desktop copies follow the clipboard privacy settings
+
+Every copy the desktop makes, including text the user selects and copies, SHALL follow `clipboard.clear_after` and `clipboard.skip_history`. When `clear_after` is not `off`, the desktop SHALL clear its own copy after that time, or when it exits, and SHALL leave the clipboard alone when the copy has been replaced. A Paste in progress SHALL finish first. When `skip_history` is on, copies SHALL carry the platform's mark that asks clipboard histories not to keep them. Password fields SHALL NOT become copyable.
+
+#### Scenario: An old copy is cleared
+- **WHEN** `clear_after` is `30s`, the user copies a path and nothing else is copied for 30 seconds
+- **THEN** the clipboard is empty
+
+#### Scenario: A newer copy survives the timer
+- **WHEN** another application copies something before the time is up
+- **THEN** that content stays
+
+#### Scenario: Both settings are off
+- **WHEN** the user copies with the default settings
+- **THEN** the copy carries no mark and stays until something replaces it

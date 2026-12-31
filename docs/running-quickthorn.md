@@ -829,6 +829,8 @@ executable path/name and is not shell-parsed,
 | `ui.density` | `compact` \| `default` \| `comfortable` | `default` | Desktop row height — 22/27/33px (workspace-pane-redesign denser defaults; the three IDs are unchanged from ADR-0072), independent of icon size |
 | `ui.folder_tree` | `off` \| `shared` \| `per_pane` | `off` | Shows one folder tree for both panes or a tree beside each pane. Quickthorn reads the ancestors needed to reveal the current folder and loads the other branches on demand. |
 | `ui.mouse_back_button` | `previous` \| `parent` | `previous` | Where the back button on the side of the mouse goes in the desktop panes: the folder shown before (`nav.history_back`) or one folder up (`nav.parent`). The forward button always runs `nav.history_forward` |
+| `clipboard.clear_after` | `off` \| `30s` \| `1m` \| `5m` | `off` | Clears a copy made in the desktop app after this time or when the app closes, unless something replaced it |
+| `clipboard.skip_history` | `true` \| `false` | `false` | Marks desktop copies as private, for Windows clipboard history and the clipboard managers that follow such marks |
 | `ui.icon_size` | `small` \| `medium` \| `large` | `medium` | Desktop row icons (12/14/20px), clamped independently of density |
 | `ui.first_run_seen` | `true` \| `false` | `false` | First-run keymap intro |
 | `ui.pane_split_percent` | integer, inclusive `25`–`75` | `50` | Desktop pane geometry; persisted when a splitter interaction completes (drag, keyboard, or a double-click reset to 50) |

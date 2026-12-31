@@ -243,6 +243,8 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
         .invoke_handler(tauri::generate_handler![
             bridge::dispatch_command,
             clipboard::clipboard_write,
+            clipboard::clipboard_write_text,
+            clipboard::clipboard_clear,
             clipboard::clipboard_read,
             clipboard::clipboard_finish,
             clipboard::clipboard_reconcile,
@@ -315,8 +317,14 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
         window.theme = window_theme::native_theme(initial_theme);
     }
     builder
-        .run(context)
-        .map_err(|err| ShellError::Startup(err.to_string()))
+        .build(context)
+        .map_err(|err| ShellError::Startup(err.to_string()))?
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                clipboard::clear_on_exit(app);
+            }
+        });
+    Ok(())
 }
 
 #[cfg(test)]

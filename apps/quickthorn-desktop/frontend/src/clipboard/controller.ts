@@ -7,6 +7,8 @@ export interface ClipboardNative {
   write(payload: NativeWrite, offer?: number | null): Promise<void>;
   read(): Promise<NativeRead>;
   finish(lease: number, job: number | null): Promise<void>;
+  /** Empty the clipboard, whichever application filled it. */
+  clear(): Promise<void>;
   reconcile(): Promise<boolean>;
 }
 interface Dependencies {
@@ -19,8 +21,9 @@ interface Dependencies {
 }
 /** Text exports: no native OS path is required, and none is offered. */
 const TEXT_EXPORTS = ["file.copy_path", "file.copy_names"];
+const CLEAR = "clipboard.clear";
 export function isClipboardCommand(id: string): boolean {
-  return ["file.clipboard_copy", "file.clipboard_cut", "file.clipboard_paste", ...TEXT_EXPORTS].includes(id);
+  return [CLEAR, "file.clipboard_copy", "file.clipboard_cut", "file.clipboard_paste", ...TEXT_EXPORTS].includes(id);
 }
 /** Own only native action lifetime; storage and retries belong to core's queue. */
 export class ClipboardController {
@@ -32,7 +35,12 @@ export class ClipboardController {
     if (this.#busy) { this.deps.message("A clipboard action is already pending."); return; }
     this.#busy = true;
     try {
-      if (id === "file.clipboard_paste") {
+      if (id === CLEAR) {
+        await this.deps.native.clear();
+        // Only now is a pending Cut really gone.
+        await this.deps.gateway.execute(id);
+        this.deps.message("Clipboard cleared.");
+      } else if (id === "file.clipboard_paste") {
         if (destination === null) throw new Error("The destination is unavailable; select a directory and Paste again.");
         // The target is already captured. Native read must never enter the gateway.
         const read = await this.deps.native.read();

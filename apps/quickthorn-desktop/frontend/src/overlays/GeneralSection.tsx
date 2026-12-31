@@ -38,6 +38,7 @@ import {
   MOUSE_BACK_BUTTON_HELP,
   MOUSE_BACK_BUTTON_LABEL,
 } from "./settingsSearch";
+import { ClipboardSettingsGroup } from "./ClipboardSettingsGroup";
 import { TransferSettingsGroup } from "./TransferSettingsGroup";
 import { FindIndexSettingRow } from "./FindIndexSettingRow";
 import { HistorySettingsGroup } from "./HistorySettingsGroup";
@@ -46,7 +47,7 @@ import { UndoSettingsGroup } from "./UndoSettingsGroup";
 import { undoLimitsFrom, type UndoLimits } from "./undoSettings";
 import { SuggestionSettingsGroup } from "./SuggestionSettingsGroup";
 
-import type { ContextMenuMode, FindIndexSetting, MouseBackButton, SortDirection, SortKey, TransferSettingsSnapshot } from "../generated/api";
+import type { ClipboardSettings, ContextMenuMode, FindIndexSetting, MouseBackButton, SortDirection, SortKey, TransferSettingsSnapshot } from "../generated/api";
 import { configProblems, loadConfigDiagnostics, type ConfigProblem } from "./diagnostics";
 import {
   CONTEXT_MENU_MODE_OPTIONS,
@@ -78,6 +79,7 @@ export function GeneralSection(props: {
   onUndoSettingsSaved?: () => void;
   onContextMenuModeSaved?: (mode: ContextMenuMode) => void;
   onMouseBackButtonSaved?: (choice: MouseBackButton) => void;
+  onClipboardSaved?: (settings: ClipboardSettings) => void;
 }) {
   const [showHidden, setShowHidden] = createSignal(false);
   const [confirmDelete, setConfirmDelete] = createSignal(true);
@@ -94,6 +96,7 @@ export function GeneralSection(props: {
   const [error, setError] = createSignal<string | null>(null);
   const [problems, setProblems] = createSignal<ConfigProblem[]>([]);
   const [transfer, setTransfer] = createSignal<TransferSettingsSnapshot | null>();
+  const [clipboard, setClipboard] = createSignal<ClipboardSettings>();
   const [loaded, setLoaded] = createSignal(false);
   const [indexDefault, setIndexDefault] = createSignal<FindIndexSetting>("auto");
   const [historyLimits, setHistoryLimits] = createSignal<HistoryLimits | null>(null);
@@ -162,6 +165,7 @@ export function GeneralSection(props: {
         setUndoLimits(undoLimitsFrom(snapshot));
         setThumbnails(thumbnailSettingsFrom(snapshot));
         setTransfer(snapshot.transfer);
+        setClipboard(snapshot.clipboard);
         setLoaded(true);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
@@ -199,6 +203,7 @@ export function GeneralSection(props: {
         </div>
         <FindIndexSettingRow initial={indexDefault()} />
         <TransferSettingsGroup initial={transfer()} />
+        <ClipboardSettingsGroup initial={clipboard()} onSaved={props.onClipboardSaved} />
         <div class="appearance-group__head">
           <p class="appearance-group__label">Listing</p>
         </div>

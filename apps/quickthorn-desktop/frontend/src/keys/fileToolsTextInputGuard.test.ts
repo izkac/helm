@@ -51,6 +51,7 @@ function harness() {
     write: vi.fn(async () => {}),
     read: vi.fn(async () => ({ Offer: { lease: 1, files: { paths: [], cut: false } } })),
     finish: vi.fn(async () => {}),
+    clear: vi.fn(async () => {}),
     reconcile: vi.fn(async () => false),
   };
   const clipboard = new ClipboardController({

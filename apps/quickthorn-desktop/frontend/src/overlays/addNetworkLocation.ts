@@ -1,3 +1,4 @@
+import { writeClipboardText } from "../clipboard/text";
 import type { CatalogueMount, NetworkServer, NetworkShares } from "../generated/api";
 import { nextShareBrowseRequestId } from "./networkShares";
 import type {
@@ -1001,9 +1002,7 @@ export function createAddNetworkLocationDialogController(
         deps.connections.snapshot?.().hostKeyPrompt ??
         null;
       if (prompt == null) return;
-      const write =
-        deps.writeClipboard ??
-        ((text: string) => navigator.clipboard.writeText(text));
+      const write = deps.writeClipboard ?? writeClipboardText;
       await write(prompt.fingerprint);
       announcement = "Fingerprint copied.";
     },

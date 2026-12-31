@@ -9358,6 +9358,9 @@ pub struct SettingsUpdateExtras {
     /// `[performance]` speed-vs-reliability choices (ADR-0197).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub performance: Option<PerformanceSettingsUpdate>,
+    /// `[clipboard]` privacy choices for what the desktop app copies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clipboard: Option<ClipboardSettingsUpdate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transfer: Option<TransferSettingsUpdate>,
     /// `[ops]` undo stack limits. Lowering one drops the oldest undo steps
@@ -9845,6 +9848,79 @@ pub struct SettingsSnapshot {
     /// Performance speed-vs-reliability choices (ADR-0197). Older snapshots use safe defaults.
     #[serde(default)]
     pub performance: PerformanceSettings,
+    /// Clipboard privacy choices. Older snapshots keep both off.
+    #[serde(default)]
+    pub clipboard: ClipboardSettings,
+}
+
+/// The `[clipboard]` settings section: privacy choices for what the desktop
+/// app copies. Neither touches what other applications copy.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct ClipboardSettings {
+    /// How long a copy made in the desktop app stays on the clipboard.
+    pub clear_after: ClipboardClearAfter,
+    /// Mark copies so clipboard histories that honor the mark do not keep them.
+    pub skip_history: bool,
+}
+
+/// How long a copy made in the desktop app stays on the clipboard.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum ClipboardClearAfter {
+    /// Until something else replaces it (default).
+    #[default]
+    #[serde(rename = "off")]
+    Off,
+    /// 30 seconds.
+    #[serde(rename = "30s")]
+    ThirtySeconds,
+    /// One minute.
+    #[serde(rename = "1m")]
+    OneMinute,
+    /// Five minutes.
+    #[serde(rename = "5m")]
+    FiveMinutes,
+}
+
+impl ClipboardClearAfter {
+    /// Every choice, in the order frontends list them.
+    pub const ALL: [Self; 4] = [
+        Self::Off,
+        Self::ThirtySeconds,
+        Self::OneMinute,
+        Self::FiveMinutes,
+    ];
+
+    /// The spelling used in settings files and the CLI.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::ThirtySeconds => "30s",
+            Self::OneMinute => "1m",
+            Self::FiveMinutes => "5m",
+        }
+    }
+
+    /// The wait before clearing, or `None` when copies are left alone.
+    pub const fn delay(self) -> Option<std::time::Duration> {
+        match self {
+            Self::Off => None,
+            Self::ThirtySeconds => Some(std::time::Duration::from_secs(30)),
+            Self::OneMinute => Some(std::time::Duration::from_secs(60)),
+            Self::FiveMinutes => Some(std::time::Duration::from_secs(300)),
+        }
+    }
+}
+
+/// Patch for the `[clipboard]` settings section inside `Command::UpdateSettings`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ClipboardSettingsUpdate {
+    /// Omit to keep the current choice. Core validates `off`, `30s`, `1m` or `5m`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clear_after: Option<String>,
+    /// Omit to keep the current setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skip_history: Option<bool>,
 }
 
 /// The `[performance]` settings section (ADR-0197).
@@ -13268,6 +13344,7 @@ transport: Default::default(),
             query_result_settings: QueryResult::Settings(SettingsSnapshot {
                 archive: ArchiveSettings::default(),
                 performance: PerformanceSettings::default(),
+                clipboard: ClipboardSettings::default(),
                 history: Default::default(),
                 ops: Default::default(),
                 transfer: None,
@@ -14679,6 +14756,7 @@ quick_search: None,
         let result = QueryResult::Settings(SettingsSnapshot {
             archive: ArchiveSettings::default(),
             performance: PerformanceSettings::default(),
+            clipboard: ClipboardSettings::default(),
             history: Default::default(),
             ops: Default::default(),
             transfer: None,
@@ -14826,6 +14904,7 @@ quick_search: None,
                 remember_passwords: ArchivePasswordRetention::UntilExit,
             },
             performance: PerformanceSettings::default(),
+            clipboard: ClipboardSettings::default(),
             history: Default::default(),
             ops: Default::default(),
             transfer: None,

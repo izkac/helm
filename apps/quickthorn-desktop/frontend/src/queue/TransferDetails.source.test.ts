@@ -42,8 +42,8 @@ describe("TransferDetails — two separately labelled tracks", () => {
 });
 
 describe("TransferDetails — Copy path uses the NetworkPlaces clipboard pattern", () => {
-  it("writes through navigator.clipboard.writeText (or the injected copyDisplayedPath helper that does)", () => {
-    expect(component).toMatch(/copyDisplayedPath\(|navigator\.clipboard\.writeText\(/);
+  it("writes through the shared copyDisplayedPath helper", () => {
+    expect(component).toMatch(/copyDisplayedPath\(/);
     expect(component).toMatch(/Copy path/);
   });
 });

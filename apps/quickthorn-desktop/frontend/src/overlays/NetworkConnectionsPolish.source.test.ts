@@ -112,7 +112,7 @@ describe("long hosts, addresses and fingerprints stay readable and copyable", ()
 
   it("offers Copy on the saved address without leaking a secret", () => {
     expect(manager).toContain('data-testid="connections-copy-address"');
-    expect(manager).toContain("navigator.clipboard.writeText");
+    expect(manager).toContain("writeClipboardText(address)");
     expect(manager).toContain('aria-live="polite"');
   });
 });

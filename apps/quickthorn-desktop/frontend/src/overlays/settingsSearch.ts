@@ -36,6 +36,10 @@ export const CONTEXT_MENU_MODE_LABEL = "Right-click menu";
 export const CONTEXT_MENU_MODE_HELP = "Choose whether plain right-click opens Quickthorn's menu or the Windows Explorer menu (with quick Quickthorn actions at the top). Shift+Right-click always opens the other menu. Applies immediately on Windows; macOS and Linux always use Quickthorn's menu.";
 export const MOUSE_BACK_BUTTON_LABEL = "Mouse back button";
 export const MOUSE_BACK_BUTTON_HELP = "Choose where the back button on the side of the mouse goes: the folder you were in before, or one folder up. The forward button always goes forward again through the folders you went back from. Applies immediately.";
+export const CLIPBOARD_CLEAR_AFTER_LABEL = "Clear copies after";
+export const CLIPBOARD_CLEAR_AFTER_HELP = "Empties the clipboard this long after you copy in Quickthorn, or when you close it. Newer copies stay. An unpasted Cut is dropped; no files are touched. Applies to the next copy.";
+export const CLIPBOARD_SKIP_HISTORY_LABEL = "Keep copies out of clipboard history";
+export const CLIPBOARD_SKIP_HISTORY_HELP = "Marks what you copy in Quickthorn as private, so Windows clipboard history (Win+V) and its cloud sync do not keep it. Some clipboard managers on Linux and macOS follow the mark; others ignore it. Applies to the next copy.";
 
 export interface SettingsSearchEntry {
   /** Stable control target id. The destination control carries data-setting-id={id}. */
@@ -389,6 +393,20 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
       "up",
       "ui.mouse_back_button",
     ],
+  },
+  {
+    id: "clipboard.clear_after",
+    section: "general",
+    label: CLIPBOARD_CLEAR_AFTER_LABEL,
+    description: CLIPBOARD_CLEAR_AFTER_HELP,
+    keywords: ["clipboard", "clear clipboard", "privacy", "private", "copy", "timer", "automatic", "seconds", "clipboard.clear_after"],
+  },
+  {
+    id: "clipboard.skip_history",
+    section: "general",
+    label: CLIPBOARD_SKIP_HISTORY_LABEL,
+    description: CLIPBOARD_SKIP_HISTORY_HELP,
+    keywords: ["clipboard", "privacy", "private", "win+v", "clipboard manager", "cloud", "sync", "secret", "clipboard.skip_history"],
   },
   {
     id: "history.keep_days",

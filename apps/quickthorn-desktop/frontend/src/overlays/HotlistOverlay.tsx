@@ -1,3 +1,4 @@
+import { writeClipboardText } from "../clipboard/text";
 import { transportDraft } from "./savedLocationDrafts";
 import { displayPath } from "../nativePath";
 import { createEffect, createMemo, createResource, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
@@ -675,7 +676,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
   }
   async function copyPath() {
     const value = explicit() ? selectedDestination()?.path : detailDestination(state().details?.folder)?.path ?? selectedRow()?.dynamic?.template ?? selectedRow()?.path; if (!value) return;
-    try { await navigator.clipboard.writeText(value); setActionError(null); }
+    try { await writeClipboardText(value); setActionError(null); }
     catch (error) { setActionError("Could not copy path: " + (error instanceof Error ? error.message : String(error))); }
   }
   function onKeyDown(event: KeyboardEvent) {
