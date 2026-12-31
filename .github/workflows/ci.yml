@@ -202,10 +202,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest, macos-latest]
-        part: [crates, cli]
+        part: [core, crates, cli]
         include:
+          - part: core
+            args: -p quickthorn-core
           - part: crates
-            args: --workspace --exclude quickthorn-cli
+            args: --workspace --exclude quickthorn-core --exclude quickthorn-cli
           - part: cli
             args: -p quickthorn-cli --lib --bins --test integration
     steps:
