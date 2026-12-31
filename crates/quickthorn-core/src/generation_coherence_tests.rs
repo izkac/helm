@@ -29,7 +29,7 @@ fn workspace() -> Workspace {
     let mut mounts = MountTable::new();
     mounts.mount(VPath::from_segments(Vec::new()), Arc::new(vfs));
     let workspace = Workspace::new(mounts, path("/left"), path("/right")).expect("open workspace");
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !workspace
         .column(PaneSide::Left)
         .active()

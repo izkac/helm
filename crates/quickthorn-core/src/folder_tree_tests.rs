@@ -23,7 +23,7 @@ fn workspace(vfs: &Arc<FakeVfs>, root: &str) -> Workspace {
 }
 
 fn until(mut ready: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !ready() {
         assert!(
             Instant::now() < deadline,

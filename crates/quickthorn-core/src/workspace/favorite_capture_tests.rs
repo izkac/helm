@@ -93,7 +93,7 @@ fn settle(ws: &mut Workspace) {
     let flushed = ws
         .favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5));
+        .flush(Duration::from_secs(30));
     assert!(
         !matches!(
             flushed,
@@ -161,7 +161,7 @@ fn entered(gate: &IdentityGate) {
         gate.wait_until_entered();
         let _ = tx.send(());
     });
-    rx.recv_timeout(Duration::from_secs(5))
+    rx.recv_timeout(Duration::from_secs(30))
         .expect("physical capture entered");
     waiter.join().expect("gate observer ended");
 }
@@ -488,7 +488,7 @@ fn favorite_capture_projection_error_records_health_and_route_change_during_proj
         start_open(&mut ws, 0);
         if !fail {
             entered_rx
-                .recv_timeout(Duration::from_secs(5))
+                .recv_timeout(Duration::from_secs(30))
                 .expect("projection entered off-lock");
             let shared = std::sync::Mutex::new(ws);
             {

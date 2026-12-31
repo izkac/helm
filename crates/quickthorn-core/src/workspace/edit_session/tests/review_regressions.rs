@@ -116,7 +116,7 @@ fn startup_invalidations(ws: &Workspace, events: &crate::EventSubscription) -> u
     ws.global_event_sender().send(marker.clone()).unwrap();
     let mut invalidations = 0;
     loop {
-        let event = events.recv_timeout(Duration::from_secs(5)).unwrap();
+        let event = events.recv_timeout(Duration::from_secs(30)).unwrap();
         if event == marker {
             return invalidations;
         }

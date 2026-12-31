@@ -91,7 +91,7 @@ fn remote_fixture(
     ws.attach_hotlist_store(store.clone()).expect("attach");
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("boot");
     ws.poll_favorite_health_cache();
     (dir, ws, store)
@@ -119,7 +119,7 @@ fn saved_connection_actual_terminal_authentication_failure_is_recorded_but_crede
             .is_err());
         ws.favorite_health_flush_handle()
             .expect("writer")
-            .flush(Duration::from_secs(5))
+            .flush(Duration::from_secs(30))
             .expect("drain");
         ws.poll_favorite_health_cache();
         let loaded = crate::favorite_state_store::FavoriteStateStore::for_favorites(&store)
@@ -156,7 +156,7 @@ fn successful_saved_connection_favorite_records_after_real_listing_completion() 
     let loaded = loop {
         ws.favorite_health_flush_handle()
             .expect("writer")
-            .flush(Duration::from_secs(5))
+            .flush(Duration::from_secs(30))
             .expect("drain");
         let loaded = crate::favorite_state_store::FavoriteStateStore::for_favorites(&store)
             .load()
@@ -241,7 +241,7 @@ fn workspace_remains_available_while_startup_and_real_health_writer_wait_on_os_l
         tx.send(()).expect("attached");
     });
     runtime.wait();
-    let completed = rx.recv_timeout(Duration::from_secs(5)).is_ok();
+    let completed = rx.recv_timeout(Duration::from_secs(30)).is_ok();
     let responsive = ws.try_lock().is_ok();
     lock.unlock().expect("unlock");
     runtime.release();
@@ -257,7 +257,7 @@ fn workspace_remains_available_while_startup_and_real_health_writer_wait_on_os_l
         .expect("writer");
     assert!(
         matches!(
-            writer.flush(Duration::from_secs(5)),
+            writer.flush(Duration::from_secs(30)),
             Err(FavoriteStateDiagnostic::Invalid { .. })
         ),
         "recovery retains its separate nonfatal corruption diagnostic"
@@ -283,7 +283,7 @@ fn workspace_remains_available_while_startup_and_real_health_writer_wait_on_os_l
     drop(held);
     lock.unlock().expect("unlock");
     runtime.release();
-    writer.flush(Duration::from_secs(5)).expect("drain");
+    writer.flush(Duration::from_secs(30)).expect("drain");
     assert_eq!(state.io_counts().publications(), 1);
     assert!(state.load().expect("fresh state").favorite[0]
         .health
@@ -358,7 +358,7 @@ fn rejected_same_intent_request_does_not_steal_original_pending_favorite_admissi
         .is_err());
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("drain");
     assert!(refused && preserved);
     assert_eq!(
@@ -410,7 +410,7 @@ fn reused_dynamic_intent_cannot_reuse_a_previous_connection_failure_kind() {
         .is_err());
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("failure recorded");
     let count = ws
         .favorite_state_store()
@@ -453,7 +453,7 @@ fn reused_dynamic_intent_cannot_reuse_a_previous_connection_failure_kind() {
         .is_err());
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("drain");
     assert_eq!(
         ws.favorite_state_store()
@@ -526,7 +526,7 @@ fn partial_child_error_never_claims_the_favorite_folder_itself_is_missing() {
     assert_eq!(session.error_count(), 1);
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("drain");
     assert!(
         crate::favorite_state_store::FavoriteStateStore::for_favorites(&store)

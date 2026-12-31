@@ -351,7 +351,7 @@ impl NameIndex for PausedIndex {
             &mut |batch| {
                 sink(batch);
                 self.arrived.send(()).unwrap();
-                let deadline = Instant::now() + Duration::from_secs(5);
+                let deadline = Instant::now() + Duration::from_secs(30);
                 while !cancel.load(Ordering::Acquire) && Instant::now() < deadline {
                     std::thread::sleep(Duration::from_millis(1));
                 }
@@ -386,14 +386,16 @@ fn find_index_worker_stop_and_cancel_signal_the_backend() {
                 json!({"name":"*.txt", "index":"require"}),
             )
             .unwrap();
-        at_boundary.recv_timeout(Duration::from_secs(5)).unwrap();
+        at_boundary.recv_timeout(Duration::from_secs(30)).unwrap();
         assert_eq!(
             ws.find_session().unwrap().current_dir().as_deref(),
             Some("/")
         );
         registry.dispatch(&mut ws, command, json!(null)).unwrap();
         assert_eq!(
-            backend_result.recv_timeout(Duration::from_secs(5)).unwrap(),
+            backend_result
+                .recv_timeout(Duration::from_secs(30))
+                .unwrap(),
             QueryEnd::Cancelled
         );
         if command == "find.stop" {

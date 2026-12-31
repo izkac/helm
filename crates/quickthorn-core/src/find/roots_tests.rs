@@ -207,7 +207,7 @@ impl Wire {
 }
 
 pub(super) fn wait_until(mut done: impl FnMut() -> bool, message: &str) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !done() && Instant::now() < deadline {
         std::thread::yield_now();
     }

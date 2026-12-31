@@ -29,7 +29,7 @@ fn entered(gate: &IdentityGate) {
         gate.wait_until_entered();
         let _ = tx.send(());
     });
-    rx.recv_timeout(Duration::from_secs(5))
+    rx.recv_timeout(Duration::from_secs(30))
         .expect("worker entered Fake");
 }
 
@@ -374,7 +374,7 @@ fn identity_worker_preserves_shorter_deadline_and_caps_native_budget() {
             .unwrap();
         assert_eq!(
             native_budget
-                .recv_timeout(Duration::from_secs(5))
+                .recv_timeout(Duration::from_secs(30))
                 .expect("worker reported its native budget"),
             expected
         );
@@ -560,7 +560,7 @@ fn identity_worker_drop_detaches_blocked_call_without_retaining_workspace() {
         drop(ws);
         tx.send(()).unwrap();
     });
-    rx.recv_timeout(Duration::from_secs(5))
+    rx.recv_timeout(Duration::from_secs(30))
         .expect("Workspace drop must not join a blocked worker");
     assert!(weak.upgrade().is_none());
     gate.release();

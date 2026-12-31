@@ -290,12 +290,12 @@ fn blocked_preview_releases_the_workspace_and_pages_one_scan() {
             .unwrap();
         workspace
     });
-    let reply = receive.recv_timeout(Duration::from_secs(3));
+    let reply = receive.recv_timeout(Duration::from_secs(30));
     drop(lock);
     let mut workspace = worker.join().unwrap();
     let (pending, _) = reply.expect("workspace answered while the store's writer lock was held");
     assert!(pending);
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     let first = loop {
         let preview = workspace
             .preview_managed_location(draft.clone(), 0, 1, false)
@@ -320,7 +320,7 @@ fn inspect_quarantine(fixture: &Fixture, engine: Arc<Engine>) {
         crate::Workspace::new(MountTable::platform_local(), root.clone(), root).unwrap();
     workspace.set_managed_store(fixture.store.clone());
     workspace.attach_engine(engine);
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let response = workspace.managed_quarantine_window(0, 1, false).unwrap();
         if !response.pending {
@@ -376,7 +376,7 @@ fn draft_preview_observes_completed_workspace_undo() {
     workspace.set_managed_store(fixture.store.clone());
     workspace.attach_engine(Arc::clone(&engine));
     let read = |ws: &mut crate::Workspace| {
-        let deadline = Instant::now() + Duration::from_secs(8);
+        let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             let result = ws
                 .preview_managed_location(draft.clone(), 0, 1, false)

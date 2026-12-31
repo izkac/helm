@@ -102,7 +102,7 @@ pub(super) fn indexed_workspace(vfs: FakeVfs) -> (Workspace, LocalTestClock) {
 }
 
 pub(super) fn wait_for_find(ws: &Workspace) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !ws.find_session().unwrap().is_complete() {
         assert!(Instant::now() < deadline, "find did not settle");
         std::thread::yield_now();

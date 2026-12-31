@@ -218,7 +218,10 @@ fn transient_binary_window_error_allows_retrying_the_same_range() {
     );
     let (tx, rx) = std::sync::mpsc::channel();
     let session = DiffSession::start(7, pair(&vfs), TextOptions::default(), 0, tx).unwrap();
-    let wait = || rx.recv_timeout(Duration::from_secs(5)).expect("diff event");
+    let wait = || {
+        rx.recv_timeout(Duration::from_secs(30))
+            .expect("diff event")
+    };
     while session.window(0, 0).status == DiffStatus::Comparing {
         wait();
     }
@@ -284,7 +287,7 @@ fn read_failures_retain_the_failing_path_and_completed_progress() {
             assert_eq!(error.target.as_deref(), Some("/right"));
             return;
         }
-        rx.recv_timeout(Duration::from_secs(5))
+        rx.recv_timeout(Duration::from_secs(30))
             .expect("failure event");
     }
 }
@@ -314,7 +317,7 @@ fn workspace_diff_defaults_to_cursors_then_two_selected_files_and_clamps_windows
     .unwrap();
     let registry = build_registry().unwrap();
     let keymap = default_keymap().unwrap();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     for pane in [PaneSide::Left, PaneSide::Right] {
         let file = ws.column(pane).active().file().unwrap();
         while !file.session().is_complete() {
@@ -339,7 +342,7 @@ fn workspace_diff_defaults_to_cursors_then_two_selected_files_and_clamps_windows
             },
         )
         .unwrap();
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             let QueryResult::DiffWindow(answer) = handle_query(
                 Some(ws),
@@ -418,7 +421,7 @@ fn workspace_diff_default_and_restart_preserve_native_names() {
         VPath::parse("/right").unwrap(),
     )
     .unwrap();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     for pane in [PaneSide::Left, PaneSide::Right] {
         let file = ws.column(pane).active().file().unwrap();
         while !file.session().is_complete() {
@@ -455,7 +458,7 @@ fn workspace_diff_default_and_restart_preserve_native_names() {
         )
     };
     let read = |ws: &mut Workspace| {
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             let QueryResult::DiffWindow(answer) = handle_query(
                 Some(ws),

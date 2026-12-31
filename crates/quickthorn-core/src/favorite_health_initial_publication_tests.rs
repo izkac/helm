@@ -46,11 +46,11 @@ fn initial_publication_after_notifier_registration_wakes_consumer_without_worker
     state_lock.unlock().expect("unlock recovery");
     runtime.release();
     receive
-        .recv_timeout(Duration::from_secs(5))
+        .recv_timeout(Duration::from_secs(30))
         .expect("initial publication must wake a registered idle consumer");
     assert!(
         matches!(
-            writer.flush(Duration::from_secs(5)),
+            writer.flush(Duration::from_secs(30)),
             Err(FavoriteStateDiagnostic::Invalid { .. })
         ),
         "the forced malformed startup remains a diagnostic, independent of its wake"

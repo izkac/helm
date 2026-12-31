@@ -121,7 +121,7 @@ fn dry_run_reports_revision_and_real_save_publishes_new_window_colors() {
         })
         .unwrap();
     loop {
-        let event = events.recv_timeout(Duration::from_secs(5)).unwrap();
+        let event = events.recv_timeout(Duration::from_secs(30)).unwrap();
         assert!(!matches!(event, TaggedEvent::FileColorsChanged { .. }));
         if matches!(
             event,

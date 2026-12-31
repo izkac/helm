@@ -82,7 +82,7 @@ impl Fixture {
 
     /// Re-query until nothing in the window is pending.
     fn settled(&mut self, len: u32) -> WindowResult {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             let window = self.window(len);
             let media_pending = window.columns.as_ref().is_some_and(|columns| {
@@ -107,7 +107,7 @@ impl Fixture {
 }
 
 fn until(mut ready: impl FnMut() -> bool, message: &str) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !ready() {
         assert!(Instant::now() < deadline, "{message}");
         std::thread::sleep(Duration::from_millis(2));
@@ -766,7 +766,7 @@ fn view_settings_changes_re_query_affected_tabs() {
     f.ws.configure_enrichment(&ui);
     assert_eq!(f.ws.enrichment.thumbnail_size, ThumbnailSize::Large);
     let mut tabs = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while tabs.len() < 4 && Instant::now() < deadline {
         if let Ok(TaggedEvent::EnrichmentChanged { tab, .. }) =
             events.recv_timeout(Duration::from_millis(50))

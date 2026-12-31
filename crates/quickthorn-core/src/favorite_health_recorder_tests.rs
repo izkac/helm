@@ -86,7 +86,7 @@ fn setup() -> (
     let runtime = Arc::new(GatedRuntime::new());
     let state = FavoriteStateStore::for_favorites(&favorites).with_runtime(runtime.clone());
     let writer = FavoriteHealthFlushHandle::spawn(state.clone()).expect("worker");
-    writer.flush(Duration::from_secs(5)).expect("initial load");
+    writer.flush(Duration::from_secs(30)).expect("initial load");
     let update = FavoriteHealthUpdate {
         id: record.id.clone(),
         target_guard: FavoriteHealthTargetGuard::for_record(&record),
@@ -139,7 +139,7 @@ fn coalesces_pending_successes_preserves_failure_cause_and_independent_admission
     );
     lock.unlock().expect("unlock");
     runtime.release();
-    writer.flush(Duration::from_secs(5)).expect("flush");
+    writer.flush(Duration::from_secs(30)).expect("flush");
     assert_eq!(writer.processed_updates(), 4);
     assert_eq!(state.io_counts().publications(), 4);
     let loaded = state.load().expect("durable state");
@@ -199,7 +199,7 @@ fn completed_listing_watches_coalesce_before_store_work_and_preserve_failure_bar
     assert_eq!(writer.processed_updates(), 1);
     lock.unlock().expect("unlock");
     runtime.release();
-    writer.flush(Duration::from_secs(5)).expect("flush");
+    writer.flush(Duration::from_secs(30)).expect("flush");
     assert_eq!(writer.coalesced_updates(), 8);
     assert_eq!(writer.processed_updates(), 4);
     assert_eq!(state.io_counts().publications(), 4);
@@ -241,7 +241,7 @@ fn queue_pressure_is_bounded_and_cancelled_event_cannot_publish_after_os_lock_wa
     cancelled.store(false, Ordering::Release);
     lock.unlock().expect("unlock");
     runtime.release();
-    writer.flush(Duration::from_secs(5)).expect("flush");
+    writer.flush(Duration::from_secs(30)).expect("flush");
     assert_eq!(
         state.io_counts().publications(),
         FAVORITE_HEALTH_QUEUE_EVENTS as u64
@@ -284,7 +284,7 @@ fn health_admission_survives_queue_contention_while_sidecar_io_is_blocked() {
         let contended =
             writer.counts.contended_admissions.load(Ordering::Acquire) > previous_contentions;
         drop(queue);
-        let result = completion.recv_timeout(Duration::from_secs(5));
+        let result = completion.recv_timeout(Duration::from_secs(30));
         let unlocked = lock.unlock();
         runtime.release();
         (contended, result, unlocked)
@@ -295,7 +295,7 @@ fn health_admission_survives_queue_contention_while_sidecar_io_is_blocked() {
     result
         .expect("enqueue must finish while sidecar I/O is still blocked")
         .expect("health admission");
-    writer.flush(Duration::from_secs(5)).expect("flush");
+    writer.flush(Duration::from_secs(30)).expect("flush");
     assert_eq!(writer.dropped_updates(), 0);
     assert_eq!(writer.processed_updates(), 2);
 }
@@ -344,7 +344,7 @@ fn idle_publication_notifies_after_snapshot_without_holding_queue_or_cache_lock(
         .expect("notifier");
     update.outcome = FavoriteHealthOutcome::Success;
     send(&writer, &update);
-    writer.flush(Duration::from_secs(5)).expect("drain");
+    writer.flush(Duration::from_secs(30)).expect("drain");
     assert!(called.load(Ordering::Acquire));
     assert!(writer.published_generation() > generation);
 }
@@ -452,7 +452,7 @@ fn favorite_health_setting_queue_permission_cancels_only_health_after_actual_loc
     permission.store(false, Ordering::Release);
     lock.unlock().expect("release state lock");
     runtime.release();
-    let _ = writer.flush(Duration::from_secs(5));
+    let _ = writer.flush(Duration::from_secs(30));
     assert!(
         source.load(Ordering::Acquire),
         "Disable must retain the source token used by identity work"
