@@ -174,9 +174,13 @@ jobs:
             - **The Linux AppImage opens network shares.** In 0.9.2, connecting to a Windows or Samba share failed with "volume doesn't implement mount". It also starts your terminal, editor and other programs properly now.
             - **Deleting works on Linux network shares.** These shares have no Trash, so F8 failed there. Quickthorn now says that the files will be deleted permanently, and asks first.
             - **Ctrl+D shows only your favorites**, one line each, under their groups. Groups can be folded and stay that way. Press Ctrl+D again for recent folders, and once more for open tabs. Esc closes the list.
+            - **The back and forward buttons on the side of your mouse work.** They go to the previous folder and forward again, in the pane under the pointer. To make the back button go up one folder instead, set **Settings > General > Mouse back button** to **Parent folder**.
+            - **Quick View can be read from the keyboard.** Tab moves into it, the arrow and page keys scroll, N and P go to the next and previous file, and Esc goes back. Its Wrap button is back too.
+            - **Long text files scroll all the way to the end** in F3 and Quick View.
             - **Jobs survive a crash better.** If Quickthorn was stopped while saving a job, that job could later say "Completed" with only part of the work done, or none. It is now planned again before it runs.
             - **Fixes for Git older than 2.45**, which Ubuntu 22.04 and 24.04 have. Some Git checks failed, and folders could not be listed in a repository downloaded without all its files.
             - **Disk protection stays on when one watched folder is gone.** Only that folder is reported.
+            - **Renamed favorite folders are found while Docker is running.** On Linux, a running container stopped Quickthorn from finding them.
             - A cleaner app icon, in the right size for Linux taskbars.
 
             ### Which file do I need?
