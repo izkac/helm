@@ -229,6 +229,16 @@ export function FilePreview(props: FilePreviewProps) {
               }}</For>
             </div>
           </Show>
+          <Show when={!rich() && snap().textRows != null}>
+            <div class="viewer-overlay__segmented">
+              <button type="button" class="viewer-overlay__segment"
+                classList={{ "viewer-overlay__segment--active": snap().wrap }}
+                data-testid={`${props.testIdPrefix}-wrap-toggle`}
+                aria-pressed={snap().wrap} disabled={snap().wrapSaving}
+                title="Wrap long lines"
+                onClick={() => void props.controller.setWrapPersisted(!snap().wrap)}>Wrap</button>
+            </div>
+          </Show>
           <div class="reader-toolbar__navigation" ref={navigationSlot} />
           {props.sizeControl}
         </div>

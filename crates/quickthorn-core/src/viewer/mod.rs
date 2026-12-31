@@ -125,6 +125,41 @@ mod tests {
         );
     }
 
+    /// Regression (`e2e/file-preview.spec.ts`, deep scroll): a scroll surface
+    /// is sized to the indexed lines and never asks past them. Riding that
+    /// edge must reach the end of the file, not gain a line or two per step.
+    #[test]
+    fn reading_at_the_indexed_edge_reaches_the_end_of_the_file() {
+        let body: String = (0..3000)
+            .map(|i| format!("let marker_{i} = \"line-{i}\"; // c{i}\n"))
+            .collect();
+        let vfs = FakeVfs::builder()
+            .dir("/")
+            .file_with_content("/big.js", body.as_bytes())
+            .build();
+        // The product's read size; the tiny one other tests use hides the edge.
+        let options = ViewerOpenOptions {
+            mode: ViewerMode::Text,
+            ..Default::default()
+        };
+        let mut session = ViewerSession::open(Arc::new(vfs), vp("/big.js"), options).expect("open");
+
+        let mut window = session.query_text_window(0, 100).expect("first window");
+        assert!(!window.exhausted, "opening does not read the whole file");
+        let mut steps = 0;
+        while !window.exhausted && steps < 10 {
+            steps += 1;
+            let offset = window.indexed_lines - 100;
+            window = session.query_text_window(offset, 100).expect("edge window");
+        }
+        assert!(window.exhausted, "still at line {}", window.indexed_lines);
+        assert_eq!(window.indexed_lines, 3000);
+        assert_eq!(
+            window.lines[99].text,
+            "let marker_2999 = \"line-2999\"; // c2999"
+        );
+    }
+
     /// Review F3 regression: a newline-terminated N-line file queried with
     /// len in {N, N+1} must not count the phantom start after the final
     /// newline — the old code reported indexed_lines = N+1 with

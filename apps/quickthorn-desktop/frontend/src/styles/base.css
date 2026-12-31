@@ -412,27 +412,21 @@ body {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-raised);
-  transition: border-color var(--motion-med) var(--ease-out);
 }
 
-/* Click-focused preview (quick-view-focus-and-rich-preview): same active-pane
-   treatment as `.pane[data-active="true"] .panel__chrome` above — reused, not
-   a new color pair. */
-.quick-view--focused .quick-view__header {
-  border-bottom-color: var(--accent);
+/* While the split preview is read, the active pane's brass edge moves to the
+   preview's pane and the file pane goes quiet, so the window still shows one
+   edge: where the keys go. The label stays, because file commands still act
+   on that pane. */
+.pane:has(.quick-view-host > .quick-view--focused) .tabstrip {
+  box-shadow: inset 0 2px 0 var(--accent-edge);
 }
-
-/* While the split preview is read, one ring marks the whole pane and the
-   list's cursor steps back, so it is plain where the keys go. */
-.quick-view-host > .quick-view--focused { position: relative; }
-/* An outline on the pane itself would be painted under the scrolling body. */
-.quick-view-host > .quick-view--focused::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border: 2px solid var(--accent);
-  pointer-events: none;
+.app:has(.quick-view-host > .quick-view--focused) .pane[data-active="true"] .tabstrip { box-shadow: none; }
+.app:has(.quick-view-host > .quick-view--focused) .pane[data-active="true"] .tabstrip__active-mark { color: var(--text-secondary); }
+.app:has(.quick-view-host > .quick-view--focused) .pane[data-active="true"] .tabstrip__active-dot { background: var(--border-strong); }
+/* High-contrast themes drop shadows; keep a visible edge there. */
+@media (forced-colors: active) {
+  .pane:has(.quick-view-host > .quick-view--focused) .tabstrip { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 .quick-view-host > .quick-view--focused:focus-visible,
 .quick-view-host > .quick-view--focused [data-preview-body]:focus-visible,

@@ -39,6 +39,15 @@ window's first line within the file, so a consumer can present an honest
 position (e.g. a percentage over the known file size), and SHALL report how
 many lines the session has indexed so far together with whether indexing is
 exhausted, so a consumer can size a scroll surface over the indexed prefix.
+Each forward scan MUST index every line in the bytes it read, so a consumer
+that only asks up to the indexed prefix advances by whole read chunks and
+reaches the end of the file.
+
+#### Scenario: Reading at the indexed edge reaches the end
+- **WHEN** a consumer repeatedly requests the window that ends at the last
+  indexed line of a multi-thousand-line file
+- **THEN** each answer extends the index by the lines in the next read chunk,
+  until indexing is exhausted and the last line is returned
 
 #### Scenario: UTF-8 text window
 - **WHEN** a UTF-8 file is opened in text mode and a window is queried

@@ -122,9 +122,11 @@ while not final) instead of "Nothing to preview.".
 
 Clicking anywhere in the quick-view pane, or pressing a key bound to
 `panel.switch` (Tab by default) outside the preview, SHALL focus the preview
-and mark the pane visually selected using the existing active-pane treatment,
-while the listing's cursor is shown as inactive. The header SHALL name the key
-that enters the preview and, while it is focused, the keys that work there.
+and mark the pane visually selected by moving the active-pane top edge onto it:
+the file pane loses its edge, its active-pane label turns quiet, and the
+listing's cursor is shown as inactive, so one pane at a time carries the edge.
+The header SHALL name the key that enters the preview and, while it is focused,
+the keys that work there.
 Every preview type SHALL be focusable, including images, Git diffs, folder
 summaries and loading states. While the preview is focused, the arrow keys,
 PageUp/PageDown, Home/End, Space, and Shift+Space SHALL scroll the preview
