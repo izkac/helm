@@ -211,7 +211,7 @@ import { GitStageConfirmDialog } from "./overlays/GitStageConfirmDialog";
 const SvnChangesOverlay = lazy(() => import("./overlays/SvnChangesOverlay").then((m) => ({ default: m.SvnChangesOverlay })));
 const ManagedFoldersOverlay = lazy(() => import("./overlays/ManagedFoldersOverlay").then((m) => ({ default: m.ManagedFoldersOverlay })));
 const SettingsOverlay = lazy(() => import("./overlays/SettingsOverlay").then((m) => ({ default: m.SettingsOverlay })));
-import { loadSettingsSnapshot, updateSettings } from "./overlays/setting-controls";
+import { loadSettingsSnapshot, settingsWritesSettled, updateSettings } from "./overlays/setting-controls";
 import { findSourceLabels } from "./overlays/findIndex";
 import type { SettingsSectionId } from "./overlays/settings";
 import { FindBackgroundStatus } from "./overlays/FindBackgroundStatus";
@@ -8046,9 +8046,12 @@ function App(props: AppProps) {
             setSettingsEntrySection(undefined);
             setSettingsTargetId(undefined);
             setKeymapTargetCommandId(null);
-            // The General section may have toggled fn_bar_hidden — reflect it live.
-            void refreshShellSettings();
-            void loadAndApplyTheme();
+            // The General section may have toggled fn_bar_hidden — reflect it
+            // live, once a change made just before closing has been saved.
+            void settingsWritesSettled().then(() => {
+              void refreshShellSettings();
+              void loadAndApplyTheme();
+            });
             // Done ends a contextual visit: the workspace, not Help, is what
             // the user asked to get back to.
             if (contextual) helpKeymapHandoff.done();

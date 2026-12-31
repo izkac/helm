@@ -67,8 +67,25 @@ export async function loadSettingsSnapshot(): Promise<SettingsSnapshot> {
  * display *this* value.
  */
 export async function updateSettings(patch: SettingsPatch): Promise<SettingsSnapshot> {
-  await dispatch({ UpdateSettings: patch });
+  const write = dispatch({ UpdateSettings: patch });
+  writesInFlight.add(write);
+  try {
+    await write;
+  } finally {
+    writesInFlight.delete(write);
+  }
   return loadSettingsSnapshot();
+}
+
+const writesInFlight = new Set<Promise<unknown>>();
+
+/**
+ * Resolves once every write that is under way has ended, saved or refused.
+ * Settings can be closed right after a switch was flipped; whoever reads the
+ * store then would still find the old value.
+ */
+export async function settingsWritesSettled(): Promise<void> {
+  await Promise.allSettled(writesInFlight);
 }
 
 /**
