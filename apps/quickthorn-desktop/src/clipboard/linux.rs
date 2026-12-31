@@ -58,7 +58,8 @@ impl Drop for Ownership {
 pub fn identity() -> (u64, Option<String>) {
     NATIVE.with(|n| (n.epoch.get(), n.owned.borrow().clone()))
 }
-pub fn write(payload: Write) -> Result<Publication> {
+/// `skip_history` asks clipboard managers not to keep this copy.
+pub fn write(payload: Write, skip_history: bool) -> Result<Publication> {
     let payload = payload.validate()?;
     NATIVE.with(|n| {
         n.serial.set(n.serial.get().wrapping_add(1));
@@ -86,6 +87,9 @@ pub fn write(payload: Write) -> Result<Publication> {
             ],
         };
         formats.push((PRIVATE_TARGET, token.as_bytes().to_vec()));
+        if skip_history {
+            formats.push(("x-kde-passwordManagerHint", b"secret".to_vec()));
+        }
         if formats.iter().map(|(_, data)| data.len()).sum::<usize>() > MAX_BYTES {
             return Err("Encoded clipboard data is too large; choose a smaller batch".into());
         }
@@ -127,6 +131,22 @@ pub fn clear(epoch: u64, token: &str) -> Result<bool> {
         }
         n.clipboard.clear();
         Ok(true)
+    })
+}
+/// Clear this app's own copy once its time is up.
+pub fn clear_expired(epoch: u64, token: &str) -> Result<bool> {
+    clear(epoch, token)
+}
+/// Empty the clipboard, whichever application filled it.
+pub fn clear_any() -> Result<()> {
+    NATIVE.with(|n| {
+        // GTK only releases a clipboard this app owns, so take it over first.
+        let entry = gtk::TargetEntry::new(PRIVATE_TARGET, gtk::TargetFlags::empty(), 0);
+        if !n.clipboard.set_with_data(&[entry], |_, _, _| {}) {
+            return Err("The system refused to clear the clipboard; try again".into());
+        }
+        n.clipboard.clear();
+        Ok(())
     })
 }
 fn bytes(data: &gtk::SelectionData) -> Result<Option<Vec<u8>>> {

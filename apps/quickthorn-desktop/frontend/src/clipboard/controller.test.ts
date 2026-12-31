@@ -10,7 +10,7 @@ function harness() {
  // set core resolved; imports still answer with the queued job.
  const send=vi.fn(async (command:unknown)=>("Execute" in (command as object)?{FileExport:exported}:{JobQueued:4}));
  const gateway=new CoreCommandGateway(send);
- const native={write:vi.fn(async()=>{}), read:vi.fn(async()=>({Offer:{lease:1,files:{paths:["/source/a.txt"],cut:true}}})),finish:vi.fn(async()=>{}),reconcile:vi.fn(async()=>false)};
+ const native={write:vi.fn(async()=>{}), read:vi.fn(async()=>({Offer:{lease:1,files:{paths:["/source/a.txt"],cut:true}}})),finish:vi.fn(async()=>{}),clear:vi.fn(async()=>{}),reconcile:vi.fn(async()=>false)};
  const message=vi.fn();
  const controller=new ClipboardController({gateway,native,message,accepted:vi.fn()});
  return {controller,gateway,send,native,message};
@@ -50,6 +50,22 @@ describe("native clipboard orchestration",()=>{
   expect(h.send.mock.calls.filter(([c])=>"ImportFiles" in (c as object))).toHaveLength(1);
   expect(h.send).toHaveBeenLastCalledWith({ImportFiles:{destination,sources:["/source/a.txt"],intent:"Move",conflict:"Ask",error:"Continue"}});
   expect(h.native.finish).toHaveBeenCalledWith(7,4);
+ });
+ it("empties the clipboard before core drops the Cut, needing no file or folder",async()=>{
+  const h=harness(); const waiting=deferred<void>(); h.native.clear.mockReturnValueOnce(waiting.promise);
+  const clearing=h.controller.run("clipboard.clear",null,null);
+  expect(h.native.clear).toHaveBeenCalledTimes(1);
+  expect(h.send).not.toHaveBeenCalled();
+  waiting.resolve(); await clearing;
+  expect(h.send.mock.calls.map(([command])=>(command as any).Execute.id)).toEqual(["clipboard.clear"]);
+  expect(h.message).toHaveBeenLastCalledWith("Clipboard cleared.");
+  expect(h.native.write).not.toHaveBeenCalled();
+ });
+ it("keeps the Cut and says why when the clipboard could not be cleared",async()=>{
+  const h=harness(); h.native.clear.mockRejectedValueOnce("Clipboard is busy; try again");
+  await h.controller.run("clipboard.clear",source,destination);
+  expect(h.send).not.toHaveBeenCalled();
+  expect(h.message.mock.calls).toEqual([["Clipboard is busy; try again"]]);
  });
  it("releases a refused import for retry and does not resume or resubmit a consumed Cut",async()=>{
   const h=harness(); h.send.mockRejectedValueOnce(new Error("Destination changed"));

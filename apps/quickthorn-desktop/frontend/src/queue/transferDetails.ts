@@ -6,6 +6,7 @@
  *
  * Runtime caller: `TransferDetails.tsx`, mounted from `main.tsx`.
  */
+import { writeClipboardText } from "../clipboard/text";
 import type { JobInfo, Observation, RouteSummary } from "../generated/api";
 import { formatBytes } from "../panel/format";
 import { bytesText, headline, processedBytes, waitingCopy, waitingRef, type WaitingCopy } from "./bandText";
@@ -228,7 +229,7 @@ export function detailsPresentation(
 /** Writes the path the dialog already displays — VPath never carries a password. */
 export async function copyDisplayedPath(
   path: string,
-  writeText: (text: string) => Promise<void> = (text) => navigator.clipboard.writeText(text),
+  writeText: (text: string) => Promise<void> = writeClipboardText,
 ): Promise<void> {
   await writeText(path);
 }

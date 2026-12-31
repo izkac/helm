@@ -1,4 +1,5 @@
 /** State and request sequencing for the assisted SMB handoff dialog. */
+import { writeClipboardText } from "../clipboard/text";
 import type {
   OpenAttempt,
   Query,
@@ -103,7 +104,7 @@ export function createSmbMountActionGate(): SmbMountActionGate {
 /** Write only the exact copyable command returned by core. */
 export async function copySmbMountCommand(
   command: string,
-  writeText: ClipboardWrite = (text) => navigator.clipboard.writeText(text),
+  writeText: ClipboardWrite = writeClipboardText,
 ): Promise<void> {
   await writeText(command);
 }

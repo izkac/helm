@@ -1,3 +1,4 @@
+import { writeClipboardText } from "./clipboard/text";
 import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { CoreError } from "./coreError";
 import { errorText, type DockScope } from "./commandDockState";
@@ -181,7 +182,7 @@ export function createCommandDockRuns(deps: RunDependencies) {
     const window = output();
     if (!window) return;
     try {
-      await navigator.clipboard.writeText(window.lines.map(line => line.text).join("\n"));
+      await writeClipboardText(window.lines.map(line => line.text).join("\n"));
       if (live) deps.onNotice("Copied output");
     }
     catch (error) { if (live) deps.onError(errorText(error)); }

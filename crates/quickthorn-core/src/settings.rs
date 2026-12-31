@@ -58,6 +58,13 @@
 //! [ops]
 //! undo_max_steps = 20            # undo steps kept, 1..=1000
 //! undo_backup_max_mb = 512       # MiB of replaced-file backups, 1..=1048576
+//!
+//! [clipboard]                    # what the desktop app copies
+//! clear_after = "off"            # off | 30s | 1m | 5m
+//! skip_history = false           # ask clipboard histories not to keep copies
+//!
+//! [updates]                      # desktop app
+//! check = true                   # ask GitHub once a day for a newer version
 //! ```
 //!
 //! Default path: [`default_path`] (`data_dir()/settings.toml` — the same
@@ -1263,6 +1270,19 @@ pub(crate) fn parse_performance_write_mode(
         })
 }
 
+pub(crate) fn parse_clipboard_clear_after(
+    raw: &str,
+) -> Result<quickthorn_api::ClipboardClearAfter, SettingsError> {
+    quickthorn_api::ClipboardClearAfter::ALL
+        .into_iter()
+        .find(|choice| choice.as_str() == raw)
+        .ok_or_else(|| SettingsError::InvalidChoice {
+            key: "clipboard.clear_after".to_owned(),
+            value: raw.to_owned(),
+            expected: "off, 30s, 1m or 5m".to_owned(),
+        })
+}
+
 /// Typed user settings (schema v1). `version` is a schema constant
 /// ([`SCHEMA_VERSION`]), not runtime state: saving always writes it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -1271,6 +1291,10 @@ pub struct Settings {
     pub archive: quickthorn_api::ArchiveSettings,
     /// `[performance]` speed-vs-reliability choices (ADR-0197).
     pub performance: quickthorn_api::PerformanceSettings,
+    /// `[clipboard]` privacy choices for what the desktop app copies.
+    pub clipboard: quickthorn_api::ClipboardSettings,
+    /// `[updates]` news about new versions.
+    pub updates: quickthorn_api::UpdatesSettings,
     /// Copy and move defaults.
     pub transfer: TransferSettings,
     /// Independently enabled version control integrations.
@@ -1642,6 +1666,8 @@ impl SettingsStore {
         let doc = RawSettingsDocOut {
             archive: settings.archive,
             performance: settings.performance,
+            clipboard: settings.clipboard,
+            updates: settings.updates,
             history: settings.history,
             ops: settings.ops,
             transfer: settings.transfer,
@@ -1762,6 +1788,10 @@ struct RawSettingsDoc {
     archive: RawArchiveSettings,
     #[serde(default)]
     performance: RawPerformanceSettings,
+    #[serde(default)]
+    clipboard: RawClipboardSettings,
+    #[serde(default)]
+    updates: quickthorn_api::UpdatesSettings,
     #[serde(default)]
     transfer: RawTransferSettings,
     #[serde(default)]
@@ -2018,12 +2048,21 @@ struct RawPerformanceSettings {
     ntfs_mft_scan: Option<bool>,
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct RawClipboardSettings {
+    clear_after: Option<toml::Value>,
+    #[serde(default)]
+    skip_history: bool,
+}
+
 /// Serialization writes every field — the file is meant to be hand-edited,
 /// so defaults are spelled out, never omitted.
 #[derive(Debug, Serialize)]
 struct RawSettingsDocOut<'a> {
     archive: quickthorn_api::ArchiveSettings,
     performance: quickthorn_api::PerformanceSettings,
+    clipboard: quickthorn_api::ClipboardSettings,
+    updates: quickthorn_api::UpdatesSettings,
     #[serde(skip_serializing_if = "transfer_settings_are_default")]
     transfer: TransferSettings,
     vcs: &'a VcsSettings,
@@ -2471,6 +2510,15 @@ fn parse_settings_toml(path: &Path, source: &str) -> Result<Settings, SettingsEr
             },
             ntfs_mft_scan: doc.performance.ntfs_mft_scan.unwrap_or(false),
         },
+        clipboard: quickthorn_api::ClipboardSettings {
+            clear_after: match doc.clipboard.clear_after {
+                Some(toml::Value::String(raw)) => parse_clipboard_clear_after(&raw)?,
+                Some(raw) => parse_clipboard_clear_after(&raw.to_string())?,
+                None => quickthorn_api::ClipboardClearAfter::default(),
+            },
+            skip_history: doc.clipboard.skip_history,
+        },
+        updates: doc.updates,
         history: doc.history.try_into()?,
         ops: doc.ops.try_into()?,
         transfer: TransferSettings {
@@ -3242,6 +3290,69 @@ mod tests {
             assert!(err.to_string().contains("ui.mouse_back_button"));
             assert!(err.to_string().contains("previous | parent"));
         }
+    }
+
+    #[test]
+    fn clipboard_privacy_defaults_off_round_trips_and_validates() {
+        use quickthorn_api::{ClipboardClearAfter, ClipboardSettings};
+
+        let (_dir, store) = store_with("version = 1\n");
+        let loaded = store.load().expect("absent [clipboard] defaults");
+        assert_eq!(loaded.clipboard, ClipboardSettings::default());
+        assert_eq!(loaded.clipboard.clear_after.delay(), None);
+        assert!(!loaded.clipboard.skip_history);
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = SettingsStore::at(dir.path().join("settings.toml"));
+        for (clear_after, skip_history) in ClipboardClearAfter::ALL
+            .into_iter()
+            .zip([true, false, true, false])
+        {
+            let expected = ClipboardSettings {
+                clear_after,
+                skip_history,
+            };
+            store
+                .save(&Settings {
+                    clipboard: expected,
+                    ..Settings::default()
+                })
+                .expect("save [clipboard]");
+            let on_disk = std::fs::read_to_string(store.path()).expect("read saved settings");
+            assert!(on_disk.contains(&format!("clear_after = \"{}\"", clear_after.as_str())));
+            assert_eq!(
+                store.load().expect("reload [clipboard]").clipboard,
+                expected
+            );
+        }
+
+        for bad in ["\"2h\"", "30"] {
+            let (_dir, store) =
+                store_with(&format!("version = 1\n[clipboard]\nclear_after = {bad}\n"));
+            let err = store.load().expect_err("unknown clear_after must fail");
+            assert!(err.to_string().contains("clipboard.clear_after"));
+            assert!(err.to_string().contains("off, 30s, 1m or 5m"));
+        }
+    }
+
+    #[test]
+    fn update_checks_default_on_and_round_trip() {
+        for source in ["version = 1\n", "version = 1\n[updates]\n"] {
+            let (_dir, store) = store_with(source);
+            assert!(store.load().expect("absent updates.check").updates.check);
+        }
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = SettingsStore::at(dir.path().join("settings.toml"));
+        let off = quickthorn_api::UpdatesSettings { check: false };
+        store
+            .save(&Settings {
+                updates: off,
+                ..Settings::default()
+            })
+            .expect("save [updates]");
+        assert_eq!(store.load().expect("reload [updates]").updates, off);
+        let (_dir, store) = store_with("version = 1\n[updates]\ncheck = \"no\"\n");
+        assert!(store.load().is_err(), "a typo must not switch checks on");
     }
 
     #[test]

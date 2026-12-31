@@ -23,7 +23,9 @@ pub fn identity() -> (u64, Option<String>) {
             .and_then(|o| o.as_ref().filter(|o| o.0 == epoch).map(|o| o.1.clone())),
     )
 }
-pub fn write(payload: Write) -> Result<Publication> {
+/// `skip_history` keeps this copy out of clipboard history (Win+V) and its
+/// cloud sync.
+pub fn write(payload: Write, skip_history: bool) -> Result<Publication> {
     let payload = payload.validate()?;
     let mut formats = match payload {
         Write::Files(files) => vec![
@@ -58,6 +60,13 @@ pub fn write(payload: Write) -> Result<Publication> {
         rand::random::<u64>()
     );
     formats.push((format(PRIVATE_TARGET)?, token.as_bytes().to_vec()));
+    if skip_history {
+        // Its presence is the request; Windows ignores the value.
+        formats.push((
+            format("ExcludeClipboardContentFromMonitorProcessing")?,
+            vec![0; 4],
+        ));
+    }
     if formats.iter().map(|f| f.1.len()).sum::<usize>() > MAX_BYTES {
         return Err("Encoded clipboard data is too large; choose a smaller batch".into());
     }
@@ -111,6 +120,18 @@ pub fn clear(expected: u64, token: &str) -> Result<bool> {
     }
     raw::empty().map_err(|e| e.to_string())?;
     Ok(true)
+}
+
+/// Clear this app's own copy once its time is up.
+pub fn clear_expired(epoch: u64, token: &str) -> Result<bool> {
+    clear(epoch, token)
+}
+/// Empty the clipboard, whichever application filled it.
+pub fn clear_any() -> Result<()> {
+    // Another application may hold the clipboard open for a moment.
+    let _lock =
+        Clipboard::new_attempts(10).map_err(|e| format!("Clipboard is busy; try again ({e})"))?;
+    raw::empty().map_err(|e| e.to_string())
 }
 
 pub fn run<T>(work: impl FnOnce() -> T) -> T {

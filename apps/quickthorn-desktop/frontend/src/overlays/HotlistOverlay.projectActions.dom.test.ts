@@ -6,6 +6,8 @@ import type { Event as CoreEvent, FolderSearchWindow, Query, QueryResult } from 
 import { projectButton, projectContext, projectKey, projectPlace, projectPickerFixture, savedPlace, settleProject } from "./projectPickerFixture";
 
 const boundary = vi.hoisted(() => ({ query: vi.fn(), send: vi.fn(), listeners: new Map<string, Set<(message: { payload: CoreEvent }) => void>>() }));
+const copied = vi.hoisted(() => vi.fn(async (_text: string) => {}));
+vi.mock("../clipboard/text", () => ({ writeClipboardText: copied }));
 vi.mock("../api", () => ({ query: boundary.query }));
 vi.mock("../coreCommandBridge", () => ({ sendCoreCommand: boundary.send }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async (channel: string, callback: (message: { payload: CoreEvent }) => void) => {
@@ -20,7 +22,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn(async () => {}) } });
+  copied.mockClear();
 });
 afterEach(() => { dispose?.(); document.body.replaceChildren(); vi.unstubAllGlobals(); });
 async function mount() {
@@ -64,7 +66,7 @@ it.each([["current", "Open"], ["new_tab", "New tab"], ["other", "Other pane"], [
 
 it("copies the display path without resolving or executing the display address", async () => {
   await mount(); await menu(); projectButton("Copy path")!.click(); await settleProject();
-  expect(navigator.clipboard.writeText).toHaveBeenCalledWith(projectPlace.path);
+  expect(copied).toHaveBeenCalledWith(projectPlace.path);
   expect(executed("folders.resolve")).toEqual([]); expect(executed("folders.open")).toEqual([]);
 });
 

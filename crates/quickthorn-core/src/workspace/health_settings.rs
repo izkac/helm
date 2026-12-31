@@ -211,6 +211,18 @@ fn merge_fields(settings: &mut Settings, command: Command) -> Result<()> {
             settings.performance.ntfs_mft_scan = ntfs_mft_scan;
         }
     }
+    if let Some(clipboard) = dock.clipboard {
+        if let Some(clear_after) = clipboard.clear_after {
+            settings.clipboard.clear_after =
+                crate::settings::parse_clipboard_clear_after(&clear_after)?;
+        }
+        if let Some(skip_history) = clipboard.skip_history {
+            settings.clipboard.skip_history = skip_history;
+        }
+    }
+    if let Some(check) = dock.updates.and_then(|updates| updates.check) {
+        settings.updates.check = check;
+    }
     if let Some(visible) = dock.cmdline.command_dock {
         settings.ui.command_dock = visible;
     }

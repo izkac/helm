@@ -1655,6 +1655,19 @@ impl App {
             });
         }
 
+        if id == "clipboard.clear" {
+            return self.record_outcome(FeedOutcome::Failed {
+                message: "Clear Clipboard requires the desktop frontend. Nothing was cleared."
+                    .into(),
+            });
+        }
+        if id == "ui.check_updates" {
+            return self.record_outcome(FeedOutcome::Failed {
+                message:
+                    "Check for Updates requires the desktop frontend. In a shell, run `quickthorn-cli updates check`."
+                        .into(),
+            });
+        }
         if id == "hotlist.manage_open" {
             return match self.open_favorites_manager() {
                 Ok(()) => self.record_outcome(FeedOutcome::Executed { id }),
@@ -16211,6 +16224,8 @@ mod tests {
             "file.clipboard_paste",
             "file.copy_path",
             "file.copy_names",
+            "clipboard.clear",
+            "ui.check_updates",
         ] {
             let result = app.route_resolved_command(id.into(), serde_json::Value::Null);
             assert!(

@@ -163,6 +163,21 @@ write_mode = "safe"
 # Falls back cleanly to the normal parallel scanner when not running as administrator or non-NTFS.
 ntfs_mft_scan = false
 
+[clipboard]
+# Clear what you copy in the desktop app after "30s", "1m" or "5m". Closing the
+# app clears it too. Anything copied later, or by another app, is left alone.
+# "off" (default) keeps copies until something replaces them.
+clear_after = "off"             # off | 30s | 1m | 5m
+# Ask clipboard histories not to keep what you copy in the desktop app. Windows
+# clipboard history (Win+V) and its cloud sync obey; other clipboard managers may not.
+skip_history = false
+
+[updates]
+# Once a day the desktop app asks GitHub for the latest version and shows a note
+# when there is a newer one. Nothing is downloaded or installed. With false the
+# app never asks by itself; the Check for Updates command still works.
+check = true
+
 [history]
 # Days to keep finished jobs in the queue's History tab (0 to 3650).
 # 0 keeps them regardless of age; keep_jobs still applies.

@@ -22,9 +22,10 @@ describe("toolbarToolsGroups", () => {
       cmd("compare.files", "Compare Files by Content", []),
       cmd("sync.start", "Compare Directory Trees", []),
       cmd("file.multi_rename.preview", "Multi-Rename Preview", ["Ctrl+M"]),
+      cmd("clipboard.clear", "Clear Clipboard", []),
     ]);
 
-    expect(groups.map((g) => g.heading)).toEqual(["Space usage", "Compare & batch"]);
+    expect(groups.map((g) => g.heading)).toEqual(["Space usage", "Compare & batch", "Privacy"]);
     expect(groups[0]?.actions.map((a) => [a.id, a.title, a.binding])).toEqual([
       ["select.calculate_all_dir_sizes", "Calculate All Directory Sizes", "Alt+Shift+Enter"],
       ["select.clear_dir_sizes", "Clear Directory Sizes", null],
@@ -35,6 +36,7 @@ describe("toolbarToolsGroups", () => {
       ["sync.start", null],
       ["file.multi_rename.preview", "Ctrl+M"],
     ]);
+    expect(groups[2]?.actions.map((a) => [a.id, a.title])).toEqual([["clipboard.clear", "Clear Clipboard"]]);
     expect(toolbarToolsItemTestId("select.calculate_all_dir_sizes")).toBe(
       "toolbar-tools-menu-select-calculate-all-dir-sizes",
     );

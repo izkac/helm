@@ -1,13 +1,15 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const boundary = vi.hoisted(() => ({ query: vi.fn(), send: vi.fn() }));
+const copied = vi.hoisted(() => vi.fn(async (_text: string) => {}));
+vi.mock("../clipboard/text", () => ({ writeClipboardText: copied }));
 vi.mock("../api", () => ({ query: boundary.query }));
 vi.mock("../coreCommandBridge", () => ({ sendCoreCommand: boundary.send }));
 vi.mock("../events", () => ({ onFavoritesInvalidated: async () => () => {}, onProjectPlacesChanged: async () => () => {} }));
 const { setup, picker, settle, press, button, resolution, context, native, page, rows } = await import("./dynamicPickerFixture");
 let dispose: (() => void) | undefined;
 let finish: (() => void)[] = [];
-beforeEach(() => setup(boundary));
+beforeEach(() => { copied.mockClear(); setup(boundary); });
 afterEach(async () => { dispose?.(); dispose = undefined; finish.forEach(f => f()); finish = []; await settle(); document.body.replaceChildren(); vi.unstubAllGlobals(); });
 const starts = () => boundary.query.mock.calls.filter(([q]) => q.ResolveFavoriteTarget).map(([q]) => q.ResolveFavoriteTarget.query);
 const cancels = () => boundary.send.mock.calls.filter(([c]) => c.Execute?.id === "folders.cancel").map(([c]) => c.Execute.args.intent);
@@ -24,7 +26,7 @@ it("6.2 deliberate keyboard selection resolves only no-I/O and displays the type
   expect(starts()).toHaveLength(1); expect(starts()[0]).toMatchObject({ source: { kind: "favorite", id: "date" }, context, allow_filesystem: false });
   expect(document.querySelector('[aria-label="Dynamic target details"]')?.textContent).toContain("C:/display-only/2026");
   document.querySelector<HTMLButtonElement>('[aria-label="More folder actions"]')!.click(); await settle();
-  button("Copy path").click(); await settle(); expect(navigator.clipboard.writeText).toHaveBeenCalledWith("C:/display-only/2026");
+  button("Copy path").click(); await settle(); expect(copied).toHaveBeenCalledWith("C:/display-only/2026");
   press(view.input, "Enter", { altKey: true }); await settle();
   expect(opens()[0]).toMatchObject({ context, mode: "other", expected: native, destination: { favorite_id: "date" } });
   expect(view.confirmed).toHaveBeenCalledTimes(1);
@@ -88,7 +90,7 @@ it("6.2 typed variable refusal keeps the picker and exposes a real favorite edit
 it("6.2 without a concrete preview Copy template copies canonical text and Enter needs no expected target", async () => {
   const view = await picker(); dispose = view.dispose;
   document.querySelector<HTMLButtonElement>('[aria-label="More folder actions"]')!.click(); await settle(); button("Copy template").click(); await settle();
-  expect(navigator.clipboard.writeText).toHaveBeenCalledWith(rows[0]!.dynamic!.template);
+  expect(copied).toHaveBeenCalledWith(rows[0]!.dynamic!.template);
   press(view.input, "Enter"); await settle(); expect(opens()[0].expected).toBeUndefined();
 });
 it("6.2 pair preview uses saved sides and sends original typed expected_pair even when swapped", async () => {

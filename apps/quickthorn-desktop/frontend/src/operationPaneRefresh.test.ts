@@ -61,7 +61,7 @@ it.each(["file.clipboard_cut", "file.clipboard_copy", "file.copy_names"])(
     const controller = new ClipboardController({
       gateway: new CoreCommandGateway(async () => ({ FileExport: { ...source, cut_offer: 73,
         directory: "/source", entries: [{ name: "a.txt", path: "/source/a.txt", os_path: "/source/a.txt" }] } })),
-      native: { write: () => publication.promise, read: vi.fn(), finish: vi.fn(), reconcile: vi.fn() },
+      native: { write: () => publication.promise, read: vi.fn(), finish: vi.fn(), clear: vi.fn(), reconcile: vi.fn() },
       message: vi.fn(), accepted: vi.fn(), settled: refresh,
     });
     const action = controller.run(id, source, null);
@@ -86,7 +86,7 @@ it("refreshes after failed Cut publication cleanup without hiding the failure", 
       await Promise.resolve();
       pending = false; // Native IPC resolves/rejects only after scoped core cleanup.
       throw new Error("clipboard unavailable");
-    }, read: vi.fn(), finish: vi.fn(), reconcile: vi.fn() },
+    }, read: vi.fn(), finish: vi.fn(), clear: vi.fn(), reconcile: vi.fn() },
     message, accepted: vi.fn(), settled: () => { observedPending = pending; },
   });
   await controller.run("file.clipboard_cut", source, null);

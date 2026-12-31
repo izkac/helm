@@ -3,6 +3,9 @@ import { displayPath, displayPathText, pathHost } from "./nativePath";
 import { createReconciledPaneRefresh, observeClipboardOwnership } from "./clipboard/ownership";
 import { ClipboardController, isClipboardCommand } from "./clipboard/controller";
 import { clipboardNative } from "./clipboard/native";
+import { clipboardPrivacyActive, guardSelectionCopy } from "./clipboard/text";
+import { createUpdates } from "./updates/updates";
+import { UpdateNotice } from "./overlays/UpdateNotice";
 import { paneInitialReading, renderedFileSource } from "./panel/fileSource";
 import { guardInitialReadDispatch } from "./panel/initialReadGuard";
 import { closedTabIsActive } from "./panel/findResultsExit";
@@ -278,7 +281,7 @@ import { routeCatalogueKey } from "./panel/catalogueKeys";
 import { FilePanel, type RowActivateTarget } from "./panel/FilePanel";
 import { FolderTree, treeViewAddress, type SubscribeFolderTree } from "./panel/FolderTree";
 import { FolderTreeColumn } from "./panel/FolderTreeColumn";
-import type { ContextMenuMode, FolderTreeLayout, MouseBackButton } from "./generated/api";
+import type { ClipboardSettings, ContextMenuMode, FolderTreeLayout, MouseBackButton } from "./generated/api";
 import { CataloguePanel, type OpenTarget } from "./panel/CataloguePanel.tsx";
 import { TrashPanel } from "./panel/TrashPanel.tsx";
 import { buildTrashCapture } from "./panel/trashPanel";
@@ -1024,6 +1027,7 @@ interface AppProps {
   initialFolderTree: FolderTreeLayout;
   initialContextMenuMode: ContextMenuMode;
   initialMouseBackButton: MouseBackButton;
+  initialClipboard: ClipboardSettings | undefined;
   /** Whether the boot-time `Query::Settings` snapshot says the first-run
    *  intro has not been dismissed yet — decided before mount (`shouldShowIntro`)
    *  so the dialog either exists or doesn't from the very first frame. */
@@ -1236,6 +1240,9 @@ function App(props: AppProps) {
   const [mouseBackButton, setMouseBackButton] = createSignal<MouseBackButton>(
     props.initialMouseBackButton,
   );
+  const [clipboardSettings, setClipboardSettings] = createSignal(props.initialClipboard);
+  const updates = createUpdates();
+  onMount(() => onCleanup(updates.start()));
   const [fnBarCommands, { refetch: refetchCommands }] = createResource(() =>
     loadPaletteCommands(""),
   );
@@ -1269,6 +1276,7 @@ function App(props: AppProps) {
       setDockEnabled(settings.ui.command_dock ?? true);
       setContextMenuMode(settings.ui.context_menu ?? "quickthorn");
       setMouseBackButton(settings.ui.mouse_back_button ?? "previous");
+      setClipboardSettings(settings.clipboard);
       dock.refreshState(value => value + 1);
     } catch {
       // A settings read failure leaves the last-known visibility in place —
@@ -2661,6 +2669,9 @@ function App(props: AppProps) {
       clipboardNative, refreshReconciledPanes, error => setMessage(String(error)),
     );
     onCleanup(stop);
+    onCleanup(guardSelectionCopy(
+      () => clipboardPrivacyActive(clipboardSettings()), error => setMessage(String(error)),
+    ));
   });
 
   /**
@@ -5785,6 +5796,11 @@ function App(props: AppProps) {
       return;
     }
     setMessage(null);
+    updates.settle();
+    if (id === "ui.check_updates") {
+      void updates.check();
+      return;
+    }
     // Any executed command may have moved the cursor or the selection, and so
     // what a permanent delete would resolve to. The chord path witnesses this
     // in `keyboardRoute.ts` (where it is under test); this call covers the
@@ -7959,6 +7975,8 @@ function App(props: AppProps) {
           onFolderTreeSaved={setFolderTreeLayout}
           onContextMenuModeSaved={setContextMenuMode}
           onMouseBackButtonSaved={setMouseBackButton}
+          onClipboardSaved={setClipboardSettings}
+          updates={updates}
           gitSettings={gitSettings()}
           onGitSettingChange={async (enabled) => {
             await coreCommands.dispatch({ SetGitEnabled: { enabled } });
@@ -8462,6 +8480,7 @@ function App(props: AppProps) {
             />
           )}
         </Show>
+        <UpdateNotice updates={updates} />
         <EditSessionsChrome onInvalidated={recordEvent} />
         {/* A hidden Find dialog's search: where it stands, Reopen, Stop. */}
         <Show when={!findOpen()}>
@@ -8640,6 +8659,7 @@ void Promise.all([loadAndApplyTheme(), enableInstrumentationForAutorun()]).then(
           initialFolderTree={settings?.ui.folder_tree ?? "off"}
           initialContextMenuMode={settings?.ui.context_menu ?? "quickthorn"}
           initialMouseBackButton={settings?.ui.mouse_back_button ?? "previous"}
+          initialClipboard={settings?.clipboard}
           initialShowIntro={settings != null && shouldShowIntro(settings)}
           initialPaneSplitPercent={paneSplitFromSettings(settings)}
           initialFnBarHidden={fnBarHiddenFromSettings(settings)}

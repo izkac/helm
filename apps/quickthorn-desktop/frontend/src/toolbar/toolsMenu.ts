@@ -30,6 +30,7 @@ export const TOOLBAR_TOOLS_ACTION_IDS = [
   "compare.files",
   "sync.start",
   "file.multi_rename.preview",
+  "clipboard.clear",
 ] as const;
 
 export type ToolbarToolsActionId = (typeof TOOLBAR_TOOLS_ACTION_IDS)[number];
@@ -84,6 +85,10 @@ const TOOL_GROUPS: ReadonlyArray<{ heading: string; items: readonly ToolSpec[] }
       { id: "sync.start", icon: "dirOpen" },
       { id: "file.multi_rename.preview", icon: "wrench" },
     ],
+  },
+  {
+    heading: "Privacy",
+    items: [{ id: "clipboard.clear", icon: "close" }],
   },
 ];
 

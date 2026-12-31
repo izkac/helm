@@ -2421,6 +2421,11 @@ fn classify(
             Some(key.clone()),
             Some("Set performance.write_mode to safe or fast."),
         ),
+        CoreError::SettingsInvalidChoice { key, .. } if key == "clipboard.clear_after" => (
+            Kind::SettingsInvalidChoice,
+            Some(key.clone()),
+            Some("Set clipboard.clear_after to off, 30s, 1m or 5m."),
+        ),
         CoreError::SettingsInvalidChoice { key, .. } => (
             Kind::SettingsInvalidChoice,
             Some(key.clone()),

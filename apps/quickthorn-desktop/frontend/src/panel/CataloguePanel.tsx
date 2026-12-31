@@ -10,6 +10,7 @@
  *
  * Both bounded catalogue windows share one list and cursor.
  */
+import { writeClipboardText } from "../clipboard/text";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 
 import { ContextMenu } from "../context-menu/ContextMenu";
@@ -488,7 +489,7 @@ export function CataloguePanel(props: CataloguePanelProps) {
 
   async function copyAddress(address: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(address);
+      await writeClipboardText(address);
       if (alive) { closeMenu(); setNotice("Address copied."); }
     } catch (err) {
       fail(err);

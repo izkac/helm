@@ -23,6 +23,27 @@ cargo run --release -p quickthorn-desktop -- /path/you/want
 Omit the path to open on the current working directory. You get dual panes over
 real directories and an operation queue for file jobs.
 
+### New versions
+
+The desktop app tells you in the status bar when a newer version is out.
+**What's new** opens its page in your web browser, with the download.
+**Skip this version** keeps quiet until the next one, and **Dismiss** until the
+next start. Quickthorn does not download or install anything itself.
+
+To find out, it asks GitHub for the latest version at most once a day. The
+question contains no account, file or version information, but GitHub sees your
+internet address, as with any page you open. To stop it, turn off **Settings →
+General → Updates → Tell me about new versions** (`updates.check`).
+
+**Check for Updates** in **Commands** (`Ctrl+P`), or **Check now** next to the
+setting, asks right away, also when the setting is off. In a shell, use
+`quickthorn-cli updates check`. Version 0.9.3 and older cannot check.
+
+If you installed Quickthorn with winget, `winget upgrade` may offer the new
+version a few days later than the note does.
+
+### Terminal UI
+
 There is also a terminal UI (`quickthorn-tui`) for ssh sessions. In it a person can use dual panes, jobs, dialogs, Find, the viewer, quick view, locations, connections, Settings, Help, and Commands. Commands is the palette: `Ctrl+P` opens it in the default preset, the title is `Commands`, and the query line is `Search:`. Find keeps Escape as cancel. Desktop Escape still hides Find. Settings is `Ctrl+,` where the terminal reports that chord, and always reachable from Commands (`ui.settings_open`). Themes are System, Dark, Daylight (`light`), and Night Quickthorn (`night-quickthorn`). Help is F1, and Unassigned sits directly after Panel. Directory names show one trailing `/`; the size column can still say `<DIR>`. Favorites: `Ctrl+D` opens the picker, and the manager is a separate screen. Quick view paints one Close word (`Ctrl+Q Close`). This guide focuses on the desktop app.
 
 ## Navigation
@@ -1769,6 +1790,27 @@ Cut staging keeps your marks and adds a separate pending-cut indication to the
 source rows. Successfully moved sources lose it; outstanding sources retain it
 until the offer is replaced or cleared. This indication is separate from both
 selection and the queue's success or failure report.
+
+For privacy, **Clear Clipboard** in the toolbar's **Tools** menu or in **Commands**
+empties the system clipboard, whichever app filled it. A pending Cut ends too; no files are
+touched. It has no shortcut until you assign one to `clipboard.clear`. On Linux,
+text you only selected, for pasting with the middle mouse button, stays.
+
+Two choices in **Settings → General → Clipboard** apply to what you copy in the
+desktop app. Both are off by default:
+
+- **Clear copies after** 30 seconds, 1 minute or 5 minutes
+  (`clipboard.clear_after`). Closing Quickthorn clears the copy at once. Something
+  you copied later, or in another app, is left alone. On macOS the check and the
+  clearing are two steps, so a copy made in that same instant could be lost.
+- **Keep copies out of clipboard history** (`clipboard.skip_history`) marks copies
+  as private. Windows then leaves them out of clipboard history (**Win+V**) and
+  its cloud sync. On Linux and macOS it depends on your clipboard manager.
+
+Neither the command nor the timer removes what a clipboard history has already
+saved. Some clipboard managers also put the last item back when the clipboard
+becomes empty; turn that off in the manager. The terminal UI does not use the
+system clipboard, so none of this applies there.
 
 **Properties**, **Open With**, **Copy Path** and **Copy Names** are in the
 right-click menu and the command palette (**Ctrl+P**); none has a default chord.

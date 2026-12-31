@@ -814,6 +814,12 @@ impl ShellState {
         result
     }
 
+    /// Where the settings live, when they could be resolved at open.
+    pub(crate) fn settings_path(&self) -> Option<PathBuf> {
+        let store = self.keymap_settings_store.as_ref()?;
+        Some(store.path().to_path_buf())
+    }
+
     /// Recompose the in-memory keymap from the stores this shell resolved
     /// at [`Self::open`] — never a fresh resolution, and never the
     /// platform default path (REJECT-1, see [`Self::open`]'s doc comment)

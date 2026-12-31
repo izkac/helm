@@ -172,6 +172,10 @@ Quickthorn is new: versions start at **0.9** and become 1.0 once it has proven i
 install Quickthorn. The first start takes over your settings, favorites, jobs and
 passwords.
 
+Quickthorn tells you when a newer version is out. It asks GitHub once a day and
+sends nothing about you or your files. You can turn that off in
+**Settings → General → Updates**.
+
 A preview has the same features, but few people have used it on a real computer
 yet. Tell us what you find.
 

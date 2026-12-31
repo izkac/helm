@@ -4220,6 +4220,79 @@ expression: rendered
       },
       "additionalProperties": false
     },
+    "ClipboardClearAfter": {
+      "description": "How long a copy made in the desktop app stays on the clipboard.",
+      "oneOf": [
+        {
+          "description": "Until something else replaces it (default).",
+          "type": "string",
+          "enum": [
+            "off"
+          ]
+        },
+        {
+          "description": "30 seconds.",
+          "type": "string",
+          "enum": [
+            "30s"
+          ]
+        },
+        {
+          "description": "One minute.",
+          "type": "string",
+          "enum": [
+            "1m"
+          ]
+        },
+        {
+          "description": "Five minutes.",
+          "type": "string",
+          "enum": [
+            "5m"
+          ]
+        }
+      ]
+    },
+    "ClipboardSettings": {
+      "description": "The `[clipboard]` settings section: privacy choices for what the desktop app copies. Neither touches what other applications copy.",
+      "type": "object",
+      "properties": {
+        "clear_after": {
+          "description": "How long a copy made in the desktop app stays on the clipboard.",
+          "default": "off",
+          "allOf": [
+            {
+              "$ref": "#/definitions/ClipboardClearAfter"
+            }
+          ]
+        },
+        "skip_history": {
+          "description": "Mark copies so clipboard histories that honor the mark do not keep them.",
+          "default": false,
+          "type": "boolean"
+        }
+      }
+    },
+    "ClipboardSettingsUpdate": {
+      "description": "Patch for the `[clipboard]` settings section inside `Command::UpdateSettings`.",
+      "type": "object",
+      "properties": {
+        "clear_after": {
+          "description": "Omit to keep the current choice. Core validates `off`, `30s`, `1m` or `5m`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skip_history": {
+          "description": "Omit to keep the current setting.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
     "CmdlineCompletionCandidate": {
       "type": "object",
       "required": [
@@ -6708,6 +6781,17 @@ expression: rendered
                     "null"
                   ]
                 },
+                "clipboard": {
+                  "description": "`[clipboard]` privacy choices for what the desktop app copies.",
+                  "anyOf": [
+                    {
+                      "$ref": "#/definitions/ClipboardSettingsUpdate"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "column_widths": {
                   "description": "`[ui.column_widths]` — the listing's Ext/Size/Modified widths in CSS pixels, written when the user finishes dragging a column edge. Each width outside core's bounds earns a typed range refusal naming `ui.column_widths.<column>`.",
                   "anyOf": [
@@ -7167,6 +7251,17 @@ expression: rendered
                   "anyOf": [
                     {
                       "$ref": "#/definitions/TransferSettingsUpdate"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "updates": {
+                  "description": "`[updates]` news about new versions.",
+                  "anyOf": [
+                    {
+                      "$ref": "#/definitions/UpdatesSettingsUpdate"
                     },
                     {
                       "type": "null"
@@ -36651,6 +36746,18 @@ expression: rendered
             }
           ]
         },
+        "clipboard": {
+          "description": "Clipboard privacy choices. Older snapshots keep both off.",
+          "default": {
+            "clear_after": "off",
+            "skip_history": false
+          },
+          "allOf": [
+            {
+              "$ref": "#/definitions/ClipboardSettings"
+            }
+          ]
+        },
         "favorites": {
           "default": {
             "record_health": true
@@ -36748,6 +36855,17 @@ expression: rendered
         },
         "ui": {
           "$ref": "#/definitions/UiSettingsSnapshot"
+        },
+        "updates": {
+          "description": "News about new versions. Older snapshots keep it on.",
+          "default": {
+            "check": true
+          },
+          "allOf": [
+            {
+              "$ref": "#/definitions/UpdatesSettings"
+            }
+          ]
         },
         "viewer": {
           "$ref": "#/definitions/ViewerSettingsSnapshot"
@@ -40735,6 +40853,30 @@ expression: rendered
         "archive",
         "virtual"
       ]
+    },
+    "UpdatesSettings": {
+      "description": "The `[updates]` settings section.",
+      "type": "object",
+      "properties": {
+        "check": {
+          "description": "Whether the desktop app asks GitHub once a day for the latest version and says when there is a newer one (default on). Nothing is installed.",
+          "default": true,
+          "type": "boolean"
+        }
+      }
+    },
+    "UpdatesSettingsUpdate": {
+      "description": "Patch for the `[updates]` settings section inside `Command::UpdateSettings`.",
+      "type": "object",
+      "properties": {
+        "check": {
+          "description": "Omit to keep the current setting.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
     },
     "UsageEntry": {
       "description": "Space-usage figures for one folder or listing row.",

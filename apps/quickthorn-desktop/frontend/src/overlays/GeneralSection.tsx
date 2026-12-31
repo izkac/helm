@@ -38,7 +38,10 @@ import {
   MOUSE_BACK_BUTTON_HELP,
   MOUSE_BACK_BUTTON_LABEL,
 } from "./settingsSearch";
+import { ClipboardSettingsGroup } from "./ClipboardSettingsGroup";
 import { TransferSettingsGroup } from "./TransferSettingsGroup";
+import { UpdateSettingsGroup } from "./UpdateSettingsGroup";
+import type { Updates } from "../updates/updates";
 import { FindIndexSettingRow } from "./FindIndexSettingRow";
 import { HistorySettingsGroup } from "./HistorySettingsGroup";
 import { historyLimitsFrom, type HistoryLimits } from "./historySettings";
@@ -46,7 +49,7 @@ import { UndoSettingsGroup } from "./UndoSettingsGroup";
 import { undoLimitsFrom, type UndoLimits } from "./undoSettings";
 import { SuggestionSettingsGroup } from "./SuggestionSettingsGroup";
 
-import type { ContextMenuMode, FindIndexSetting, MouseBackButton, SortDirection, SortKey, TransferSettingsSnapshot } from "../generated/api";
+import type { ClipboardSettings, ContextMenuMode, FindIndexSetting, MouseBackButton, SortDirection, SortKey, TransferSettingsSnapshot, UpdatesSettings } from "../generated/api";
 import { configProblems, loadConfigDiagnostics, type ConfigProblem } from "./diagnostics";
 import {
   CONTEXT_MENU_MODE_OPTIONS,
@@ -78,6 +81,8 @@ export function GeneralSection(props: {
   onUndoSettingsSaved?: () => void;
   onContextMenuModeSaved?: (mode: ContextMenuMode) => void;
   onMouseBackButtonSaved?: (choice: MouseBackButton) => void;
+  onClipboardSaved?: (settings: ClipboardSettings) => void;
+  updates?: Updates;
 }) {
   const [showHidden, setShowHidden] = createSignal(false);
   const [confirmDelete, setConfirmDelete] = createSignal(true);
@@ -94,6 +99,8 @@ export function GeneralSection(props: {
   const [error, setError] = createSignal<string | null>(null);
   const [problems, setProblems] = createSignal<ConfigProblem[]>([]);
   const [transfer, setTransfer] = createSignal<TransferSettingsSnapshot | null>();
+  const [clipboard, setClipboard] = createSignal<ClipboardSettings>();
+  const [updates, setUpdates] = createSignal<UpdatesSettings>();
   const [loaded, setLoaded] = createSignal(false);
   const [indexDefault, setIndexDefault] = createSignal<FindIndexSetting>("auto");
   const [historyLimits, setHistoryLimits] = createSignal<HistoryLimits | null>(null);
@@ -162,6 +169,8 @@ export function GeneralSection(props: {
         setUndoLimits(undoLimitsFrom(snapshot));
         setThumbnails(thumbnailSettingsFrom(snapshot));
         setTransfer(snapshot.transfer);
+        setClipboard(snapshot.clipboard);
+        setUpdates(snapshot.updates);
         setLoaded(true);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
@@ -199,6 +208,8 @@ export function GeneralSection(props: {
         </div>
         <FindIndexSettingRow initial={indexDefault()} />
         <TransferSettingsGroup initial={transfer()} />
+        <ClipboardSettingsGroup initial={clipboard()} onSaved={props.onClipboardSaved} />
+        <UpdateSettingsGroup initial={updates()} updates={props.updates} />
         <div class="appearance-group__head">
           <p class="appearance-group__label">Listing</p>
         </div>

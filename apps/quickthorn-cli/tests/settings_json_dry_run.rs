@@ -446,6 +446,43 @@ fn mouse_back_button_previews_saves_and_validates() {
 }
 
 #[test]
+fn clipboard_privacy_settings_preview_save_and_validate() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = dir.path().join("settings.toml");
+    let clear_after = "clipboard.clear_after";
+    let skip_history = "clipboard.skip_history";
+
+    assert_eq!(
+        success(settings(
+            &store,
+            &["set", clear_after, "30s", "--dry-run", "--json"]
+        )),
+        json!({"field": clear_after, "before": "off", "value": "30s", "dry_run": true})
+    );
+    assert!(!store.exists());
+
+    let refused = settings(&store, &["set", clear_after, "2h", "--json"]);
+    assert_eq!(refused.status.code(), Some(1));
+    let refused: Value = serde_json::from_slice(&refused.stderr).unwrap();
+    assert_eq!(refused["kind"], "SettingsInvalidChoice");
+    assert_eq!(refused["target"], clear_after);
+    assert_eq!(
+        refused["action"],
+        "Set clipboard.clear_after to off, 30s, 1m or 5m."
+    );
+    assert!(!store.exists());
+
+    // Saving one keeps the other.
+    success(settings(&store, &["set", clear_after, "5m", "--json"]));
+    success(settings(&store, &["set", skip_history, "true", "--json"]));
+    let shown = success(settings(&store, &["show", "--json"]));
+    assert_eq!(
+        shown["clipboard"],
+        json!({"clear_after": "5m", "skip_history": true})
+    );
+}
+
+#[test]
 fn row_hover_settings_preview_save_and_validate() {
     let dir = tempfile::tempdir().unwrap();
     let store = dir.path().join("settings.toml");
