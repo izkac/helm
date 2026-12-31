@@ -35,8 +35,13 @@ desktop binary so Tauri embeds the new `frontend/dist`:
 ```bash
 npm run build
 # from repo root — must rebuild after frontend changes (assets are baked in)
-cargo build -p quickthorn-desktop --features e2e-testing --release
+cargo build -p quickthorn-desktop --features e2e-testing --example e2e_drag_source --bin quickthorn-desktop
+cargo build -p quickthorn-cli   # some tests read settings back through it
 ```
+
+Use a debug build, as the nightly run does. A release build finishes a copy
+before a test can pause or cancel it. `cargo test -p quickthorn-desktop` replaces
+this binary with one the tests cannot drive, so build again after it.
 
 ## Run the smoke
 
