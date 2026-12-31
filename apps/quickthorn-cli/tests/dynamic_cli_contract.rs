@@ -638,6 +638,22 @@ fn group_nowait_has_caller_owned_exact_status_and_cancel_while_provider_is_block
     assert_eq!(start["intent"], "known-group");
     assert_eq!(start["generation"], 19);
     assert_eq!(start["status"], "pending");
+    // Slow means the worker is inside the read that never answers. Cancelling
+    // sooner would let it stop before that, and `quit` would have nothing to
+    // leave behind.
+    let until = Instant::now() + Duration::from_secs(20);
+    loop {
+        let status = cli.record(
+            "query group-status {\"intent\":\"known-group\",\"generation\":19}",
+            "group-open-status",
+        );
+        assert_eq!(status["status"], "pending", "{status}");
+        if status["progress"] != "normal" {
+            break;
+        }
+        assert!(Instant::now() < until, "the read never blocked: {status}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
     cli.send("exec folders.cancel {\"intent\":\"known-group\"}");
     let status = cli.record(
         "query group-status {\"intent\":\"known-group\",\"generation\":19}",
