@@ -720,8 +720,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y xdotool wmctrl metacity x11-utils libxtst6
+          sudo apt-get install -y xdotool wmctrl metacity x11-utils libxtst6 ffmpeg
           cargo build --release -p quickthorn-desktop --features e2e-testing --bin quickthorn-desktop --example e2e_drag_source
+          # Some tests read a setting back through the command-line program.
+          cargo build --release -p quickthorn-cli
           export QUICKTHORN_DESKTOP_BIN="$PWD/target/release/quickthorn-desktop"
           export QUICKTHORN_E2E_DRAG_SOURCE_BIN="$PWD/target/release/examples/e2e_drag_source"
           export QUICKTHORN_NATIVE_EVIDENCE="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-evidence.XXXXXX")"
