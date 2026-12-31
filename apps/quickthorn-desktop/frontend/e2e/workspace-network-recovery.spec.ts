@@ -1045,10 +1045,13 @@ test.describe("network recovery — native product loop", () => {
     await test.step("Disconnect through Saved connections converts the open tab to N14 in place", async () => {
       await resizeTo(driver.page, 1280, 800);
       await openManager(driver);
-      expect(
-        await driver.attr(`[data-testid="connections-row-${SMB_NICKNAME}"]`, "data-connected"),
-        "the fixture's mounted share must read connected before a Disconnect is offered",
-      ).toBe("true");
+      // The list is drawn first and learns about the open share a moment later.
+      await expect
+        .poll(() => driver.attr(`[data-testid="connections-row-${SMB_NICKNAME}"]`, "data-connected"), {
+          message: "the fixture's mounted share must read connected before a Disconnect is offered",
+          timeout: SETTLE_TIMEOUT_MS,
+        })
+        .toBe("true");
       await driver.click(`[data-testid="connections-row-${SMB_NICKNAME}"]`);
       const disconnectBtn = `[data-testid="connections-disconnect-${SMB_NICKNAME}"]`;
       await expect
