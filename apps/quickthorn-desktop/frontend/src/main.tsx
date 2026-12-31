@@ -4,6 +4,8 @@ import { createReconciledPaneRefresh, observeClipboardOwnership } from "./clipbo
 import { ClipboardController, isClipboardCommand } from "./clipboard/controller";
 import { clipboardNative } from "./clipboard/native";
 import { clipboardPrivacyActive, guardSelectionCopy } from "./clipboard/text";
+import { createUpdates } from "./updates/updates";
+import { UpdateNotice } from "./overlays/UpdateNotice";
 import { paneInitialReading, renderedFileSource } from "./panel/fileSource";
 import { guardInitialReadDispatch } from "./panel/initialReadGuard";
 import { closedTabIsActive } from "./panel/findResultsExit";
@@ -1239,6 +1241,8 @@ function App(props: AppProps) {
     props.initialMouseBackButton,
   );
   const [clipboardSettings, setClipboardSettings] = createSignal(props.initialClipboard);
+  const updates = createUpdates();
+  onMount(() => onCleanup(updates.start()));
   const [fnBarCommands, { refetch: refetchCommands }] = createResource(() =>
     loadPaletteCommands(""),
   );
@@ -5792,6 +5796,11 @@ function App(props: AppProps) {
       return;
     }
     setMessage(null);
+    updates.settle();
+    if (id === "ui.check_updates") {
+      void updates.check();
+      return;
+    }
     // Any executed command may have moved the cursor or the selection, and so
     // what a permanent delete would resolve to. The chord path witnesses this
     // in `keyboardRoute.ts` (where it is under test); this call covers the
@@ -7967,6 +7976,7 @@ function App(props: AppProps) {
           onContextMenuModeSaved={setContextMenuMode}
           onMouseBackButtonSaved={setMouseBackButton}
           onClipboardSaved={setClipboardSettings}
+          updates={updates}
           gitSettings={gitSettings()}
           onGitSettingChange={async (enabled) => {
             await coreCommands.dispatch({ SetGitEnabled: { enabled } });
@@ -8470,6 +8480,7 @@ function App(props: AppProps) {
             />
           )}
         </Show>
+        <UpdateNotice updates={updates} />
         <EditSessionsChrome onInvalidated={recordEvent} />
         {/* A hidden Find dialog's search: where it stands, Reopen, Stop. */}
         <Show when={!findOpen()}>

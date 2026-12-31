@@ -67,6 +67,7 @@ mod state;
 pub mod suggestions_file;
 #[cfg(test)]
 mod test_support;
+mod updates;
 mod webkit;
 #[cfg(target_os = "linux")]
 mod window_icon;
@@ -264,6 +265,10 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
             editor_picker::pick_terminal_executable,
             editor_picker::pick_folder,
             smb_signin::smb_server_sign_in,
+            updates::update_check_automatic,
+            updates::update_check,
+            updates::update_skip,
+            updates::update_open_release,
             bridge::run_query,
             bridge::queue_status,
             bridge::config_diagnostics,

@@ -117,6 +117,7 @@ const CONTRACT_CONTROLS: readonly {
   { id: "ui.mouse_back_button", section: "general", label: "Mouse back button" },
   { id: "clipboard.clear_after", section: "general", label: "Clear copies after" },
   { id: "clipboard.skip_history", section: "general", label: "Keep copies out of clipboard history" },
+  { id: "updates.check", section: "general", label: "Tell me about new versions" },
   { id: "history.keep_days", section: "general", label: "Keep history for" },
   { id: "history.keep_jobs", section: "general", label: "Keep at most" },
   { id: "vcs.git", section: "vcs", label: "Git integration" },

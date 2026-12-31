@@ -3092,6 +3092,7 @@ fn to_api_settings_snapshot(settings: &crate::Settings) -> quickthorn_api::Setti
         archive: settings.archive,
         performance: settings.performance,
         clipboard: settings.clipboard,
+        updates: settings.updates,
         history: quickthorn_api::HistorySettingsSnapshot {
             keep_days: settings.history.keep_days,
             keep_jobs: settings.history.keep_jobs,
@@ -9608,6 +9609,7 @@ mod dispatch_tests {
             archive: Default::default(),
             performance: Default::default(),
             clipboard: Default::default(),
+            updates: Default::default(),
             history: Default::default(),
             ops: Default::default(),
             transfer: Some(quickthorn_api::TransferSettingsSnapshot::default()),

@@ -211,6 +211,9 @@ fn merge_fields(settings: &mut Settings, command: Command) -> Result<()> {
             settings.clipboard.skip_history = skip_history;
         }
     }
+    if let Some(check) = dock.updates.and_then(|updates| updates.check) {
+        settings.updates.check = check;
+    }
     if let Some(visible) = dock.cmdline.command_dock {
         settings.ui.command_dock = visible;
     }

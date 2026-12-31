@@ -13,6 +13,7 @@
  * controls) → Done.
  */
 import { QUICKTHORN_VERSION } from "../version";
+import type { Updates } from "../updates/updates";
 import { createEffect, createResource, createSignal, For, Match, onMount, Show, Switch } from "solid-js";
 
 import { type PhosphorIconName } from "../icons/phosphor";
@@ -68,6 +69,7 @@ export interface SettingsOverlayProps {
   onContextMenuModeSaved?: (mode: ContextMenuMode) => void;
   onMouseBackButtonSaved?: (choice: MouseBackButton) => void;
   onClipboardSaved?: (settings: ClipboardSettings) => void;
+  updates?: Updates;
   gitSettings?: VcsSectionProps["git"];
   onGitSettingChange?: (enabled: boolean) => Promise<void>;
   onGitDimIgnoredSettingChange?: (enabled: boolean) => Promise<void>;
@@ -502,6 +504,7 @@ export function SettingsOverlay(props: SettingsOverlayProps) {
                 onContextMenuModeSaved={props.onContextMenuModeSaved}
                 onMouseBackButtonSaved={props.onMouseBackButtonSaved}
                 onClipboardSaved={props.onClipboardSaved}
+                updates={props.updates}
               />
             </Match>
             <Match when={activeSection() === "managed"}>

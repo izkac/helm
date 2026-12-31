@@ -201,6 +201,9 @@ first. Call a system a preview where its checks have not been run.
    [Local build](#local-build)). Verify installer artifacts for each OS; note whether builds are still
    unsigned (secrets not configured) and say so in the release notes.
 5. Publish the Release only when ready; clean up abandoned drafts deliberately.
+   Publishing announces it: running desktop apps show a note within a day
+   ([ADR-0228](adr/0228-quickthorn-says-when-a-newer-version-exists.md)). They read the tag, so
+   keep it `v<major>.<minor>.<patch>`, and make sure the files are attached first.
 
 Do not treat a green packaging workflow as proof that soak passed.
 

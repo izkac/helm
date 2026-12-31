@@ -7138,6 +7138,17 @@ expression: rendered
                     }
                   ]
                 },
+                "updates": {
+                  "description": "`[updates]` news about new versions.",
+                  "anyOf": [
+                    {
+                      "$ref": "#/definitions/UpdatesSettingsUpdate"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "use_system_index": {
                   "description": "`[find] use_system_index` — `off | auto`. A string so an invalid choice can earn [`ApiErrorKind::SettingsInvalidChoice`].",
                   "type": [
@@ -36687,6 +36698,17 @@ expression: rendered
         "ui": {
           "$ref": "#/definitions/UiSettingsSnapshot"
         },
+        "updates": {
+          "description": "News about new versions. Older snapshots keep it on.",
+          "default": {
+            "check": true
+          },
+          "allOf": [
+            {
+              "$ref": "#/definitions/UpdatesSettings"
+            }
+          ]
+        },
         "viewer": {
           "$ref": "#/definitions/ViewerSettingsSnapshot"
         }
@@ -40631,6 +40653,30 @@ expression: rendered
         "archive",
         "virtual"
       ]
+    },
+    "UpdatesSettings": {
+      "description": "The `[updates]` settings section.",
+      "type": "object",
+      "properties": {
+        "check": {
+          "description": "Whether the desktop app asks GitHub once a day for the latest version and says when there is a newer one (default on). Nothing is installed.",
+          "default": true,
+          "type": "boolean"
+        }
+      }
+    },
+    "UpdatesSettingsUpdate": {
+      "description": "Patch for the `[updates]` settings section inside `Command::UpdateSettings`.",
+      "type": "object",
+      "properties": {
+        "check": {
+          "description": "Omit to keep the current setting.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
     },
     "UsageEntry": {
       "description": "Space-usage figures for one folder or listing row.",

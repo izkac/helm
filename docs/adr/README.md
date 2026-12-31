@@ -232,3 +232,4 @@ The product was called **Helm** until version 0.9.1. ADRs up to 0222 keep that n
 | [0224](0224-undo-identity-belongs-to-one-drive.md) | Undo identity belongs to one drive | Accepted | 2026-12-29 |
 | [0225](0225-core-lays-out-the-favorites-list.md) | Core lays out the favorites list, and its groups fold only by hand | Accepted | 2026-12-30 |
 | [0226](0226-clipboard-privacy-clears-only-what-was-asked.md) | Automatic clipboard clearing touches only Quickthorn's own copies | Accepted | 2026-12-31 |
+| [0228](0228-quickthorn-says-when-a-newer-version-exists.md) | Quickthorn says when a newer version exists, and never installs it | Accepted | 2026-12-31 |

@@ -62,6 +62,9 @@
 //! [clipboard]                    # what the desktop app copies
 //! clear_after = "off"            # off | 30s | 1m | 5m
 //! skip_history = false           # ask clipboard histories not to keep copies
+//!
+//! [updates]                      # desktop app
+//! check = true                   # ask GitHub once a day for a newer version
 //! ```
 //!
 //! Default path: [`default_path`] (`data_dir()/settings.toml` — the same
@@ -1214,6 +1217,8 @@ pub struct Settings {
     pub performance: quickthorn_api::PerformanceSettings,
     /// `[clipboard]` privacy choices for what the desktop app copies.
     pub clipboard: quickthorn_api::ClipboardSettings,
+    /// `[updates]` news about new versions.
+    pub updates: quickthorn_api::UpdatesSettings,
     /// Copy and move defaults.
     pub transfer: TransferSettings,
     /// Independently enabled version control integrations.
@@ -1585,6 +1590,7 @@ impl SettingsStore {
             archive: settings.archive,
             performance: settings.performance,
             clipboard: settings.clipboard,
+            updates: settings.updates,
             history: settings.history,
             ops: settings.ops,
             transfer: settings.transfer,
@@ -1704,6 +1710,8 @@ struct RawSettingsDoc {
     performance: RawPerformanceSettings,
     #[serde(default)]
     clipboard: RawClipboardSettings,
+    #[serde(default)]
+    updates: quickthorn_api::UpdatesSettings,
     #[serde(default)]
     transfer: RawTransferSettings,
     #[serde(default)]
@@ -1968,6 +1976,7 @@ struct RawSettingsDocOut<'a> {
     archive: quickthorn_api::ArchiveSettings,
     performance: quickthorn_api::PerformanceSettings,
     clipboard: quickthorn_api::ClipboardSettings,
+    updates: quickthorn_api::UpdatesSettings,
     #[serde(skip_serializing_if = "transfer_settings_are_default")]
     transfer: TransferSettings,
     vcs: &'a VcsSettings,
@@ -2412,6 +2421,7 @@ fn parse_settings_toml(path: &Path, source: &str) -> Result<Settings, SettingsEr
             },
             skip_history: doc.clipboard.skip_history,
         },
+        updates: doc.updates,
         history: doc.history.try_into()?,
         ops: doc.ops.try_into()?,
         transfer: TransferSettings {
@@ -3223,6 +3233,26 @@ mod tests {
             assert!(err.to_string().contains("clipboard.clear_after"));
             assert!(err.to_string().contains("off, 30s, 1m or 5m"));
         }
+    }
+
+    #[test]
+    fn update_checks_default_on_and_round_trip() {
+        for source in ["version = 1\n", "version = 1\n[updates]\n"] {
+            let (_dir, store) = store_with(source);
+            assert!(store.load().expect("absent updates.check").updates.check);
+        }
+        let dir = tempfile::tempdir().expect("tempdir");
+        let store = SettingsStore::at(dir.path().join("settings.toml"));
+        let off = quickthorn_api::UpdatesSettings { check: false };
+        store
+            .save(&Settings {
+                updates: off,
+                ..Settings::default()
+            })
+            .expect("save [updates]");
+        assert_eq!(store.load().expect("reload [updates]").updates, off);
+        let (_dir, store) = store_with("version = 1\n[updates]\ncheck = \"no\"\n");
+        assert!(store.load().is_err(), "a typo must not switch checks on");
     }
 
     #[test]

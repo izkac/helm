@@ -76,6 +76,7 @@ does, change it safely and undo it. An LLM agent can do the same for them throug
 | `previous` / `parent` | Previous folder / Parent folder |
 | `clipboard.clear_after` | Clear copies after (`Off` / `30 sec` / `1 min` / `5 min`) |
 | `clipboard.skip_history` | Keep copies out of clipboard history |
+| `updates.check` | Tell me about new versions |
 | `ui.row_hover` | Row hover highlight |
 | `ui.row_hover_color` | Row hover color (`Subtle` / `Teal` / `Green` / `Purple` / `Rose`) |
 | `vcs.quick_actions` | Quick VCS actions |

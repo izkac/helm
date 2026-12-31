@@ -2001,6 +2001,10 @@ fn attach_handlers(registry: &mut Registry<Workspace>) -> Result<()> {
     }
     // UI entry-point: frontend opens keyboard Help after Ok.
     registry.attach_handler::<NoArgs, _>(CommandId::new("ui.help_open"), |_ws, NoArgs| Ok(()))?;
+    // UI entry-point: the frontend asks GitHub after Ok, away from the
+    // workspace (`crate::updates`).
+    registry
+        .attach_handler::<NoArgs, _>(CommandId::new("ui.check_updates"), |_ws, NoArgs| Ok(()))?;
     // Presentation intent: terminal opens bounded, read-only pane details.
     registry.attach_handler::<NoArgs, _>(
         CommandId::new("ui.pane_details_open"),

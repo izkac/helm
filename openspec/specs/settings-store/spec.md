@@ -520,6 +520,13 @@ The desktop and terminal Settings UI SHALL present it in **Settings → Version 
 - **WHEN** the `[clipboard]` section is omitted from `settings.toml`
 - **THEN** both are off, and updating one via `UpdateSettings` persists across reload and keeps the other
 
+### Requirement: Update check preference
+`settings.toml` SHALL support optional `updates.check` (boolean, default `true`). It SHALL be reachable from desktop Settings, Settings search and `quickthorn-cli settings set … --json --dry-run`.
+
+#### Scenario: The choice defaults on and persists
+- **WHEN** the `[updates]` section is omitted from `settings.toml`
+- **THEN** it is on, and switching it off via `UpdateSettings` persists across reload
+
 ### Requirement: Desktop icon preferences
 The settings store SHALL default `ui.toolbar_icon_set` to `outline`. With no settings file, `ui.file_icon_set` SHALL be `system` on Windows and `outline` on other platforms. A settings file without the key SHALL load as `outline` on every platform, so an upgrade never changes the icons a user already sees. Both SHALL accept `linea`, `offset`, `prism`, `solid` and `system`. Only files SHALL accept `imported` and only with a nonempty `ui.icon_pack`. The store SHALL accept an empty `ui.folder_color` by default or a six-digit RGB hex color prefixed with #. The `ui.native_app_icons` flag SHALL default to true. The CLI SHALL support reading, dry runs and writes for each setting.
 

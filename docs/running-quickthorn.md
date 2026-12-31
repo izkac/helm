@@ -176,6 +176,7 @@ does not add a separate native copy/view capability.
 | `quickthorn-cli discover` | Browse LAN DNS-SD for SMB/SFTP (`--discovery-fixture`, optional `--drives-fixture`, `--timeout-ms`) |
 | `quickthorn-cli smb-assist <HOST> <SHARE> [--open]` | Print the validated OS-owned SMB plan; `--open` runs Open (OS mount argv, then a matching network Location or a typed failure) |
 | `quickthorn-cli connections` | Saved remotes: `list` / `save` / `delete` / `connect` (`--store`, passwords stay in keychain) |
+| `quickthorn-cli updates check [--json]` | Ask GitHub for the latest release and compare it with this one. Contacts GitHub whatever `updates.check` says, and remembers nothing. Exits 0 with or without news, 1 when there is no answer |
 | `quickthorn-cli hotlist import --from SOURCE [FILE]` | Preview (`--dry-run`) or apply favorite imports; explicit selection, encoding/variables and digest/revision binding; see [Favorites import and export](#favorites-import-and-export) |
 | `quickthorn-cli hotlist export --format quickthorn\|gtk FILE` | Atomically export portable favorites or GTK bookmarks; existing destination requires `--overwrite`; prints written/dropped counts |
 | `quickthorn-cli project-places list <path> [--json]` | Fresh local project discovery for the named folder, ignoring the session cache and disable setting; see [Project places](#project-places) |
@@ -831,6 +832,7 @@ executable path/name and is not shell-parsed,
 | `ui.mouse_back_button` | `previous` \| `parent` | `previous` | Where the back button on the side of the mouse goes in the desktop panes: the folder shown before (`nav.history_back`) or one folder up (`nav.parent`). The forward button always runs `nav.history_forward` |
 | `clipboard.clear_after` | `off` \| `30s` \| `1m` \| `5m` | `off` | Clears a copy made in the desktop app after this time or when the app closes, unless something replaced it |
 | `clipboard.skip_history` | `true` \| `false` | `false` | Marks desktop copies as private, for Windows clipboard history and the clipboard managers that follow such marks |
+| `updates.check` | `true` \| `false` | `true` | The desktop app asks GitHub at most once a day for the latest release and shows a note when it is newer. `false` never asks by itself; `ui.check_updates` and `quickthorn-cli updates check` still do |
 | `ui.icon_size` | `small` \| `medium` \| `large` | `medium` | Desktop row icons (12/14/20px), clamped independently of density |
 | `ui.first_run_seen` | `true` \| `false` | `false` | First-run keymap intro |
 | `ui.pane_split_percent` | integer, inclusive `25`–`75` | `50` | Desktop pane geometry; persisted when a splitter interaction completes (drag, keyboard, or a double-click reset to 50) |

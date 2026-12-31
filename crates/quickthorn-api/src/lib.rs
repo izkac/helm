@@ -9361,6 +9361,9 @@ pub struct SettingsUpdateExtras {
     /// `[clipboard]` privacy choices for what the desktop app copies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clipboard: Option<ClipboardSettingsUpdate>,
+    /// `[updates]` news about new versions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updates: Option<UpdatesSettingsUpdate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transfer: Option<TransferSettingsUpdate>,
     /// `[ops]` undo stack limits. Lowering one drops the oldest undo steps
@@ -9851,6 +9854,32 @@ pub struct SettingsSnapshot {
     /// Clipboard privacy choices. Older snapshots keep both off.
     #[serde(default)]
     pub clipboard: ClipboardSettings,
+    /// News about new versions. Older snapshots keep it on.
+    #[serde(default)]
+    pub updates: UpdatesSettings,
+}
+
+/// The `[updates]` settings section.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct UpdatesSettings {
+    /// Whether the desktop app asks GitHub once a day for the latest version
+    /// and says when there is a newer one (default on). Nothing is installed.
+    pub check: bool,
+}
+
+impl Default for UpdatesSettings {
+    fn default() -> Self {
+        Self { check: true }
+    }
+}
+
+/// Patch for the `[updates]` settings section inside `Command::UpdateSettings`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct UpdatesSettingsUpdate {
+    /// Omit to keep the current setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub check: Option<bool>,
 }
 
 /// The `[clipboard]` settings section: privacy choices for what the desktop
@@ -13345,6 +13374,7 @@ transport: Default::default(),
                 archive: ArchiveSettings::default(),
                 performance: PerformanceSettings::default(),
                 clipboard: ClipboardSettings::default(),
+updates: UpdatesSettings::default(),
                 history: Default::default(),
                 ops: Default::default(),
                 transfer: None,
@@ -14757,6 +14787,7 @@ quick_search: None,
             archive: ArchiveSettings::default(),
             performance: PerformanceSettings::default(),
             clipboard: ClipboardSettings::default(),
+            updates: UpdatesSettings::default(),
             history: Default::default(),
             ops: Default::default(),
             transfer: None,
@@ -14905,6 +14936,7 @@ quick_search: None,
             },
             performance: PerformanceSettings::default(),
             clipboard: ClipboardSettings::default(),
+            updates: UpdatesSettings::default(),
             history: Default::default(),
             ops: Default::default(),
             transfer: None,

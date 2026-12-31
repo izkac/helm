@@ -1725,6 +1725,13 @@ fn build_phase2a_commands() -> Vec<CommandMeta> {
             Some("F1"),
         ),
         CommandMeta::new::<NoArgs>(
+            CommandId::new("ui.check_updates"),
+            "Check for Updates",
+            Category::Ui,
+            None,
+        )
+        .with_description("Ask GitHub whether a newer version of Quickthorn has been released. Nothing is downloaded or installed."),
+        CommandMeta::new::<NoArgs>(
             CommandId::new("ui.pane_details_open"),
             "Inspect Pane Details",
             Category::Ui,

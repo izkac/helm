@@ -40,6 +40,8 @@ export const CLIPBOARD_CLEAR_AFTER_LABEL = "Clear copies after";
 export const CLIPBOARD_CLEAR_AFTER_HELP = "Empties the clipboard this long after you copy in Quickthorn, or when you close it. Newer copies stay. An unpasted Cut is dropped; no files are touched. Applies to the next copy.";
 export const CLIPBOARD_SKIP_HISTORY_LABEL = "Keep copies out of clipboard history";
 export const CLIPBOARD_SKIP_HISTORY_HELP = "Marks what you copy in Quickthorn as private, so Windows clipboard history (Win+V) and its cloud sync do not keep it. Some clipboard managers on Linux and macOS follow the mark; others ignore it. Applies to the next copy.";
+export const UPDATES_CHECK_LABEL = "Tell me about new versions";
+export const UPDATES_CHECK_HELP = "Once a day, Quickthorn asks GitHub for the latest version and tells you in the status bar when there is a newer one. Nothing is downloaded or installed. GitHub sees your internet address, but no account or file information.";
 
 export interface SettingsSearchEntry {
   /** Stable control target id. The destination control carries data-setting-id={id}. */
@@ -407,6 +409,13 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     label: CLIPBOARD_SKIP_HISTORY_LABEL,
     description: CLIPBOARD_SKIP_HISTORY_HELP,
     keywords: ["clipboard", "privacy", "private", "win+v", "clipboard manager", "cloud", "sync", "secret", "clipboard.skip_history"],
+  },
+  {
+    id: "updates.check",
+    section: "general",
+    label: UPDATES_CHECK_LABEL,
+    description: UPDATES_CHECK_HELP,
+    keywords: ["update", "upgrade", "release", "version", "notify", "notification", "github", "privacy", "internet", "updates.check"],
   },
   {
     id: "history.keep_days",
