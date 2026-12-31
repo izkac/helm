@@ -66,12 +66,9 @@ pub(super) fn indexed_real_lines(session: &ViewerSession) -> u64 {
     if len > 0 {
         if let Some(&last) = session.line_index().last() {
             // An entry AT the content end is always the phantom: zero bytes
-            // remain, so no real line can start there. This must not require
-            // a complete index — `ensure_line_index` stops the moment it has
-            // `need_lines` entries, so a newline-terminated N-line file
-            // queried with len N+1 holds the phantom while still marked
-            // incomplete, and counting it produced an off-by-one extent and
-            // a phantom blank row exactly at the frontend's first window.
+            // remain, so no real line can start there. This must not depend on
+            // the completeness flag: counting it gives an off-by-one extent
+            // and a phantom blank row at the frontend's first window.
             if last >= session.file_size() {
                 return len - 1;
             }
@@ -338,6 +335,9 @@ pub(super) fn ensure_line_index(session: &mut ViewerSession, need_lines: u64) ->
             session.set_line_index_complete(true);
             return Ok(());
         }
+        // Keep every line of the chunk, not only `need_lines`: a scroll
+        // surface sized to the index never asks past it, so stopping at the
+        // request would let it grow by a single line per read.
         for (i, &b) in buf[..n].iter().enumerate() {
             if b == b'\n' {
                 let next_start = abs + i as u64 + 1;
@@ -345,18 +345,6 @@ pub(super) fn ensure_line_index(session: &mut ViewerSession, need_lines: u64) ->
                     && session.line_index().last().copied() != Some(next_start)
                 {
                     session.line_index_mut().push(next_start);
-                }
-                if session.line_index().len() as u64 >= need_lines {
-                    // The entry just pushed may be the phantom at content
-                    // end — that proves exhaustion even on this early exit.
-                    if session
-                        .line_index()
-                        .last()
-                        .is_some_and(|&start| start >= session.file_size())
-                    {
-                        session.set_line_index_complete(true);
-                    }
-                    return Ok(());
                 }
             }
         }
