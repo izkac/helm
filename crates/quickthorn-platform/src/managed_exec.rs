@@ -1441,7 +1441,7 @@ mod tests {
         unsafe { libc::kill(pid as libc::pid_t, 0) == 0 }
     }
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     fn kill_pid(pid: u32) {
         // SAFETY: test cleanup for an explicitly spawned breakaway child.
         unsafe {
