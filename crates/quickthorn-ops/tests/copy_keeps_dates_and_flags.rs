@@ -221,6 +221,8 @@ fn a_verified_copy_keeps_the_modified_time_and_flags() {
 }
 
 /// Undo has to be able to remove a read-only copy it created.
+// Undo needs file identities that macOS does not give yet.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn undoing_a_copy_removes_its_read_only_files_too() {
     let fixture = Fixture::new();
@@ -300,6 +302,9 @@ fn folders_keep_their_permissions_and_an_existing_one_keeps_its_own() {
         }
         if !moves {
             chmod(&from.join("tree/locked"), 0o755);
+        }
+        // Undo needs file identities that macOS does not give yet.
+        if !moves && !cfg!(target_os = "macos") {
             let undo = fixture.engine.submit_undo().expect("undo");
             assert_eq!(fixture.engine.wait(undo), Some(JobState::Completed));
             assert!(!to.join("tree/shared").exists(), "{way}: undo removes it");
@@ -318,8 +323,9 @@ fn a_move_to_another_drive_keeps_them_and_removes_the_sources() {
             sources: fixture.sources.clone(),
             destination: VPath::parse("/to").unwrap(),
         };
-        // Only a verified transfer of files this large can be undone.
-        let undoable = options.verify;
+        // Only a verified transfer of files this large can be undone, and none
+        // on macOS yet.
+        let undoable = options.verify && !cfg!(target_os = "macos");
         assert_eq!(fixture.run(request, options), Some(JobState::Completed));
         fixture.assert_carried(way);
         let left = fs::read_dir(fixture.from.path()).unwrap().count();

@@ -495,10 +495,16 @@ fn cancelling_session_stops_archive_search_promptly() {
 
     // Gated ReadSource that pauses mid-stream after the archive header has
     // been sniffed, letting the test cancel deterministically mid-archive.
+    #[derive(Default)]
     struct Gate {
-        parked: Mutex<bool>,
-        released: Mutex<bool>,
+        // One lock for both: a Mac refuses to wait on one Condvar with two.
+        state: Mutex<GateState>,
         cv: Condvar,
+    }
+    #[derive(Default)]
+    struct GateState {
+        parked: bool,
+        released: bool,
     }
     struct GatedSource {
         data: Vec<u8>,
@@ -511,11 +517,11 @@ fn cancelling_session_stops_archive_search_promptly() {
         fn read_chunk(&mut self, buf: &mut [u8]) -> quickthorn_vfs::Result<usize> {
             if !self.gated && self.pos >= self.gate_at {
                 self.gated = true;
-                *self.gate.parked.lock().expect("parked") = true;
+                let mut state = self.gate.state.lock().expect("gate");
+                state.parked = true;
                 self.gate.cv.notify_all();
-                let mut rel = self.gate.released.lock().expect("released");
-                while !*rel {
-                    rel = self.gate.cv.wait(rel).expect("wait");
+                while !state.released {
+                    state = self.gate.cv.wait(state).expect("wait");
                 }
             }
             let remain = self.data.len().saturating_sub(self.pos);
@@ -574,11 +580,7 @@ fn cancelling_session_stops_archive_search_promptly() {
             .file_with_content("/stream.tar.gz", tgz_bytes.clone())
             .build(),
     );
-    let gate = Arc::new(Gate {
-        parked: Mutex::new(false),
-        released: Mutex::new(false),
-        cv: Condvar::new(),
-    });
+    let gate = Arc::new(Gate::default());
     let provider = Arc::new(GatedProvider {
         inner: vfs,
         bytes: tgz_bytes,
@@ -605,22 +607,22 @@ fn cancelling_session_stops_archive_search_promptly() {
     // Wait until archive decompression is actively parked mid-stream.
     let deadline = Instant::now() + POLL_TIMEOUT;
     {
-        let mut parked = gate.parked.lock().expect("parked");
-        while !*parked {
+        let mut state = gate.state.lock().expect("gate");
+        while !state.parked {
             assert!(
                 Instant::now() < deadline,
                 "archive read must park mid-stream"
             );
             let (guard, _) = gate
                 .cv
-                .wait_timeout(parked, Duration::from_millis(20))
+                .wait_timeout(state, Duration::from_millis(20))
                 .expect("wait");
-            parked = guard;
+            state = guard;
         }
     }
 
     session.cancel();
-    *gate.released.lock().expect("release") = true;
+    gate.state.lock().expect("gate").released = true;
     gate.cv.notify_all();
 
     wait_complete(&session);

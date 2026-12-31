@@ -471,7 +471,7 @@ fn alias_tui_find_stale_unknown_and_save_keep_prior_results() {
     });
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn native_name() -> std::ffi::OsString {
     use std::os::unix::ffi::OsStringExt;
     std::ffi::OsString::from_vec(b"native-\xff".to_vec())
@@ -500,6 +500,8 @@ fn alias_tui_completion_reopen_uses_fresh_generation_and_children() {
     }
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn alias_tui_ordinary_native_child_keeps_typed_selection_and_tab_identity() {
     let (mut app, tmp, _) = fixture();
@@ -575,6 +577,8 @@ fn native_name() -> std::ffi::OsString {
     std::ffi::OsString::from_wide(&[110, 97, 116, 105, 118, 101, 45, 0xd800])
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
     for accept_tab in [false, true] {
@@ -745,6 +749,8 @@ fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
     }
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target() {
     let (mut app, tmp, store) = fixture();

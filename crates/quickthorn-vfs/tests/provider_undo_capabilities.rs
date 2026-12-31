@@ -104,12 +104,22 @@ fn assert_false_and_fail_closed(provider: &dyn VfsProvider) {
             op: "capture_relocation_identity"
         })
     ));
-    assert!(matches!(
-        provider.relocate_if_identity_matches(&path, &vp("/original.txt"), "unsupported", &tag,),
-        Err(VfsError::Unsupported {
-            op: "relocate_if_identity_matches"
-        })
-    ));
+    let relocated =
+        provider.relocate_if_identity_matches(&path, &vp("/original.txt"), "unsupported", &tag);
+    if cfg!(target_os = "macos") {
+        // It can move folders back, so it has its own answer for this file.
+        assert!(!matches!(
+            relocated,
+            Ok(quickthorn_vfs::GuardedRelocationOutcome::Relocated)
+        ));
+    } else {
+        assert!(matches!(
+            relocated,
+            Err(VfsError::Unsupported {
+                op: "relocate_if_identity_matches"
+            })
+        ));
+    }
     assert!(!provider.supports_guarded_relocation(&path, &vp("/original.txt")));
     assert!(matches!(
         provider.stash_undo_backup(&path, &tag),

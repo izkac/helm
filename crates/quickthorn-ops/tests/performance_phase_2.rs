@@ -588,6 +588,9 @@ fn every_conflict_choice_works_in_batches_and_undoes() {
                 let groups = groups.count();
                 assert!(groups <= taken / 8 + 2, "{case}: {groups} groups");
             }
+            if cfg!(target_os = "macos") {
+                continue; // no Undo there yet
+            }
             let undo = engine
                 .submit_undo()
                 .unwrap_or_else(|error| panic!("{case}: {error}"));
@@ -599,6 +602,8 @@ fn every_conflict_choice_works_in_batches_and_undoes() {
 
 /// On a name freed within the last 15 seconds Windows gives a file the creation
 /// time of the one that was there before. Undo took it for another file.
+// Undo needs file identities that macOS does not give yet.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn moves_onto_names_freed_a_moment_ago_can_be_undone() {
     for count in [1, 80] {
@@ -668,6 +673,8 @@ fn engine_on(root: &std::path::Path, queue: &std::path::Path) -> Engine {
 
 /// Moving a folder onto one with the same name used to copy every file and
 /// delete the originals, even on the same drive.
+// Undo needs file identities that macOS does not give yet.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn merging_folders_on_one_drive_moves_by_name_and_undoes() {
     use ConflictPolicy::{Overwrite, Skip};
@@ -777,6 +784,8 @@ fn moving_a_folder_to_its_own_place_changes_nothing() {
 
 /// Files with one name from two folders replace the same old file: the last one
 /// stays, and the old one is not lost on the way.
+// Without Undo, macOS does not keep the replaced files.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn two_sources_for_one_taken_name_replace_it_in_order() {
     let root = tempfile::tempdir().expect("root");

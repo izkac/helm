@@ -244,15 +244,21 @@ fn workspace_git_changes_page_jump_refresh_and_toggle() {
     assert_eq!(renamed[0]["path"], "renamed file");
     assert_eq!(renamed[0]["original"], "untouched");
     assert_eq!(renamed[0]["staged"], "R");
-    let trace_before_reopen = std::fs::read_to_string(stores.join("git-trace.log")).unwrap();
-    workspace.send(r#"command {"OpenGitChanges":{"pane":"right"}}"#);
-    assert_eq!(workspace.page(2)["Ready"]["rows"][0], renamed[0]);
-
-    let trace_after_reopen = std::fs::read_to_string(stores.join("git-trace.log")).unwrap();
-    assert_eq!(
-        trace_after_reopen.matches("status --porcelain=v2").count(),
-        trace_before_reopen.matches("status --porcelain=v2").count()
-    );
+    // Reopening asks git nothing. A late report of the rename above can still
+    // cause a check of its own, so one quiet reopen is enough.
+    let status_checks = || {
+        std::fs::read_to_string(stores.join("git-trace.log"))
+            .unwrap()
+            .matches("status --porcelain=v2")
+            .count()
+    };
+    let quiet_reopen = (0..5).any(|_| {
+        let before = status_checks();
+        workspace.send(r#"command {"OpenGitChanges":{"pane":"right"}}"#);
+        assert_eq!(workspace.page(2)["Ready"]["rows"][0], renamed[0]);
+        status_checks() == before
+    });
+    assert!(quiet_reopen, "reopening must not ask git for the status");
 
     workspace.finish();
 

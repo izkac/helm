@@ -1888,7 +1888,8 @@ mod tests {
         assert!(!process_alive(child_pid));
     }
 
-    #[cfg(unix)]
+    // macOS has no `setsid` command to break away with.
+    #[cfg(target_os = "linux")]
     #[test]
     fn exec_detects_setsid_breakaway_and_reports_supervision_lost() {
         let _serial = test_serial();

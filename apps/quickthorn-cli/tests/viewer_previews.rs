@@ -112,8 +112,10 @@ fn viewer_preview_table_sniffs_and_returns_the_requested_cells() {
     assert_eq!(window["column_offset"], 1);
 }
 
+#[cfg(any(target_os = "linux", windows))]
 const PDF_PAGES: &[u8] =
     include_bytes!("../../../crates/quickthorn-core/tests/fixtures/pdf/pages.pdf");
+#[cfg(any(target_os = "linux", windows))]
 const PDF_ENCRYPTED: &[u8] =
     include_bytes!("../../../crates/quickthorn-core/tests/fixtures/pdf/encrypted.pdf");
 
