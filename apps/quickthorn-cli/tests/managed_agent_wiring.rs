@@ -315,6 +315,13 @@ fn cli_env_reuses_the_inherited_open_session() {
 fn cli_shell_hook_prints_the_windows_powershell_block() {
     let cli = Cli::new();
     let output = cli.run(&["shell-hook", "print", "--shell", "powershell"]);
+    if !cfg!(windows) {
+        // Only Windows has it. Elsewhere the refusal names the shell to use.
+        assert!(!output.status.success());
+        let refusal = String::from_utf8_lossy(&output.stderr);
+        assert!(refusal.contains("--shell pwsh"), "{refusal}");
+        return;
+    }
     assert!(
         output.status.success(),
         "{}",

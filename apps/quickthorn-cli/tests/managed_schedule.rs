@@ -40,6 +40,7 @@ fn write_expired_session(root: &Path, name: &str, session: &str, ended: Option<&
     )
     .unwrap();
     fs::write(folder.join("data.txt"), format!("data-{name}")).unwrap();
+    quickthorn_testkit::age_folder(&folder).unwrap();
     folder
 }
 

@@ -302,6 +302,7 @@ fn cli_run_scheduled_auto_quarantines_closed_tmp_and_skips_pinned_and_open_sessi
         )
         .unwrap();
         fs::write(dir.join("data.txt"), b"hello").unwrap();
+        quickthorn_testkit::age_folder(&dir).unwrap();
         dir
     };
 

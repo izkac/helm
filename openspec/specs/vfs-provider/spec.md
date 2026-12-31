@@ -92,6 +92,10 @@ The write-side methods SHALL carry **normative semantics** on the trait — atom
 - **WHEN** an archive provider lists entries
 - **THEN** every attribute flag is unknown
 
+#### Scenario: An entry deleted while its folder is being listed
+- **WHEN** an entry is deleted after the local provider read its name but before it read its metadata
+- **THEN** the listing leaves that entry out, reports no error for it, and yields every other entry
+
 ### Requirement: Channel-backed cancellable WatchStream
 `WatchStream` SHALL be backed by a channel supporting blocking `recv` and non-blocking `try_recv`, and SHALL carry a cancellation guard whose drop terminates the stream. Debouncing MUST NOT be performed by providers.
 

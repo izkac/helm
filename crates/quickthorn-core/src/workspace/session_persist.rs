@@ -1391,6 +1391,7 @@ pub(crate) fn classify_unavailable_cause(err: &CoreError) -> quickthorn_api::Una
         CoreError::Vfs(VfsError::HostKeyMismatch { .. } | VfsError::HostKeyUntrusted { .. }) => {
             UnavailableCause::RejectedTrust
         }
+        CoreError::Vfs(VfsError::AccessDenied { .. }) => UnavailableCause::AccessDenied,
         CoreError::CredentialMissing(_) => UnavailableCause::MissingCredentials,
         CoreError::Vfs(VfsError::Io { message } | VfsError::Other { message }) => {
             classify_message(message)
@@ -1921,6 +1922,12 @@ mod tests {
             (
                 CoreError::CredentialMissing("quickthorn.sftp/alice@host.test:22".to_owned()),
                 UnavailableCause::MissingCredentials,
+            ),
+            (
+                CoreError::Vfs(VfsError::AccessDenied {
+                    path: "/remote/sftp/host/22/alice/team".to_owned(),
+                }),
+                UnavailableCause::AccessDenied,
             ),
             (
                 CoreError::Vfs(VfsError::Io {

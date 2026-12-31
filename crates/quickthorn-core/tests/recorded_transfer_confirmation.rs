@@ -61,14 +61,10 @@ fn confirm(
 }
 
 fn settle(engine: &quickthorn_ops::Engine, id: JobId) -> quickthorn_ops::JobSummary {
-    for _ in 0..100_000 {
-        let job = engine.job(id).expect("job exists");
-        if job.state.is_terminal() || job.state == JobState::AwaitingDecision {
-            return job;
-        }
-        std::thread::yield_now();
-    }
-    panic!("worker did not settle")
+    // A job shows its final state a moment before its undo step is saved.
+    // `wait` returns after both, or when the job needs an answer.
+    engine.wait(id).expect("job exists");
+    engine.job(id).expect("job exists")
 }
 
 fn wait_listing(ws: &Workspace, side: PaneSide) {

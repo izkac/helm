@@ -516,10 +516,11 @@ fn workspace_pack_persists_receipt_and_undo_removes_the_archive() {
     fs::create_dir(dir.path().join("outbox")).expect("outbox");
     put(&dir.path().join("inbox/alpha.txt"), b"alpha");
     put(&dir.path().join("inbox/beta.txt"), b"beta");
-    let script = "exec cursor.to {\"index\":1}\n\
+    // Row 0 is `..`: the left pane opens `outbox`, the right one `inbox`.
+    let script = "exec cursor.to {\"index\":2}\n\
                   exec nav.enter\n\
                   exec panel.switch\n\
-                  exec cursor.to {\"index\":0}\n\
+                  exec cursor.to {\"index\":1}\n\
                   exec nav.enter\n\
                   exec select.pattern {\"pattern\":\"*.txt\"}\n\
                   exec file.pack {\"name\":\"bundle.zip\"}\n";

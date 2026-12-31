@@ -42,7 +42,12 @@ impl Drop for Scratch {
 fn outside_temp(name: &str) -> Scratch {
     let n = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     let parent = std::env::temp_dir();
-    let base = parent.parent().unwrap_or(parent.as_path());
+    let base = if cfg!(windows) {
+        parent.parent().unwrap_or(parent.as_path()).to_path_buf()
+    } else {
+        // The folder above `/tmp` is `/`, where an ordinary user cannot write.
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+    };
     let root = base.join(format!("quickthorn-sug-{name}-{n}-{}", std::process::id()));
     fs::create_dir_all(&root).expect("durable folder");
     Scratch { root }

@@ -330,6 +330,8 @@ fn viewer_workspace_dev_syntax_and_quick_view_retarget() {
         .expect("workspace CLI");
 
     let script = concat!(
+        // Unix hides `.env` and `.env.example` by default.
+        "exec panel.toggle_hidden\n",
         "exec cursor.to {\"index\":1}\n",
         "exec view.open {\"mode\":\"auto\"}\n",
         "query-api {\"View\":{\"offset\":0,\"len\":20}}\n",

@@ -860,42 +860,24 @@ fn viewer_search_review_cli_exec_nowait_exposes_searching_then_wait_settles() {
     workspace.send("query view");
     workspace.wait_for_line("progress-ready-marker");
 
-    fs::remove_file(&path).expect("replace fixture with FIFO");
-    let mkfifo = Command::new("mkfifo")
-        .arg(&path)
-        .status()
-        .expect("mkfifo must run");
-    assert!(mkfifo.success(), "mkfifo must create the search gate");
-    let writer_path = path.clone();
-    let (writer_ready_send, writer_ready_recv) = mpsc::channel();
-    let (release_send, release_recv) = mpsc::channel();
-    let writer = std::thread::spawn(move || {
-        let file = fs::OpenOptions::new()
-            .write(true)
-            .open(&writer_path)
-            .expect("FIFO writer opens after search reader");
-        writer_ready_send
-            .send(())
-            .expect("report FIFO writer ready");
-        release_recv.recv().expect("release FIFO writer");
-        drop(file);
-    });
+    // Grow the file to 1 TiB of empty space, which takes no room on disk. The
+    // search cannot get through that, so it runs until the file is cut back.
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .expect("open fixture for growing");
+    file.set_len(1 << 40).expect("grow fixture");
 
     workspace.send("exec-nowait view.search {\"needle\":\"absent\"}");
-    writer_ready_recv
-        .recv_timeout(Duration::from_secs(10))
-        .expect("search worker must open the FIFO");
-    fs::remove_file(&path).expect("unlink FIFO while worker retains its handle");
-    fs::write(&path, content).expect("restore queryable fixture path");
     workspace.send("query view");
     workspace.wait_for_line("phase=searching");
 
     workspace.send("wait");
     workspace.send("query view");
-    workspace.assert_no_stdout("wait must remain blocked on the FIFO search worker");
+    workspace.assert_no_stdout("wait must remain blocked on the search worker");
 
-    release_send.send(()).expect("release search worker");
-    writer.join().expect("FIFO writer exits");
+    file.set_len(content.len() as u64)
+        .expect("cut the fixture back");
     workspace.wait_for_line("phase=not-found");
     let output = workspace.finish();
     assert!(

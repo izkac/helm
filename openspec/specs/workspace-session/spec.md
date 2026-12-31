@@ -79,6 +79,10 @@ Navigation SHALL place an initial cursor as soon as a suitable row is available,
 - **WHEN** the parent command executes on a tab already at the mount root
 - **THEN** the tab remains at the root and no error is raised
 
+#### Scenario: Parent at a connection root is a no-op
+- **WHEN** a tab is at the root of an SFTP, FTP or WebDAV connection on a system where local folders are mounted at `/`
+- **THEN** it shows no parent entry, and the parent command leaves the tab where it is
+
 #### Scenario: Swap exchanges the columns
 - **WHEN** the swap command executes with left at `/a` and right at `/b`
 - **THEN** left reports `/b` and right reports `/a`
