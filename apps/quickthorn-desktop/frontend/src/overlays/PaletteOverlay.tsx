@@ -5,7 +5,7 @@
  * shown (UX-16). Native `<dialog>` (same D8 pattern as `IntroOverlay`): every
  * dismiss path calls `.close()`; the parent reacts to `onClose`.
  */
-import { createEffect, createResource, createSignal, For, onMount, Show } from "solid-js";
+import { createEffect, createResource, createSignal, For, onMount, Show, untrack } from "solid-js";
 
 import type { CommandInfo, UserCommandSnapshot } from "../generated/api";
 import { closeShellDialog } from "./dialog";
@@ -58,6 +58,8 @@ export function PaletteOverlay(props: PaletteOverlayProps) {
   let listRef: HTMLUListElement | undefined;
   /** Set before `.close()` so the single `onClose` path can tell confirm from cancel. */
   let confirmedId: string | null = null;
+  /** Enter came before the list for the typed text; run it when the list is here. */
+  let confirmWaiting = false;
 
   onMount(() => {
     dialogRef?.showModal();
@@ -138,6 +140,7 @@ export function PaletteOverlay(props: PaletteOverlayProps) {
   }
 
   function clearFilter() {
+    confirmWaiting = false;
     setFilter("");
     setSelected(0);
     if (bodyRef) bodyRef.scrollTop = 0;
@@ -162,8 +165,20 @@ export function PaletteOverlay(props: PaletteOverlayProps) {
   }
 
   function confirm() {
+    // Until the answer arrives the rows still belong to the previous text, so
+    // the top one may be another command.
+    if (commands.loading) {
+      confirmWaiting = true;
+      return;
+    }
     confirmAt(highlight());
   }
+
+  createEffect(() => {
+    if (commands.loading || !confirmWaiting) return;
+    confirmWaiting = false;
+    if (!commands.error) confirmAt(untrack(highlight));
+  });
 
   /** Native Esc already closes the dialog (cancel→close); do not preventDefault. */
   function onDialogClose() {
@@ -244,6 +259,7 @@ export function PaletteOverlay(props: PaletteOverlayProps) {
             placeholder="Filter commands…"
             value={filter()}
             onInput={(e) => {
+              confirmWaiting = false;
               setFilter(e.currentTarget.value);
               setSelected(0);
               if (bodyRef) bodyRef.scrollTop = 0;
