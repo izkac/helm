@@ -33,7 +33,7 @@ quickthorn/
 ├── AGENTS.md                  ← canonical agent instructions
 ├── Cargo.toml                 ← workspace root
 ├── rust-toolchain.toml
-└── .github/workflows/ci.yml
+└── .github/workflows/         ← ci.yml, deep-checks.yml, soak.yml, release.yml
 ```
 
 **Why one workspace:** the frontend API evolves atomically — a core change and every
@@ -85,11 +85,16 @@ The desktop frontend has its own npm project in `apps/quickthorn-desktop/fronten
 
 ### CI
 
-`.github/workflows/ci.yml` starts only by hand for now; its push and pull-request
-triggers are commented out. It covers Linux, Windows, and macOS: `fmt --check`, clippy
-`-D warnings`, `cargo test --workspace` (minus the coverage-gated crates, whose
-suites run once inside their gate), and per-crate coverage gates. `quickthorn-tui` has
-no coverage floor.
+GitHub runs the checks in two parts, both on Linux, Windows and macOS:
+
+| Workflow | When | What |
+| -------- | ---- | ---- |
+| `ci.yml` | every push to `master`, every pull request | the frontend build and its tests, `fmt --check`, clippy `-D warnings`, all Rust tests except the soak tests |
+| `deep-checks.yml` | nightly, and for every `v*` tag | coverage floors, the real-disk suites by name; on Linux also benchmarks and the real app in a window |
+
+Start either by hand under **Actions**, on any branch: do that with **Deep checks**
+before tagging a release. `quickthorn-tui` has no coverage floor. Soak tests are a
+separate run (`soak.yml`), started by hand only.
 
 ### Local VM safeguards
 

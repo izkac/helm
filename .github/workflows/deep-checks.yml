@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -64,7 +64,7 @@ jobs:
       # (WebView2 is present on GitHub's Windows images), so neither needs a
       # step of its own.
       - name: Install Tauri system dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -97,6 +97,24 @@ jobs:
       - name: Check Subversion is on PATH
         shell: bash
         run: svn --version --quiet && svnadmin --version --quiet
+
+      # The runners' own temp folders are reached by another name than their
+      # real one: a short name on Windows (RUNNER~1), a link on macOS (/var).
+      # Quickthorn answers with the real name or refuses the link, so tests that
+      # expect the name they passed in would fail.
+      - name: Use a temp folder under its real name (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\quickthorn-temp | Out-Null
+          "TEMP=C:\quickthorn-temp", "TMP=C:\quickthorn-temp" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Use a temp folder under its real name (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          mkdir -p "$HOME/quickthorn-temp"
+          echo "TMPDIR=$(cd "$HOME/quickthorn-temp" && pwd -P)" >> "$GITHUB_ENV"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -160,7 +178,7 @@ jobs:
       # untested module fails, low enough that it never tempts anyone to pad.
       # If this number is ever raised, raise it against a real measurement.
       - name: Clean accumulated artifacts before desktop coverage (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: cargo clean
 
       - name: Coverage gate (quickthorn-desktop ≥ 65%, see note)
@@ -173,10 +191,52 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # -- Tauri's system dependencies (Linux only).
+      #
+      # This must come BEFORE any cargo command, not just before the desktop
+      # build: `apps/quickthorn-desktop` is a workspace member, so `cargo test
+      # --workspace`, `cargo clippy --workspace` and every coverage gate now
+      # link against WebKitGTK. Without these packages the whole job fails at
+      # the first cargo invocation, on a crate most changes never touch.
+      #
+      # macOS uses WKWebView and Windows uses WebView2; both ship with the OS
+      # (WebView2 is present on GitHub's Windows images), so neither needs a
+      # step of its own.
+      - name: Install Tauri system dependencies (Linux)
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            xvfb \
+            subversion
+
+      # The runners' own temp folders are reached by another name than their
+      # real one: a short name on Windows (RUNNER~1), a link on macOS (/var).
+      # Quickthorn answers with the real name or refuses the link, so tests that
+      # expect the name they passed in would fail.
+      - name: Use a temp folder under its real name (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\quickthorn-temp | Out-Null
+          "TEMP=C:\quickthorn-temp", "TMP=C:\quickthorn-temp" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Use a temp folder under its real name (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          mkdir -p "$HOME/quickthorn-temp"
+          echo "TMPDIR=$(cd "$HOME/quickthorn-temp" && pwd -P)" >> "$GITHUB_ENV"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -369,8 +429,8 @@ jobs:
         run: scripts/ci/test-module.sh quickthorn-cli crash_recovery --features dev-fixtures
 
   app:
-    name: benchmarks and the real app (ubuntu-latest)
-    runs-on: ubuntu-latest
+    name: benchmarks and the real app (ubuntu-24.04)
+    runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - name: Checkout
@@ -484,7 +544,7 @@ jobs:
       # evidence behind it - which risks either a flaky Windows/macOS gate
       # (guessed too low) or a gate that can no longer catch a real
       # regression there (guessed too high, "just in case") - this gate runs
-      # on ubuntu-latest only, matching docs/benchmarks.md's reference
+      # on ubuntu-24.04 only, matching docs/benchmarks.md's reference
       # platform, until per-OS numbers exist to calibrate a per-OS multiplier
       # properly. Real per-OS filesystem behavior is still exercised (and
       # asserted) by the hostile/symlink steps above and by `cargo test

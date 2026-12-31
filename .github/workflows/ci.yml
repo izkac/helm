@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -87,13 +87,13 @@ jobs:
       # for a browser download three times would buy nothing. The gate step
       # below therefore treats `skipped` as a pass.
       - name: Install Playwright Chromium (icon-clamp gate)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         working-directory: apps/quickthorn-desktop/frontend
         run: npx playwright install --with-deps chromium
 
       - name: Frontend icon-clamp check
         id: icon-clamp
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         working-directory: apps/quickthorn-desktop/frontend
         continue-on-error: true
         run: npm run check:icon-clamp
@@ -103,7 +103,7 @@ jobs:
       # layout fact.
       - name: Frontend text-fit check
         id: text-fit
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         working-directory: apps/quickthorn-desktop/frontend
         continue-on-error: true
         run: npm run check:text-fit
@@ -146,7 +146,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -163,7 +163,7 @@ jobs:
       # (WebView2 is present on GitHub's Windows images), so neither needs a
       # step of its own.
       - name: Install Tauri system dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -201,7 +201,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
         part: [crates, cli]
         include:
           - part: crates
@@ -224,7 +224,7 @@ jobs:
       # (WebView2 is present on GitHub's Windows images), so neither needs a
       # step of its own.
       - name: Install Tauri system dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -258,6 +258,24 @@ jobs:
         shell: bash
         run: svn --version --quiet && svnadmin --version --quiet
 
+      # The runners' own temp folders are reached by another name than their
+      # real one: a short name on Windows (RUNNER~1), a link on macOS (/var).
+      # Quickthorn answers with the real name or refuses the link, so tests that
+      # expect the name they passed in would fail.
+      - name: Use a temp folder under its real name (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\quickthorn-temp | Out-Null
+          "TEMP=C:\quickthorn-temp", "TMP=C:\quickthorn-temp" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Use a temp folder under its real name (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          mkdir -p "$HOME/quickthorn-temp"
+          echo "TMPDIR=$(cd "$HOME/quickthorn-temp" && pwd -P)" >> "$GITHUB_ENV"
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -288,7 +306,7 @@ jobs:
       # statement is that this gate covers the repository, which is where a
       # stray write would do lasting damage to a contributor's tree.
       - name: No test wrote into the working tree
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: |
           set -euo pipefail
           dirty="$(git status --porcelain)"
