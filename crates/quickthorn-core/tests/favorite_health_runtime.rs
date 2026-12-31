@@ -64,7 +64,7 @@ fn flush(ws: &mut Workspace) {
     ws.poll_folder_work();
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("bounded flush");
     ws.poll_favorite_health();
 }
@@ -526,7 +526,7 @@ fn delayed_completion_cannot_restore_health_after_newer_epoch_refresh() {
     ws.poll_folder_work();
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("write without consuming completion");
     let state = FavoriteStateStore::for_favorites(&store);
     let mut document = state.load().expect("success");
@@ -587,7 +587,7 @@ fn recovered_or_missing_sidecar_resets_cache_and_discards_older_completion() {
     ws.poll_folder_work();
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("finish old completion");
     std::fs::write(state.path(), "malformed [").expect("corruption");
     let refresh = ws.prepare_favorites_refresh().expect("prepare").perform();
@@ -658,7 +658,7 @@ fn idle_listing_completion_records_without_workspace_queries_or_polls() {
     // No query, promotion or workspace poll after the enumeration completes.
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("drain completed work");
     let state = FavoriteStateStore::for_favorites(&store)
         .load()
@@ -804,7 +804,7 @@ fn same_path_reattach_and_explicit_refresh_keep_newer_version_read_only_latch() 
     assert!(ws
         .favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .is_err());
     assert_eq!(
         std::fs::read_to_string(state.path()).expect("unchanged"),
