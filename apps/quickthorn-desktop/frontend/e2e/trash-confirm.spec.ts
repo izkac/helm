@@ -48,6 +48,7 @@ import { join } from "node:path";
 
 import { startDesktop, stopDesktop, type RunningDesktop } from "./helpers/app.ts";
 import { expect, test } from "./fixtures.ts";
+import { pressTrash } from "./helpers/trash.ts";
 
 const PLACEHOLDER_MARKER = "quickthorn-frontend-not-built";
 const ATTACH_TIMEOUT_MS = 45_000;
@@ -135,13 +136,8 @@ test.describe("Config UI trash confirmation", () => {
       `the cursor sits on "${cursorName}", which is not a fixture file`,
     ).toBe(true);
 
-    await page.keyboard.press("F8");
-
     const prompt = page.locator('[data-testid="confirm-delete-prompt"]');
-    await expect(
-      prompt,
-      "F8 raised no confirmation prompt — the chord did nothing",
-    ).toBeVisible({ timeout: 15_000 });
+    await pressTrash(page, "F8 raised no confirmation prompt — the chord did nothing");
 
     // Claim 2: the WHOLE visible prompt — title, warning, hint, target, and
     // the reason line core sent — must not say "permanent" anywhere. Read

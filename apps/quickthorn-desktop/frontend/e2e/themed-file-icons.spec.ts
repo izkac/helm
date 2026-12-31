@@ -102,7 +102,8 @@ test.describe("themed file icons", () => {
     const heights = await page.evaluate(`Array.from(document.querySelectorAll('[data-testid="pane-left"] .row__icon'), e => e.getBoundingClientRect().height)`);
     expect(heights.length).toBeGreaterThan(0);
     for (const height of heights) expect(height).toBe(clampedIconPx("large", "compact"));
-    expect(await page.evaluate(`document.querySelector(${JSON.stringify(pictureIcon)}).naturalWidth`)).toBeGreaterThan(0);
+    // The larger picture is loaded anew; until then the row shows the bundled icon.
+    await expect.poll(() => page.evaluate(`document.querySelector(${JSON.stringify(pictureIcon)})?.naturalWidth ?? 0`)).toBeGreaterThan(0);
     expect(await page.evaluate(`document.querySelector('[data-testid="pane-left"] [aria-label="alpha.txt"] svg.row__icon').getBoundingClientRect().height`)).toBe(clampedIconPx("large", "compact"));
     await page.keyboard.press("Escape");
     await page.screenshot({ path: join(evidence, "compact-large-icons.png") });
