@@ -3,7 +3,7 @@
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 import { createFilePreviewController, type PreviewQueryFn } from "./filePreview";
-import { FilePreview } from "./FilePreview";
+import { FilePreview } from "./FilePreview.tsx";
 
 let dispose: (() => void) | undefined;
 afterEach(() => { dispose?.(); dispose = undefined; document.body.replaceChildren(); });
