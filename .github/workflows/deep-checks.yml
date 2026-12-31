@@ -455,7 +455,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [benchmarks and app window, desktop app tests]
+        include:
+          - part: benchmarks and app window
+          # The tests share one screen, so more machines is how they go faster.
+          - part: desktop app tests 1 of 3
+            shard: 1/3
+          - part: desktop app tests 2 of 3
+            shard: 2/3
+          - part: desktop app tests 3 of 3
+            shard: 3/3
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -512,7 +520,7 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.part }}
+          key: ${{ matrix.shard && 'desktop app tests' || matrix.part }}
 
       # -- Archive parser fuzz smoke (ci-reliability / Phase 4).
       #
@@ -697,14 +705,14 @@ jobs:
       # webview via `/tmp/quickthorn-playwright.sock`), and runs under xvfb.
       # See apps/quickthorn-desktop/frontend/e2e/README.md.
       - name: Install Playwright Chromium (e2e runner host)
-        if: matrix.part == 'desktop app tests'
+        if: matrix.shard
         working-directory: apps/quickthorn-desktop/frontend
         run: |
           npx playwright install chromium
           npx playwright install-deps chromium
 
       - name: Desktop Playwright smoke (real webview, headless)
-        if: matrix.part == 'desktop app tests'
+        if: matrix.shard
         env:
           # Same headless GPU hints as the autorun step — WebKitGTK under xvfb.
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -724,7 +732,7 @@ jobs:
           export XDG_DATA_HOME="$native_state/data" XDG_CACHE_HOME="$native_state/cache" XDG_CONFIG_HOME="$native_state/config"
           export QUICKTHORN_FAKE_CREDENTIALS=1
           cd apps/quickthorn-desktop/frontend
-          xvfb-run -a bash -c 'set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; npm run test:e2e'
+          xvfb-run -a bash -c 'set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; npm run test:e2e -- --shard=${{ matrix.shard }}'
 
       # -- "No test writes outside a temporary directory it owns" (task 9.4),
       # enforced rather than audited. The suite has just run several times
