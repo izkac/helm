@@ -27,7 +27,8 @@ fn search(ws: &mut Workspace, args: Value) -> u64 {
     session.source_id()
 }
 
-#[cfg(any(unix, windows))]
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn find_dialog_open_preserves_native_filename_and_match_coordinates() {
     use std::ffi::OsString;

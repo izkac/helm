@@ -1,3 +1,4 @@
+#![cfg(feature = "dev-fixtures")]
 #![allow(clippy::unwrap_used)] // Test fixture setup and assertions.
 
 use std::fs;

@@ -175,10 +175,12 @@ impl Wire {
         }
     }
 
-    /// Wait until the source pane lists exactly `expected` entries.
+    /// Wait until the source pane lists exactly `expected` entries and has
+    /// finished: the end of a listing still changes its generation.
     fn settle(&mut self, expected: usize) {
         until("the source listing to settle", || {
-            self.peek().total == expected as u64
+            let window = self.peek();
+            window.complete && window.total == expected as u64
         });
     }
 

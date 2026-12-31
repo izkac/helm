@@ -1759,6 +1759,8 @@ fn offer_token_collision_exhaustion_is_bounded_and_preserves_existing_receipt() 
     assert_eq!(f.ws.folder_work.relocation.offers.len(), 1);
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn native_opaque_candidate_components_survive_inverse_mapping_and_offer_storage() {
     let mut f = Fixture::new();

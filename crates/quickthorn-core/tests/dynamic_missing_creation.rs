@@ -349,6 +349,8 @@ fn real_jobs_are_sequential_at_engine_widths_one_and_four_and_latest_job_owns_un
         let jobs = f.engine.jobs();
         assert_eq!(jobs.len(), created.len());
         for (i, p) in ["base/2026", "base/2026/11"].iter().enumerate() {
+            // Undo is busy until the engine lets go of the finished job.
+            f.engine.wait_terminal(jobs[i].id);
             assert!(f.vfs.metadata(&path(p)).expect("real effect").is_dir());
             assert_eq!(created[i]["target"], local(p));
             assert_eq!(created[i]["job"], json!(jobs[i].id));

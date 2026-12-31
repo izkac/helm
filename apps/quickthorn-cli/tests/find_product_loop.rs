@@ -512,6 +512,9 @@ fn marked_fed_results_from_several_folders_copy_to_the_other_pane() {
         .collect();
     assert_eq!(leaves, ["one.log", "three.log", "two.log"], "{rows:?}");
 
+    // The cursor stays on the hit that was found first, and folders are
+    // searched in no fixed order, so start from the top.
+    session.send(r#"exec cursor.to {"index":0}"#);
     // Insert on one.log (moves down), skip three.log, Insert on two.log.
     session.send("exec select.toggle");
     session.send("exec cursor.down");

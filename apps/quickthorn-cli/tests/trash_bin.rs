@@ -1,4 +1,5 @@
 //! `quickthorn-cli trash-bin` & P2 product loop integration tests (Tasks 4.3, 4.4).
+#![cfg(feature = "dev-fixtures")]
 
 use std::fs;
 use std::path::Path;

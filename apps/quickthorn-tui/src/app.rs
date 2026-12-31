@@ -11934,12 +11934,6 @@ impl App {
             } else {
                 derived
             };
-            #[cfg(test)]
-            eprintln!(
-                "DBG bp active={active} cur={cursor} prev={:?} top={scroll_top} derived={derived:?} use={travel:?} h={visible_rows} total={} adj_hint",
-                scroll.cursor,
-                tab.total.ok_or_else(not_file_route)?,
-            );
             // The landed window knows whether the view leads with the
             // parent entry, so reveal against the exact view length.
             let length = view_len(&window);
