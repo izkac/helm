@@ -271,14 +271,10 @@ test.describe("viewer search and navigation in the packaged WebKit product", () 
           .locator("mark.file-preview__match--active"),
       ).toHaveText(QV_NEEDLE, { timeout: ASSERT_TIMEOUT_MS });
 
-      const quickViewWrap = page.getByLabel("Wrap", { exact: true });
-      await expect(quickViewWrap).toBeChecked();
-      await expect(quickViewWrap).toBeEnabled();
-      // Use the bridge's checkbox-specific path. Its synthetic key path does
-      // not run the native checkbox default action, while uncheck calls the
-      // unique rendered input's click/change handler.
-      await quickViewWrap.uncheck();
-      await expect(quickViewWrap).not.toBeChecked({
+      const quickViewWrap = page.getByTestId("quick-view-wrap-toggle");
+      await expect(quickViewWrap).toHaveAttribute("aria-pressed", "true");
+      await quickViewWrap.click();
+      await expect(quickViewWrap).toHaveAttribute("aria-pressed", "false", {
         timeout: ASSERT_TIMEOUT_MS,
       });
       await expect(page.getByTestId("quick-view-scroller")).not.toHaveClass(

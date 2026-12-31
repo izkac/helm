@@ -2983,7 +2983,8 @@ are data — rebind anything you need.
 Settings → Tools stores **Open created file in editor** (default for Shift+F4,
 scriptable as `tools.open_created_file_in_editor`), **F3 Wrap**, and **Quick
 View Wrap** separately. The wrap values are scriptable as `viewer.wrap_f3` and
-`viewer.wrap_quick_view` through `quickthorn-cli settings set`.
+`viewer.wrap_quick_view` through `quickthorn-cli settings set`. The **Wrap**
+button above the text in F3 and in Quick View changes the same saved values.
 
 Under **Remote and archive editing (F4)**, **Save changes to remote files and
 archives** controls whether Quickthorn asks before saving back.
