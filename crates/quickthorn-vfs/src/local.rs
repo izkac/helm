@@ -3285,6 +3285,10 @@ impl LocalProvider {
             let map = entry_result_from_fs;
             let ownership_dir = dir;
             let listed = move |item: &Result<DirEntry>| {
+                // Deleted after its name was read, so it is not in the folder.
+                if matches!(item, Err(VfsError::NotFound { .. })) {
+                    return false;
+                }
                 item.as_ref().map_or(true, |entry| {
                     if dirs_only
                         && !matches!(
@@ -3617,7 +3621,8 @@ impl VfsProvider for LocalProvider {
     /// into a [`DirEntry`] (~80% of a large listing's cost) is fanned out
     /// by `parallel_map`. That is purely a wall-clock change: the stream
     /// still yields entries in `read_dir` order, still yields a per-entry
-    /// failure as an `Err` item in place rather than aborting, and is still
+    /// failure as an `Err` item in place rather than aborting (an entry
+    /// deleted before its `stat` is left out instead), and is still
     /// lazy — no thread is spawned, and no directory entry is read, until
     /// the caller pulls the first item. A directory smaller than one pool
     /// chunk spawns no thread at all, and [`ListOptions::max_workers`] caps
@@ -6104,8 +6109,13 @@ fn entry_result_from_fs(item: io::Result<fs::DirEntry>) -> Result<DirEntry> {
 /// resolve their target kind.
 fn dir_entry_from_fs(entry: &fs::DirEntry) -> Result<DirEntry> {
     let file_name = entry.file_name();
-    let meta = read_listing_metadata(|| entry.metadata()).map_err(|err| VfsError::Io {
-        message: err.to_string(),
+    let meta = read_listing_metadata(|| entry.metadata()).map_err(|err| match err.kind() {
+        io::ErrorKind::NotFound => VfsError::NotFound {
+            path: file_name.to_string_lossy().into_owned(),
+        },
+        _ => VfsError::Io {
+            message: err.to_string(),
+        },
     })?;
     let hidden = is_hidden(&file_name, &meta);
     let file_type = classify_file_type(|| entry.path(), &meta);
@@ -7233,6 +7243,38 @@ mod tests {
         let expected_set: BTreeSet<&VfsName> = control.iter().collect();
         assert_eq!(listed_set, expected_set);
         assert_eq!(listed_set.len(), ENTRIES, "no duplicates, no omissions");
+    }
+
+    /// The names are read in one go and looked up one by one, so an entry can
+    /// be deleted in between. That entry is simply gone: reporting an error
+    /// made the folder tree show a busy folder such as `/tmp` as unreadable.
+    #[cfg(unix)]
+    #[test]
+    fn an_entry_deleted_during_the_listing_is_left_out_without_an_error() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        for i in 0..20 {
+            std::fs::create_dir(dir.path().join(format!("d{i}"))).expect("mkdir");
+        }
+        let provider = LocalProvider::new(dir.path().to_path_buf());
+        // No workers: each entry is looked up only when it is pulled.
+        let options = ListOptions {
+            max_workers: Some(0),
+            ..ListOptions::default()
+        };
+        let mut stream = as_trait(&provider)
+            .list(&vp("/"), options)
+            .expect("list root");
+        let first = stream.next().expect("an entry").expect("entry ok");
+        for i in 0..20 {
+            std::fs::remove_dir(dir.path().join(format!("d{i}"))).expect("rmdir");
+        }
+
+        let rest: Vec<_> = stream.collect();
+        assert!(first.name.display().starts_with('d'));
+        assert!(
+            rest.is_empty(),
+            "deleted entries must be left out: {rest:?}"
+        );
     }
 
     /// A serial pool (`with_stat_workers(1)`) and a fanned-out one must be
