@@ -3337,6 +3337,25 @@ impl LocalProvider {
     }
 }
 
+/// A Mac disk is formatted to tell `Name` from `name` or not, so ask it. A path
+/// that is not there yet gets the answer of the nearest folder that is.
+#[cfg(target_os = "macos")]
+fn disk_ignores_letter_case(path: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    path.ancestors()
+        .find_map(|path| {
+            let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+            // SAFETY: the path is NUL-terminated and stays alive for the call.
+            match unsafe { libc::pathconf(path.as_ptr(), libc::_PC_CASE_SENSITIVE) } {
+                0 => Some(true),
+                1 => Some(false),
+                _ => None,
+            }
+        })
+        .unwrap_or(false)
+}
+
 fn sync_relative<'a>(
     prefix: Option<&VPath>,
     path: &'a VPath,
@@ -3560,8 +3579,17 @@ impl VfsProvider for LocalProvider {
     /// elsewhere the local provider compares names exactly (a
     /// case-insensitive macOS volume is treated as exact — the conservative
     /// side: two spellings are then searched as two roots).
-    fn case_insensitive_names(&self, _path: &VPath) -> bool {
-        cfg!(windows)
+    fn case_insensitive_names(&self, path: &VPath) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            self.resolve(path)
+                .is_ok_and(|path| disk_ignores_letter_case(&path))
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = path;
+            cfg!(windows)
+        }
     }
 
     fn capabilities(&self) -> Capabilities {
