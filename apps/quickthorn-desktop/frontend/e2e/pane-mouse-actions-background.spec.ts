@@ -450,14 +450,18 @@ test.describe("native pane background clicks and folder menu", () => {
     // of this test — untouched by every folder action above — still lands
     // byte-identical, while marks are still exactly {markA, markB}.
     const originalBytes = await readFile(join(fixture.root, copyTarget));
-    const destId = await page!.evaluate(`(() => document.querySelector(${JSON.stringify(row(side, "folder-menu-mkdir"))})?.id ?? null)()`);
-    expect(destId).not.toBeNull();
-    await page!.dblclick(`#${destId}`);
-    await expect
-      .poll(async () =>
-        page!.getAttribute(`[data-testid="pane-${side}-breadcrumbs"] [aria-current="location"]`, "data-target"),
-      )
-      .toBe(join(fixture.root, "folder-menu-mkdir"));
+    // A double-click that lands while the refreshed rows are being replaced is
+    // dropped, so look up the row and try again.
+    const subfolder = join(fixture.root, "folder-menu-mkdir");
+    const shownFolder = () =>
+      page!.getAttribute(`[data-testid="pane-${side}-breadcrumbs"] [aria-current="location"]`, "data-target");
+    await expect(async () => {
+      if ((await shownFolder()) === subfolder) return;
+      const destId = await page!.evaluate(`(() => document.querySelector(${JSON.stringify(row(side, "folder-menu-mkdir"))})?.id ?? null)()`);
+      expect(destId).not.toBeNull();
+      await page!.dblclick(`#${destId}`);
+      await expect.poll(shownFolder, { timeout: 4_000 }).toBe(subfolder);
+    }).toPass({ timeout: 20_000 });
     await openBackgroundMenu(side);
     await clickMenuItem("file-clipboard-paste");
     await expect
