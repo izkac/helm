@@ -665,6 +665,51 @@ fn folder_identity_linux_f105_missing_stale_invalid_or_inconsistent_mount_proof_
         .unwrap());
 }
 
+/// Docker keeps each running container's network namespace mounted. Its root is
+/// `net:[inode]`, not a path, and that one line hid every renamed favorite.
+#[test]
+fn folder_identity_linux_a_mounted_namespace_does_not_hide_the_other_mounts() {
+    let cancel = IdentityCancelToken::new();
+    let control = Control {
+        cancel: &cancel,
+        budget: None,
+    };
+    let namespace = "3 1 0:4 net:[4026531840] /run/docker/netns/abc rw shared:9 - nsfs nsfs rw\n";
+    let folders =
+        "1 1 8:1 / / rw - ext4 /dev/test rw\n2 1 8:1 /physical /view rw - ext4 /dev/test rw\n";
+    let roots = Exclusions {
+        home_trash: Some("/physical/Trash".into()),
+        mount_root: "/view".into(),
+        uid: 42,
+    };
+    let home = mount_location(Path::new("/physical/Trash"), Path::new("/"), 1);
+    let table = mount_fixture(format!("{folders}{namespace}").as_bytes(), &control).unwrap();
+    for (path, in_trash) in [("/view/ordinary", false), ("/view/Trash/files/item", true)] {
+        let candidate = mount_location(Path::new(path), Path::new("/view"), 2);
+        assert_eq!(
+            roots
+                .physical_contains(&table, &candidate, Some(&home), &control)
+                .unwrap(),
+            in_trash,
+            "{path}"
+        );
+    }
+    // Nothing can be found inside a namespace, and any other root that is not
+    // a path is still refused.
+    let inside = mount_location(
+        Path::new("/run/docker/netns/abc"),
+        Path::new("/run/docker/netns/abc"),
+        3,
+    );
+    assert!(table.physical(&inside).is_err());
+    for refused in [
+        namespace.replace("- nsfs", "- ext4"),
+        namespace.replace("3 1 0:4", "2 1 0:4"),
+    ] {
+        assert!(mount_fixture(format!("{folders}{refused}").as_bytes(), &control).is_err());
+    }
+}
+
 #[test]
 fn folder_identity_linux_f105_metadata_byte_read_bound_is_enforced() {
     let cancel = IdentityCancelToken::new();

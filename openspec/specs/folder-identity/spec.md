@@ -56,6 +56,10 @@ On Windows and macOS, resolution SHALL find a matching folder anywhere on the re
 - **WHEN** a favorite folder on a supported Linux file system is renamed within its parent
 - **THEN** the bounded search returns the renamed folder
 
+#### Scenario: A running container does not stop the Linux search
+- **WHEN** a folder is renamed while a namespace is mounted elsewhere, as Docker does for each running container
+- **THEN** resolution ignores that mount, which holds no folders, and finds the renamed folder
+
 #### Scenario: Linux distant move reports limited coverage
 - **WHEN** a Linux favorite folder is moved outside the search bounds
 - **THEN** resolution returns not found with limited coverage, rather than an unqualified "folder deleted"

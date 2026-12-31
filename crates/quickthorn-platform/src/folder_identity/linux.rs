@@ -542,7 +542,7 @@ impl MountTable {
         let mut ids = HashSet::new();
         for line in bytes[..bytes.len() - 1].split(|byte| *byte == b'\n') {
             control.check()?;
-            if views.len() == MAX_MOUNTINFO_RECORDS || line.len() > 16_384 {
+            if ids.len() == MAX_MOUNTINFO_RECORDS || line.len() > 16_384 {
                 return Err(Failure::Stop(limited()));
             }
             let fields: Vec<_> = line.split(|byte| *byte == b' ').collect();
@@ -569,11 +569,17 @@ impl MountTable {
                 u32::try_from(mount_number(device[0])?).map_err(|_| Failure::Stop(limited()))?;
             let minor =
                 u32::try_from(mount_number(device[1])?).map_err(|_| Failure::Stop(limited()))?;
+            let point = mount_path(fields[4])?;
+            // A mounted namespace, such as a running Docker container's network,
+            // has a root like `net:[4026531840]`. It never holds folders.
+            if fields[separator + 1] == b"nsfs" {
+                continue;
+            }
             views.push(MountView {
                 id,
                 device: (major, minor),
                 root: mount_path(fields[3])?,
-                point: mount_path(fields[4])?,
+                point,
             });
         }
         control.check()?;
