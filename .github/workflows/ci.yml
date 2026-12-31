@@ -187,7 +187,7 @@ jobs:
         run: cargo fmt --check
 
       - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
 
   # quickthorn-cli runs on its own because its integration tests take about as
   # long as all the other crates together. Its soak tests are left out here:
