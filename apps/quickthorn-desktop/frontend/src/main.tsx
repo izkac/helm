@@ -158,7 +158,7 @@ import { captureFolderContext, loadHotlist } from "./overlays/hotlist";
 import type { FavoriteRelocationHandoff } from "./overlays/favoriteRelocation";
 import { pickerBindingHint } from "./overlays/pickerHint";
 import type { FavoriteMutationResult, FolderOpenContext, FolderOpenMode, HotlistGoArgs } from "./generated/api";
-import { executePaletteCommand, loadPaletteCommands } from "./overlays/palette";
+import { executePaletteCommand, loadAllCommands } from "./overlays/palette";
 import { PaletteOverlay } from "./overlays/PaletteOverlay";
 const HelpOverlay = lazy(() => import("./overlays/HelpOverlay").then((m) => ({ default: m.HelpOverlay })));
 import {
@@ -1243,9 +1243,7 @@ function App(props: AppProps) {
   const [clipboardSettings, setClipboardSettings] = createSignal(props.initialClipboard);
   const updates = createUpdates();
   onMount(() => onCleanup(updates.start()));
-  const [fnBarCommands, { refetch: refetchCommands }] = createResource(() =>
-    loadPaletteCommands(""),
-  );
+  const [fnBarCommands, { refetch: refetchCommands }] = createResource(() => loadAllCommands());
   const dockBindings = createMemo(() => commandDockBindings(fnBarCommands() ?? []));
   const paneSwitchBindings = createMemo(() =>
     new Set(fnBarCommands()?.find(command => command.id === "panel.switch")?.bindings));

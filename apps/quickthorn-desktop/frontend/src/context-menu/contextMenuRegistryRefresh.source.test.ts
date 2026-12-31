@@ -20,6 +20,8 @@ describe("shared command registry refresh", () => {
     expect(section).toContain("onRegistryChange: props.onRegistryChange");
     expect(keymap).toContain("onRegistryChange?: () => void");
     expect(keymap.match(/callbacks\.onRegistryChange\?\.\(\)/g)?.length).toBeGreaterThanOrEqual(5);
+    // The palette's list leaves out commands that need arguments, such as Sort By.
+    expect(shell).toContain("createResource(() => loadAllCommands())");
     expect(shell).toContain("commands={fnBarCommands() ?? []}");
     expect(shell).toContain("projectContextMenu(fnBarCommands() ?? [])");
   });
@@ -29,6 +31,6 @@ describe("shared command registry refresh", () => {
       shell.indexOf("async function openContextMenu"),
       shell.indexOf("createEffect", shell.indexOf("async function openContextMenu")),
     );
-    expect(openRoute).not.toMatch(/loadPaletteCommands|loadKeymapCommands|query\(/);
+    expect(openRoute).not.toMatch(/loadAllCommands|loadPaletteCommands|loadKeymapCommands|query\(/);
   });
 });

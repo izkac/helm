@@ -313,6 +313,7 @@ export function PaletteOverlay(props: PaletteOverlayProps) {
                             role="option"
                             aria-selected={index() === highlight()}
                             aria-disabled={disabledHint() ? "true" : undefined}
+                            data-command-id={command.id}
                             data-command-category={command.category}
                             title={disabledHint() ?? command.description ?? undefined}
                             onClick={() => {
