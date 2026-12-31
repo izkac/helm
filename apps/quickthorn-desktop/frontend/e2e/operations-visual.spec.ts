@@ -368,7 +368,11 @@ test.describe("operations visual captures — diagnostic, not goldens", () => {
     await setTheme(page, "dark", "dark");
     notes.darkBand = await captureClip(page, '[data-testid="global-activity-row"]', "dark-1280-many-band.png");
     notes.darkWindow = await captureWindow(page, "dark-1280-many.png");
-    await setTheme(page, "system", null);
+    await setTheme(
+      page,
+      "system",
+      (await page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`)) as string,
+    );
     notes.systemBand = await captureClip(page, '[data-testid="global-activity-row"]', "system-1280-many-band.png");
     notes.systemWindow = await captureWindow(page, "system-1280-many.png");
     await setTheme(page, "light", "light");

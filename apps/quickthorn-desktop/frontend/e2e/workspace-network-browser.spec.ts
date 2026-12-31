@@ -1084,7 +1084,11 @@ test.describe("network browser — native product loop", () => {
     (screen("variants").captures as CaptureRecord[]).push(
       await capture(driver, "variants-dark-1280.png"),
     );
-    await setTheme(driver.page, "system", null);
+    await setTheme(
+      driver.page,
+      "system",
+      (await driver.page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`)) as string,
+    );
     (screen("variants").captures as CaptureRecord[]).push(
       await capture(driver, "variants-system-1280.png"),
     );

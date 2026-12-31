@@ -193,7 +193,8 @@ shortcut bar: those stay reachable, because they are not in the bar you
 hid. The Settings popover opens Open Settings and Keyboard Help, then four
 named themes (Daylight, Night Quickthorn, System, Dark), each with a one-line description
 (Night Quickthorn is the navy reference theme; Dark is the original neutral graphite one),
-and More appearance settings. `Ctrl+,` opens Settings directly.
+and More appearance settings, where **Background** (Standard or Soft) and **Accent
+color** are. `Ctrl+,` opens Settings directly.
 Cycle Theme remains available from the command palette; it is no longer a row
 in this menu. Every toolbar action is an existing command taking its existing
 route, so the keyboard shortcut for each one is unchanged.
@@ -1067,7 +1068,7 @@ The **Ext** column shows the final filename extension; folders and dotfiles such
 as `.bashrc` keep their full names in **Name**. Sorting by Ext uses the same order
 as **Ctrl+F4**. Tooltips and accessible row labels retain the complete filename.
 
-**Settings → Appearance → Icon sets** lets you choose separate styles for
+**Settings → Appearance → Rows, icons and more → Icon sets** lets you choose separate styles for
 files and the main toolbar. On Windows, a new profile shows files with
 **System**, the same icons as Explorer. On other systems files start with
 **Outline**, and so does the toolbar everywhere. Upgrading never changes the
@@ -1106,15 +1107,33 @@ Outline** switches both to Outline when applied and keeps your imported pack.
   an import saves its geometry in your profile and replaces the previous
   pack. **Remove pack** followed by **Apply icons** deletes that copy.
 
-In **Settings → Appearance**, the principal theme tiles show **Daylight** for
-the `light` theme and **Night Quickthorn** for `night-quickthorn`, with **System**
-following the OS preference. **Dark** is under **More themes** and opens
-automatically when it is already selected. Sidebar search finds settings
-across the five sections. A live sample shows the current theme, density, and
-icon size; **Done** closes the overlay. **Density** offers **Compact**,
-**Default**, and **Comfortable**, which set row height to 22px, 27px, and
-33px; all three stored density values are unchanged. Density and icon size
-apply live and persist independently of each other.
+**Settings → Appearance** shows, from top to bottom: a live sample; four
+**Theme** tiles (**Daylight**, **Dark**, **Night Quickthorn** and **System**, which
+follows your device); **Background**; **Accent color**; **Density**; **Icon
+size**; and **Rows, icons and more**. That last group is closed at first. It
+holds the icon sets, folder color, active row, selected rows, hover and folder
+tree settings. Settings search finds them there too. Changes apply at once, and
+**Done** closes Settings.
+
+Screen too bright or too dark? Choose **Soft** under **Background**: it sits
+between light and dark, and gives each theme its own color (Daylight turns
+sand, Dark a warm gray, Night Quickthorn a violet blue). **Standard** is the
+default.
+
+**Accent color** marks the active pane, the current file and keyboard focus.
+Choose **Brass** (default), **Teal**, **Green**, **Violet**, **Pink**,
+**Graphite** or **Custom color**. For a custom color, use the picker or type a
+code such as `#2A9D8F`. Quickthorn makes a color lighter or darker when needed to
+keep it readable, and says so. It also says when a color is close to the
+selection or warning colors. Selection, buttons and warnings do not change
+with the accent.
+
+With **System** chosen, **When your device is dark** picks **Dark** (default)
+or **Night Quickthorn**. A light device uses Daylight.
+
+**Density** offers **Compact**, **Default**, and **Comfortable**, which set row
+height to 22px, 27px, and 33px. Density and icon size apply live and persist
+independently of each other.
 
 **Icon size** offers Small (14px), Medium (16px,
 default), and Large (20px). It applies live and persists independently of row
@@ -1133,8 +1152,8 @@ while keeping your place in the file panes.
 | **Ctrl+F8** | Shows a tree in place of the active tab's file list. Press again to return to the same folder, cursor and selection. Quickthorn keeps Find results or Branch View open if either is already on that tab. |
 | **Alt+F10** | Focuses the tree for the active pane. With the panel layout off, this opens a temporary tree unless the tab already shows its own tree. The temporary tree closes when you open a folder from it or return focus to a pane. |
 
-On desktop, **Settings → Appearance → Folder tree** also changes the saved
-layout. Only the panel layout is saved across restarts. In the terminal, Quickthorn
+On desktop, **Folder tree** under **Rows, icons and more** in **Settings →
+Appearance** also changes the saved layout. Only the panel layout is saved across restarts. In the terminal, Quickthorn
 draws panel trees when each file pane can keep at least 40 columns. At narrower
 widths, use **Ctrl+F8**, or use **Alt+F10** to show the focused tree in place of
 the active list until focus returns. Use the **Commands** palette if your
@@ -2984,6 +3003,15 @@ out; typing a command id still finds a command by id. From the palette, open **S
 (Appearance, Keymap, Tools, Version control, General) with sidebar search — for theme, keymap
 rebinding, editor/viewer defaults, panel defaults, and trash/delete
 confirmation.
+
+In the terminal, **Settings → Appearance** also has **Background**, **Accent
+color** and **System dark theme**. Press **Enter** to change the focused one
+and **0** to reset it; on Accent color, press **c** to type a color code.
+**Soft** and a custom color need 24-bit color (true color). Without it, a named
+accent uses the nearest basic terminal color. With the **System** theme, the
+terminal keeps its own colors, so neither Background nor Accent color changes
+them. Settings says so beside the control. **System dark theme** is used by the
+desktop app.
 
 **F1 opens Keyboard Help**, a searchable reference projected from the active
 command registry and keymap. It includes every command, all alternate bindings and

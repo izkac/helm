@@ -229,9 +229,14 @@ test.describe("Settings popover product loop", () => {
           timeout: ASSERT_TIMEOUT_MS,
         })
         .toBe(true);
+      // System shows Daylight on a light device and Dark (the default device
+      // dark theme) on a dark one.
+      const deviceTheme = (await page.evaluate(
+        `matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`,
+      )) as string;
       await expect
         .poll(async () => page.getAttribute("html", "data-theme"), { timeout: ASSERT_TIMEOUT_MS })
-        .toBeNull();
+        .toBe(deviceTheme);
       await expect(page.getByTestId("toolbar-theme-system")).toHaveAttribute("aria-checked", "true");
       const cliOut = await quickthornCliSettings(fixture!.settingsFile);
       expect(cliOut).toMatch(/ui\.theme=system/);

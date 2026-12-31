@@ -255,8 +255,8 @@ test.describe("Settings popover visual capture", () => {
     await page.getByTestId("toolbar-theme-system").click();
     await expect
       .poll(async () => page.getAttribute("html", "data-theme"), { timeout: ASSERT_TIMEOUT_MS })
-      .toBeNull();
-    notes.sSystem = { capture: "system.png", stored: "system", dataTheme: "cleared for device media query" };
+      .toBe(await page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`));
+    notes.sSystem = { capture: "system.png", stored: "system", dataTheme: "the device's theme" };
     await capturePopover(page, "system.png");
 
     await page.evaluate(`document.documentElement.style.fontSize = "200%"`);

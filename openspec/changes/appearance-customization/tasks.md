@@ -25,6 +25,6 @@
 
 ## 5. Documentation and acceptance
 
-- [ ] 5.1 Update the user guide, running guide, `settings-ux.md` vocabulary, `agent-settings-guide.md`, `AGENT-INDEX.md` and the visual contract's corrections. Verify every key, value and command named against the CLI.
-- [ ] 5.2 Add the native desktop spec `appearance-customization-native.spec.ts` and the terminal script `appearance-pty.py`. Verify in the real apps: choose Soft and a custom accent, read the painted colors of the active pane, current row, selection and usage bar, restart, and find the same colors; then change the same settings through the CLI and see them after reopening. Update existing specs only where the approved behavior changed.
-- [ ] 5.3 Compare the app with the approved mockup in all six palettes, with Brass, Teal and one custom accent, at 1280×800 and 1024×768. Record the outcome in words; do not commit captures.
+- [x] 5.1 Update the user guide, running guide, `settings-ux.md` vocabulary, `agent-settings-guide.md`, `AGENT-INDEX.md` and the visual contract's corrections. Verify every key, value and command named against the CLI.
+- [x] 5.2 Add the native desktop spec `appearance-customization-native.spec.ts` and the terminal script `appearance-pty.py`. Verify in the real apps: choose Soft and a custom accent, read the painted colors of the active pane, current row, selection and usage bar, restart, and find the same colors; then change the same settings through the CLI and see them after reopening. Update existing specs only where the approved behavior changed.
+- [x] 5.3 Compare the app with the approved mockup in all six palettes, with Brass, Teal and one custom accent, at 1280×800 and 1024×768. Record the outcome in words; do not commit captures.

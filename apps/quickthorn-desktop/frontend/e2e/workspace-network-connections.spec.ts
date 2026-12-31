@@ -769,10 +769,13 @@ test.describe("network connections — native product loop", () => {
     // Neutral Dark and System, as the semantic-theme matrix asks, at 1280.
     const reachedVariants = await resizeTo(driver.page, 1280, 800);
     record.darkSystemViewportReached = reachedVariants;
+    const deviceTheme = (await driver.page.evaluate(
+      `matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`,
+    )) as string;
     for (const [label, theme, expected] of [
       ["dark", "dark", "dark"],
-      ["system", "system", null],
-    ] as [string, string, string | null][]) {
+      ["system", "system", deviceTheme],
+    ] as [string, string, string][]) {
       await closeEditor(driver);
       await setTheme(driver.page, theme, expected);
       await openEditor(driver, "left");
