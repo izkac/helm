@@ -67,7 +67,7 @@ export async function loadSettingsSnapshot(): Promise<SettingsSnapshot> {
  * display *this* value.
  */
 export async function updateSettings(patch: SettingsPatch): Promise<SettingsSnapshot> {
-  const write = dispatch({ UpdateSettings: patch });
+  const write = save(patch);
   writesInFlight.add(write);
   try {
     await write;
@@ -77,7 +77,11 @@ export async function updateSettings(patch: SettingsPatch): Promise<SettingsSnap
   return loadSettingsSnapshot();
 }
 
-const writesInFlight = new Set<Promise<unknown>>();
+async function save(patch: SettingsPatch): Promise<void> {
+  await dispatch({ UpdateSettings: patch });
+}
+
+const writesInFlight = new Set<Promise<void>>();
 
 /**
  * Resolves once every write that is under way has ended, saved or refused.

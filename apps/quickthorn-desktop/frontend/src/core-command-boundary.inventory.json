@@ -911,14 +911,14 @@
       "file": "main.tsx",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 8221,
+      "line": 8224,
       "column": 17
     },
     {
       "file": "main.tsx",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 8345,
+      "line": 8348,
       "column": 27
     },
     {
@@ -2059,7 +2059,7 @@
       "file": "overlays/setting-controls.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 70,
+      "line": 81,
       "column": 9
     },
     {
@@ -2530,7 +2530,7 @@
       "file": "main.tsx",
       "imported": "coreCommands",
       "local": "coreCommands",
-      "line": 8149,
+      "line": 8152,
       "column": 23
     },
     {
@@ -2782,7 +2782,7 @@
       "file": "main.tsx",
       "imported": "execute",
       "local": "execute",
-      "line": 8149,
+      "line": 8152,
       "column": 36
     },
     {
