@@ -158,6 +158,38 @@ a settings command changes the theme.
 - **THEN** the `data-theme` attribute updates and the new theme renders
   without a restart
 
+### Requirement: The shell reopens the window where it was closed
+
+The desktop shell SHALL remember the main window's position, size and maximized
+state in a file beside the session file, and SHALL restore them before the
+window is first shown. It SHALL save them shortly after the window stops moving
+and on close, and SHALL NOT record a minimized or full-screen rectangle. A window
+that is not wholly on the connected monitors SHALL be moved, and shrunk if needed,
+onto the monitor showing most of it, or the primary monitor when none does. Sizes
+SHALL be kept in logical pixels. A missing or unreadable file MUST NOT stop startup.
+
+#### Scenario: Reopen on a second monitor
+
+- **WHEN** the window is closed on a second monitor and started again with that
+  monitor connected
+- **THEN** it opens there at the same position and size
+
+#### Scenario: The monitor is gone
+
+- **WHEN** the window was closed on a monitor that is no longer connected
+- **THEN** it opens centered on the primary monitor, no larger than that monitor
+
+#### Scenario: Maximized window
+
+- **WHEN** the window is closed while maximized
+- **THEN** it reopens maximized on the same monitor, and restoring it gives the
+  size it had before it was maximized
+
+#### Scenario: Crash
+
+- **WHEN** the app is killed after the window has been still for a moment
+- **THEN** the next start uses that placement
+
 ### Requirement: Shell opens overlays for UI entry-point commands
 
 The desktop shell SHALL open the corresponding overlay after a successful

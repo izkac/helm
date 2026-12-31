@@ -25,6 +25,7 @@
 //! | [`saved_searches_file`] | saved find searches file path policy (`QUICKTHORN_SAVED_SEARCHES_FILE` / platform default) |
 //! | [`keymap_file`] | keymap override file path policy (`QUICKTHORN_KEYMAP_FILE` / platform default) |
 //! | [`session_file`] | session file path policy (`QUICKTHORN_SESSION_FILE` / platform default) |
+//! | [`window_placement`] | reopening the window on the monitor, position and size it was closed at |
 //! | [`bridge`] | the only place the renderer meets `quickthorn-api` — forwards, never decides |
 //! | [`events`] | forwarding core's invalidation events to the webview |
 //! | [`gvfs_mount`] | Linux-only GIO/GTK `SystemOpener` for SMB Open |
@@ -71,6 +72,7 @@ mod updates;
 mod webkit;
 #[cfg(target_os = "linux")]
 mod window_icon;
+mod window_placement;
 mod window_theme;
 
 pub use e2e_bridge::{bridge_compiled_in, SOCKET_PATH};
@@ -78,6 +80,8 @@ pub use error::ShellError;
 pub use state::ShellState;
 
 use std::path::PathBuf;
+
+use tauri::Manager;
 
 /// Run the shell against `root`, or the current directory if none is given.
 ///
@@ -153,6 +157,8 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
             store.start_storage_check();
         }
     }
+    // Automated runs measure a window of the configured size.
+    let remember_window = matches!(mode, acceptance::AutorunMode::Off);
     let initial_theme =
         bridge::current_theme(&state).unwrap_or(quickthorn_api::ThemeChoice::System);
 
@@ -167,6 +173,12 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
             #[cfg(target_os = "linux")]
             window_icon::setup(app)?;
             window_theme::apply_to_app(app.handle(), initial_theme);
+            if remember_window {
+                window_placement::setup(app);
+                for window in app.webview_windows().values() {
+                    window.show()?;
+                }
+            }
             events::spawn_pump(app.handle().clone());
             favorites_watch::spawn(app.handle().clone());
             match mode {
@@ -320,6 +332,8 @@ pub fn run(root: Option<PathBuf>) -> Result<(), ShellError> {
     for window in &mut context.config_mut().app.windows {
         window.drag_drop_enabled = false;
         window.theme = window_theme::native_theme(initial_theme);
+        // Placed first, then shown, so it does not open in one spot and jump.
+        window.visible = !remember_window;
     }
     builder
         .build(context)

@@ -23,6 +23,10 @@ cargo run --release -p quickthorn-desktop -- /path/you/want
 Omit the path to open on the current working directory. You get dual panes over
 real directories and an operation queue for file jobs.
 
+The window reopens on the monitor, position and size you closed it at. If that
+monitor is no longer connected, it opens on your main one. On Linux with Wayland,
+the desktop chooses the position and only the size comes back.
+
 ### New versions
 
 The desktop app tells you in the status bar when a newer version is out.

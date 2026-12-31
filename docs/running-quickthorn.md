@@ -4311,6 +4311,14 @@ session files soft-fail to defaults and stay bootable. Shutdown flushes the atta
 loop: `openspec/changes/archive/2026-08-04-phase-2b-ii-session-restore/scripts/e2e-session-restore.sh`
 (`SESSION_RESTORE_OK`).
 
+**Window placement:** the desktop reopens on the monitor, position and size it was
+closed at, maximized if it was. The placement is a small file beside the session file
+(`session.window.json`, so `QUICKTHORN_SESSION_FILE` moves both), written half a second after the
+window stops moving and again on close. If the monitor is gone the window opens centered on
+the primary one, and a window that no longer fits is shrunk and moved on screen. Delete the file
+to go back to the default size. On Wayland apps cannot choose their position, so only
+the size and the maximized state come back. Automated runs (`QUICKTHORN_UI_AUTORUN`) ignore it.
+
 **Favorites (directory hotlist):** the desktop loads `data_dir()/hotlist.toml`, or the full
 path in `QUICKTHORN_HOTLIST_FILE`. `Ctrl+D` opens the picker; **Add current folder** saves
 immediately, and saved entries remain available after restarting the app. A
