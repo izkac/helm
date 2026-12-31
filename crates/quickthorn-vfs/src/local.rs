@@ -24,11 +24,11 @@ use crate::error::{Result, VfsError};
 use crate::list_pool::parallel_map;
 use crate::list_pool::PoolConfig;
 use crate::local_undo::{
-    backup_paths, capture_entry_state, capture_entry_state_like, capture_marker_fingerprint,
-    cheap_entry_identity, contains_owned_backup, create_or_validate_marker,
-    discard_quarantine_path, is_internal_name, is_owned_internal_path, marker_parent_identity,
-    physical_parent_identity, publish_cleanup_marker, remove_marker_if_unchanged,
-    remove_validated_cleanup, valid_cleanup_marker, valid_marker_content, valid_marker_content_at,
+    backup_paths, capture_entry_state_like, capture_marker_fingerprint, cheap_entry_identity,
+    contains_owned_backup, create_or_validate_marker, discard_quarantine_path, is_internal_name,
+    is_owned_internal_path, marker_parent_identity, physical_parent_identity,
+    publish_cleanup_marker, remove_marker_if_unchanged, remove_validated_cleanup,
+    valid_cleanup_marker, valid_marker_content, valid_marker_content_at,
     validated_marker_is_unchanged, BackupPaths, MarkerPublication, ValidatedCleanup,
     ValidatedMarker,
 };

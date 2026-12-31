@@ -659,17 +659,10 @@ pub(super) fn create_missing_parents_under_existing_ancestor(
 }
 
 pub(super) fn no_replace_destination_occupied(err: &std::io::Error) -> bool {
-    if err.kind() == std::io::ErrorKind::AlreadyExists {
-        return true;
-    }
+    let exists = err.kind() == std::io::ErrorKind::AlreadyExists;
     #[cfg(unix)]
-    {
-        err.raw_os_error() == Some(libc::ENOTEMPTY)
-    }
-    #[cfg(not(unix))]
-    {
-        false
-    }
+    let exists = exists || err.raw_os_error() == Some(libc::ENOTEMPTY);
+    exists
 }
 
 #[cfg(target_os = "linux")]
