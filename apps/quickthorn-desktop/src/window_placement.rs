@@ -301,7 +301,7 @@ fn see(window: &WebviewWindow) -> Option<Placement> {
     }
     let scale = window.scale_factor().ok()?;
     let position = window.outer_position().ok()?;
-    let size = window.inner_size().ok()?.to_logical::<f64>(scale);
+    let size = restorable_size(window, scale)?;
     let units = layout_units(scale);
     Some(Placement {
         x: f64::from(position.x) * units / scale,
@@ -312,13 +312,64 @@ fn see(window: &WebviewWindow) -> Option<Placement> {
     })
 }
 
+/// The logical size that `set_size` turns back into this window.
+///
+/// Not `inner_size` on Linux: under Wayland GTK draws the title bar and the
+/// shadow itself and that size includes them, so the window would grow on every
+/// start. Call on the UI thread, like everything GTK.
+#[cfg(target_os = "linux")]
+fn restorable_size(window: &WebviewWindow, _scale: f64) -> Option<LogicalSize<f64>> {
+    use gtk::prelude::GtkWindowExt;
+
+    let (width, height) = window.gtk_window().ok()?.size();
+    Some(LogicalSize::new(f64::from(width), f64::from(height)))
+}
+
+/// The logical size that `set_size` turns back into this window.
+#[cfg(not(target_os = "linux"))]
+fn restorable_size(window: &WebviewWindow, scale: f64) -> Option<LogicalSize<f64>> {
+    Some(window.inner_size().ok()?.to_logical(scale))
+}
+
 /// The connected monitors, the primary one first.
 fn screens(window: &WebviewWindow) -> Vec<Screen> {
     let primary = window.primary_monitor().ok().flatten();
     let primary = primary.as_ref().map(Monitor::position);
     let mut monitors = window.available_monitors().unwrap_or_default();
     monitors.sort_by_key(|monitor| Some(monitor.position()) != primary);
-    monitors.iter().map(screen).collect()
+    let screens: Vec<Screen> = monitors.iter().map(screen).collect();
+    if hides_position(window) {
+        largest(&screens).into_iter().collect()
+    } else {
+        screens
+    }
+}
+
+/// The largest screen, moved to where a window without a known position is
+/// reported to be. Such a window is only made smaller if it fits on no monitor.
+fn largest(screens: &[Screen]) -> Option<Screen> {
+    let mut largest = *screens.iter().max_by(|a, b| {
+        let size = |screen: &Screen| screen.area.width * screen.area.height;
+        size(a).total_cmp(&size(b))
+    })?;
+    (largest.area.x, largest.area.y) = (0.0, 0.0);
+    Some(largest)
+}
+
+/// Whether the system keeps window positions to itself, as Wayland does. Every
+/// window then reports 0,0 and stays where the desktop puts it.
+#[cfg(target_os = "linux")]
+fn hides_position(window: &WebviewWindow) -> bool {
+    use gtk::prelude::{DisplayExtManual, WidgetExt};
+
+    window
+        .gtk_window()
+        .is_ok_and(|window| window.display().backend().is_wayland())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn hides_position(_window: &WebviewWindow) -> bool {
+    false
 }
 
 fn screen(monitor: &Monitor) -> Screen {
@@ -456,6 +507,17 @@ mod tests {
             wide.fitted(&[plain, dense]),
             window(1920.0, 0.0, 1920.0, 900.0)
         );
+    }
+
+    #[test]
+    fn a_window_without_a_known_position_is_fitted_to_the_largest_monitor() {
+        // Wayland reports 0,0 for a window that may be on the large monitor.
+        let screens: Vec<Screen> = largest(&[LAPTOP, RIGHT]).into_iter().collect();
+        let saved = window(0.0, 0.0, 2400.0, 1300.0);
+        assert_eq!(saved.fitted(&screens), saved);
+        let huge = window(0.0, 0.0, 3000.0, 2000.0);
+        assert_eq!(huge.fitted(&screens), window(0.0, 0.0, 2560.0, 1360.0));
+        assert_eq!(largest(&[]), None);
     }
 
     #[test]
