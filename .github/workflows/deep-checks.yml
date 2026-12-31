@@ -429,9 +429,13 @@ jobs:
         run: scripts/ci/test-module.sh quickthorn-cli crash_recovery --features dev-fixtures
 
   app:
-    name: benchmarks and the real app (ubuntu-24.04)
+    name: ${{ matrix.part }} (ubuntu-24.04)
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [benchmarks and app window, desktop app tests]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -487,6 +491,8 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.part }}
 
       # -- Archive parser fuzz smoke (ci-reliability / Phase 4).
       #
@@ -506,6 +512,7 @@ jobs:
       #
       # `test-module.sh` so a renamed suite cannot silently match nothing.
       - name: Archive fuzz corpus replay (zip/tar/7z list)
+        if: matrix.part == 'benchmarks and app window'
         shell: bash
         run: scripts/ci/test-module.sh quickthorn-vfs archive_fuzz_corpus
       # -- Criterion smoke gate: keeps crates/quickthorn-core/benches/listing.rs
@@ -517,6 +524,7 @@ jobs:
       # nothing OS-specific for it to catch that Linux wouldn't already catch,
       # and running it 3x over would only add wall-clock for no extra signal.
       - name: Criterion smoke (quickthorn-core listing benches)
+        if: matrix.part == 'benchmarks and app window'
         run: cargo bench -p quickthorn-core --bench listing -- --test
 
       # -- Benchmark budget gate (docs/ARCHITECTURE.md §3 / docs/benchmarks.md):
@@ -551,11 +559,13 @@ jobs:
       # --workspace`, which do run on all three OSes - only the *timing*
       # enforcement is Linux-only.
       - name: Benchmark budget gate (quickthorn-cli bench --check)
+        if: matrix.part == 'benchmarks and app window'
         env:
           QUICKTHORN_BENCH_MULTIPLIER: "3"
         run: cargo run --release -p quickthorn-cli -- bench --check
 
       - name: Small-file transfer budget (verified durable copy)
+        if: matrix.part == 'benchmarks and app window'
         env:
           QUICKTHORN_BENCH_MULTIPLIER: "3"
         run: cargo run --release -p quickthorn-cli --jobs 2 -- bench --small-files --entries 10000 --iterations 3 --check
@@ -571,6 +581,7 @@ jobs:
       # otherwise ship silently. Linux-only is enough to catch a `cfg`
       # mistake; it is not an OS-specific concern.
       - name: Clippy (quickthorn-cli, --no-default-features)
+        if: matrix.part == 'benchmarks and app window'
         run: cargo clippy -p quickthorn-cli --no-default-features --all-targets -- -D warnings
 
       # -- The desktop acceptance run: the only gate that can see the half of
@@ -612,6 +623,7 @@ jobs:
       # `WEBKIT_DISABLE_DMABUF_RENDERER` itself. The watchdog will say
       # "no report after 120s", which is the symptom to expect.
       - name: Desktop acceptance run (real window, headless)
+        if: matrix.part == 'benchmarks and app window'
         env:
           QUICKTHORN_UI_AUTORUN: "1"
           # Headless-only hints. Deliberately set HERE and not in the shell:
@@ -646,6 +658,7 @@ jobs:
       # QUICKTHORN_UI_TRUST_TIMING — absolute frame budgets stay reported-not-enforced
       # on CI runners (software rasteriser), exactly as the step above.
       - name: Desktop relative perf baseline compare
+        if: matrix.part == 'benchmarks and app window'
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           GALLIUM_DRIVER: llvmpipe
@@ -664,12 +677,14 @@ jobs:
       # webview via `/tmp/quickthorn-playwright.sock`), and runs under xvfb.
       # See apps/quickthorn-desktop/frontend/e2e/README.md.
       - name: Install Playwright Chromium (e2e runner host)
+        if: matrix.part == 'desktop app tests'
         working-directory: apps/quickthorn-desktop/frontend
         run: |
           npx playwright install chromium
           npx playwright install-deps chromium
 
       - name: Desktop Playwright smoke (real webview, headless)
+        if: matrix.part == 'desktop app tests'
         env:
           # Same headless GPU hints as the autorun step — WebKitGTK under xvfb.
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -684,6 +699,8 @@ jobs:
           export QUICKTHORN_NATIVE_EVIDENCE="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-evidence.XXXXXX")"
           native_state="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-state.XXXXXX")"
           mkdir -p "$native_state/data" "$native_state/cache" "$native_state/config"
+          # Playwright keeps its browser in the cache folder hidden on the next line.
+          export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
           export XDG_DATA_HOME="$native_state/data" XDG_CACHE_HOME="$native_state/cache" XDG_CONFIG_HOME="$native_state/config"
           export QUICKTHORN_FAKE_CREDENTIALS=1
           cd apps/quickthorn-desktop/frontend
