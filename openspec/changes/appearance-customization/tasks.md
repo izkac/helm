@@ -20,8 +20,8 @@
 
 ## 4. Terminal
 
-- [ ] 4.1 Test, then implement, Soft roles and the accent in the terminal theme. Verify the RGB values against `tokens.css` and core, unchanged output at the defaults, named-color mapping, no RGB without 24-bit color, colorless output, and warnings that do not follow the accent.
-- [ ] 4.2 Add Background, Accent color and the device-dark theme to terminal Settings and its search, with notes where a choice has no effect. Verify saving, refusal, custom entry and reopening with the settings screen tests.
+- [x] 4.1 Test, then implement, Soft roles and the accent in the terminal theme. Verify the RGB values against `tokens.css` and core, unchanged output at the defaults, named-color mapping, no RGB without 24-bit color, colorless output, and warnings that do not follow the accent.
+- [x] 4.2 Add Background, Accent color and the device-dark theme to terminal Settings and its search, with notes where a choice has no effect. Verify saving, refusal, custom entry and reopening with the settings screen tests.
 
 ## 5. Documentation and acceptance
 

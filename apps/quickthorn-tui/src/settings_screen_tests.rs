@@ -850,3 +850,245 @@ fn settings_7_2_resize_keeps_section_query_draft_and_error() {
     assert!(screen.contains("Not saved"), "{screen}");
     std::fs::remove_dir(&blocker).ok();
 }
+
+const NO_TRUECOLOR_NOTE: &str = "No 24-bit color here, so only the desktop app shows this.";
+const NO_COLOR_NOTE: &str = "No color here, so only the desktop app shows this.";
+const SYSTEM_NOTE: &str = "System keeps your terminal's own colors.";
+const BAD_CODE: &str = "Enter a color like #2A9D8F.";
+
+/// The screen as one line of words, so a wrapped note reads as written.
+fn words(screen: &str) -> String {
+    screen.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Open Settings on a terminal with the given (24-bit color, colorless).
+fn open_appearance(
+    root: &Path,
+    source: &str,
+    caps: (bool, bool),
+) -> crate::test_support::IsolatedApp {
+    let mut app = open_with_source(root, source);
+    app.theme_capabilities = Some(caps);
+    open_settings(&mut app);
+    app
+}
+
+/// Move down from where the focus is until `label` has it.
+fn focus_field(app: &mut App, label: &str) {
+    let marker = format!("> {label} ");
+    for _ in 0..20 {
+        if render_screen(app, 80, 24)
+            .lines()
+            .any(|line| line.starts_with(&marker))
+        {
+            return;
+        }
+        app.handle_key(key(KeyCode::Down));
+    }
+    panic!("no field {label}:\n{}", render_screen(app, 80, 24));
+}
+
+fn field_of(screen: &str, label: &str) -> String {
+    screen
+        .lines()
+        .find(|line| line.get(2..).is_some_and(|rest| rest.starts_with(label)))
+        .map(|line| words(line.get(2..).unwrap_or_default()))
+        .unwrap_or_else(|| panic!("no {label}:\n{screen}"))
+}
+
+fn type_text(app: &mut App, text: &str) {
+    for ch in text.chars() {
+        app.handle_key(key(KeyCode::Char(ch)));
+    }
+}
+
+#[test]
+fn appearance_look_fields_save_reopen_and_reset() {
+    let root = fixture();
+    let mut app = open_appearance(
+        root.path(),
+        "version = 1\n[ui]\ntheme = \"dark\"\ndensity = \"compact\"\n",
+        (true, false),
+    );
+    for label in ["Background", "Accent color", "System dark theme"] {
+        focus_field(&mut app, label);
+        app.handle_key(key(KeyCode::Enter));
+        assert!(render_screen(&mut app, 80, 24).contains("Saved"), "{label}");
+    }
+    let stored = load_settings(&app).ui;
+    assert_eq!(stored.background.as_str(), "soft");
+    assert_eq!(stored.accent, quickthorn_core::ACCENT_PRESETS[1]);
+    assert_eq!(stored.system_dark_theme.as_str(), "night-quickthorn");
+    assert_eq!(stored.density.as_str(), "compact");
+
+    let text = std::fs::read_to_string(settings_path(&app)).expect("persisted");
+    let mut reopened = open_appearance(root.path(), &text, (true, false));
+    let screen = render_screen(&mut reopened, 80, 24);
+    assert_eq!(field_of(&screen, "Background"), "Background Soft");
+    assert_eq!(field_of(&screen, "Accent color"), "Accent color Teal");
+    assert_eq!(
+        field_of(&screen, "System dark theme"),
+        "System dark theme Night Quickthorn"
+    );
+    focus_field(&mut reopened, "System dark theme");
+    let focused = render_screen(&mut reopened, 80, 24);
+    assert!(
+        words(&focused)
+            .contains("Used by the desktop app when Theme is System and the device is dark."),
+        "{focused}"
+    );
+    for _ in 0..3 {
+        reopened.handle_key(key(KeyCode::Up));
+    }
+
+    for label in ["Background", "Accent color", "System dark theme"] {
+        focus_field(&mut reopened, label);
+        reopened.handle_key(key(KeyCode::Char('0')));
+    }
+    let reset = load_settings(&reopened).ui;
+    assert_eq!(reset.background.as_str(), "standard");
+    assert_eq!(reset.accent, "brass");
+    assert_eq!(reset.system_dark_theme.as_str(), "dark");
+}
+
+#[test]
+fn appearance_accent_enter_moves_through_the_named_colors() {
+    let root = fixture();
+    let mut app = open_appearance(root.path(), "version = 1\n", (true, false));
+    focus_field(&mut app, "Accent color");
+    let presets = quickthorn_core::ACCENT_PRESETS;
+    for expected in presets.iter().skip(1).chain(presets.iter().take(1)) {
+        app.handle_key(key(KeyCode::Enter));
+        assert_eq!(load_settings(&app).ui.accent, *expected);
+    }
+}
+
+#[test]
+fn appearance_custom_accent_entry_refusal_and_cancel() {
+    let root = fixture();
+    let mut app = open_appearance(root.path(), "version = 1\n", (true, false));
+    focus_field(&mut app, "Accent color");
+
+    app.handle_key(key(KeyCode::Char('c')));
+    type_text(&mut app, "#2A9D8F");
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(load_settings(&app).ui.accent, "#2a9d8f");
+    let screen = render_screen(&mut app, 80, 24);
+    assert_eq!(
+        field_of(&screen, "Accent color"),
+        "Accent color Custom #2a9d8f"
+    );
+    assert!(!screen.contains("Color code:"), "{screen}");
+
+    // Enter leaves a custom color for Brass.
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(load_settings(&app).ui.accent, "brass");
+
+    app.handle_key(key(KeyCode::Char('c')));
+    type_text(&mut app, "#12zz");
+    app.handle_key(key(KeyCode::Enter));
+    let refused = render_screen(&mut app, 80, 24);
+    assert!(refused.contains(BAD_CODE), "{refused}");
+    assert!(refused.contains("Color code: #12zz_"), "{refused}");
+    assert_eq!(load_settings(&app).ui.accent, "brass");
+
+    app.handle_key(key(KeyCode::Esc));
+    let cancelled = render_screen(&mut app, 80, 24);
+    assert!(!cancelled.contains(BAD_CODE), "{cancelled}");
+    assert!(!cancelled.contains("Color code:"), "{cancelled}");
+    assert!(cancelled.contains("Accent color"), "Settings stays open");
+    assert_eq!(load_settings(&app).ui.accent, "brass");
+
+    // Only a plain c opens the entry.
+    app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+    assert!(!render_screen(&mut app, 80, 24).contains("Color code:"));
+
+    // The `#` may be left out.
+    app.handle_key(key(KeyCode::Char('c')));
+    type_text(&mut app, "AA3355");
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(load_settings(&app).ui.accent, "#aa3355");
+    app.handle_key(key(KeyCode::Char('0')));
+    assert_eq!(load_settings(&app).ui.accent, "brass");
+}
+
+#[test]
+fn appearance_look_fields_are_found_by_search() {
+    let root = fixture();
+    for (query, label) in [
+        ("brightness", "Background"),
+        ("soft", "Background"),
+        ("accent", "Accent color"),
+        ("color", "Accent color"),
+        ("ui.system_dark_theme", "System dark theme"),
+    ] {
+        let mut app = open_appearance(root.path(), "version = 1\n", (true, false));
+        type_text(&mut app, query);
+        let screen = render_screen(&mut app, 80, 24);
+        assert!(field_of(&screen, label).starts_with(label), "{query}");
+    }
+}
+
+#[test]
+fn appearance_notes_show_only_where_a_choice_has_no_effect() {
+    let root = fixture();
+    let notes = [NO_TRUECOLOR_NOTE, NO_COLOR_NOTE, SYSTEM_NOTE];
+    // (theme, background, accent, (24-bit, colorless), note, how many fields)
+    for (theme, background, accent, caps, note, count) in [
+        ("dark", "soft", "#2a9d8f", (true, false), "", 0),
+        ("dark", "standard", "brass", (false, false), "", 0),
+        // A named accent still shows as a named color.
+        ("dark", "standard", "teal", (false, false), "", 0),
+        ("dark", "soft", "teal", (false, false), NO_TRUECOLOR_NOTE, 1),
+        (
+            "light",
+            "standard",
+            "#2a9d8f",
+            (false, false),
+            NO_TRUECOLOR_NOTE,
+            1,
+        ),
+        (
+            "light",
+            "soft",
+            "#2a9d8f",
+            (false, false),
+            NO_TRUECOLOR_NOTE,
+            2,
+        ),
+        ("dark", "soft", "teal", (true, true), NO_COLOR_NOTE, 2),
+        // Nothing was chosen, so there is nothing to explain yet.
+        ("system", "standard", "brass", (true, false), "", 0),
+        ("dark", "standard", "brass", (true, true), "", 0),
+        ("system", "standard", "teal", (true, false), SYSTEM_NOTE, 1),
+        ("system", "soft", "#2a9d8f", (false, false), SYSTEM_NOTE, 2),
+    ] {
+        let source = format!(
+            "version = 1\n[ui]\ntheme = \"{theme}\"\nbackground = \"{background}\"\naccent = \"{accent}\"\n"
+        );
+        let mut app = open_appearance(root.path(), &source, caps);
+        let narrow = render_screen(&mut app, 60, 24);
+        for candidate in notes.iter().filter(|note| narrow.contains(&note[..10])) {
+            assert!(narrow.contains(candidate), "one line each: {narrow}");
+        }
+        let screen = words(&render_screen(&mut app, 80, 24));
+        for candidate in notes {
+            assert_eq!(
+                screen.matches(candidate).count(),
+                if candidate == note { count } else { 0 },
+                "{theme} {background} {accent} {caps:?} {candidate}: {screen}"
+            );
+        }
+    }
+}
+
+#[test]
+fn appearance_system_note_shows_before_a_default_choice_is_changed() {
+    let root = fixture();
+    let mut app = open_appearance(root.path(), "version = 1\n", (true, false));
+    for label in ["Background", "Accent color"] {
+        focus_field(&mut app, label);
+        let screen = words(&render_screen(&mut app, 80, 24));
+        assert_eq!(screen.matches(SYSTEM_NOTE).count(), 1, "{label}: {screen}");
+    }
+}

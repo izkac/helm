@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use quickthorn_api::{FileColorSlot, ThemeChoice};
+use quickthorn_api::{AccentPalettes, BackgroundChoice, FileColorSlot, ThemeChoice};
 use ratatui::style::{Color, Modifier, Style};
 
 const DESKTOP_TOKENS_CSS: &str =
@@ -71,12 +71,185 @@ fn truecolor_advertised() -> bool {
     })
 }
 
+/// A named accent other than Brass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NamedAccent {
+    Teal,
+    Green,
+    Violet,
+    Pink,
+    Graphite,
+}
+
+impl NamedAccent {
+    /// The nearest named terminal color that stays readable on the theme's
+    /// background and apart from its inactive border. Daylight's is white,
+    /// the others' black.
+    fn terminal_color(self, theme: ThemeChoice) -> Color {
+        let on_white = theme == ThemeChoice::Light;
+        match self {
+            Self::Teal => Color::Cyan,
+            Self::Green => Color::Green,
+            Self::Violet => Color::Magenta,
+            Self::Pink if on_white => Color::Magenta,
+            Self::Pink => Color::LightMagenta,
+            Self::Graphite if on_white => Color::Black,
+            Self::Graphite => Color::White,
+        }
+    }
+}
+
+/// The chosen accent, with the color core resolved for the theme. The color is
+/// absent for System and in settings from before accents.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum ThemeAccent {
+    /// Each theme keeps its own color.
+    #[default]
+    Brass,
+    Named(NamedAccent, Option<Color>),
+    Custom(Option<Color>),
+}
+
+/// The settings that decide how the terminal looks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ThemeLook {
+    pub theme: ThemeChoice,
+    pub background: BackgroundChoice,
+    pub accent: ThemeAccent,
+}
+
+impl From<ThemeChoice> for ThemeLook {
+    fn from(theme: ThemeChoice) -> Self {
+        Self {
+            theme,
+            background: BackgroundChoice::Standard,
+            accent: ThemeAccent::Brass,
+        }
+    }
+}
+
+impl ThemeLook {
+    /// From the stored choices and the colors core resolved for them.
+    pub(crate) fn resolved(
+        theme: ThemeChoice,
+        background: BackgroundChoice,
+        accent: &str,
+        colors: Option<&AccentPalettes>,
+    ) -> Self {
+        let color = colors
+            .and_then(|colors| match theme {
+                ThemeChoice::System => None,
+                ThemeChoice::Light => Some(&colors.light),
+                ThemeChoice::Dark => Some(&colors.dark),
+                ThemeChoice::NightQuickthorn => Some(&colors.night_quickthorn),
+            })
+            .and_then(|roles| rgb_from_hex(&roles.accent));
+        let named = |name| ThemeAccent::Named(name, color);
+        Self {
+            theme,
+            background,
+            accent: match accent {
+                "brass" => ThemeAccent::Brass,
+                "teal" => named(NamedAccent::Teal),
+                "green" => named(NamedAccent::Green),
+                "violet" => named(NamedAccent::Violet),
+                "pink" => named(NamedAccent::Pink),
+                "graphite" => named(NamedAccent::Graphite),
+                _ => ThemeAccent::Custom(color),
+            },
+        }
+    }
+}
+
+/// `#rrggbb` as a terminal color.
+pub(crate) fn rgb_from_hex(hex: &str) -> Option<Color> {
+    let value = u32::from_str_radix(hex.strip_prefix('#')?, 16).ok()?;
+    let [_, r, g, b] = value.to_be_bytes();
+    Some(Color::Rgb(r, g, b))
+}
+
+/// The terminal's roles in one Soft palette, converted from `tokens.css`.
+/// A test below fails when the two differ.
+struct SoftRoles {
+    text: Color,           // --text-primary
+    base: Color,           // --surface-base
+    border: Color,         // --border-subtle
+    accent: Color,         // --accent
+    muted: Color,          // --text-secondary
+    directory: Color,      // --action on Daylight, else --entry-dir
+    symlink: Color,        // --entry-symlink
+    selection_text: Color, // --selection-text
+    selection_bg: Color,   // --selection-bg
+    notice: Color,         // --notice
+    danger: Color,         // --danger
+    success: Color,        // --syntax-string
+    action: Color,         // --action
+}
+
+const DAYLIGHT_SOFT: SoftRoles = SoftRoles {
+    text: Color::Rgb(45, 35, 26),
+    base: Color::Rgb(227, 220, 205),
+    border: Color::Rgb(198, 187, 167),
+    accent: Color::Rgb(133, 72, 0),
+    muted: Color::Rgb(76, 64, 52),
+    directory: Color::Rgb(0, 75, 168),
+    symlink: Color::Rgb(0, 108, 108),
+    selection_text: Color::Rgb(253, 250, 243),
+    selection_bg: Color::Rgb(11, 90, 177),
+    notice: Color::Rgb(133, 72, 0),
+    danger: Color::Rgb(167, 25, 34),
+    success: Color::Rgb(35, 98, 40),
+    action: Color::Rgb(0, 75, 168),
+};
+
+const DARK_SOFT: SoftRoles = SoftRoles {
+    text: Color::Rgb(244, 240, 232),
+    base: Color::Rgb(64, 60, 57),
+    border: Color::Rgb(93, 87, 81),
+    accent: Color::Rgb(233, 180, 82),
+    muted: Color::Rgb(203, 197, 186),
+    directory: Color::Rgb(131, 198, 245),
+    symlink: Color::Rgb(120, 208, 202),
+    selection_text: Color::Rgb(254, 252, 247),
+    selection_bg: Color::Rgb(58, 102, 160),
+    notice: Color::Rgb(233, 180, 82),
+    danger: Color::Rgb(255, 152, 143),
+    success: Color::Rgb(143, 201, 144),
+    action: Color::Rgb(127, 190, 255),
+};
+
+const NIGHT_SOFT: SoftRoles = SoftRoles {
+    text: Color::Rgb(240, 241, 251),
+    base: Color::Rgb(56, 60, 88),
+    border: Color::Rgb(81, 86, 116),
+    accent: Color::Rgb(219, 173, 78),
+    muted: Color::Rgb(195, 198, 219),
+    directory: Color::Rgb(137, 193, 255),
+    symlink: Color::Rgb(122, 215, 209),
+    selection_text: Color::Rgb(251, 251, 255),
+    selection_bg: Color::Rgb(60, 96, 199),
+    notice: Color::Rgb(219, 173, 78),
+    danger: Color::Rgb(255, 153, 160),
+    success: Color::Rgb(142, 208, 156),
+    action: Color::Rgb(147, 188, 255),
+};
+
+/// What this terminal can show: (24-bit color, colorless).
+pub(crate) fn terminal_capabilities() -> (bool, bool) {
+    let monochrome = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty())
+        || std::env::var("TERM").is_ok_and(|value| value == "dumb");
+    (truecolor_advertised(), monochrome)
+}
+
 /// Terminal-safe styles grouped by meaning rather than by widget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TuiTheme {
     pub surface: Style,
     pub border: Style,
     pub active_border: Style,
+    /// Work that is running or ended well. It keeps the theme's own color
+    /// whatever the accent, so a red accent never looks like a failure.
+    pub state: Style,
     pub primary: Style,
     pub muted: Style,
     pub directory: Style,
@@ -93,9 +266,8 @@ pub(crate) struct TuiTheme {
 
 impl TuiTheme {
     pub(crate) fn from_choice(choice: ThemeChoice) -> Self {
-        let monochrome = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty())
-            || std::env::var("TERM").is_ok_and(|value| value == "dumb");
-        Self::from_capabilities(choice, truecolor_advertised(), monochrome)
+        let (truecolor, monochrome) = terminal_capabilities();
+        Self::from_capabilities(choice, truecolor, monochrome)
     }
 
     /// Theme resolution with the terminal's truecolor capability made
@@ -111,7 +283,23 @@ impl TuiTheme {
         truecolor: bool,
         monochrome: bool,
     ) -> Self {
+        Self::from_look_capabilities(choice.into(), truecolor, monochrome)
+    }
+
+    pub(crate) fn from_look_capabilities(
+        look: ThemeLook,
+        truecolor: bool,
+        monochrome: bool,
+    ) -> Self {
+        let choice = look.theme;
+        // System keeps the terminal's own colors, and a colorless terminal
+        // draws every choice alike: both take the theme alone.
+        let plain = monochrome || choice == ThemeChoice::System;
+        let soft = !plain && truecolor && look.background == BackgroundChoice::Soft;
         let mut theme = match choice {
+            ThemeChoice::Light if soft => Self::soft(&DAYLIGHT_SOFT),
+            ThemeChoice::Dark if soft => Self::soft(&DARK_SOFT),
+            ThemeChoice::NightQuickthorn if soft => Self::soft(&NIGHT_SOFT),
             ThemeChoice::System => {
                 Self::new(Color::Reset, Color::Reset, Color::DarkGray, Color::Cyan)
             }
@@ -129,8 +317,22 @@ impl TuiTheme {
             static DARK: OnceLock<[Option<Color>; 9]> = OnceLock::new();
             static LIGHT: OnceLock<[Option<Color>; 9]> = OnceLock::new();
             static NIGHT: OnceLock<[Option<Color>; 9]> = OnceLock::new();
+            static DARK_SOFT_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
+            static LIGHT_SOFT_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
+            static NIGHT_SOFT_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
             theme.slot_palette = match choice {
                 ThemeChoice::System => None,
+                ThemeChoice::Dark if soft => Some(DARK_SOFT_SLOTS.get_or_init(|| {
+                    desktop_slot_palette(":root[data-theme=\"dark\"][data-background=\"soft\"]")
+                })),
+                ThemeChoice::Light if soft => Some(LIGHT_SOFT_SLOTS.get_or_init(|| {
+                    desktop_slot_palette(":root[data-theme=\"light\"][data-background=\"soft\"]")
+                })),
+                ThemeChoice::NightQuickthorn if soft => Some(NIGHT_SOFT_SLOTS.get_or_init(|| {
+                    desktop_slot_palette(
+                        ":root[data-theme=\"night-quickthorn\"][data-background=\"soft\"]",
+                    )
+                })),
                 ThemeChoice::Dark => Some(DARK.get_or_init(|| desktop_slot_palette(":root {"))),
                 ThemeChoice::Light => {
                     Some(LIGHT.get_or_init(|| desktop_slot_palette(":root[data-theme=\"light\"]")))
@@ -140,8 +342,43 @@ impl TuiTheme {
                 })),
             };
         }
+        // Only the active pane border and cursor marker follow the accent.
+        let accent = match look.accent {
+            _ if plain => None,
+            ThemeAccent::Brass => None,
+            ThemeAccent::Named(_, color) if truecolor => color,
+            ThemeAccent::Named(name, _) => Some(name.terminal_color(choice)),
+            ThemeAccent::Custom(color) => color.filter(|_| truecolor),
+        };
+        if let Some(color) = accent {
+            theme.active_border = theme.active_border.fg(color);
+        }
         theme.monochrome = monochrome;
         theme
+    }
+
+    /// A Soft palette, with its roles mapped as the Standard ones are.
+    fn soft(roles: &SoftRoles) -> Self {
+        let base = Style::default().fg(roles.text).bg(roles.base);
+        let strong = |color| base.fg(color).add_modifier(Modifier::BOLD);
+        Self {
+            surface: base,
+            border: base.fg(roles.border),
+            active_border: strong(roles.accent),
+            state: strong(roles.accent),
+            primary: base,
+            muted: base.fg(roles.muted),
+            directory: strong(roles.directory),
+            symlink: base.fg(roles.symlink),
+            cursor: base.add_modifier(Modifier::REVERSED),
+            selection: strong(roles.selection_text).bg(roles.selection_bg),
+            warning: strong(roles.notice),
+            failure: strong(roles.danger),
+            success: base.fg(roles.success),
+            progress: base.fg(roles.action),
+            slot_palette: None,
+            monochrome: false,
+        }
     }
 
     pub(crate) fn file_color(&self, slot: FileColorSlot) -> Option<Color> {
@@ -166,6 +403,7 @@ impl TuiTheme {
             surface: base,
             border: base.fg(Color::Rgb(219, 225, 231)),
             active_border: base.fg(Color::Rgb(170, 93, 0)).add_modifier(Modifier::BOLD),
+            state: base.fg(Color::Rgb(170, 93, 0)).add_modifier(Modifier::BOLD),
             primary: base,
             muted: base.fg(Color::Rgb(49, 54, 69)),
             directory: base
@@ -218,6 +456,7 @@ impl TuiTheme {
             surface: base,
             border: base.fg(Color::Rgb(34, 43, 53)), // --border-subtle
             active_border: base.fg(accent).add_modifier(Modifier::BOLD),
+            state: base.fg(accent).add_modifier(Modifier::BOLD),
             primary: base,
             muted: base.fg(Color::Rgb(131, 135, 140)), // --text-secondary
             directory: base
@@ -248,6 +487,7 @@ impl TuiTheme {
             surface: base,
             border: base.fg(border),
             active_border: base.fg(accent).add_modifier(Modifier::BOLD),
+            state: base.fg(accent).add_modifier(Modifier::BOLD),
             primary: base,
             muted: base.fg(border),
             directory: base.fg(accent).add_modifier(Modifier::BOLD),
@@ -289,10 +529,10 @@ impl TuiTheme {
 mod tests {
     use std::collections::HashMap;
 
-    use quickthorn_api::ThemeChoice;
-    use ratatui::style::{Color, Modifier};
+    use quickthorn_api::{BackgroundChoice, ThemeChoice};
+    use ratatui::style::{Color, Modifier, Style};
 
-    use super::TuiTheme;
+    use super::{ThemeLook, TuiTheme};
 
     /// The token source of truth (task 3.4): read at test time so the
     /// equivalence check below derives its expectations from the desktop's
@@ -743,6 +983,300 @@ mod tests {
             assert_ne!(theme.success, theme.progress);
             assert!(theme.cursor.add_modifier.contains(Modifier::REVERSED));
             assert!(theme.selection.add_modifier.contains(Modifier::BOLD));
+        }
+    }
+
+    const THEMES: [(ThemeChoice, &str); 3] = [
+        (ThemeChoice::Light, "light"),
+        (ThemeChoice::Dark, "dark"),
+        (ThemeChoice::NightQuickthorn, "night-quickthorn"),
+    ];
+    const ALL_THEMES: [ThemeChoice; 4] = [
+        ThemeChoice::System,
+        ThemeChoice::Dark,
+        ThemeChoice::Light,
+        ThemeChoice::NightQuickthorn,
+    ];
+    const BACKGROUNDS: [BackgroundChoice; 2] = [BackgroundChoice::Standard, BackgroundChoice::Soft];
+    const CUSTOM: &str = "#2a9d8f";
+
+    /// The look for stored choices, with colors resolved by core.
+    fn look(theme: ThemeChoice, background: BackgroundChoice, accent: &str) -> ThemeLook {
+        let colors = quickthorn_core::resolve_accent_colors(accent, background).expect("accent");
+        ThemeLook::resolved(theme, background, accent, Some(&colors))
+    }
+
+    fn accents() -> impl Iterator<Item = &'static str> {
+        quickthorn_core::ACCENT_PRESETS.into_iter().chain([CUSTOM])
+    }
+
+    fn styles(theme: &TuiTheme) -> [Style; 14] {
+        [
+            theme.surface,
+            theme.border,
+            theme.active_border,
+            theme.state,
+            theme.primary,
+            theme.muted,
+            theme.directory,
+            theme.symlink,
+            theme.cursor,
+            theme.selection,
+            theme.warning,
+            theme.failure,
+            theme.success,
+            theme.progress,
+        ]
+    }
+
+    fn hex_color(hex: &str) -> Color {
+        let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex");
+        Color::Rgb(channel(1), channel(3), channel(5))
+    }
+
+    /// A role the theme's Soft block declares itself; a role it lacks fails.
+    fn soft_role_srgb(theme: &str, role: &str) -> (u8, u8, u8) {
+        let soft = parse_declarations(extract_block(
+            DESKTOP_TOKENS_CSS,
+            &format!(":root[data-theme=\"{theme}\"][data-background=\"soft\"]"),
+        ));
+        assert!(soft.contains_key(role), "{theme} Soft lacks --{role}");
+        let (l, c, h) = parse_oklch(&resolve_role(role, &soft, &HashMap::new()));
+        oklch_to_srgb8(l, c, h)
+    }
+
+    #[test]
+    fn soft_truecolor_roles_equal_the_soft_tokens() {
+        for (choice, name) in THEMES {
+            let theme = TuiTheme::from_look_capabilities(
+                look(choice, BackgroundChoice::Soft, "brass"),
+                true,
+                false,
+            );
+            // Daylight's folder names use the action color, as in Standard.
+            let directory = if choice == ThemeChoice::Light {
+                "action"
+            } else {
+                "entry-dir"
+            };
+            for (actual, role) in [
+                (theme.surface.fg, "text-primary"),
+                (theme.surface.bg, "surface-base"),
+                (theme.primary.fg, "text-primary"),
+                (theme.border.fg, "border-subtle"),
+                (theme.active_border.fg, "accent"),
+                (theme.muted.fg, "text-secondary"),
+                (theme.directory.fg, directory),
+                (theme.symlink.fg, "entry-symlink"),
+                (theme.selection.fg, "selection-text"),
+                (theme.selection.bg, "selection-bg"),
+                (theme.warning.fg, "notice"),
+                (theme.failure.fg, "danger"),
+                (theme.success.fg, "syntax-string"),
+                (theme.progress.fg, "action"),
+            ] {
+                assert_rgb_within_1(
+                    actual,
+                    soft_role_srgb(name, role),
+                    &format!("{name} {role}"),
+                );
+            }
+            for (slot, suffix, _) in super::FILE_COLOR_SLOTS {
+                let role = format!("file-color-{suffix}");
+                assert_rgb_within_1(theme.file_color(slot), soft_role_srgb(name, &role), &role);
+            }
+        }
+    }
+
+    #[test]
+    fn soft_text_roles_are_readable() {
+        fn luminance(color: Option<Color>) -> f64 {
+            let Some(Color::Rgb(r, g, b)) = color else {
+                panic!("controlled RGB required")
+            };
+            let linear = |channel: u8| {
+                let c = f64::from(channel) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        }
+        for (choice, name) in THEMES {
+            for accent in accents() {
+                let theme = TuiTheme::from_look_capabilities(
+                    look(choice, BackgroundChoice::Soft, accent),
+                    true,
+                    false,
+                );
+                for style in [
+                    theme.primary,
+                    theme.muted,
+                    theme.selection,
+                    theme.active_border,
+                    theme.directory,
+                    theme.symlink,
+                    theme.warning,
+                    theme.failure,
+                    theme.progress,
+                    theme.success,
+                ] {
+                    let (fg, bg) = (luminance(style.fg), luminance(style.bg));
+                    let contrast = (fg.max(bg) + 0.05) / (fg.min(bg) + 0.05);
+                    assert!(contrast >= 4.5, "{name} {accent}: {style:?} {contrast}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_accent_changes_only_the_active_border_to_cores_color() {
+        for (choice, _) in THEMES {
+            for background in BACKGROUNDS {
+                let brass = TuiTheme::from_look_capabilities(
+                    look(choice, background, "brass"),
+                    true,
+                    false,
+                );
+                for accent in accents().filter(|accent| *accent != "brass") {
+                    let theme = TuiTheme::from_look_capabilities(
+                        look(choice, background, accent),
+                        true,
+                        false,
+                    );
+                    let colors =
+                        quickthorn_core::resolve_accent_colors(accent, background).expect("accent");
+                    let roles = match choice {
+                        ThemeChoice::Light => colors.light,
+                        ThemeChoice::Dark => colors.dark,
+                        _ => colors.night_quickthorn,
+                    };
+                    assert_eq!(
+                        theme.active_border,
+                        brass.active_border.fg(hex_color(&roles.accent)),
+                        "{choice:?} {background:?} {accent}"
+                    );
+                    assert_eq!(
+                        TuiTheme {
+                            active_border: brass.active_border,
+                            ..theme
+                        },
+                        brass,
+                        "only the active border follows the accent"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn without_24_bit_color_a_named_accent_uses_a_named_color() {
+        // (accent, on Daylight's white, on the other themes' black)
+        for (accent, on_light, on_dark) in [
+            ("teal", Color::Cyan, Color::Cyan),
+            ("green", Color::Green, Color::Green),
+            ("violet", Color::Magenta, Color::Magenta),
+            ("pink", Color::Magenta, Color::LightMagenta),
+            ("graphite", Color::Black, Color::White),
+        ] {
+            for (choice, _) in THEMES {
+                let expected = if choice == ThemeChoice::Light {
+                    on_light
+                } else {
+                    on_dark
+                };
+                let plain = TuiTheme::from_capabilities(choice, false, false);
+                for background in BACKGROUNDS {
+                    let theme = TuiTheme::from_look_capabilities(
+                        look(choice, background, accent),
+                        false,
+                        false,
+                    );
+                    assert_eq!(
+                        theme.active_border.fg,
+                        Some(expected),
+                        "{choice:?} {accent}"
+                    );
+                    assert_ne!(theme.active_border.fg, theme.border.fg, "stands out");
+                    assert_ne!(theme.active_border.fg, theme.surface.bg, "visible");
+                    assert_eq!(
+                        TuiTheme {
+                            active_border: plain.active_border,
+                            ..theme
+                        },
+                        plain
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn without_24_bit_color_soft_and_custom_change_nothing_and_no_rgb_appears() {
+        for choice in ALL_THEMES {
+            let plain = TuiTheme::from_capabilities(choice, false, false);
+            for background in BACKGROUNDS {
+                for accent in accents() {
+                    let theme = TuiTheme::from_look_capabilities(
+                        look(choice, background, accent),
+                        false,
+                        false,
+                    );
+                    if accent == "brass" || accent == CUSTOM {
+                        assert_eq!(theme, plain, "{choice:?} {background:?} {accent}");
+                    }
+                    for style in styles(&theme) {
+                        assert!(!matches!(style.fg, Some(Color::Rgb(..))));
+                        assert!(!matches!(style.bg, Some(Color::Rgb(..))));
+                    }
+                    for (slot, _, _) in super::FILE_COLOR_SLOTS {
+                        assert!(!matches!(theme.file_color(slot), Some(Color::Rgb(..))));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn system_and_colorless_terminals_ignore_background_and_accent() {
+        for choice in ALL_THEMES {
+            for truecolor in [false, true] {
+                for background in BACKGROUNDS {
+                    for accent in accents() {
+                        let chosen = look(choice, background, accent);
+                        assert_eq!(
+                            TuiTheme::from_look_capabilities(chosen, truecolor, true),
+                            TuiTheme::from_capabilities(choice, truecolor, true),
+                            "colorless {choice:?} {background:?} {accent}"
+                        );
+                        if choice == ThemeChoice::System {
+                            assert_eq!(
+                                TuiTheme::from_look_capabilities(chosen, truecolor, false),
+                                TuiTheme::from_capabilities(choice, truecolor, false),
+                                "System {background:?} {accent}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_default_look_is_unchanged() {
+        for choice in ALL_THEMES {
+            for truecolor in [false, true] {
+                for monochrome in [false, true] {
+                    let old = TuiTheme::from_capabilities(choice, truecolor, monochrome);
+                    let chosen = look(choice, BackgroundChoice::Standard, "brass");
+                    assert_eq!(
+                        TuiTheme::from_look_capabilities(chosen, truecolor, monochrome),
+                        old
+                    );
+                }
+            }
         }
     }
 }
