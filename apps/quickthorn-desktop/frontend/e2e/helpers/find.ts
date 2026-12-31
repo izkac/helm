@@ -416,7 +416,12 @@ export class FindDriver {
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       await this.search(fields, false);
       if (!(await this.waitRunning())) continue;
-      await expect(this.tid("find-start")).toHaveText(/Stop search/, { timeout: ASSERT_TIMEOUT_MS });
+      // The button follows core a moment later; the walk may end before that.
+      let showsStop = false;
+      while (!showsStop && !(await this.status()).complete) {
+        showsStop = /Stop search/.test(await this.searchButton());
+      }
+      if (!showsStop) continue;
       await this.tid("find-start").click();
       await this.waitIdle();
       const status = await this.status();
@@ -618,9 +623,9 @@ export interface DirectoryState {
 
 /** Directories × files of the bulk tree a search can be caught running on. */
 export const BULK_DIRS = 120;
-export const BULK_FILES_PER_DIR = 60;
+export const BULK_FILES_PER_DIR = 120;
 /** Bytes of filler in each bulk file, before the one line a content search looks for. */
-const BULK_FILLER_BYTES = 6 * 1024;
+const BULK_FILLER_BYTES = 16 * 1024;
 /** The only line that matches: at the very end of every bulk file, so a content search reads it all. */
 export const BULK_NEEDLE = "zzz-bulk-tail-marker";
 
@@ -638,7 +643,7 @@ export interface BulkTree {
  */
 export async function createBulkTree(fixture: FindFixture): Promise<BulkTree> {
   const root = join(fixture.isolation, "bulk");
-  const filler = `${"lorem ipsum dolor sit amet ".repeat(300)}`.slice(0, BULK_FILLER_BYTES);
+  const filler = `${"lorem ipsum dolor sit amet ".repeat(700)}`.slice(0, BULK_FILLER_BYTES);
   const body = `${filler}\n${BULK_NEEDLE}\n`;
   for (let dir = 0; dir < BULK_DIRS; dir += 1) {
     const folder = join(root, `d${String(dir).padStart(3, "0")}`);
