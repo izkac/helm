@@ -490,6 +490,8 @@ struct WorkQueue {
     stack: Vec<WorkItem>,
     in_flight: usize,
     active_workers: usize,
+    /// Last workers still showing the final sizes in the open listings.
+    finishing: usize,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -1065,9 +1067,12 @@ impl UsageScan {
     pub(crate) fn wait_until_settled(&self, timeout: Duration) -> bool {
         let deadline = std::time::Instant::now() + timeout;
         let mut q = lock(&self.queue);
-        while q.active_workers > 0
-            || (!self.cancel.load(Ordering::SeqCst) && (!q.stack.is_empty() || q.in_flight > 0))
-        {
+        let unsettled = |q: &WorkQueue| {
+            q.active_workers > 0
+                || q.finishing > 0
+                || (!self.cancel.load(Ordering::SeqCst) && (!q.stack.is_empty() || q.in_flight > 0))
+        };
+        while unsettled(&q) {
             let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) else {
                 return false;
             };
@@ -1076,11 +1081,7 @@ impl UsageScan {
                 .wait_timeout(q, remaining)
                 .unwrap_or_else(PoisonError::into_inner);
             q = guard;
-            if result.timed_out()
-                && (q.active_workers > 0
-                    || (!self.cancel.load(Ordering::SeqCst)
-                        && (!q.stack.is_empty() || q.in_flight > 0)))
-            {
+            if result.timed_out() && unsettled(&q) {
                 return false;
             }
         }
@@ -1130,9 +1131,13 @@ impl UsageScan {
                     if q.in_flight == 0 {
                         q.active_workers = q.active_workers.saturating_sub(1);
                         let all_done = q.active_workers == 0;
+                        if all_done {
+                            q.finishing += 1;
+                        }
                         drop(q);
                         if all_done {
                             self.finish_run_if_not_cancelled();
+                            lock(&self.queue).finishing -= 1;
                             self.settled_cv.notify_all();
                         }
                         return;
