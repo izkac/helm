@@ -298,7 +298,7 @@ is altered.
 ## Appearance choices correction — December 31, 2026
 
 Approved in the `appearance-customization` change
-(`openspec/changes/appearance-customization/design.md`):
+(`openspec/changes/archive/2026-12-31-appearance-customization/design.md`, ADR-0227):
 
 - Appearance shows four theme tiles in one group: Daylight, Dark, Night
   Quickthorn and System. The “More themes” disclosure is gone.

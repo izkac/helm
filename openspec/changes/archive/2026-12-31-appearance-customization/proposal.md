@@ -39,3 +39,7 @@ None.
 - **Compatibility:** all new fields are optional with defaults. The settings file version stays 1.
 - **Other work in flight:** the `clear-clipboard` branch changes the same settings files and holds ADR-0226. This change uses ADR-0227; whichever lands second merges.
 - **Later:** text size, stronger contrast, fonts, tint, the device's accent color, selection color.
+
+## Decision record
+
+This change is recorded as ADR-0227 (docs/adr/0227-core-resolves-accent-colors-and-soft-is-a-second-axis.md).
