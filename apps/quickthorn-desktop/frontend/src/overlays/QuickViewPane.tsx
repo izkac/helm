@@ -242,7 +242,10 @@ export function QuickView(props: QuickViewProps) {
             focusable
             richEnabled
             onBarClosed={() => expanded() ? focusReader() : props.onBarClosed?.()}
+            // A mouse press must not take the keyboard from where it is:
+            // leaving full window returns it there.
             sizeControl={<button type="button" class="viewer-overlay__icon-btn"
+              onMouseDown={(event) => event.preventDefault()}
               data-testid="quick-view-expand" aria-pressed={expanded()}
               aria-label={expanded() ? "Restore split view" : "Expand Quick View"}
               title={expanded() ? "Restore split view (Esc or Alt+Enter)" : "Expand Quick View (Left Alt+Enter or Ctrl+Shift+Q)"}

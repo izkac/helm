@@ -86,6 +86,19 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
     expect(await scroll("Top")).toBe(top);
   }
 
+  // The icon does the same with the mouse, from the preview and from the list.
+  for (const from of ["quick-view-scroller", "pane-left-rows"]) {
+    if (from === "pane-left-rows") await press("Escape");
+    await poll(focus).toBe(from);
+    await nativeClickSelector(page, '[data-testid="quick-view-expand"]');
+    await poll(() => read(`document.querySelector('.quick-view-window').open`)).toBe("true");
+    await press("Escape");
+    await poll(() => read(`document.querySelector('.quick-view-window').open`)).toBe("false");
+    await poll(focus).toBe(from);
+  }
+  await press("Tab");
+  await poll(focus).toBe("quick-view-scroller");
+
   // The next file replaces the focused element; the reader stays in the preview, at its top.
   await press("n");
   await poll(shown).toBe("b-guide.md");
