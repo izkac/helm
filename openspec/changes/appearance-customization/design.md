@@ -62,6 +62,6 @@ With 24-bit color, Daylight, Dark and Night Quickthorn use their Soft RGB roles 
 
 - **A role missing from a Soft palette** falls back to Standard and looks wrong. The contrast gate fails when a Soft block lacks a role its theme defines.
 - **An accent use is sorted into the wrong group.** The source test lists them all, and review compares both themes with a non-brass accent.
-- **Device switching on Linux.** `matchMedia` changes are checked in the native desktop suite.
+- **Device switching on Linux.** The native desktop suite checks that the window receives a real `matchMedia` change and follows it, when an explicit dark theme gives way to System on a light device. Switching the desktop's own setting while the app runs is covered by the DOM tests only.
 - **Conflicts with `clear-clipboard`.** Changes in shared settings files are additive; merge the later branch and regenerate snapshots.
 - **Known and unchanged:** three smaller contrast shortfalls in the Standard palettes (Daylight accent edge and cursor outline on the sunken surface, Night secondary text on the hover surface), recorded as a finding.

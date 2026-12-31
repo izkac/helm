@@ -229,5 +229,31 @@ test.describe.serial("background and accent color", () => {
     expect(accentPart(colors)).not.toEqual(accentPart(chosen));
     expect(colors.surface, "Standard is back").not.toBe(chosen.surface);
     expect(await page.evaluate(`document.documentElement.getAttribute("data-background")`)).toBeNull();
+
+    // For the next start.
+    await stopDesktop(desktop!.process);
+    await settingsCli("set", "ui.theme", "night-quickthorn");
+  });
+
+  test("System follows the change the webview reports", async ({ tauriPage }) => {
+    test.setTimeout(120_000);
+    const page = await openPanes(tauriPage);
+    const theme = () => page.evaluate(`document.documentElement.getAttribute("data-theme")`);
+    expect(await theme()).toBe("night-quickthorn");
+    // An explicit dark theme also makes the native window dark. Choosing System
+    // lets go of that, so on this light device the webview turns light.
+    await page.evaluate(`(() => {
+      const media = matchMedia("(prefers-color-scheme: dark)");
+      window.__deviceChanges = [];
+      media.addEventListener("change", () => window.__deviceChanges.push(media.matches));
+    })()`);
+    expect(await page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches`)).toBe(true);
+    await openAppearance(page);
+    await page.getByTestId("appearance-theme-system").click();
+    await storedSettings().toContain('theme = "system"');
+    await expect
+      .poll(() => page.evaluate(`JSON.stringify(window.__deviceChanges)`), { timeout: TIMEOUT_MS })
+      .toBe("[false]");
+    await expect.poll(theme, { timeout: TIMEOUT_MS }).toBe("light");
   });
 });

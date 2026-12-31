@@ -5,7 +5,7 @@
  * default binding and no picker — no desktop window input could change the
  * theme at all. This is the picker: it reuses the exact wire path
  * `main.tsx`'s boot-time `loadAndApplyTheme` already established
- * (`Query::Settings` in, `Command::UpdateSettings` out, `applyTheme` for the
+ * (`Query::Settings` in, `Command::UpdateSettings` out, `applyAppearance` for the
  * live `data-theme` attribute), rather than inventing a second one.
  */
 import { query } from "../api";

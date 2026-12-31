@@ -148,11 +148,6 @@ export function applyAppearance(settings: AppearanceSettings): void {
   render(settings);
 }
 
-/** Apply a newly stored theme; the other appearance settings stay as last applied. */
-export function applyTheme(theme: ThemeChoice): void {
-  applyAppearance({ ...applied, theme });
-}
-
 /** The `data-theme` value `settings` should put on the document right now. */
 export function expectedThemeAttribute(settings: AppearanceSettings): ExplicitTheme {
   return resolveTheme(settings.theme, settings.system_dark_theme ?? "dark", deviceIsDark());
@@ -279,7 +274,7 @@ export function densityAttribute(density: string): DensityAttribute {
  * Set (or clear) `data-density` on the root element. `tokens.css` re-picks
  * `--row-height` per density; the virtualized panel re-reads the token when
  * this attribute changes. Icon size is a separate attribute
- * ({@link applyIconSize}) picking a separate token. Called at boot next to `applyTheme` and
+ * ({@link applyIconSize}) picking a separate token. Called at boot next to `applyAppearance` and
  * whenever a settings command changes `ui.density` while running.
  */
 export function applyDensity(density: string): void {

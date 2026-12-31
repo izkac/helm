@@ -3023,7 +3023,7 @@ function App(props: AppProps) {
       return;
     }
     try {
-      // The picker's own round trip: UpdateSettings, re-query, applyTheme.
+      // The picker's own round trip: UpdateSettings, re-query, applyAppearance.
       await selectTheme(picked);
       observed.themeAfter = await loadTheme();
       observed.themeAttr = document.documentElement.getAttribute("data-theme");

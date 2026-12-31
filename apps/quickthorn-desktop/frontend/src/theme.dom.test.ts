@@ -115,20 +115,11 @@ describe("resolving the saved theme", () => {
   });
 
   it("ignores the device once an explicit theme is chosen", async () => {
-    const { applyAppearance, applyTheme } = await freshTheme();
+    const { applyAppearance } = await freshTheme();
     applyAppearance({ theme: "system" });
-    applyTheme("light");
+    applyAppearance({ theme: "light" });
     setDevice(true);
     expect(root().getAttribute("data-theme")).toBe("light");
-  });
-
-  it("keeps the chosen dark theme when only the theme is applied again", async () => {
-    const { applyAppearance, applyTheme } = await freshTheme();
-    deviceDark = true;
-    applyAppearance({ theme: "light", system_dark_theme: "night-quickthorn", background: "soft" });
-    applyTheme("system");
-    expect(root().getAttribute("data-theme")).toBe("night-quickthorn");
-    expect(root().getAttribute("data-background")).toBe("soft");
   });
 
   it("tells the native menu that Night Quickthorn is dark on a light device", async () => {
