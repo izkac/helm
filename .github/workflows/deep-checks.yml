@@ -129,17 +129,26 @@ jobs:
         with:
           tool: cargo-llvm-cov
 
+      # Each gate runs even if one before it is red.
       # Per-package gates (not workspace-averaged) so empty shells cannot dilute floors.
+      # The tests of the command-line app count too: they drive the core through
+      # the real program, which is where much of it is proven. Only the core's
+      # own lines are in the number.
       - name: Coverage gate (quickthorn-core ≥ 90%)
-        run: cargo llvm-cov -p quickthorn-core --fail-under-lines 90 --summary-only
+        run: >-
+          cargo llvm-cov -p quickthorn-core -p quickthorn-cli --lib --bins --test integration
+          --ignore-filename-regex "[/\\\\]apps[/\\\\]" --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-vfs ≥ 90%)
+        if: ${{ !cancelled() }}
         run: cargo llvm-cov -p quickthorn-vfs --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-ops ≥ 90%)
+        if: ${{ !cancelled() }}
         run: cargo llvm-cov -p quickthorn-ops --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-platform ≥ 80%)
+        if: ${{ !cancelled() }}
         run: cargo llvm-cov -p quickthorn-platform --fail-under-lines 80 --summary-only
 
       # quickthorn-testkit graduated into a gated crate with Phase 3A-i. It was
@@ -150,6 +159,7 @@ jobs:
       # be evidence for anything, which is exactly the "becomes
       # reliability-critical" trigger the header note reserved.
       - name: Coverage gate (quickthorn-testkit ≥ 90%)
+        if: ${{ !cancelled() }}
         run: cargo llvm-cov -p quickthorn-testkit --fail-under-lines 90 --summary-only
 
       # -- quickthorn-desktop: a floor, not an exemption, and a low one on purpose.
@@ -182,6 +192,7 @@ jobs:
         run: cargo clean
 
       - name: Coverage gate (quickthorn-desktop ≥ 65%, see note)
+        if: ${{ !cancelled() }}
         run: cargo llvm-cov -p quickthorn-desktop --fail-under-lines 65 --summary-only
 
   real-files:
