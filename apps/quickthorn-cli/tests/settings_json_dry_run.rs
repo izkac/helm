@@ -411,6 +411,41 @@ fn automatic_folder_views_are_opt_in_and_preview_does_not_write() {
 }
 
 #[test]
+fn mouse_back_button_previews_saves_and_validates() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = dir.path().join("settings.toml");
+    let field = "ui.mouse_back_button";
+
+    assert_eq!(
+        success(settings(
+            &store,
+            &["set", field, "parent", "--dry-run", "--json"]
+        )),
+        json!({"field": field, "before": "previous", "value": "parent", "dry_run": true})
+    );
+    assert!(!store.exists());
+
+    let refused = settings(&store, &["set", field, "up", "--json"]);
+    assert_eq!(refused.status.code(), Some(1));
+    let refused: Value = serde_json::from_slice(&refused.stderr).unwrap();
+    assert_eq!(refused["kind"], "SettingsInvalidChoice");
+    assert_eq!(refused["target"], field);
+    assert_eq!(
+        refused["action"],
+        "Set ui.mouse_back_button to previous or parent."
+    );
+    assert!(!store.exists());
+
+    for choice in ["parent", "previous"] {
+        success(settings(&store, &["set", field, choice, "--json"]));
+        assert_eq!(
+            success(settings(&store, &["get", field, "--json"]))["value"],
+            choice
+        );
+    }
+}
+
+#[test]
 fn row_hover_settings_preview_save_and_validate() {
     let dir = tempfile::tempdir().unwrap();
     let store = dir.path().join("settings.toml");

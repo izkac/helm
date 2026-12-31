@@ -114,6 +114,7 @@ const CONTRACT_CONTROLS: readonly {
   { id: "ui.default_column_set", section: "general", label: "Default columns" },
   { id: "ui.thumbnail_cache_max_mb", section: "general", label: "Thumbnail memory limit" },
   { id: "ui.context_menu", section: "general", label: "Right-click menu" },
+  { id: "ui.mouse_back_button", section: "general", label: "Mouse back button" },
   { id: "history.keep_days", section: "general", label: "Keep history for" },
   { id: "history.keep_jobs", section: "general", label: "Keep at most" },
   { id: "vcs.git", section: "vcs", label: "Git integration" },

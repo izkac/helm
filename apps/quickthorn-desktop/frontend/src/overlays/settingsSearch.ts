@@ -34,6 +34,8 @@ export const REMOTE_EDIT_LIMIT_LABEL = "External edit size limit (MB)";
 export const REMOTE_EDIT_LIMIT_HELP = "Largest remote or archive file Quickthorn can open in an external editor. The default is 64 MB (1 MB = 1,048,576 bytes).";
 export const CONTEXT_MENU_MODE_LABEL = "Right-click menu";
 export const CONTEXT_MENU_MODE_HELP = "Choose whether plain right-click opens Quickthorn's menu or the Windows Explorer menu (with quick Quickthorn actions at the top). Shift+Right-click always opens the other menu. Applies immediately on Windows; macOS and Linux always use Quickthorn's menu.";
+export const MOUSE_BACK_BUTTON_LABEL = "Mouse back button";
+export const MOUSE_BACK_BUTTON_HELP = "Choose where the back button on the side of the mouse goes: the folder you were in before, or one folder up. The forward button always goes forward again through the folders you went back from. Applies immediately.";
 
 export interface SettingsSearchEntry {
   /** Stable control target id. The destination control carries data-setting-id={id}. */
@@ -367,6 +369,25 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
       "tortoisesvn",
       "7-zip",
       "ui.context_menu",
+    ],
+  },
+  {
+    id: "ui.mouse_back_button",
+    section: "general",
+    label: MOUSE_BACK_BUTTON_LABEL,
+    description: MOUSE_BACK_BUTTON_HELP,
+    keywords: [
+      "mouse",
+      "back",
+      "forward",
+      "side button",
+      "thumb button",
+      "extra button",
+      "parent folder",
+      "previous folder",
+      "history",
+      "up",
+      "ui.mouse_back_button",
     ],
   },
   {

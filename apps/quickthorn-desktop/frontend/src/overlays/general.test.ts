@@ -25,6 +25,7 @@ const {
   writeConfirmPermanentDelete,
   writeConfirmTrash,
   writeContextMenuMode,
+  writeMouseBackButton,
   writeFnBarHidden,
   writeRecordRecentFolders,
   writeShowHidden,
@@ -87,7 +88,7 @@ describe("loadGeneralSettings", () => {
     // Discriminating: every value differs from its schema default
     // (false / Name / Asc / true).
     const fixture = settingsFixture({
-      ui: { first_run_seen: true, theme: "system", fn_bar_hidden: true, context_menu: "system" },
+      ui: { first_run_seen: true, theme: "system", fn_bar_hidden: true, context_menu: "system", mouse_back_button: "parent" },
       panel: { show_hidden: true, sort_key: "Size", sort_direction: "Desc" },
       safety: { confirm_permanent_delete: false, confirm_trash: true },
       navigation: { record_recent_folders: false },
@@ -109,8 +110,24 @@ describe("loadGeneralSettings", () => {
       confirmTrash: true,
       fnBarHidden: true,
       contextMenuMode: "system",
+      mouseBackButton: "parent",
       recordRecentFolders: false,
     });
+  });
+});
+
+describe("writeMouseBackButton", () => {
+  it("sends only `mouse_back_button` and answers what the store holds", async () => {
+    queryMock.mockResolvedValueOnce({
+      Settings: settingsFixture({
+        ui: { first_run_seen: true, theme: "system", mouse_back_button: "parent" },
+      }),
+    });
+
+    const stored = await writeMouseBackButton("parent");
+
+    expect(dispatchMock).toHaveBeenCalledWith({ UpdateSettings: { mouse_back_button: "parent" } });
+    expect(stored).toBe("parent");
   });
 });
 

@@ -722,6 +722,22 @@ A plain left-click on pane background SHALL activate the pane, clear marks throu
 - **WHEN** an empty pane’s background menu opens
 - **THEN** available creation/Paste/Refresh actions remain reachable and keyboard focus is valid
 
+### Requirement: Mouse side buttons navigate the pane under the pointer
+
+The desktop SHALL run a back or forward command when a mouse side button is released. The command SHALL act on the pane the button was pressed over, including the folder tree beside it, after activating that pane. Over shared chrome or Quick View it SHALL act on the active pane. Forward SHALL run `nav.history_forward`. Back SHALL run `nav.history_back`, or `nav.parent` when `ui.mouse_back_button` is `parent` and the pane does not show Trash, the Network list or a server's shares. The buttons SHALL NOT navigate while a dialog or menu was open at the press, or during another mouse press or drag. The webview's own page history SHALL NOT react to them.
+
+#### Scenario: Back in the inactive pane
+- **WHEN** the back button is clicked over the inactive pane
+- **THEN** that pane becomes active and shows its previous folder, and the other pane keeps its folder
+
+#### Scenario: Back goes to the parent folder
+- **WHEN** `ui.mouse_back_button` is `parent` and the back button is clicked over a file list
+- **THEN** the pane goes up one folder
+
+#### Scenario: A menu is open
+- **WHEN** a side button is clicked while a context menu is open
+- **THEN** neither pane navigates
+
 ### Requirement: Viewport resizing preserves a previously visible current row
 
 When resize would hide a previously visible current row, the panel SHALL reveal it with minimum movement under the existing safe-region policy and recompute viewport capacity before the next page command. A cursor intentionally offscreen through manual scrolling SHALL NOT cause a resize to snap back to it. Ordinary manual wheel scrolling SHALL retain its position with an unchanged cursor, and scrolling an inactive pane SHALL NOT change the active keyboard pane. Window requests SHALL remain bounded.

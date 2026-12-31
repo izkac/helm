@@ -35,6 +35,8 @@ import {
   CONTEXT_MENU_MODE_LABEL,
   ELEVATED_RETRY_HELP,
   ELEVATED_RETRY_LABEL,
+  MOUSE_BACK_BUTTON_HELP,
+  MOUSE_BACK_BUTTON_LABEL,
 } from "./settingsSearch";
 import { TransferSettingsGroup } from "./TransferSettingsGroup";
 import { FindIndexSettingRow } from "./FindIndexSettingRow";
@@ -44,7 +46,7 @@ import { UndoSettingsGroup } from "./UndoSettingsGroup";
 import { undoLimitsFrom, type UndoLimits } from "./undoSettings";
 import { SuggestionSettingsGroup } from "./SuggestionSettingsGroup";
 
-import type { ContextMenuMode, FindIndexSetting, SortDirection, SortKey, TransferSettingsSnapshot } from "../generated/api";
+import type { ContextMenuMode, FindIndexSetting, MouseBackButton, SortDirection, SortKey, TransferSettingsSnapshot } from "../generated/api";
 import { configProblems, loadConfigDiagnostics, type ConfigProblem } from "./diagnostics";
 import {
   CONTEXT_MENU_MODE_OPTIONS,
@@ -52,12 +54,14 @@ import {
   createConfirmTrashController,
   createContextMenuModeController,
   createFnBarHiddenController,
+  createMouseBackButtonController,
   createProjectPlacesController,
   createRecordRecentFoldersController,
   createShowHiddenController,
   createSortDirectionController,
   createSortKeyController,
   generalSettingsFrom,
+  MOUSE_BACK_BUTTON_OPTIONS,
   projectPlacesFrom,
   SORT_DIRECTION_OPTIONS,
   SORT_KEY_OPTIONS,
@@ -73,6 +77,7 @@ export function GeneralSection(props: {
   onHistorySettingsSaved?: () => void;
   onUndoSettingsSaved?: () => void;
   onContextMenuModeSaved?: (mode: ContextMenuMode) => void;
+  onMouseBackButtonSaved?: (choice: MouseBackButton) => void;
 }) {
   const [showHidden, setShowHidden] = createSignal(false);
   const [confirmDelete, setConfirmDelete] = createSignal(true);
@@ -85,6 +90,7 @@ export function GeneralSection(props: {
   const [sortKeyHighlight, setSortKeyHighlight] = createSignal(0);
   const [sortDirectionHighlight, setSortDirectionHighlight] = createSignal(0);
   const [contextMenuHighlight, setContextMenuHighlight] = createSignal(0);
+  const [mouseBackHighlight, setMouseBackHighlight] = createSignal(0);
   const [error, setError] = createSignal<string | null>(null);
   const [problems, setProblems] = createSignal<ConfigProblem[]>([]);
   const [transfer, setTransfer] = createSignal<TransferSettingsSnapshot | null>();
@@ -129,6 +135,11 @@ export function GeneralSection(props: {
     onApplied: (mode) => props.onContextMenuModeSaved?.(mode),
     onError: setError,
   });
+  const mouseBackButton = createMouseBackButtonController({
+    onHighlightChange: setMouseBackHighlight,
+    onApplied: (choice) => props.onMouseBackButtonSaved?.(choice),
+    onError: setError,
+  });
 
   onMount(() => {
     loadSettingsSnapshot()
@@ -145,6 +156,7 @@ export function GeneralSection(props: {
         sortKey.initialize(settings.sortKey);
         sortDirection.initialize(settings.sortDirection);
         contextMenuMode.initialize(settings.contextMenuMode);
+        mouseBackButton.initialize(settings.mouseBackButton);
         setIndexDefault(snapshot.find?.use_system_index ?? "auto");
         setHistoryLimits(historyLimitsFrom(snapshot));
         setUndoLimits(undoLimitsFrom(snapshot));
@@ -171,6 +183,10 @@ export function GeneralSection(props: {
   const onContextMenuModeKeyDown = segmentedKeyDownFor<ContextMenuMode>(
     contextMenuMode,
     CONTEXT_MENU_MODE_OPTIONS.length,
+  );
+  const onMouseBackButtonKeyDown = segmentedKeyDownFor<MouseBackButton>(
+    mouseBackButton,
+    MOUSE_BACK_BUTTON_OPTIONS.length,
   );
 
   return (
@@ -470,6 +486,48 @@ export function GeneralSection(props: {
                   aria-checked={index() === contextMenuHighlight()}
                   data-testid={`general-context-menu-${option.id}`}
                   onClick={() => void contextMenuMode.select(index())}
+                >
+                  <span class="appearance-segment__label">{option.label}</span>
+                </div>
+              )}
+            </For>
+          </div>
+        </div>
+        <div class="appearance-choice settings-row">
+          <div class="appearance-choice__copy">
+            <p class="appearance-choice__label" id="general-mouse-back-label">
+              {MOUSE_BACK_BUTTON_LABEL}
+            </p>
+            <p class="appearance-choice__help">{MOUSE_BACK_BUTTON_HELP}</p>
+          </div>
+          <button
+            type="button"
+            class="btn"
+            disabled={mouseBackHighlight() === 0}
+            onClick={() => void mouseBackButton.select(0)}
+          >
+            Reset to default
+          </button>
+          <div
+            class="appearance-segmented"
+            role="radiogroup"
+            aria-labelledby="general-mouse-back-label"
+            data-testid="general-mouse-back-list"
+            data-setting-id="ui.mouse_back_button"
+            tabIndex={0}
+            aria-activedescendant={`general-mouse-back-option-${MOUSE_BACK_BUTTON_OPTIONS[mouseBackHighlight()]?.id}`}
+            onKeyDown={onMouseBackButtonKeyDown}
+          >
+            <For each={MOUSE_BACK_BUTTON_OPTIONS}>
+              {(option, index) => (
+                <div
+                  id={`general-mouse-back-option-${option.id}`}
+                  class="appearance-segment"
+                  classList={{ "appearance-segment--selected": index() === mouseBackHighlight() }}
+                  role="radio"
+                  aria-checked={index() === mouseBackHighlight()}
+                  data-testid={`general-mouse-back-${option.id}`}
+                  onClick={() => void mouseBackButton.select(index())}
                 >
                   <span class="appearance-segment__label">{option.label}</span>
                 </div>

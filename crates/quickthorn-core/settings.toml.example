@@ -40,6 +40,10 @@ folder_tree = "off"           # off | shared | per_pane
 # "system" opens Windows Explorer's menu with Quickthorn commands at the top
 # (Shift+Right-click opens Quickthorn's menu). Ignored on macOS and Linux.
 context_menu = "quickthorn"         # quickthorn | system
+# Where the back button on the side of the mouse goes in the desktop file panes.
+# "previous" goes to the folder you were in before; "parent" goes up one folder.
+# The forward button always goes forward again through the folders you went back from.
+mouse_back_button = "previous"  # previous | parent
 density = "default"           # compact | default | comfortable
 # Row-icon size, independent of density: the icon is clamped inside
 # whatever row box the density picked, so this never changes row height.

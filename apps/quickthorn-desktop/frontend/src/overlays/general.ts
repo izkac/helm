@@ -28,7 +28,7 @@
  * divergence — their wire enums already use the settings file's own
  * lowercase spelling.
  */
-import type { ContextMenuMode, SettingsSnapshot, SortDirection, SortKey } from "../generated/api";
+import type { ContextMenuMode, MouseBackButton, SettingsSnapshot, SortDirection, SortKey } from "../generated/api";
 import { writeSuggestionSettings } from "./suggestionSettings";
 import {
   SettingChoiceController,
@@ -88,6 +88,12 @@ export const CONTEXT_MENU_MODE_OPTIONS: readonly SettingChoiceOption<ContextMenu
   Object.keys(CONTEXT_MENU_MODES) as ContextMenuMode[]
 ).map((id) => ({ id, label: CONTEXT_MENU_MODES[id].label }));
 
+/** The mouse back button picker's rows (`ui.mouse_back_button`). */
+export const MOUSE_BACK_BUTTON_OPTIONS: readonly SettingChoiceOption<MouseBackButton>[] = [
+  { id: "previous", label: "Previous folder" },
+  { id: "parent", label: "Parent folder" },
+];
+
 /** The General section's settings, as the store holds them. */
 export interface GeneralSettings {
   showHidden: boolean;
@@ -99,6 +105,7 @@ export interface GeneralSettings {
   confirmTrash: boolean;
   fnBarHidden: boolean;
   contextMenuMode: ContextMenuMode;
+  mouseBackButton: MouseBackButton;
   recordRecentFolders: boolean;
 }
 
@@ -112,6 +119,7 @@ export function generalSettingsFrom(snapshot: SettingsSnapshot): GeneralSettings
     confirmTrash: snapshot.safety.confirm_trash,
     fnBarHidden: snapshot.ui.fn_bar_hidden ?? false,
     contextMenuMode: snapshot.ui.context_menu ?? "quickthorn",
+    mouseBackButton: snapshot.ui.mouse_back_button ?? "previous",
     recordRecentFolders: snapshot.navigation?.record_recent_folders ?? true,
   };
 }
@@ -240,6 +248,18 @@ export function createContextMenuModeController(
   callbacks: SettingChoiceCallbacks<ContextMenuMode>,
 ): SettingChoiceController<ContextMenuMode> {
   return new SettingChoiceController(CONTEXT_MENU_MODE_OPTIONS, writeContextMenuMode, callbacks);
+}
+
+/** Persist `ui.mouse_back_button`; answers what the store holds afterwards. */
+export async function writeMouseBackButton(choice: MouseBackButton): Promise<MouseBackButton> {
+  const snapshot = await updateSettings({ mouse_back_button: choice });
+  return snapshot.ui.mouse_back_button ?? "previous";
+}
+
+export function createMouseBackButtonController(
+  callbacks: SettingChoiceCallbacks<MouseBackButton>,
+): SettingChoiceController<MouseBackButton> {
+  return new SettingChoiceController(MOUSE_BACK_BUTTON_OPTIONS, writeMouseBackButton, callbacks);
 }
 
 export function createConfirmTrashController(
