@@ -115,7 +115,8 @@ fn the_cli_reports_an_unreachable_system_route_rather_than_promising_it() {
         &config.path().join("session.toml"),
         Some("unix:path=/nonexistent/quickthorn-properties-route-test"),
     );
-    cli.write("exec cursor.first");
+    // The first row is `..`.
+    cli.write("exec cursor.last");
 
     let route = cli.route();
 

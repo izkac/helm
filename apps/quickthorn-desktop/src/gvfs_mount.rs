@@ -254,7 +254,7 @@ mod tests {
             panic!("must read {}: {err}", path.display());
         });
         let code = text
-            .split_once("#[cfg(test)]")
+            .split_once("#[cfg(test)]\nmod tests")
             .map_or(text.as_str(), |(before, _)| before);
         code.lines()
             .filter(|line| {

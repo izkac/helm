@@ -27,7 +27,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use std::fs;
-use std::io::Write;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
@@ -44,6 +44,16 @@ fn fixture(names: &[&str]) -> tempfile::TempDir {
     }
     dir
 }
+
+/// A script line that reads the left pane's window. Below it, [`GENERATION`]
+/// and [`SOURCE_ID`] stand for the values it answered.
+///
+/// Both belong to one listing in one process. Another process opening the same
+/// folder can count its generations differently, so a value read there may be
+/// refused here.
+const CAPTURE: &str = "@capture@";
+const GENERATION: &str = "@generation@";
+const SOURCE_ID: &str = "@source_id@";
 
 /// Run one script to completion against `root`. Every ambient store is pinned
 /// inside a throwaway directory: a developer's real saved connections would
@@ -74,17 +84,42 @@ fn run_raw(root: &Path, script: &str) -> Output {
         .spawn()
         .expect("quickthorn-cli workspace must spawn");
     let mut stdin = child.stdin.take().expect("stdin must be piped");
-    let script = script.to_owned();
+    let mut stdout = BufReader::new(child.stdout.take().expect("stdout must be piped"));
+    let mut transcript = String::new();
+    let mut script = script.to_owned();
+    if let Some((before, after)) = script.split_once(CAPTURE) {
+        writeln!(
+            stdin,
+            "{before}query-api {{\"ListWindow\":{{\"tab\":0,\"offset\":0,\"len\":256}}}}"
+        )
+        .expect("capture directives");
+        let window = loop {
+            let start = transcript.len();
+            let read = stdout.read_line(&mut transcript).expect("capture answer");
+            assert_ne!(read, 0, "exited before the capture:\n{transcript}");
+            if let Some(mut answer) = results(&transcript[start..]).pop() {
+                break answer["Window"].take();
+            }
+        };
+        script = after
+            .replace(GENERATION, &window["generation"].to_string())
+            .replace(SOURCE_ID, &window["source_id"].to_string());
+    }
     let writer = std::thread::spawn(move || {
         // A child that stopped reading (because it refused a directive and
         // exited) makes this write fail; that is the child's answer, not this
         // harness's problem.
         let _ = stdin.write_all(script.as_bytes());
     });
-    let output = child
+    let reader = std::thread::spawn(move || {
+        stdout.read_to_string(&mut transcript).expect("stdout");
+        transcript
+    });
+    let mut output = child
         .wait_with_output()
         .expect("quickthorn-cli workspace must run to completion");
     writer.join().expect("stdin writer thread");
+    output.stdout = reader.join().expect("stdout reader thread").into_bytes();
     output
 }
 
@@ -144,9 +179,8 @@ fn sorted(names: &[&str]) -> Vec<String> {
 }
 
 /// The live window of the active (left) tab, over the wire, and the tab id it
-/// was read from. `source_id`, `generation` and `cursor_index` are the values a
-/// captured rename intent carries, so reading them here is the only way to
-/// build a faithful one.
+/// was read from. Row positions hold for any process over the same folder;
+/// `source_id` and `generation` do not, see [`CAPTURE`].
 fn window_json(root: &Path, pane: &str) -> (serde_json::Value, u64) {
     let stdout = stdout_of(&run_raw(root, "query-api {\"Workspace\":null}\n"));
     let workspace = results(&stdout)
@@ -236,13 +270,12 @@ fn a_captured_identity_rename_renames_its_own_row_not_the_cursor() {
         captured_index, cursor_index,
         "the fixture must put the captured row away from the cursor\n{rows:?}"
     );
-    let source_id = window["source_id"].as_u64().expect("source_id");
-    let generation = window["generation"].as_u64().expect("generation");
 
     let script = format!(
-        "exec select.pattern {{\"pattern\":\"{bystander}\"}}\n\
+        "{CAPTURE}\n\
+         exec select.pattern {{\"pattern\":\"{bystander}\"}}\n\
          exec cursor.to {{\"index\":{cursor_index}}}\n\
-         exec file.rename {{\"name\":\"{new_name}\",\"index\":{captured_index},\"generation\":{generation},\"source_id\":{source_id}}}\n\
+         exec file.rename {{\"name\":\"{new_name}\",\"index\":{captured_index},\"generation\":{GENERATION},\"source_id\":{SOURCE_ID}}}\n\
          query cursor left\n\
          query selection left\n"
     );
@@ -314,68 +347,25 @@ fn an_omitted_identity_still_renames_the_cursor_row() {
 /// STALE GENERATION. A draft captured against generation N must be refused
 /// once the listing has moved on — and must write **nothing**.
 ///
-/// Forcing the mismatch takes two `quickthorn-cli` processes, and that is a property
-/// of the product, not of the test: the generation counter is per-listing
-/// session state that the session store does not persist, so a *second*
-/// process always starts a fresh listing at the same counter. The capture is
-/// therefore read from one process and replayed in another that first performs
-/// one explicit view mutation (`view.sort` flips the direction — a real
-/// mutation that bumps exactly the counter the capture carries).
-///
-/// The value is asserted against the **observed** fresh read rather than
-/// assumed: the capture is read back from the same fixture first, and only
-/// used when a second process confirms the same baseline minus the mutation.
+/// The capture is read first, then one explicit view mutation runs
+/// (`view.sort` flips the direction, which bumps exactly the counter the
+/// capture carries), then the captured intent arrives.
 #[test]
 fn a_stale_generation_refuses_and_writes_nothing() {
     let dir = fixture(&FILES);
     let before = on_disk(dir.path());
 
-    let (window, tab) = window_json(dir.path(), "left");
-    let stale_generation = window["generation"].as_u64().expect("generation");
-    let source_id = window["source_id"].as_u64().expect("source_id");
+    let (window, _tab) = window_json(dir.path(), "left");
     let rows = rows_of(&window);
     let target_index = index_of(&rows, "beta.txt");
 
-    // Control: in one process, a sort really does advance the counter by one.
-    // This is what makes `stale_generation` a value the product will refuse,
-    // rather than a number the test picked. `Asc` → `Desc` is the mutation.
-    let control = stdout_of(&run_raw(
-        dir.path(),
-        &format!(
-            "query-api {{\"ListWindow\":{{\"tab\":{tab},\"offset\":0,\"len\":256}}}}\n\
-             exec view.sort {{\"key\":\"Name\",\"direction\":\"Desc\"}}\n\
-             query-api {{\"ListWindow\":{{\"tab\":{tab},\"offset\":0,\"len\":256}}}}\n"
-        ),
-    ));
-    let generations: Vec<u64> = control
-        .lines()
-        .filter_map(|line| line.strip_prefix("result: "))
-        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
-        .filter_map(|value| value["Window"]["generation"].as_u64())
-        .collect();
-    assert_eq!(
-        generations.len(),
-        2,
-        "the control run must answer two window reads\n{control}"
-    );
-    assert_eq!(
-        generations[1],
-        generations[0] + 1,
-        "a view mutation advances the generation by exactly one — the control \
-         that makes {stale_generation} a genuinely superseded capture\n{control}"
-    );
-    assert_eq!(
-        generations[0], stale_generation,
-        "the fixture's baseline generation must be the one the capture read, or \
-         the replay below would be testing an unrelated counter\n{control}"
-    );
-
-    // The replay: one explicit view mutation first, then the captured intent.
+    // Capture, then one explicit view mutation, then the captured intent.
     let output = run_raw(
         dir.path(),
         &format!(
-            "exec view.sort {{\"key\":\"Name\",\"direction\":\"Desc\"}}\n\
-             exec file.rename {{\"name\":\"stale-attempt.txt\",\"index\":{target_index},\"generation\":{stale_generation},\"source_id\":{source_id}}}\n\
+            "{CAPTURE}\n\
+             exec view.sort {{\"key\":\"Name\",\"direction\":\"Desc\"}}\n\
+             exec file.rename {{\"name\":\"stale-attempt.txt\",\"index\":{target_index},\"generation\":{GENERATION},\"source_id\":{SOURCE_ID}}}\n\
              exec file.rename {{\"name\":\"must-not-run.txt\"}}\n"
         ),
     );
@@ -407,10 +397,7 @@ fn a_foreign_source_id_refuses_and_writes_nothing() {
     let (window, _tab) = window_json(dir.path(), "left");
     let rows = rows_of(&window);
     let target_index = index_of(&rows, "beta.txt");
-    let generation = window["generation"].as_u64().expect("generation");
-    // `source_id` names the listing session, and a *fresh* `quickthorn-cli` process
-    // mints its own — so, unlike the generation, a foreign value is knowable
-    // without a second baseline read. `0` is explicitly "no identity" (see
+    // `0` is explicitly "no identity" (see
     // `Session::resolve_context_row`) and is therefore the one value no live
     // listing ever carries; a real id is asserted non-zero first so this is a
     // discriminating fixture rather than a coincidence.
@@ -424,7 +411,8 @@ fn a_foreign_source_id_refuses_and_writes_nothing() {
     let output = run_raw(
         dir.path(),
         &format!(
-            "exec file.rename {{\"name\":\"foreign-attempt.txt\",\"index\":{target_index},\"generation\":{generation},\"source_id\":{foreign}}}\n"
+            "{CAPTURE}\n\
+             exec file.rename {{\"name\":\"foreign-attempt.txt\",\"index\":{target_index},\"generation\":{GENERATION},\"source_id\":{foreign}}}\n"
         ),
     );
     let stderr = refused(&output);
@@ -450,13 +438,12 @@ fn an_out_of_range_index_refuses_and_writes_nothing() {
 
     let (window, _tab) = window_json(dir.path(), "left");
     let row_count = window["rows"].as_array().expect("window rows").len() as u64;
-    let source_id = window["source_id"].as_u64().expect("source_id");
-    let generation = window["generation"].as_u64().expect("generation");
 
     let output = run_raw(
         dir.path(),
         &format!(
-            "exec file.rename {{\"name\":\"past-the-end.txt\",\"index\":{row_count},\"generation\":{generation},\"source_id\":{source_id}}}\n"
+            "{CAPTURE}\n\
+             exec file.rename {{\"name\":\"past-the-end.txt\",\"index\":{row_count},\"generation\":{GENERATION},\"source_id\":{SOURCE_ID}}}\n"
         ),
     );
     let stderr = refused(&output);
@@ -487,12 +474,11 @@ fn an_invalid_basename_refuses_and_writes_nothing() {
         let (window, _tab) = window_json(dir.path(), "left");
         let rows = rows_of(&window);
         let target_index = index_of(&rows, "beta.txt");
-        let source_id = window["source_id"].as_u64().expect("source_id");
-        let generation = window["generation"].as_u64().expect("generation");
         let output = run_raw(
             dir.path(),
             &format!(
-                "exec file.rename {{\"name\":\"{invalid}\",\"index\":{target_index},\"generation\":{generation},\"source_id\":{source_id}}}\n"
+                "{CAPTURE}\n\
+                 exec file.rename {{\"name\":\"{invalid}\",\"index\":{target_index},\"generation\":{GENERATION},\"source_id\":{SOURCE_ID}}}\n"
             ),
         );
         let stderr = refused(&output);
@@ -535,13 +521,12 @@ fn a_colliding_destination_does_not_overwrite_and_keeps_both_payloads() {
     let (window, _tab) = window_json(dir.path(), "left");
     let rows = rows_of(&window);
     let source_index = index_of(&rows, source);
-    let source_id = window["source_id"].as_u64().expect("source_id");
-    let generation = window["generation"].as_u64().expect("generation");
 
     let output = run_raw(
         dir.path(),
         &format!(
-            "exec file.rename {{\"name\":\"{destination}\",\"index\":{source_index},\"generation\":{generation},\"source_id\":{source_id}}}\n"
+            "{CAPTURE}\n\
+             exec file.rename {{\"name\":\"{destination}\",\"index\":{source_index},\"generation\":{GENERATION},\"source_id\":{SOURCE_ID}}}\n"
         ),
     );
     // The Ask policy turns the collision into an engine refusal; whether the
@@ -594,35 +579,13 @@ fn a_rename_moves_the_cursor_into_its_new_sort_position_and_up_continues() {
     let rows = rows_of(&window);
     let renamed_index = index_of(&rows, renamed);
 
-    // Captured identity — the same wire shape the inline editor submits. Every
-    // step is one session: the capture names a listing generation, and moving
-    // the cursor or reopening the workspace in another process would leave that
-    // capture stale (the rename would then be refused, correctly, before
-    // anything was submitted). The cursor is placed on the row first because a
-    // rename only owes a landing when the cursor was on the renamed row.
-    let capture = format!(
-        "exec select.pattern {{\"pattern\":\"{bystander}\"}}\n\
-         exec cursor.to {{\"index\":{renamed_index}}}\n\
-         query-api {{\"ListWindow\":{{\"tab\":0,\"offset\":0,\"len\":256}}}}\n"
+    // Captured identity — the same wire shape the inline editor submits. The
+    // cursor is placed on the row first because a rename only owes a landing
+    // when the cursor was on the renamed row.
+    let rename = format!(
+        "{{\"Execute\":{{\"id\":\"file.rename\",\"args\":{{\"name\":\"{new_name}\",\
+         \"index\":{renamed_index},\"generation\":{GENERATION},\"source_id\":{SOURCE_ID}}}}}}}"
     );
-    let stdout = stdout_of(&run_raw(dir.path(), &capture));
-    let window = results(&stdout)
-        .pop()
-        .expect("the capture script answers its window read");
-    let window = &window["Window"];
-    let source_id = window["source_id"].as_u64().expect("source_id");
-    let generation = window["generation"].as_u64().expect("generation");
-    let rename = serde_json::json!({
-        "Execute": {
-            "id": "file.rename",
-            "args": {
-                "name": new_name,
-                "index": renamed_index,
-                "generation": generation,
-                "source_id": source_id,
-            },
-        }
-    });
     // Two reads per round, and the reconciliation report once at the end:
     // a `query reconciliation` per round would triple the transcript for a
     // value only its FINAL revision reports. The round count is not a
@@ -637,6 +600,7 @@ fn a_rename_moves_the_cursor_into_its_new_sort_position_and_up_continues() {
         &format!(
             "exec select.pattern {{\"pattern\":\"{bystander}\"}}\n\
              exec cursor.to {{\"index\":{renamed_index}}}\n\
+             {CAPTURE}\n\
              command {rename}\n\
              {reads}{tail}"
         ),
@@ -747,12 +711,11 @@ fn undo_after_a_captured_rename_restores_the_original_name_and_bytes() {
     let (window, _tab) = window_json(dir.path(), "left");
     let rows = rows_of(&window);
     let original_index = index_of(&rows, original);
-    let source_id = window["source_id"].as_u64().expect("source_id");
-    let generation = window["generation"].as_u64().expect("generation");
 
     let script = format!(
-        "exec select.pattern {{\"pattern\":\"{bystander}\"}}\n\
-         exec file.rename {{\"name\":\"{new_name}\",\"index\":{original_index},\"generation\":{generation},\"source_id\":{source_id}}}\n\
+        "{CAPTURE}\n\
+         exec select.pattern {{\"pattern\":\"{bystander}\"}}\n\
+         exec file.rename {{\"name\":\"{new_name}\",\"index\":{original_index},\"generation\":{GENERATION},\"source_id\":{SOURCE_ID}}}\n\
          exec file.undo\n\
          query window left\n"
     );
