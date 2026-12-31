@@ -264,3 +264,51 @@ fn failure_retry_waits_for_durable_terminal_finalization() {
 fn named_answer_uses_own_final_event_while_unrelated_question_is_busy() {
     regression(true, true);
 }
+
+/// `link --wait` ended while its undo step was still being saved, so the next
+/// `undo` found nothing to undo.
+#[test]
+fn a_waited_submission_returns_only_after_its_undo_step_is_saved() {
+    let vfs = Arc::new(FakeVfs::builder().dir("/src").dir("/out").build());
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ws = workspace(&vfs);
+    let engine = Arc::new(
+        Engine::open_with_provider_identity(
+            vfs.clone(),
+            ProviderIdentity::new("fake:cli-submit-finalization"),
+            Journal::open(tmp.path().join("queue.jsonl")).unwrap(),
+            ws.job_event_sink(),
+        )
+        .unwrap(),
+    );
+    ws.attach_engine(engine.clone());
+    let mut session = queue_session(ws);
+    let (reached, release) = engine.hold_terminal_finalization();
+    let (tx, rx) = mpsc::channel();
+    let waiting = tx.clone();
+    session.terminal_wait_observer = Some(Box::new(move || {
+        let _ = waiting.send(false);
+    }));
+    let worker = std::thread::spawn(move || {
+        let (id, outcome) = session
+            .submit_ops_request_with_outcome(
+                JobRequest::CreateFile {
+                    path: path("/out/new"),
+                },
+                ConflictPolicy::Fail,
+                true,
+            )
+            .unwrap();
+        outcome.unwrap();
+        let _ = tx.send(true);
+        (id, session.undo_status().unwrap())
+    });
+    reached.recv_timeout(Duration::from_secs(20)).unwrap();
+    assert!(
+        !rx.recv_timeout(Duration::from_secs(20)).unwrap(),
+        "returned before the undo step was saved"
+    );
+    release.send(()).unwrap();
+    let (id, undo) = worker.join().unwrap();
+    assert_eq!(undo.source_job_id, Some(id));
+}
