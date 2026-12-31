@@ -1520,7 +1520,10 @@ fn favorite_places_tui_outcome_names_the_effective_undo_open_key() {
         type_text(app, "Import");
         key(app, KeyCode::Enter);
         assert!(matches!(app.mode(), UiMode::Normal));
-        render(app, 160, 30)
+        // Only the message: the random folder name on screen can hold "F9".
+        let screen = render(app, 160, 30);
+        let line = screen.lines().find(|line| line.contains("Undo open:"));
+        line.unwrap_or(&screen).to_owned()
     };
     let default = open_pair(app);
     assert!(

@@ -904,13 +904,9 @@ mod pending_cut_identity_tests {
         let mut ws = Workspace::new(mounts, vp("/src"), vp("/dst")).expect("workspace");
         let tab = ws.column(PaneSide::Left).active().id();
         until(|| {
-            ws.find_tab(tab)
-                .expect("tab")
-                .file()
-                .expect("file fixture")
-                .query_window(0, 10)
-                .total
-                == 2
+            let file = ws.find_tab(tab).expect("tab").file().expect("file fixture");
+            // The end of the listing still changes its generation.
+            file.session().is_complete() && file.query_window(0, 10).total == 2
         });
         let before = ws
             .find_tab(tab)
