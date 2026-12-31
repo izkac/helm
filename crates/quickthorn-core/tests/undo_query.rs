@@ -3,7 +3,7 @@
 #![allow(clippy::expect_used, clippy::panic)]
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use quickthorn_api::{
     ConflictPolicy, Event, JobState, Query, QueryResult, UndoInfo, UndoStackEntry, UndoState,
@@ -290,12 +290,18 @@ fn job_updated_invalidates_undo_and_frontend_requeries_authoritative_state() {
         .expect("submit copy");
     assert_eq!(engine.wait(job), Some(JobState::Completed));
 
-    let saw_invalidation = events.drain().into_iter().any(|tagged| {
-        matches!(
-            to_api_event(tagged),
-            Some(Event::JobUpdated { job: updated, .. }) if updated == job
-        )
-    });
+    // `wait` can return just before the last update is sent.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut saw_invalidation = false;
+    while !saw_invalidation && Instant::now() < deadline {
+        saw_invalidation = events.drain().into_iter().any(|tagged| {
+            matches!(
+                to_api_event(tagged),
+                Some(Event::JobUpdated { job: updated, .. }) if updated == job
+            )
+        });
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(saw_invalidation, "job update must invalidate Jobs and Undo");
     assert_eq!(query_undo(&mut workspace).state, UndoState::Ready);
 }
