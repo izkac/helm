@@ -284,6 +284,24 @@ describe("KeymapEditorController", () => {
     expect(recorder.highlightIndex()).toBe(0);
   });
 
+  it("keeps the filtered list when the first, unfiltered load answers last", async () => {
+    const all = [command("ui.settings_open", []), command("nav.parent", []), command("view.open", ["F3"])];
+    let answerAll: (value: unknown) => void = () => {};
+    queryMock.mockReturnValueOnce(new Promise((resolve) => { answerAll = resolve; }));
+    queryMock.mockResolvedValueOnce({ Commands: [all[2]] });
+    const recorder = recordCallbacks();
+    const controller = new KeymapEditorController(recorder.callbacks);
+
+    const first = controller.setQuery("");
+    await controller.setQuery("view.open");
+    answerAll({ Commands: all });
+    await first;
+
+    expect(recorder.commands().map((row) => row.id)).toEqual(["view.open"]);
+    expect(controller.highlightedCommand()?.id).toBe("view.open");
+    expect(controller.totalCommands()).toBe(3);
+  });
+
   it("three ArrowDown moves fired back-to-back land on index 2 of 3, never a stale/lost index", async () => {
     const fixture = [command("a", []), command("b", []), command("c", [])];
     queryMock.mockResolvedValueOnce({ Commands: fixture });

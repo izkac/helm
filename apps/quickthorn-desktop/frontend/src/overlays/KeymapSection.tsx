@@ -112,10 +112,8 @@ export function KeymapSection(props: KeymapSectionProps) {
   const controller = new KeymapEditorController({
     onCommandsChange: (next) => {
       setCommands(next);
-      // The unfiltered listing is the only honest denominator for "3 of 128",
-      // so it is recorded whenever the filter is empty — including after a
-      // rebind, which reloads the list.
-      if (filter().trim() === "") setTotalCommands(next.length);
+      // The unfiltered listing is the only honest denominator for "3 of 128".
+      setTotalCommands(controller.totalCommands());
     },
     onHighlightChange: setHighlightIndex,
     onArmedChange: setArmed,
