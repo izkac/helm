@@ -317,6 +317,8 @@ fn workspace_query_opens_a_place_and_keeps_the_source_pane() {
     assert_eq!(left_cursor, format!("cursor: {KEEP}"));
     assert!(left_path.ends_with("/src"), "{left_path}");
 
+    // A late file report makes the pane look for its project places again.
+    assert_eq!(script.cached_places("left")["status"], "active");
     script.send("query folder-context left");
     let context = script.json_line("folder-context:");
     exec_json(
@@ -365,6 +367,8 @@ fn workspace_query_opens_a_place_and_keeps_the_source_pane() {
     let (left_after, _) = script.window("left");
     assert_eq!(left_after, left_rows);
 
+    // A late file report makes the pane look for its project places again.
+    assert_eq!(script.cached_places("left")["status"], "active");
     script.send("query folder-context left");
     let captured = script.json_line("folder-context:");
     exec_json(
@@ -392,6 +396,8 @@ fn workspace_query_opens_a_place_and_keeps_the_source_pane() {
         favorite_target_display(saved.entries()[0].folder_target().expect("folder favorite"));
     assert_eq!(actual, expected);
 
+    // A late file report makes the pane look for its project places again.
+    assert_eq!(script.cached_places("left")["status"], "active");
     script.send("query folder-context left");
     let show_context = script.json_line("folder-context:");
     exec_json(
