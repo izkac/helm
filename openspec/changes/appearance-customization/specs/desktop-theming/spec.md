@@ -46,7 +46,7 @@ tokens.css SHALL ship night-quickthorn and light at the approved workspace refre
 ## ADDED Requirements
 
 ### Requirement: Every theme has a Soft background
-`tokens.css` SHALL provide a Soft palette for `light`, `dark` and `night-quickthorn`, selected by `data-background="soft"` on the root element. Soft SHALL be darker than Standard in Daylight and lighter than Standard in the dark themes, and SHALL define every color role its Standard theme defines. Standard palettes SHALL keep their existing values, except the Dark inactive cursor outline. The contrast gate SHALL check every Soft palette at 4.5:1 for text and 3:1 for non-text indicators, and the inactive cursor outline at 3:1 in all six palettes, with no exemptions. Native window frame colors that Quickthorn sets SHALL follow the chosen background.
+`tokens.css` SHALL provide a Soft palette for `light`, `dark` and `night-quickthorn`, selected by `data-background="soft"` on the root element. Soft SHALL be darker than Standard in Daylight and lighter than Standard in the dark themes. Each Soft palette SHALL also have its own surface hue, distinct from its Standard palette: sand for `light`, warm stone gray for `dark` and violet-blue for `night-quickthorn`. Soft SHALL define every color role its Standard theme defines. Standard palettes SHALL keep their existing values, except the Dark inactive cursor outline. The contrast gate SHALL check every Soft palette at 4.5:1 for text and 3:1 for non-text indicators, and the inactive cursor outline at 3:1 in all six palettes, with no exemptions. Native window frame colors that Quickthorn sets SHALL follow the chosen background.
 
 #### Scenario: Soft applies live
 - **WHEN** the user chooses Soft

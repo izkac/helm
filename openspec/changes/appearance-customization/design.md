@@ -12,9 +12,9 @@ Non-goals: text size, fonts, tint, device accent color, per-element color picker
 
 ### 1. Soft is a second axis, with hand-made palettes
 
-`data-background="soft"` on the root selects a Soft palette for the current theme. Each of the three is written by hand in `tokens.css`, starting from the approved mockup's values, and covers every color role the theme defines. Standard blocks change in one role only: Dark gets its own `--cursor-outline-inactive` at 3:1 or better, instead of borrowing `--border-strong`, and its contrast exemption is removed.
+`data-background="soft"` on the root selects a Soft palette for the current theme. Each of the three is written by hand in `tokens.css`, starting from the approved mockup's values, and covers every color role the theme defines. Each has its own character and sits between light and dark: Daylight Soft is sand, Dark Soft is a warm stone gray, and Night Quickthorn Soft is dusk, a mid violet-blue. In Daylight Soft the current row is lighter than the listing, not darker. Standard blocks change in one role only: Dark gets its own `--cursor-outline-inactive` at 3:1 or better, instead of borrowing `--border-strong`, and its contrast exemption is removed.
 
-Rejected: separate Paper and Slate themes (more tiles, no soft Night Quickthorn) and a brightness slider (muddy in-between states that cannot all be checked).
+Rejected: Standard with only its brightness changed (it reads like a dimmer, not a choice), separate Paper and Slate themes (more tiles, no soft Night Quickthorn) and a brightness slider (muddy in-between states that cannot all be checked).
 
 ### 2. Core resolves accent colors
 
