@@ -129,27 +129,40 @@ jobs:
         with:
           tool: cargo-llvm-cov
 
+      # Every test runs once, measured, and then each crate is held to its own
+      # floor. The tests of all crates count for each of them: much of the
+      # lower crates is proven through the real program or the crate above, and
+      # a crate's own tests alone would call that code untested. The floors stay
+      # per crate (not workspace-averaged) so empty shells cannot dilute them.
+      # The soak tests stay out: they are run by hand (soak.yml).
+      - name: Run all tests with coverage
+        id: covered-tests
+        shell: bash
+        env:
+          # A few shared result files per program instead of one per process:
+          # the tests start thousands of processes.
+          LLVM_PROFILE_FILE_NAME: "quickthorn-%16m.profraw"
+        run: |
+          set -euo pipefail
+          cargo llvm-cov --no-report --workspace --exclude quickthorn-cli
+          cargo llvm-cov --no-report -p quickthorn-cli --lib --bins --test integration
+
       # Each gate runs even if one before it is red.
-      # Per-package gates (not workspace-averaged) so empty shells cannot dilute floors.
-      # The tests of the command-line app count too: they drive the core through
-      # the real program, which is where much of it is proven. Only the core's
-      # own lines are in the number.
       - name: Coverage gate (quickthorn-core ≥ 90%)
-        run: >-
-          cargo llvm-cov -p quickthorn-core -p quickthorn-cli --lib --bins --test integration
-          --ignore-filename-regex "[/\\\\]apps[/\\\\]" --fail-under-lines 90 --summary-only
+        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        run: cargo llvm-cov report -p quickthorn-core --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-vfs ≥ 90%)
-        if: ${{ !cancelled() }}
-        run: cargo llvm-cov -p quickthorn-vfs --fail-under-lines 90 --summary-only
+        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        run: cargo llvm-cov report -p quickthorn-vfs --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-ops ≥ 90%)
-        if: ${{ !cancelled() }}
-        run: cargo llvm-cov -p quickthorn-ops --fail-under-lines 90 --summary-only
+        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        run: cargo llvm-cov report -p quickthorn-ops --fail-under-lines 90 --summary-only
 
       - name: Coverage gate (quickthorn-platform ≥ 80%)
-        if: ${{ !cancelled() }}
-        run: cargo llvm-cov -p quickthorn-platform --fail-under-lines 80 --summary-only
+        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        run: cargo llvm-cov report -p quickthorn-platform --fail-under-lines 80 --summary-only
 
       # quickthorn-testkit graduated into a gated crate with Phase 3A-i. It was
       # exempt while it was fixture scaffolding; it now carries the fault
@@ -159,8 +172,8 @@ jobs:
       # be evidence for anything, which is exactly the "becomes
       # reliability-critical" trigger the header note reserved.
       - name: Coverage gate (quickthorn-testkit ≥ 90%)
-        if: ${{ !cancelled() }}
-        run: cargo llvm-cov -p quickthorn-testkit --fail-under-lines 90 --summary-only
+        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        run: cargo llvm-cov report -p quickthorn-testkit --fail-under-lines 90 --summary-only
 
       # -- quickthorn-desktop: a floor, not an exemption, and a low one on purpose.
       #
@@ -187,13 +200,9 @@ jobs:
       # 65% is set just under the measured 68.5%: high enough that adding an
       # untested module fails, low enough that it never tempts anyone to pad.
       # If this number is ever raised, raise it against a real measurement.
-      - name: Clean accumulated artifacts before desktop coverage (Linux)
-        if: matrix.os == 'ubuntu-24.04'
-        run: cargo clean
-
       - name: Coverage gate (quickthorn-desktop ≥ 65%, see note)
-        if: ${{ !cancelled() }}
-        run: cargo llvm-cov -p quickthorn-desktop --fail-under-lines 65 --summary-only
+        if: ${{ !cancelled() && steps.covered-tests.outcome == 'success' }}
+        run: cargo llvm-cov report -p quickthorn-desktop --fail-under-lines 65 --summary-only
 
   real-files:
     name: real files (${{ matrix.os }})

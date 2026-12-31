@@ -71,11 +71,13 @@ cargo test -p quickthorn-cli
 cargo run -p quickthorn-cli -- --help
 cargo run -p quickthorn-cli -- ls <path-or-fixture>   # as implemented
 
-# Coverage (matches CI gates)
-cargo llvm-cov -p quickthorn-core --fail-under-lines 90 --summary-only
-cargo llvm-cov -p quickthorn-vfs --fail-under-lines 90 --summary-only
-cargo llvm-cov -p quickthorn-ops --fail-under-lines 90 --summary-only
-cargo llvm-cov -p quickthorn-platform --fail-under-lines 80 --summary-only
+# Coverage (matches the nightly gates; every crate's tests count for every crate)
+cargo llvm-cov --no-report --workspace --exclude quickthorn-cli
+cargo llvm-cov --no-report -p quickthorn-cli --lib --bins --test integration
+cargo llvm-cov report -p quickthorn-core --fail-under-lines 90 --summary-only
+cargo llvm-cov report -p quickthorn-vfs --fail-under-lines 90 --summary-only
+cargo llvm-cov report -p quickthorn-ops --fail-under-lines 90 --summary-only
+cargo llvm-cov report -p quickthorn-platform --fail-under-lines 80 --summary-only
 ```
 
 Set `QUICKTHORN_REQUIRE_SVN_TESTS=1` to make the `quickthorn-cli` SVN integration test fail if `svn` or `svnadmin` is missing. Without it, the test skips when either tool is missing.
