@@ -171,6 +171,15 @@ fn merge_fields(settings: &mut Settings, command: Command) -> Result<()> {
     if let Some(row_hover_color) = dock.row_hover_color {
         settings.ui.row_hover_color = crate::settings::parse_row_hover_color(&row_hover_color)?;
     }
+    if let Some(background) = dock.background {
+        settings.ui.background = crate::settings::parse_background(&background)?;
+    }
+    if let Some(accent) = dock.accent {
+        settings.ui.accent = crate::settings::parse_accent(&accent)?;
+    }
+    if let Some(theme) = dock.system_dark_theme {
+        settings.ui.system_dark_theme = crate::settings::parse_system_dark_theme(&theme)?;
+    }
     if let Some(enabled) = dock.auto_view {
         settings.ui.auto_view = enabled;
     }

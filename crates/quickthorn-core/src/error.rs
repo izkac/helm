@@ -2376,6 +2376,21 @@ fn classify(
             Some(key.clone()),
             Some("Set ui.row_hover_color to subtle, teal, green, purple, or rose."),
         ),
+        CoreError::SettingsInvalidChoice { key, .. } if key == "ui.background" => (
+            Kind::SettingsInvalidChoice,
+            Some(key.clone()),
+            Some("Set ui.background to standard or soft."),
+        ),
+        CoreError::SettingsInvalidChoice { key, .. } if key == "ui.accent" => (
+            Kind::SettingsInvalidChoice,
+            Some(key.clone()),
+            Some("Set ui.accent to brass, teal, green, violet, pink, graphite, or a color like #2a9d8f."),
+        ),
+        CoreError::SettingsInvalidChoice { key, .. } if key == "ui.system_dark_theme" => (
+            Kind::SettingsInvalidChoice,
+            Some(key.clone()),
+            Some("Set ui.system_dark_theme to dark or night-quickthorn."),
+        ),
         CoreError::SettingsInvalidChoice { key, .. } if key == "ui.thumbnail_size" => (
             Kind::SettingsInvalidChoice,
             Some(key.clone()),

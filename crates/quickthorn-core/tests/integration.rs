@@ -4,7 +4,9 @@
 //! (`autotests = false`), so a new test file must be added as `mod <name>;` below.
 //! Run one file's tests: `cargo test -p <crate> --test integration <name>::`.
 
+mod accent_colors;
 mod alias_args_contract;
+mod appearance_settings;
 mod binding_metadata;
 mod binding_preview;
 mod change_attributes_and_split_files;

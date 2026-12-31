@@ -449,6 +449,73 @@ pub fn parse_row_hover_color(
     }
 }
 
+/// The accent colors that have a name. Anything else is a `#rrggbb` color.
+pub const ACCENT_PRESETS: [&str; 6] = ["brass", "teal", "green", "violet", "pink", "graphite"];
+
+/// Parse the stored background choice and name the available ones on error.
+pub fn parse_background(raw: &str) -> Result<quickthorn_api::BackgroundChoice, SettingsError> {
+    use quickthorn_api::BackgroundChoice;
+
+    match raw {
+        "standard" => Ok(BackgroundChoice::Standard),
+        "soft" => Ok(BackgroundChoice::Soft),
+        other => Err(SettingsError::InvalidChoice {
+            key: "ui.background".to_owned(),
+            value: other.to_owned(),
+            expected: "standard | soft".to_owned(),
+        }),
+    }
+}
+
+/// Parse an accent: a preset name, or `#rrggbb` which comes back lowercase.
+pub fn parse_accent(raw: &str) -> Result<String, SettingsError> {
+    if ACCENT_PRESETS.contains(&raw) {
+        return Ok(raw.to_owned());
+    }
+    if raw
+        .strip_prefix('#')
+        .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Ok(raw.to_ascii_lowercase());
+    }
+    Err(SettingsError::InvalidChoice {
+        key: "ui.accent".to_owned(),
+        value: raw.to_owned(),
+        expected: format!("{} or a color like #2a9d8f", ACCENT_PRESETS.join(" | ")),
+    })
+}
+
+/// Parse the theme System uses on a dark device.
+pub fn parse_system_dark_theme(
+    raw: &str,
+) -> Result<quickthorn_api::SystemDarkTheme, SettingsError> {
+    use quickthorn_api::SystemDarkTheme;
+
+    match raw {
+        "dark" => Ok(SystemDarkTheme::Dark),
+        "night-quickthorn" => Ok(SystemDarkTheme::NightQuickthorn),
+        other => Err(SettingsError::InvalidChoice {
+            key: "ui.system_dark_theme".to_owned(),
+            value: other.to_owned(),
+            expected: "dark | night-quickthorn".to_owned(),
+        }),
+    }
+}
+
+/// A `[ui]` choice as written in the file; a value of the wrong type is
+/// refused by the same parser, so the error names the key.
+fn parse_ui_value<T>(
+    value: Option<&toml::Value>,
+    parse: impl Fn(&str) -> Result<T, SettingsError>,
+) -> Result<Option<T>, SettingsError> {
+    value
+        .map(|value| match value.as_str() {
+            Some(raw) => parse(raw),
+            None => parse(&value.to_string()),
+        })
+        .transpose()
+}
+
 pub(crate) fn parse_icon_set(
     key: &str,
     value: &str,
@@ -641,6 +708,12 @@ pub struct UiSettings {
     pub row_hover: bool,
     /// Tint colour for hovered file rows when `row_hover` is `true`; default `subtle`.
     pub row_hover_color: quickthorn_api::RowHoverColorChoice,
+    /// Standard or soft background; default `standard`.
+    pub background: quickthorn_api::BackgroundChoice,
+    /// A preset name or a lowercase `#rrggbb`; default `brass`.
+    pub accent: String,
+    /// The theme `system` uses on a dark device; default `dark`.
+    pub system_dark_theme: quickthorn_api::SystemDarkTheme,
     pub file_icon_set: quickthorn_api::IconSet,
     pub toolbar_icon_set: quickthorn_api::IconSet,
     pub folder_color: String,
@@ -679,6 +752,9 @@ impl Default for UiSettings {
             selection_opacity: SELECTION_OPACITY_DEFAULT,
             row_hover: true,
             row_hover_color: quickthorn_api::RowHoverColorChoice::Subtle,
+            background: Default::default(),
+            accent: ACCENT_PRESETS[0].to_owned(),
+            system_dark_theme: Default::default(),
             file_icon_set: if quickthorn_platform::file_type_icons::SYSTEM_ICONS_BY_DEFAULT {
                 quickthorn_api::IconSet::System
             } else {
@@ -1538,6 +1614,7 @@ impl SettingsStore {
             &settings.ui.folder_color,
             &settings.ui.icon_pack,
         )?;
+        parse_accent(&settings.ui.accent)?;
         settings.history.retention_policy()?;
         settings.ops.undo_limits()?;
         validate_transfer_speed_limit(settings.transfer.speed_limit)?;
@@ -1587,6 +1664,9 @@ impl SettingsStore {
                 selection_opacity: settings.ui.selection_opacity,
                 row_hover: settings.ui.row_hover,
                 row_hover_color: settings.ui.row_hover_color.as_str(),
+                background: settings.ui.background.as_str(),
+                accent: &settings.ui.accent,
+                system_dark_theme: settings.ui.system_dark_theme.as_str(),
                 file_icon_set: settings.ui.file_icon_set.as_str(),
                 toolbar_icon_set: settings.ui.toolbar_icon_set.as_str(),
                 folder_color: &settings.ui.folder_color,
@@ -1801,6 +1881,12 @@ struct RawUiSettings {
     #[serde(default)]
     row_hover_color: Option<toml::Value>,
     #[serde(default)]
+    background: Option<toml::Value>,
+    #[serde(default)]
+    accent: Option<toml::Value>,
+    #[serde(default)]
+    system_dark_theme: Option<toml::Value>,
+    #[serde(default)]
     file_icon_set: Option<String>,
     #[serde(default)]
     toolbar_icon_set: Option<String>,
@@ -1987,6 +2073,9 @@ struct RawUiSettingsOut<'a> {
     selection_opacity: u8,
     row_hover: bool,
     row_hover_color: &'a str,
+    background: &'a str,
+    accent: &'a str,
+    system_dark_theme: &'a str,
     file_icon_set: &'a str,
     toolbar_icon_set: &'a str,
     folder_color: &'a str,
@@ -2304,6 +2393,14 @@ fn parse_settings_toml(path: &Path, source: &str) -> Result<Settings, SettingsEr
         .transpose()?
         .unwrap_or_default();
 
+    let background =
+        parse_ui_value(doc.ui.background.as_ref(), parse_background)?.unwrap_or_default();
+    let accent = parse_ui_value(doc.ui.accent.as_ref(), parse_accent)?
+        .unwrap_or_else(|| ACCENT_PRESETS[0].to_owned());
+    let system_dark_theme =
+        parse_ui_value(doc.ui.system_dark_theme.as_ref(), parse_system_dark_theme)?
+            .unwrap_or_default();
+
     // Not the default for a new profile: a file without this key belongs to
     // someone who has only ever seen Outline, so an upgrade keeps it.
     let file_icon_set = parse_icon_set(
@@ -2397,6 +2494,9 @@ fn parse_settings_toml(path: &Path, source: &str) -> Result<Settings, SettingsEr
             selection_opacity,
             row_hover,
             row_hover_color,
+            background,
+            accent,
+            system_dark_theme,
             file_icon_set,
             toolbar_icon_set,
             folder_color: doc.ui.folder_color,
