@@ -573,7 +573,7 @@
       "file": "overlays/AppearanceSection.tsx",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 72,
+      "line": 82,
       "column": 10
     },
     {
@@ -1373,56 +1373,77 @@
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 104,
+      "line": 131,
       "column": 9
     },
     {
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 281,
+      "line": 141,
       "column": 9
     },
     {
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 393,
+      "line": 151,
       "column": 9
     },
     {
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 505,
+      "line": 156,
       "column": 9
     },
     {
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 593,
+      "line": 331,
       "column": 9
     },
     {
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 661,
+      "line": 443,
       "column": 9
     },
     {
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 698,
+      "line": 555,
       "column": 9
     },
     {
       "file": "overlays/appearance.ts",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 715,
+      "line": 643,
+      "column": 9
+    },
+    {
+      "file": "overlays/appearance.ts",
+      "imported": "dispatch",
+      "local": "dispatch",
+      "line": 711,
+      "column": 9
+    },
+    {
+      "file": "overlays/appearance.ts",
+      "imported": "dispatch",
+      "local": "dispatch",
+      "line": 748,
+      "column": 9
+    },
+    {
+      "file": "overlays/appearance.ts",
+      "imported": "dispatch",
+      "local": "dispatch",
+      "line": 765,
       "column": 9
     },
     {
@@ -2789,15 +2810,15 @@
       "file": "overlays/AppearanceSection.tsx",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 719,
-      "column": 63
+      "line": 836,
+      "column": 65
     },
     {
       "file": "overlays/AppearanceSection.tsx",
       "imported": "dispatch",
       "local": "dispatch",
-      "line": 719,
-      "column": 79
+      "line": 836,
+      "column": 81
     },
     {
       "file": "overlays/ConnectionsOverlay.tsx",

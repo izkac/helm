@@ -246,6 +246,9 @@ describe("startup", () => {
     return atMount!;
   }
 
+  // Compiles and loads the whole app: about 10 s alone, longer on a busy machine.
+  const COLD_APP_LOAD_MS = 120_000;
+
   it("applies theme, background and accent before the app mounts", async () => {
     deviceDark = true;
     const all = palettes();
@@ -264,7 +267,7 @@ describe("startup", () => {
     expect(atMount.theme).toBe("night-quickthorn");
     expect(atMount.background).toBe("soft");
     expect(atMount.accent).toContain(all.night_quickthorn.accent);
-  }, 30_000);
+  }, COLD_APP_LOAD_MS);
 
   it("leaves the document to the stylesheet when settings cannot be read", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -274,7 +277,7 @@ describe("startup", () => {
     expect(atMount).toEqual({ theme: null, background: null, accent: "" });
     setDevice(true);
     expect(root().hasAttribute("data-theme")).toBe(false);
-  }, 30_000);
+  }, COLD_APP_LOAD_MS);
 });
 
 describe("the config-ui autorun's theme pick", () => {

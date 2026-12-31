@@ -103,16 +103,19 @@ export type AppearanceSettings = Pick<
   "theme" | "system_dark_theme" | "background" | "accent" | "accent_colors"
 >;
 
+const [renderedTheme, setRenderedTheme] = createSignal<ExplicitTheme | null>(null);
+/** The theme last put on the document, for views that draw its colors. */
+export { renderedTheme };
+
 /** The last applied settings; `null` until settings have been read. */
 let applied: AppearanceSettings | null = null;
 let watchingDevice = false;
 
 function render(settings: AppearanceSettings): void {
   const root = document.documentElement;
-  root.setAttribute(
-    "data-theme",
-    resolveTheme(settings.theme, settings.system_dark_theme ?? "dark", deviceIsDark()),
-  );
+  const theme = expectedThemeAttribute(settings);
+  root.setAttribute("data-theme", theme);
+  setRenderedTheme(theme);
   if (settings.background === "soft") {
     root.setAttribute("data-background", "soft");
   } else {

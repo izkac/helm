@@ -16,6 +16,7 @@ const general = readFileSync(new URL("./GeneralSection.tsx", import.meta.url), "
 
 const SECTION_SOURCES: readonly { file: string; source: string }[] = [
   { file: "AppearanceSection.tsx", source: appearance },
+  { file: "AccentColorSetting.tsx", source: readFileSync(new URL("./AccentColorSetting.tsx", import.meta.url), "utf8") },
   { file: "IconSettings.tsx", source: readFileSync(new URL("./IconSettings.tsx", import.meta.url), "utf8") },
   { file: "KeymapSection.tsx", source: keymap },
   { file: "ToolsSection.tsx", source: tools },
@@ -25,6 +26,9 @@ const SECTION_SOURCES: readonly { file: string; source: string }[] = [
 /** Contract `data-setting-id` values — one per control in the search index. */
 const SETTING_IDS = [
   "appearance.theme",
+  "appearance.system-dark-theme",
+  "appearance.background",
+  "appearance.accent",
   "appearance.density",
   "appearance.icon-size",
   "appearance.icon-sets",
@@ -82,15 +86,13 @@ describe("SettingsOverlay.tsx redesign hooks", () => {
 });
 
 describe("AppearanceSection.tsx redesign hooks", () => {
-  it("uses radiogroup for the six choice groups and keeps the theme list a tab stop", () => {
-    expect(appearance.match(/role="radiogroup"/g)?.length).toBe(6);
+  it("uses radiogroup for the eight choice groups and keeps the theme list a tab stop", () => {
+    expect(appearance.match(/role="radiogroup"/g)?.length).toBe(8);
     expect(appearance).toMatch(
       /data-testid="appearance-theme-list"[\s\S]{0,200}tabIndex=\{0\}/,
     );
-    expect(appearance).toContain('data-testid="appearance-more-themes"');
-    expect(appearance).toMatch(
-      /data-testid="appearance-more-themes"[\s\S]{0,200}aria-expanded/,
-    );
+    expect(appearance).not.toContain("appearance-more-themes");
+    expect(appearance).toContain('<details class="appearance-more">');
     expect(appearance).toContain("SampleListing");
     expect(appearance).toMatch(/from ["']\.\/SampleListing\.tsx["']/);
     expect(appearance).toContain('<p class="appearance-choice__label">Density</p>');

@@ -13,10 +13,10 @@
 
 ## 3. Appearance screen
 
-- [ ] 3.1 Move the sample first, show four tiles, and put the row, icon and folder tree settings in Rows, icons and more. Verify with DOM tests that every existing control and its test ID is still there, that search opens the group and focuses the control, and that the System tile draws the chosen dark theme.
-- [ ] 3.2 Add Background and the device-dark choice with help text, reset and search words. Verify saved, refused and out-of-order writes, keyboard use, and that the device choice appears only with System.
-- [ ] 3.3 Add the accent swatches and custom color with preview, notes and code field. Verify with DOM tests: preview without a write and without changing panes, save on close, invalid code kept and explained, late previews ignored, and accessible names.
-- [ ] 3.4 Make the toolbar theme menu's color samples follow Background and the device-dark choice. Verify with the menu's existing tests plus one for each new setting.
+- [x] 3.1 Move the sample first, show four tiles, and put the row, icon and folder tree settings in Rows, icons and more. Verify with DOM tests that every existing control and its test ID is still there, that search opens the group and focuses the control, and that the System tile draws the chosen dark theme.
+- [x] 3.2 Add Background and the device-dark choice with help text, reset and search words. Verify saved, refused and out-of-order writes, keyboard use, and that the device choice appears only with System.
+- [x] 3.3 Add the accent swatches and custom color with preview, notes and code field. Verify with DOM tests: preview without a write and without changing panes, save on close, invalid code kept and explained, late previews ignored, and accessible names.
+- [x] 3.4 Make the toolbar theme menu's color samples follow Background and the device-dark choice. Verify with the menu's existing tests plus one for each new setting.
 
 ## 4. Terminal
 

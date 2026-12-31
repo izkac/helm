@@ -6,13 +6,29 @@
  */
 import { For } from "solid-js";
 
+import type { AccentRoles } from "../generated/api";
 import { PHOSPHOR_VIEWBOX, phosphorPaths } from "../icons/phosphor";
 import { lookup } from "../panel/fileTypeIconCatalog";
 import { SAMPLE_ENTRIES, SAMPLE_LABEL, type SampleEntry } from "./sampleListing";
 
-export function SampleListing() {
+/** `accent` draws the sample with a color that is not saved; panes keep theirs. */
+export function SampleListing(props: { accent?: AccentRoles | null }) {
+  const accentProperties = () => {
+    const roles = props.accent;
+    return roles
+      ? {
+          "--accent": roles.accent,
+          "--accent-hover": roles.accent_hover,
+          "--accent-ink": roles.accent_ink,
+          "--accent-edge": roles.accent_edge,
+          "--cursor-outline": roles.cursor_outline,
+          "--cursor-bg": roles.cursor_bg,
+        }
+      : {};
+  };
   return (
     <div
+      style={accentProperties()}
       class="appearance-sample"
       data-testid="appearance-sample"
       role="group"

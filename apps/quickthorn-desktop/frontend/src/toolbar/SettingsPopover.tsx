@@ -4,7 +4,8 @@
  */
 import { For, Show } from "solid-js";
 
-import type { ThemeChoice } from "../generated/api";
+import type { SystemDarkTheme, ThemeChoice } from "../generated/api";
+import { themeSwatchPanes } from "../overlays/appearance";
 import { PHOSPHOR_VIEWBOX, phosphorPaths, type PhosphorIconName } from "../icons/phosphor";
 import {
   MORE_APPEARANCE_LABEL,
@@ -39,12 +40,10 @@ function Glyph(props: { name: PhosphorIconName; class?: string }) {
   );
 }
 
-function ThemeSwatch(props: { id: ThemeChoice }) {
-  const panes = (): ThemeChoice[] =>
-    props.id === "system" ? ["light", "night-quickthorn"] : [props.id, props.id];
+function ThemeSwatch(props: { id: ThemeChoice; systemDarkTheme: SystemDarkTheme }) {
   return (
     <span class="toolbar-popover__swatch" aria-hidden="true">
-      <For each={panes()}>
+      <For each={themeSwatchPanes(props.id, props.systemDarkTheme)}>
         {(theme) => <span class="toolbar-popover__swatch-pane" data-theme={theme} />}
       </For>
     </span>
@@ -197,7 +196,7 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                         <Glyph name="check" class="toolbar-popover__radio-check" />
                       </Show>
                     </span>
-                    <ThemeSwatch id={option.id} />
+                    <ThemeSwatch id={option.id} systemDarkTheme={snap().systemDarkTheme} />
                     <span class="toolbar-popover__theme-copy">
                       <span class="toolbar-popover__theme-name">{option.label}</span>
                       <Show when={option.subtitle}>

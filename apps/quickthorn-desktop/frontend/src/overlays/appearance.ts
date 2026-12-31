@@ -11,6 +11,7 @@
 import { query } from "../api";
 import { dispatch } from "../coreCommandGateway";
 import {
+  applyAppearance,
   applyCursorStyle,
   applyDensity,
   applyIconSize,
@@ -18,7 +19,6 @@ import {
   applyRowHoverColor,
   applySelectionOpacity,
   applySelectionStyle,
-  applyTheme,
   EXPLICIT_CURSOR_STYLES,
   EXPLICIT_DENSITIES,
   EXPLICIT_ICON_SIZES,
@@ -29,15 +29,18 @@ import {
   ROW_HOVER_DEFAULT,
   SELECTION_OPACITY_DEFAULT,
 } from "../theme";
-import { SettingChoiceController } from "./setting-controls";
+import { loadSettingsSnapshot, SettingChoiceController, type SettingChoiceOption } from "./setting-controls";
 import type {
+  BackgroundChoice,
   CursorStyleChoice,
   DensityChoice,
   IconSizeChoice,
   QueryResult,
   RowHoverColorChoice,
   SelectionStyleChoice,
+  SystemDarkTheme,
   ThemeChoice,
+  UiSettingsSnapshot,
 } from "../generated/api";
 
 export interface ThemeOption {
@@ -70,6 +73,17 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   })),
 ];
 
+/** The theme tiles in the order they are shown, which the arrow keys follow. */
+export const THEME_TILE_OPTIONS: readonly ThemeOption[] = (
+  ["light", "dark", "night-quickthorn", "system"] as const
+).map((id) => THEME_OPTIONS.find((option) => option.id === id)!);
+
+/** The left and right half of a theme's picture. System shows Daylight beside
+ *  the theme it uses on a dark device. */
+export function themeSwatchPanes(id: ThemeChoice, systemDarkTheme: SystemDarkTheme): [ThemeChoice, ThemeChoice] {
+  return id === "system" ? ["light", systemDarkTheme] : [id, id];
+}
+
 /**
  * Read the persisted theme fresh from core.
  *
@@ -88,23 +102,59 @@ export async function loadTheme(): Promise<ThemeChoice> {
   return result.Settings.ui.theme;
 }
 
+let readsStarted = 0;
+let readApplied = 0;
+
+/**
+ * Read the settings again and color the document from them. Quick writes finish
+ * in any order, so only a read started after the last applied one repaints.
+ */
+export async function applyStoredAppearance(): Promise<UiSettingsSnapshot> {
+  const read = ++readsStarted;
+  const { ui } = await loadSettingsSnapshot();
+  if (read > readApplied) {
+    readApplied = read;
+    applyAppearance(ui);
+  }
+  return ui;
+}
+
 /**
  * Persist a theme pick and apply it live.
  *
- * Re-queries after the write rather than trusting `theme` — the same "show
- * what the store actually holds" rule task 6's settings forms will follow —
- * so a value the store refused or coerced can never be displayed, or
- * applied, as the one the user clicked. `applyTheme` is the identical
- * DOM-touching call `main.tsx` makes after `ui.theme_cycle` executes, which
- * is what makes the new theme visible immediately with no restart; the
- * write goes through the same `Command::UpdateSettings` boot itself reads
- * back through `Query::Settings`, which is what makes it survive one.
+ * Re-queries after the write rather than trusting `theme`, so a value the store
+ * refused or coerced can never be displayed, or applied, as the one the user
+ * clicked. The write goes through the same `Command::UpdateSettings` boot reads
+ * back through `Query::Settings`, which is what makes it survive a restart.
  */
 export async function selectTheme(theme: ThemeChoice): Promise<ThemeChoice> {
   await dispatch({ UpdateSettings: { theme } });
-  const persisted = await loadTheme();
-  applyTheme(persisted);
-  return persisted;
+  return (await applyStoredAppearance()).theme;
+}
+
+export const BACKGROUND_OPTIONS: readonly SettingChoiceOption<BackgroundChoice>[] = [
+  { id: "standard", label: "Standard" },
+  { id: "soft", label: "Soft" },
+];
+
+export async function selectBackground(background: BackgroundChoice): Promise<BackgroundChoice> {
+  await dispatch({ UpdateSettings: { background } });
+  return (await applyStoredAppearance()).background ?? "standard";
+}
+
+export const SYSTEM_DARK_OPTIONS: readonly SettingChoiceOption<SystemDarkTheme>[] = [
+  { id: "dark", label: "Dark" },
+  { id: "night-quickthorn", label: "Night Quickthorn" },
+];
+
+export async function selectSystemDarkTheme(theme: SystemDarkTheme): Promise<SystemDarkTheme> {
+  await dispatch({ UpdateSettings: { system_dark_theme: theme } });
+  return (await applyStoredAppearance()).system_dark_theme ?? "dark";
+}
+
+export async function selectAccent(accent: string): Promise<string> {
+  await dispatch({ UpdateSettings: { accent } });
+  return (await applyStoredAppearance()).accent ?? "brass";
 }
 
 /** Index of `theme` within `THEME_OPTIONS`, or `0` if absent/`null`
