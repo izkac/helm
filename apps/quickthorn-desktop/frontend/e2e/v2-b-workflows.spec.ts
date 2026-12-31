@@ -12,7 +12,7 @@ import {
 import {
   canonicalRegistry,
   readHelpRegistry,
-  readPaletteRegistry,
+  readCoreRegistry,
 } from "./helpers/help.ts";
 import { expect, test } from "./fixtures.ts";
 import { confirmTransferRequest } from "./helpers/operations.ts";
@@ -115,7 +115,7 @@ test.describe("V2-b complete discoverability workflows in packaged WebKit", () =
 
     await page.getByTestId("pane-left-filter-toggle").click();
     await page.getByTestId("pane-left-quick-filter").fill(fixture.filterNeedle);
-    const filteredNames = page.getByTestId("pane-left-rows").locator(".row");
+    const filteredNames = page.getByTestId("pane-left-rows").locator(".row:not(.row--parent)");
     await expect(filteredNames).toHaveCount(1);
     await expect(filteredNames.first()).toHaveAttribute("aria-label", fixture.payloadName);
 
@@ -207,13 +207,13 @@ test.describe("V2-b complete discoverability workflows in packaged WebKit", () =
     await page.keyboard.press("Control+F");
     await expect(page.getByTestId("pane-left-quick-filter")).toBeFocused();
     await page.keyboard.type(fixture.filterNeedle);
-    await expect(page.getByTestId("pane-left-rows").locator(".row").first()).toHaveAttribute("aria-label",
+    await expect(page.getByTestId("pane-left-rows").locator(".row:not(.row--parent)").first()).toHaveAttribute("aria-label",
       fixture.payloadName,
     );
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("pane-left-quick-filter")).toHaveValue("");
     await expect(page.getByTestId("pane-left-rows")).toBeFocused({ timeout: ASSERT_TIMEOUT_MS });
-    await expect(page.getByTestId("pane-left-rows").locator(".row")).toHaveCount(2);
+    await expect(page.getByTestId("pane-left-rows").locator(".row:not(.row--parent)")).toHaveCount(2);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowUp");
     await expect(page.locator('[data-testid="pane-left-rows"] .row--cursor'))
@@ -229,8 +229,8 @@ test.describe("V2-b complete discoverability workflows in packaged WebKit", () =
     await page.keyboard.press("Shift+F6");
     const renamePrompt = page.getByTestId("pane-right-inline-rename");
     await expect(renamePrompt).toBeFocused({ timeout: ASSERT_TIMEOUT_MS });
-    await page.keyboard.press("Control+A");
-    await page.keyboard.type(fixture.renamedName);
+    // A synthetic Control+A selects nothing.
+    await renamePrompt.fill(fixture.renamedName);
     await page.keyboard.press("Enter");
     await expectBytes(join(fixture.destinationDir, fixture.renamedName), fixture.payloadBytes);
     await expectBytes(join(fixture.sourceDir, fixture.payloadName), fixture.payloadBytes);
@@ -241,8 +241,7 @@ test.describe("V2-b complete discoverability workflows in packaged WebKit", () =
       })
       .toContain(fixture.renamedName);
     await page.keyboard.press("Home");
-    await expect(page.locator('[data-testid="pane-right-rows"] .row--cursor'))
-      .toHaveAttribute("aria-label", fixture.renamedName);
+    await moveCursorTo(page, "right", fixture.renamedName);
 
     await page.keyboard.press("F3");
     await expect(page.getByTestId("viewer-path")).toContainText(fixture.renamedName);
@@ -278,7 +277,7 @@ test.describe("V2-b complete discoverability workflows in packaged WebKit", () =
     await expect(palette.locator(".shell-overlay__row").first()).toBeVisible({
       timeout: ASSERT_TIMEOUT_MS,
     });
-    const paletteRegistry = await readPaletteRegistry(page);
+    const paletteRegistry = await readCoreRegistry(page);
     await page.keyboard.press("Escape");
     await expect(palette).toHaveCount(0);
 

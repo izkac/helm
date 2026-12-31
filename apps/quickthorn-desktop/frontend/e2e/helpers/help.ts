@@ -14,12 +14,19 @@ function splitBindings(text: string): string[] {
     : value.split(",").map((binding) => binding.trim()).filter(Boolean);
 }
 
+/** Read every registered command from core. */
+export async function readCoreRegistry(page: Page): Promise<RegistryRow[]> {
+  return await page.evaluate(`window.__TAURI_INTERNALS__
+    .invoke("run_query", { query: { Commands: { query: null } } })
+    .then((result) => result.Commands.map(({ id, title, category, bindings }) => ({ id, title, category, bindings })))`) as RegistryRow[];
+}
+
 /** Read the complete, non-virtualized palette list after its fresh registry query lands. */
 export async function readPaletteRegistry(page: Page): Promise<RegistryRow[]> {
   const rows = await page.evaluate(`Array.from(document.querySelectorAll(
     'dialog[aria-label="Command palette"] .shell-overlay__row'
   )).map((row) => ({
-    id: row.querySelector('.shell-overlay__row-id')?.textContent?.trim() ?? '',
+    id: row.getAttribute('data-command-id') ?? '',
     title: row.querySelector('.shell-overlay__row-title')?.textContent?.trim() ?? '',
     category: row.getAttribute('data-command-category') ?? '',
     visibleCategory: row.querySelector('.shell-overlay__row-category')?.textContent?.trim() ?? '',

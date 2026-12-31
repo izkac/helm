@@ -6,9 +6,9 @@ import { startDesktopWithFixture, stopDesktop, type RunningDesktop } from "./hel
 import { createLivePaneChromeFixture } from "./helpers/fixture.ts";
 import {
   canonicalRegistry,
+  readCoreRegistry,
   readHelpRegistry,
   readHelpRowContexts,
-  readPaletteRegistry,
   replaceSearch,
   type RegistryRow,
 } from "./helpers/help.ts";
@@ -21,7 +21,7 @@ const REBOUND_COMMAND = "panel.switch";
 const REBOUND_CHORD = "F5";
 
 let desktop: RunningDesktop | undefined;
-let paletteRegistry: RegistryRow[] = [];
+let registry: RegistryRow[] = [];
 
 async function openHelpWithF1(page: Page): Promise<void> {
   await page.keyboard.press("F1");
@@ -38,7 +38,7 @@ async function closeHelp(page: Page): Promise<void> {
 
 async function expectRegistryParity(page: Page, expected: readonly RegistryRow[]) {
   const actual = await readHelpRegistry(page);
-  expect(actual.length, "Help did not render the complete palette registry").toBeGreaterThan(0);
+  expect(actual.length, "Help did not render the complete registry").toBeGreaterThan(0);
   expect(canonicalRegistry(actual)).toEqual(canonicalRegistry(expected));
   expect(actual.every((row) => row.category.length > 0)).toBe(true);
 }
@@ -79,10 +79,11 @@ test.describe("live-keymap Help in the exact packaged WebKit product", () => {
         timeout: ASSERT_TIMEOUT_MS,
       })
       .toBeGreaterThan(0);
-    paletteRegistry = await readPaletteRegistry(page);
-    expect(new Set(paletteRegistry.map((row) => row.id)).size).toBe(paletteRegistry.length);
+    // The palette leaves out commands that need arguments; Help shows them all.
+    registry = await readCoreRegistry(page);
+    expect(new Set(registry.map((row) => row.id)).size).toBe(registry.length);
     await page.locator(
-      'dialog[aria-label="Command palette"] > .shell-overlay__actions > .shell-overlay__btn:first-child',
+      'dialog[aria-label="Command palette"] .palette-overlay__buttons > .shell-overlay__btn:first-child',
     ).click();
 
     await page.getByTestId("pane-left-rows").focus();
@@ -91,8 +92,8 @@ test.describe("live-keymap Help in the exact packaged WebKit product", () => {
       .poll(async () => page.locator('.help-overlay__command[data-testid^="help-command-"]').count(), {
         timeout: ASSERT_TIMEOUT_MS,
       })
-      .toBe(paletteRegistry.length);
-    await expectRegistryParity(page, paletteRegistry);
+      .toBe(registry.length);
+    await expectRegistryParity(page, registry);
 
     // Unassigned commands read as ordinary text, never as a key nobody can
     // press — and the Without shortcuts filter keeps them reachable.

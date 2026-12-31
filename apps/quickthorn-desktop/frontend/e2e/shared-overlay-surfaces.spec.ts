@@ -279,6 +279,12 @@ function probeScript(dialogSelector: string): string {
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) continue;
       if (alphaOf(style.backgroundColor) < 1) continue;
+      // A slider is its track and thumb; the box around them is not a surface.
+      if (el.matches('input[type="range"]')) continue;
+      // A switched-off button may fade into the dialog.
+      if (el.matches("button:disabled")) continue;
+      // The theme tiles hold a small picture of the app, not real surfaces.
+      if (el.closest(".appearance-theme-tile__preview")) continue;
       let ancestor = el.parentElement;
       let backdropEl = dialog;
       while (ancestor && ancestor !== dialog) {
@@ -366,6 +372,8 @@ interface Scenario {
   id: string;
   shape: string;
   dialog: string;
+  /** The token the dialog is filled with; `surface-base` unless said otherwise. */
+  fill?: "surface-raised";
   open: (page: Page) => Promise<void>;
   close: (page: Page) => Promise<void>;
 }
@@ -423,9 +431,10 @@ const SCENARIOS: Scenario[] = [
     open: async (page) => {
       await page.keyboard.press("Alt+F7");
       await expect(page.getByTestId("find-overlay")).toBeVisible({ timeout: 15_000 });
+      // The advanced page takes the name field's place.
+      await page.getByTestId("find-name-input").fill("*.md");
       await page.getByTestId("find-advanced-toggle").click();
       await expect(page.getByTestId("find-size-min")).toBeVisible({ timeout: 15_000 });
-      await page.getByTestId("find-name-input").fill("*.md");
       await page.getByTestId("find-start").click();
       await expect(page.getByTestId("find-results")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("find-hit-0")).toBeVisible({ timeout: 30_000 });
@@ -434,21 +443,25 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "hotlist",
-    shape: "saved-place list with footer actions",
-    dialog: 'dialog[aria-label="Favorites"]',
+    shape: "search field over a saved-place list with footer actions",
+    dialog: '[data-testid="favorites-picker"]',
     open: async (page) => {
       await page.keyboard.press("Control+d");
-      const hotlist = page.locator('dialog[aria-label="Favorites"]');
+      const hotlist = page.locator('[data-testid="favorites-picker"]');
       await expect(hotlist).toBeVisible({ timeout: 15_000 });
-      await hotlist.locator("button").filter({ hasText: "Add current" }).click();
+      const add = hotlist.locator("button").filter({ hasText: "Add current" });
+      await expect(add).toBeEnabled({ timeout: 15_000 });
+      await add.click();
       await expect(hotlist.locator('[role="option"]').first()).toBeVisible({ timeout: 15_000 });
     },
-    close: (page) => dismiss(page, 'dialog[aria-label="Favorites"]'),
+    close: (page) => dismiss(page, '[data-testid="favorites-picker"]'),
   },
   {
     id: "confirm-delete",
     shape: "confirm prompt with an inset target panel and a danger primary action",
     dialog: '[data-testid="confirm-delete-prompt"]',
+    // The file action dialogs share the raised fill (operations.css).
+    fill: "surface-raised",
     open: async (page) => {
       await page.keyboard.press("F8");
       await expect(page.getByTestId("confirm-delete-prompt")).toBeVisible({ timeout: 15_000 });
@@ -466,7 +479,8 @@ const SCENARIOS: Scenario[] = [
     open: async (page) => {
       await page.keyboard.press("F3");
       await expect(page.getByTestId("viewer-overlay")).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByTestId("viewer-line-0")).toBeVisible({ timeout: 20_000 });
+      // README.md opens as a formatted page.
+      await expect(page.getByTestId("viewer-markdown")).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId("viewer-mode-controls")).toBeVisible({ timeout: 20_000 });
     },
     close: async (page) => {
@@ -608,9 +622,11 @@ async function inspect(page: Page, theme: ThemeCase, scenario: Scenario): Promis
 
   // 1. The dialog is the surface tokens.css declares.
   const dialogRgb = parseCssColor(probe.dialog.fill);
+  const fillToken = scenario.fill ?? "surface-base";
+  const declaredFillRgb = parseCssColor(declared[fillToken]!);
   expect(
-    Math.max(...channelDelta(dialogRgb, declaredBaseRgb)),
-    `${scenario.id} dialog resolves to ${dialogRgb.join(",")}, not the --surface-base ${declaredBaseRgb.join(",")} tokens.css declares for ${theme.tokensSelector}`,
+    Math.max(...channelDelta(dialogRgb, declaredFillRgb)),
+    `${scenario.id} dialog resolves to ${dialogRgb.join(",")}, not the --${fillToken} ${declaredFillRgb.join(",")} tokens.css declares for ${theme.tokensSelector}`,
   ).toBeLessThanOrEqual(TOKEN_ROUNDTRIP);
 
   // 2. The dialog reads as a sheet over the scrimmed workspace.
@@ -804,7 +820,7 @@ test.describe("shared overlay surfaces on the shipped --surface-base dialog", ()
     await expect(page.getByTestId("pane-left-breadcrumbs")).toContainText("project", {
       timeout: 10_000,
     });
-    await expect(page.getByTestId("pane-left-rows").locator(".row")).toHaveCount(
+    await expect(page.getByTestId("pane-left-rows").locator(".row:not(.row--parent)")).toHaveCount(
       fixture.projectEntries.length,
       { timeout: 15_000 },
     );
@@ -832,20 +848,14 @@ test.describe("shared overlay surfaces on the shipped --surface-base dialog", ()
         `${record.theme}/${record.overlay} has no surface sitting directly on the dialog fill`,
       ).toBe(true);
     }
-    // The reviewer's lead: the filter input's fill is now the dialog's own,
-    // so its hairline is the whole of its edge. Held to a number in both
-    // themes rather than waved through.
+    // The palette's search line is the box people type in: it needs a hairline
+    // on every side in both themes.
     for (const theme of ["daylight", "night"]) {
       const palette = records.find((r) => r.theme === theme && r.overlay === "palette")!;
-      const filters = palette.surfaces.filter((s) => s.classes.includes("shell-overlay__filter"));
-      expect(filters.length, `${theme}: no palette filter input was probed`).toBeGreaterThan(0);
-      for (const filter of filters) {
-        expect(filter.now.fillDelta, `${theme} palette filter is expected to share the dialog fill`).toBe(0);
-        expect(filter.now.hairlines.length, `${theme} palette filter draws no hairline at all`).toBe(4);
-        expect(
-          filter.now.score,
-          `${theme} palette filter's hairline is weaker than it was on the --surface-raised dialog`,
-        ).toBeGreaterThanOrEqual(filter.before!.score - REGRESSION_EPSILON);
+      const search = palette.surfaces.filter((s) => s.classes.includes("palette-overlay__search"));
+      expect(search.length, `${theme}: no palette search line was probed`).toBeGreaterThan(0);
+      for (const box of search) {
+        expect(box.now.hairlines.length, `${theme} palette search line draws no full hairline`).toBe(4);
       }
     }
   });

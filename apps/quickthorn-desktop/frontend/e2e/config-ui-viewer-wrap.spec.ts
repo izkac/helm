@@ -79,6 +79,8 @@ async function openToolsWithKeyboard(page: Page) {
 
   const overlay = page.getByTestId("settings-overlay");
   await expect(overlay).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
+  // Appearance, File colours, Keymap, Tools.
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId("settings-section-tools")).toBeVisible({

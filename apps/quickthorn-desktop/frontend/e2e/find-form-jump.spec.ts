@@ -85,7 +85,7 @@ test.describe("desktop find form → results → jump", () => {
 
     await test.step("2: Search lists every fixture file and core agrees", async () => {
       await find.tid("find-name-input").fill("*.txt");
-      await find.tid("find-start").click();
+      await find.start();
       await expect(find.tid("find-results"), "Search never rendered a results list").toBeVisible({
         timeout: ASSERT_TIMEOUT_MS,
       });

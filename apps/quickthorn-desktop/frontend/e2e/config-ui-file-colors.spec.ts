@@ -90,14 +90,14 @@ test.describe("File colours settings product loop", () => {
     await test.step("add two rules, reorder, observe preview, and save", async () => {
       await page.getByTestId("file-colors-add").click();
       await page.locator('#file-colors-editor-form input[name="name"]').fill("Text files");
-      await page.locator('#file-colors-editor-form input[name="file-color-slot"][value="orange"]').check();
+      await page.locator('#file-colors-editor-form label.fc-slot-choice:has(input[value="orange"])').click();
       await page.locator('#file-colors-editor-form input[name="extensions"]').fill("txt");
       await expect(page.getByTestId("file-colors-apply")).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
       await page.getByTestId("file-colors-apply").click();
 
       await page.getByTestId("file-colors-add").click();
       await page.locator('#file-colors-editor-form input[name="name"]').fill("Priority notes");
-      await page.locator('#file-colors-editor-form input[name="file-color-slot"][value="purple"]').check();
+      await page.locator('#file-colors-editor-form label.fc-slot-choice:has(input[value="purple"])').click();
       await page.locator('#file-colors-editor-form input[name="names"]').fill("*.txt");
       await expect(page.getByTestId("file-colors-apply")).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
       await page.getByTestId("file-colors-apply").click();

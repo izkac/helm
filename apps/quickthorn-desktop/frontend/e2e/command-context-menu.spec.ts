@@ -77,7 +77,7 @@ test.describe("command context menu in the real WebKit product", () => {
     const side = await page.getAttribute('.pane[data-active="true"]', "data-side");
     expect(side).toMatch(/^(left|right)$/);
     const rowsSelector = `[data-testid="pane-${side}-rows"]`;
-    await expect(page.locator(`${rowsSelector} .row`)).toHaveCount(fixture.entryNames.length, {
+    await expect(page.locator(`${rowsSelector} .row:not(.row--parent)`)).toHaveCount(fixture.entryNames.length, {
       timeout: ASSERT_TIMEOUT_MS,
     });
 
@@ -109,7 +109,7 @@ test.describe("command context menu in the real WebKit product", () => {
     const copy = page.locator("dialog.transfer-request");
     await expect(copy).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
     await copy.locator('[role="combobox"]').fill(destination);
-    const submit = copy.locator(".name-prompt__btn--primary");
+    const submit = copy.locator(".shell-overlay__btn--primary");
     await expect(submit).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
     await submit.click();
     await expect.poll(async () => (await readdir(destination)).sort(), {
@@ -137,7 +137,7 @@ test.describe("command context menu in the real WebKit product", () => {
     const side = activeSide as "left" | "right";
     const rowsTestId = `pane-${side}-rows`;
     const rowsSelector = `[data-testid="${rowsTestId}"]`;
-    const rows = page.locator(`${rowsSelector} .row`);
+    const rows = page.locator(`${rowsSelector} .row:not(.row--parent)`);
     await expect(rows).toHaveCount(fixture.entryNames.length, { timeout: ASSERT_TIMEOUT_MS });
 
     const fixtureFiles = [...fixture.filesByAscendingSize];
@@ -178,7 +178,8 @@ test.describe("command context menu in the real WebKit product", () => {
     await expect(menu).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
     await expect(page.getByTestId("viewer-overlay")).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
     await expect(page.getByTestId("viewer-path")).toContainText(targetName!);
-    await expect(page.getByTestId("viewer-line-0")).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
+    // The clicked file is Markdown, which the viewer draws as a page.
+    await expect(page.getByTestId("viewer-markdown")).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
     await page.getByTestId("viewer-close").click();
     await expect(page.getByTestId("viewer-overlay")).toHaveCount(0, {
       timeout: ASSERT_TIMEOUT_MS,
@@ -250,6 +251,8 @@ test.describe("command context menu in the real WebKit product", () => {
     await page.getByTestId("keymap-filter").fill("view.open");
     const commandRow = page.getByTestId("keymap-command-view.open");
     await expect(commandRow).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
+    // Enter rebinds the highlighted row, so wait until the filter put it there.
+    await expect(commandRow).toHaveClass(/shell-overlay__row--active/, { timeout: ASSERT_TIMEOUT_MS });
     const bindings = page.getByTestId("keymap-bindings-view.open");
     await expect(bindings).toContainText(initialViewBinding);
     await page.getByTestId("keymap-command-list").focus();

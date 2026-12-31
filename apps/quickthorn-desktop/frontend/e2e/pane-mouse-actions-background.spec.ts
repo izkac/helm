@@ -301,7 +301,9 @@ test.describe("native pane background clicks and folder menu", () => {
     await nativeKeyInput({ key: "Insert" });
     await expect
       .poll(() => rowNames(page!, `[data-testid="pane-${side}-rows"] .row--cursor`))
-      .toEqual([]);
+      .toEqual([".."]);
+    // The parent row cannot be marked.
+    await expect(page!.locator(`[data-testid="pane-${side}-rows"] .row--selected`)).toHaveCount(0);
     // No crash / statusbar error from navigating an empty listing.
     await expect(page!.locator(".statusbar__error")).toHaveCount(0);
     await capture("empty-focus-valid");
@@ -367,11 +369,11 @@ test.describe("native pane background clicks and folder menu", () => {
     const sizes = new Map<string, number>();
     for (const name of fixture.entryNames) sizes.set(name, (await stat(join(fixture.root, name))).size);
     const expectedBySize = [...fixture.entryNames].sort((a, b) => (sizes.get(a)! - sizes.get(b)!) || a.localeCompare(b));
-    const beforeSort = await rowNames(page!, `[data-testid="pane-${side}-rows"] .row`);
+    const beforeSort = await rowNames(page!, `[data-testid="pane-${side}-rows"] .row:not(.row--parent)`);
     expect(beforeSort.sort()).not.toEqual(expectedBySize.slice().sort().reverse()); // sanity: names differ
     await clickMenuItem("view-sort-size");
     await expect
-      .poll(() => rowNames(page!, `[data-testid="pane-${side}-rows"] .row`))
+      .poll(() => rowNames(page!, `[data-testid="pane-${side}-rows"] .row:not(.row--parent)`))
       .toEqual(expectedBySize);
     await capture("sorted-by-size");
 

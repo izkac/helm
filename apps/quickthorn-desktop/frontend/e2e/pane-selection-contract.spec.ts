@@ -189,9 +189,9 @@ test.describe("pane selection contract native input", () => {
       await nativeKeyInput({ key: "Escape" });
       await expect(page.getByTestId("context-menu")).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
 
+      // Opening the menu left the second and third row marked.
       await nativeClickCheckbox(page, rowsSelector, fifth);
-      await nativeClickCheckbox(page, rowsSelector, first);
-      await nativeClickCheckbox(page, rowsSelector, third);
+      await nativeClickCheckbox(page, rowsSelector, second);
       await nativeClickSelector(
         page,
         `${rowsSelector} .row[aria-label=${JSON.stringify(third)}] .row__name`,

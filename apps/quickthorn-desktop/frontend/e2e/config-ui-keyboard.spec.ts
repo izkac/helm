@@ -152,8 +152,8 @@ test.describe("Config UI keyboard-only path", () => {
 
       await page.keyboard.press("ArrowDown");
       await expect(
-        page.locator('[data-testid="settings-section-keymap"]'),
-        "ArrowDown on the section nav did not move the shown section from Appearance to Keymap",
+        page.locator('[data-testid="settings-section-file-colors"]'),
+        "ArrowDown on the section nav did not move the shown section from Appearance to File colours",
       ).toBeVisible({ timeout: 10_000 });
 
       await page.keyboard.press("ArrowUp");

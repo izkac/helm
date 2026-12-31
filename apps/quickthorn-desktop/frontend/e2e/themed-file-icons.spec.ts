@@ -1,5 +1,5 @@
 /** Real native icon delivery, decode fallback, and live independent icon size. */
-import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startDesktopWithFixture, stopDesktop, type RunningDesktop } from "./helpers/app.ts";
@@ -16,6 +16,8 @@ test.beforeAll(async () => {
   await mkdir(join(fixture.root, "folder"));
   await writeFile(join(fixture.root, "README"), "suffixless file\n");
   await symlink("folder", join(fixture.root, "folder-link"));
+  // Outside Windows the system's own icons are a choice, not the default.
+  await appendFile(fixture.settingsFile, 'file_icon_set = "system"\n');
   desktop = await startDesktopWithFixture(fixture);
   await mkdir(evidence, { recursive: true });
 });
@@ -41,7 +43,7 @@ test.describe("themed file icons", () => {
       expect(icons[1]).toMatch(/^data:image\//);
       expect(icons[0]).not.toBe(icons[1]);
     }).toPass({ timeout: 15_000 });
-    expect(await page.evaluate(`document.querySelector(${JSON.stringify(textIcon)}).getBoundingClientRect().height`)).toBe(14);
+    expect(await page.evaluate(`document.querySelector(${JSON.stringify(textIcon)}).getBoundingClientRect().height`)).toBe(16);
     await expect(async () => {
       const decoded = await page.evaluate(`['folder', 'README'].map(name => {
         const img = document.querySelector('[data-testid="pane-left"] [aria-label="' + name + '"] img.row__icon');

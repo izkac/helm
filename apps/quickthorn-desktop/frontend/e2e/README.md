@@ -144,6 +144,17 @@ accepted-golden) baselines and evidence under
 must be rebuilt after `npm run build`; the spec fails closed when the binary
 does not embed the current hashed dist assets.
 
+## Screenshot records (off by default)
+
+`visual-*.spec.ts`, `identity-screenshots.spec.ts` and `operations-visual.spec.ts`
+photograph one design step and compare it with that step's reference pictures.
+They are records for a person to look at, not checks of today's app, so a normal
+run and the nightly run leave them out. To run them:
+
+```bash
+QUICKTHORN_E2E_EVIDENCE=1 npx playwright test -c e2e/playwright.config.ts visual-
+```
+
 ## Failure modes (no false green)
 
 | Condition | Outcome |

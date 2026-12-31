@@ -124,7 +124,7 @@ test.describe("toolbar actions follow the active pane in the real product", () =
       timeout: ASSERT_TIMEOUT_MS,
     });
     await page.waitForSelector('[data-testid="favorites-search"]:not(:disabled)', ASSERT_TIMEOUT_MS);
-    const addCurrent = hotlist.locator(".favorites-picker__actions > button.shell-overlay__btn");
+    const addCurrent = hotlist.locator(".favorites-picker__actions > button.shell-overlay__btn:not([aria-expanded])");
     await expect(addCurrent).toHaveCount(1);
     await expect(addCurrent).toHaveText("Add current folder");
     await expect(addCurrent).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });

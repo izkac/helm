@@ -64,15 +64,18 @@ test.describe("persistent hotlist in the real WebKit product", () => {
     });
 
     await page.keyboard.press("Control+d");
-    let hotlist = page.locator('dialog[aria-label="Favorites"]');
+    let hotlist = page.getByTestId("favorites-picker");
     await expect(hotlist).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
-    await hotlist.locator("button", { hasText: "Add current" }).click();
+    const addCurrent = hotlist.locator(".favorites-picker__actions > button.shell-overlay__btn:not([aria-expanded])");
+    await expect(addCurrent).toHaveText("Add current folder");
+    await expect(addCurrent).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
+    await addCurrent.click();
 
     const expectedName = basename(fixture.root);
     let savedEntry = hotlist.locator('[role="option"]');
     await expect(savedEntry).toHaveCount(1, { timeout: ASSERT_TIMEOUT_MS });
-    await expect(savedEntry.locator(".shell-overlay__row-title")).toHaveText(expectedName);
-    await expect(savedEntry.locator(".shell-overlay__row-id")).toHaveText(fixture.root);
+    await expect(savedEntry.locator(".favorites-picker__line-name")).toHaveText(expectedName);
+    await expect(savedEntry.locator(".favorites-picker__line-path")).toHaveText(fixture.root);
     await page.keyboard.press("Escape");
     await expect(hotlist).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
 
@@ -81,7 +84,7 @@ test.describe("persistent hotlist in the real WebKit product", () => {
     // restore alone cannot make the test green.
     await pane
       .getByTestId(`pane-${side}-rows`)
-      .locator(".row", { hasText: "nested-place" })
+      .locator('.row[aria-label="nested-place"]')
       .dblclick();
     await expect(currentCrumb).toHaveAttribute("data-target", fixture.nestedDir, {
       timeout: ASSERT_TIMEOUT_MS,
@@ -122,7 +125,7 @@ test.describe("persistent hotlist in the real WebKit product", () => {
       });
       await pane
         .getByTestId(`pane-${side}-rows`)
-        .locator(".row", { hasText: "nested-place" })
+        .locator('.row[aria-label="nested-place"]')
         .dblclick();
     }
     await expect(currentCrumb).toHaveAttribute("data-target", fixture.nestedDir, {
@@ -130,12 +133,12 @@ test.describe("persistent hotlist in the real WebKit product", () => {
     });
 
     await page.keyboard.press("Control+d");
-    hotlist = page.locator('dialog[aria-label="Favorites"]');
+    hotlist = page.getByTestId("favorites-picker");
     await expect(hotlist).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
     savedEntry = hotlist.locator('[role="option"]');
     await expect(savedEntry).toHaveCount(1, { timeout: ASSERT_TIMEOUT_MS });
-    await expect(savedEntry.locator(".shell-overlay__row-title")).toHaveText(expectedName);
-    await expect(savedEntry.locator(".shell-overlay__row-id")).toHaveText(fixture.root);
+    await expect(savedEntry.locator(".favorites-picker__line-name")).toHaveText(expectedName);
+    await expect(savedEntry.locator(".favorites-picker__line-path")).toHaveText(fixture.root);
 
     await savedEntry.click();
     await expect(hotlist).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });

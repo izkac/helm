@@ -117,7 +117,7 @@ test.describe("desktop find lifecycle", () => {
     });
 
     await test.step("an explicit Search runs the Advanced criteria", async () => {
-      await find.tid("find-start").click();
+      await find.start();
       await find.waitIdle();
       const after = await find.status();
       const kept = TXT_UNDER_ROOT.filter((relative) => !/^(build|node_modules)\//.test(relative));

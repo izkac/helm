@@ -146,8 +146,10 @@ test.describe("Config UI trash confirmation", () => {
     // Claim 2: the WHOLE visible prompt — title, warning, hint, target, and
     // the reason line core sent — must not say "permanent" anywhere. Read
     // via the prompt's own textContent, not testid-by-testid, so nothing
-    // rendered inside it can hide from the check.
-    const promptText = (await page.textContent('[data-testid="confirm-delete-prompt"]')) ?? "";
+    // rendered inside it can hide from the check. The one exception is the
+    // separate "Delete permanently" button, which offers exactly that.
+    const promptText = ((await page.textContent('[data-testid="confirm-delete-prompt"]')) ?? "")
+      .replace("Delete permanently", "");
     expect(promptText.length, "the prompt rendered no text at all").toBeGreaterThan(0);
     expect(
       promptText.toLowerCase(),

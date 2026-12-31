@@ -191,7 +191,30 @@ export class FindDriver {
   }
 
   /** The search has ended, however it ended. */
+  /** Core's current search, or null before the first one (core refuses the question). */
+  private async session(): Promise<number | null> {
+    return this.status().then((status) => status.session ?? null, () => null);
+  }
+
+  /** Press Search and wait until core has started that search. */
+  async start(): Promise<void> {
+    const before = await this.session();
+    await this.tid("find-start").click();
+    await expect
+      .poll(() => this.session(), {
+        timeout: ASSERT_TIMEOUT_MS,
+        message: "Search never started a new search",
+      })
+      .not.toBe(before);
+  }
+
+  /** Wait until the footer says core's current search ended, not an earlier one. */
   async waitIdle(): Promise<void> {
+    const session = await this.session();
+    await this.page.waitForFunction(
+      `document.querySelector('[data-testid="find-footer"]')?.getAttribute("data-session") === ${JSON.stringify(String(session))}`,
+      ASSERT_TIMEOUT_MS,
+    );
     await this.waitFooter(/^(Complete|Finished|No matches|Stopped|Failed)/);
   }
 
@@ -234,7 +257,7 @@ export class FindDriver {
     if (fields.root != null) await this.tid("find-root-input").fill(fields.root);
     await this.tid("find-name-input").fill(fields.name ?? "");
     await this.tid("find-content-input").fill(fields.content ?? "");
-    await this.tid("find-start").click();
+    await this.start();
     if (wait) await this.waitIdle();
   }
 
@@ -358,9 +381,10 @@ export class FindDriver {
       .poll(async () => (await this.chrome(tab)).filter, { timeout: ASSERT_TIMEOUT_MS })
       .toBe(filterPattern);
     const rows = (await this.listWindow(tab)).rows as Array<{ name: string }>;
-    expect(rows.length, "the prepared pane needs at least two rows to tell selection from cursor").toBeGreaterThan(1);
+    // Row 0 is the parent row, which cannot be marked.
+    expect(rows.length, "the prepared pane needs at least two entries to tell selection from cursor").toBeGreaterThan(2);
     await this.execute("select.clear");
-    await this.execute("select.toggle_at", { index: 0 });
+    await this.execute("select.toggle_at", { index: 1 });
     await this.execute("cursor.to", { index: rows.length - 1 });
     const state = await this.directoryState(side);
     expect(state.rows.filter((row) => row.selected).map((row) => row.name), "one row is selected").toHaveLength(1);
@@ -477,7 +501,7 @@ export class FindDriver {
         document.querySelectorAll('[data-testid="pane-${side}-rows"] .row--hit'),
         (row) => [
           (row.querySelector(".row__hit-name")?.textContent ?? "").trim(),
-          (row.querySelector(".row__hit-location")?.textContent ?? "").trim(),
+          (row.querySelector(".row__location")?.textContent ?? "").trim(),
         ],
       ))`)) as string,
     ) as Array<[string, string]>;

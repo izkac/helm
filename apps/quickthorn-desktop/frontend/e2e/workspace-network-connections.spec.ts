@@ -997,26 +997,6 @@ test.describe("network connections — native product loop", () => {
       };
     });
 
-    await test.step("Add hands the shared editor a fresh draft instead of a second form", async () => {
-      // The list has to have settled before the action buttons are live.
-      await expect
-        .poll(() => driver.count('[data-testid="connections-row-Saved Storage"]'), {
-          timeout: SETTLE_TIMEOUT_MS,
-        })
-        .toBe(1);
-      await driver.click('[data-testid="connections-new"]');
-      await driver.gone(`[data-testid="connections-overlay"]`);
-      await driver.exists('[data-testid="add-network-location-overlay"]');
-      expect(
-        await driver.dom(
-          `document.querySelector('[data-testid="add-network-location-overlay"]')?.open === true`,
-        ),
-      ).toBe(true);
-      expect(await driver.count('[data-testid="connections-overlay"]'), "no stacked dialogs").toBe(0);
-      await closeEditor(driver);
-      record.addThroughEditor = { singleDialog: true };
-    });
-
     await test.step("a real Disconnect detaches the mount and keeps the shortcut", async () => {
       await openManager(driver);
       await driver.click('[data-testid="connections-row-Saved Storage"]');

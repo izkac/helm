@@ -158,7 +158,8 @@ test.describe("pane capacity in the real WebKit product", () => {
       return {
         active: getComputedStyle(active).backgroundColor,
         inactive: getComputedStyle(inactive).backgroundColor,
-        accent: tokenColor('--action'),
+        // A nearly full disk draws its own warning colour.
+        accent: tokenColor({ low: '--attention', critical: '--danger' }[active.closest('.panel__capacity')?.dataset.capacityLevel] ?? '--action'),
         neutral: tokenColor('--border-strong'),
       };
     })()`);
@@ -227,9 +228,10 @@ test.describe("pane capacity in the real WebKit product", () => {
           stripHeight: strip.getBoundingClientRect().height,
           filterTop: filter.getBoundingClientRect().top,
           breadcrumbOverflowX: getComputedStyle(crumbs).overflowX,
-          breadcrumbClientWidth: crumbs.clientWidth,
-          breadcrumbScrollWidth: crumbs.scrollWidth,
+          breadcrumbHiddenCount: crumbs.querySelectorAll('button[hidden], [hidden] button').length,
+          breadcrumbCurrentWidth: crumbs.querySelector('button[aria-current="location"]')?.getBoundingClientRect().width ?? 0,
           breadcrumbButtonHeights: Array.from(crumbs.querySelectorAll('button'))
+            .filter((button) => button.getClientRects().length > 0)
             .map((button) => button.getBoundingClientRect().height),
         };
       };
@@ -238,8 +240,11 @@ test.describe("pane capacity in the real WebKit product", () => {
     expect(narrowLayout.left.stripHeight).toBe(knownLayout[0]!.stripHeight);
     expect(narrowLayout.right.stripHeight).toBe(knownLayout[1]!.stripHeight);
     expect(narrowLayout.left.filterTop).toBe(narrowLayout.right.filterTop);
-    expect(narrowLayout.right.breadcrumbOverflowX).toBe("auto");
-    expect(narrowLayout.right.breadcrumbScrollWidth).toBeGreaterThan(narrowLayout.right.breadcrumbClientWidth);
+    // A narrow bar never scrolls: it folds the first folders and keeps the
+    // current one in view.
+    expect(narrowLayout.right.breadcrumbOverflowX).toBe("hidden");
+    expect(narrowLayout.right.breadcrumbHiddenCount).toBeGreaterThan(0);
+    expect(narrowLayout.right.breadcrumbCurrentWidth).toBeGreaterThan(0);
     expect(new Set(narrowLayout.right.breadcrumbButtonHeights).size).toBe(1);
   });
 });

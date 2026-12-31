@@ -91,9 +91,17 @@ test.describe("stalled listing in the real WebKit product", () => {
     expect(Math.abs(
       progressBox!.x + progressBox!.width / 2 - (scrollerBox!.x + scrollerBox!.width / 2),
     )).toBeLessThanOrEqual(1);
+    // The spinner sits on top of its text and the Cancel button; the block as
+    // a whole is what is centred.
+    const contentBox = await listingState.locator(".panel__listing-state-content").boundingBox();
+    expect(contentBox, "listing-state content must have a layout box").not.toBeNull();
     expect(Math.abs(
-      progressBox!.y + progressBox!.height / 2 - (scrollerBox!.y + scrollerBox!.height / 2),
-    )).toBeLessThanOrEqual(32);
+      contentBox!.y + contentBox!.height / 2 - (scrollerBox!.y + scrollerBox!.height / 2),
+    )).toBeLessThanOrEqual(1);
+    // By its middle: the spinner turns, so its measured edges move.
+    const progressMiddle = progressBox!.y + progressBox!.height / 2;
+    expect(progressMiddle).toBeGreaterThan(contentBox!.y);
+    expect(progressMiddle).toBeLessThan(contentBox!.y + contentBox!.height / 2);
 
     const scrollTop = (await page.evaluate(`(() => {
       const scroller = document.querySelector('[data-testid="${paneRowsTestId("left")}"]');
@@ -121,9 +129,8 @@ test.describe("stalled listing in the real WebKit product", () => {
         - (scrolledScrollerBox!.x + scrolledScrollerBox!.width / 2),
     )).toBeLessThanOrEqual(1);
     expect(Math.abs(
-      scrolledProgressBox!.y + scrolledProgressBox!.height / 2
-        - (scrolledScrollerBox!.y + scrolledScrollerBox!.height / 2),
-    )).toBeLessThanOrEqual(32);
+      scrolledProgressBox!.y + scrolledProgressBox!.height / 2 - progressMiddle,
+    ), "scrolling must not move the spinner").toBeLessThanOrEqual(1);
     await captureState(page, "listing-stall-centred.png");
 
     await cancel.click();
@@ -157,13 +164,13 @@ test.describe("stalled listing in the real WebKit product", () => {
 
     await retry.click();
 
-    const rows = leftPane.getByTestId(paneRowsTestId("left")).locator('[role="option"]');
+    const rows = leftPane.getByTestId(paneRowsTestId("left")).locator('[role="option"]:not(.row--parent)');
     await expect(rows).toHaveCount(fixture.entryNames.length, {
       timeout: ASSERT_TIMEOUT_MS,
     });
     const renderedNames = (await page.evaluate(`(() => Array.from(
       document.querySelectorAll(
-        '[data-testid="${paneRowsTestId("left")}"] [role="option"]'
+        '[data-testid="${paneRowsTestId("left")}"] [role="option"]:not(.row--parent)'
       ),
       (element) => element.getAttribute("aria-label") ?? ""
     ))()`)) as string[];

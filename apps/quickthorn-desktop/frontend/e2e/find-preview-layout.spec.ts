@@ -38,6 +38,7 @@ import {
   type FindFixture,
   type LayoutReach,
 } from "./helpers/find.ts";
+import { nativeKeyInput } from "./helpers/nativeInput.ts";
 import { CHILD_ENV, resizeDesktopWindow } from "./helpers/operations.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -126,7 +127,7 @@ test.describe("expanded find: text context (F12) and layouts", () => {
     });
 
     await test.step("the first Escape closes only the preview, the second the dialog", async () => {
-      await find.page.keyboard.press("Escape");
+      await nativeKeyInput({ key: "Escape" });
       await expect(find.tid("find-preview")).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
       await expect(find.tid("find-overlay")).toHaveCount(1);
       expect(await find.activeTestId(), "focus returns to the rows").toBe("find-results");
@@ -156,10 +157,12 @@ test.describe("expanded find: text context (F12) and layouts", () => {
         ).toBe(true);
         await page.evaluate(`document.documentElement.style.fontSize = ${JSON.stringify(text)}`);
         await find.open();
+        // The last size may have left Results as the one column on show.
+        if (await page.locator("#find-view-criteria").isVisible()) await page.locator("#find-view-criteria").click();
         await find.reset();
         await find.search({ name: "*.txt", root: fixture.root });
         // Below ~900px of dialog the layout shows one column at a time: open Results.
-        if (await find.tid("find-view-results").isVisible()) await page.locator("#find-view-results").click();
+        if (await page.locator("#find-view-results").isVisible()) await page.locator("#find-view-results").click();
         const reach = await find.reach();
         expect(notFullyVisible(reach, EVERYDAY), `${label}: title/Close/status/Search`).toEqual([]);
         expect(reach.dialogFits, `${label}: the dialog fits the window (${reach.dialog.join("x")})`).toBe(true);
@@ -183,7 +186,7 @@ test.describe("expanded find: text context (F12) and layouts", () => {
         expect(resultsHeight, `${label}: results are usable`).toBeGreaterThanOrEqual(height < 600 ? 40 : 60);
 
         // Criteria (narrow layouts) and Advanced keep the everyday controls visible too.
-        if (await find.tid("find-view-criteria").isVisible()) await page.locator("#find-view-criteria").click();
+        if (await page.locator("#find-view-criteria").isVisible()) await page.locator("#find-view-criteria").click();
         await find.goto("advanced");
         expect(notFullyVisible(await find.reach(), EVERYDAY), `${label}: Advanced`).toEqual([]);
         await find.goto("search");
@@ -213,9 +216,10 @@ test.describe("expanded find: text context (F12) and layouts", () => {
       expect(await resizeDesktopWindow(page, desktop.process.pid!, width, height)).toBe(true);
       await page.evaluate(`document.documentElement.style.fontSize = "200%"`);
       await find.open();
+      if (await page.locator("#find-view-criteria").isVisible()) await page.locator("#find-view-criteria").click();
       await find.reset();
       await find.search({ name: "*.txt", root: fixture.root });
-      if (await find.tid("find-view-results").isVisible()) await page.locator("#find-view-results").click();
+      if (await page.locator("#find-view-results").isVisible()) await page.locator("#find-view-results").click();
       const reach = await find.reach();
       expect(notFullyVisible(reach, EVERYDAY), `${width}x${height} at 200%: title/Close/status/Search`).toEqual([]);
       expect(reach.reachable.preview, `${width}x${height} at 200%: Preview can be brought into view`).toBe(true);

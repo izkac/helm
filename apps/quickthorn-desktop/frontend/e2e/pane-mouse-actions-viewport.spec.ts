@@ -188,9 +188,10 @@ test.describe("native viewport resize, wheel and paging", () => {
     const side = await activeSide();
 
     await nativeKeyInput({ key: "End" });
+    // Row 0 is the parent row, so the last entry's index is the entry count.
     await expect
       .poll(async () => (await geometry(side)).cursorIndex)
-      .toBe(fixture.entryNames.length - 1);
+      .toBe(fixture.entryNames.length);
     // A settled cursor index can still be one paint behind a settled
     // scrollTop — poll visibility too rather than reading geometry once.
     await expect
@@ -204,7 +205,7 @@ test.describe("native viewport resize, wheel and paging", () => {
 
     await resize(1024, 640);
     g = await geometry(side);
-    expect(g.cursorIndex).toBe(fixture.entryNames.length - 1);
+    expect(g.cursorIndex).toBe(fixture.entryNames.length);
     await expect
       .poll(async () => (await geometry(side)).cursorVisible, {
         timeout: 10_000,
@@ -323,13 +324,10 @@ test.describe("native viewport resize, wheel and paging", () => {
         for (const key of ["Prior", "Next", "Home", "End"]) {
           await nativeKeyInput({ key });
           const g = await settledGeometry(side);
-          if (fixture.entryNames.length === 0) {
-            expect(g.cursorIndex, `${key} at ${w}x${h} on an empty listing must have no cursor`).toBeNull();
-          } else {
-            expect(g.cursorIndex, `${key} at ${w}x${h} must keep a valid cursor`).toBeGreaterThanOrEqual(0);
-            expect(g.cursorIndex).toBeLessThan(fixture.entryNames.length);
-            expect(g.cursorVisible, `${key} at ${w}x${h} must land on a visible row`).toBe(true);
-          }
+          // Row 0 is the parent row, so even an empty folder has a cursor.
+          expect(g.cursorIndex, `${key} at ${w}x${h} must keep a valid cursor`).toBeGreaterThanOrEqual(0);
+          expect(g.cursorIndex).toBeLessThanOrEqual(fixture.entryNames.length);
+          expect(g.cursorVisible, `${key} at ${w}x${h} must land on a visible row`).toBe(true);
           // Bounded window request: rendered rows must track the small
           // fixture/viewport, never the raw total or an unbounded fetch.
           expect(
@@ -402,13 +400,13 @@ test.describe("native viewport resize, wheel and paging", () => {
     await nativeKeyInput({ key: "End" });
     await expect
       .poll(async () => (await geometry(side)).cursorIndex)
-      .toBe(fixture.entryNames.length - 1);
+      .toBe(fixture.entryNames.length);
     await settledGeometry(side);
     await capture("compact-end-at-1280x800");
 
     await resize(1024, 640);
     const g = await settledGeometry(side);
-    expect(g.cursorIndex).toBe(fixture.entryNames.length - 1);
+    expect(g.cursorIndex).toBe(fixture.entryNames.length);
     await capture("compact-end-still-visible-at-1024x640");
   });
 });

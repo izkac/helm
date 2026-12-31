@@ -45,27 +45,29 @@ test.describe("workspace-global undo in packaged WebKit", () => {
     const placement = await page.evaluate<{
       rowParent: string | null;
       insidePane: boolean;
-      undoRight: number;
+      trailingRight: number;
       rowRight: number;
     }>(`(() => {
       const row = document.querySelector('[data-testid="global-activity-row"]');
       const undo = document.querySelector('[data-testid="global-undo"]');
-      if (!(row instanceof HTMLElement) || !(undo instanceof HTMLElement)) {
+      // Redo sits after Undo and is the last control in the row.
+      const redo = document.querySelector('[data-testid="global-redo"]');
+      if (!(row instanceof HTMLElement) || !(undo instanceof HTMLElement) || !(redo instanceof HTMLElement)) {
         throw new Error('global activity controls missing');
       }
       const rowRect = row.getBoundingClientRect();
-      const undoRect = undo.getBoundingClientRect();
+      const redoRect = redo.getBoundingClientRect();
       return {
         rowParent: row.parentElement?.className ?? null,
         insidePane: row.closest('.pane') != null || undo.closest('.pane') != null,
-        undoRight: Math.round(undoRect.right),
+        trailingRight: Math.round(redoRect.right),
         rowRight: Math.round(rowRect.right),
       };
     })()`);
     expect(placement.rowParent).toBe("app");
     expect(placement.insidePane).toBe(false);
     // The trailing control keeps the same 12px inset as the status copy.
-    expect(placement.rowRight - placement.undoRight).toBe(12);
+    expect(placement.rowRight - placement.trailingRight).toBe(12);
 
     await expect(undo).toHaveAttribute("aria-disabled", "true");
     await expect(undo).toHaveAttribute("aria-label", /nothing to undo/i);

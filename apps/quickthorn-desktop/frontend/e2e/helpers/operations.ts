@@ -205,7 +205,7 @@ export async function startCopy(page: TauriPage): Promise<void> {
 export async function confirmTransferRequest(page: TauriPage | Page): Promise<void> {
   const dialog = page.locator("dialog.transfer-request");
   await expect(dialog).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
-  await expect(dialog.locator(".name-prompt__btn--primary")).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
+  await expect(dialog.locator(".shell-overlay__btn--primary")).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
   await page.keyboard.press("Enter");
   await expect(dialog).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
 }

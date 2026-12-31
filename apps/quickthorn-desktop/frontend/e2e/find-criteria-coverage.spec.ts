@@ -113,7 +113,7 @@ test.describe("expanded find: exclusions, roots, coverage, validation, refinemen
     )) as string[];
     expect(notes[1], "the folder inside another is flagged").toMatch(/inside/i);
 
-    await find.tid("find-start").click();
+    await find.start();
     await find.waitIdle();
     const status = await find.status();
     const hits = await find.hits();
@@ -131,7 +131,7 @@ test.describe("expanded find: exclusions, roots, coverage, validation, refinemen
 
     await test.step("a missing folder fails alone and the rest are never called complete", async () => {
       await find.addRoot(under(fixture.isolation, "no-such-folder"));
-      await find.tid("find-start").click();
+      await find.start();
       await find.waitIdle();
       const partial = await find.status();
       const failed = (partial.coverage.roots ?? []).filter((root: { state: string }) => root.state === "failed");

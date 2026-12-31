@@ -247,6 +247,8 @@ test.describe("closed band geometry — measured in the packaged webview", () =>
       timeout: COPY_TIMEOUT_MS,
     });
     await expect(page.locator(".activity-row__bytes")).toBeVisible({ timeout: COPY_TIMEOUT_MS });
+    // The percentage comes once the copy knows its total.
+    await expect(page.locator(".activity-row__percent")).toBeVisible({ timeout: COPY_TIMEOUT_MS });
 
     const m = await measureSingle(page);
     expect(m.mode).toBe("single");

@@ -22,7 +22,7 @@
  *
  * Runtime caller: Playwright → packaged quickthorn-desktop → queue store → engine.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import type { Page } from "@playwright/test";
@@ -312,6 +312,8 @@ test.beforeAll(async () => {
   const selectedBinary = process.env.QUICKTHORN_DESKTOP_BIN;
   if (!selectedBinary) throw new Error("QUICKTHORN_DESKTOP_BIN must select the exact release binary");
   fixture = await createOperationsFixture();
+  // Slow enough that the first copy is still running while it is measured.
+  await appendFile(fixture.settingsFile, "[transfer]\nspeed_limit = 262144\n");
   await writeLongNamedFiles(fixture.sourceDir);
   desktop = await startDesktopWithFixture(fixture, ATTACH_TIMEOUT_MS, CHILD_ENV);
   expect(resolve(desktop.binary)).toBe(resolve(selectedBinary));
@@ -348,6 +350,8 @@ test.describe("expanded queue drawer — measured in the packaged webview", () =
     await startCopy(page);
     await waitForActivity(page, "two");
 
+    // `openQueue` clicks from script, which leaves focus where it was.
+    await page.locator(".activity-row__queue-toggle").focus();
     await openQueue(page);
     // `.not.toHaveCount()` evaluates once under the tauri shim, so the wait
     // for a populated drawer is a polled evaluate, not a negated matcher.

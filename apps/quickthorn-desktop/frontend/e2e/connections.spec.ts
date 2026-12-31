@@ -57,7 +57,7 @@ test.describe("desktop connection manager", () => {
 
     const nick = `e2e-conn-${Date.now()}`;
 
-    await test.step("1: open connection manager from the command palette", async () => {
+    const openManager = async () => {
       await page.keyboard.press("Control+P");
       const palette = page.locator('dialog[aria-label="Command palette"]');
       await expect(
@@ -81,22 +81,28 @@ test.describe("desktop connection manager", () => {
         overlay,
         "confirming 'Open Connection Manager' from the palette did not open the overlay",
       ).toBeVisible({ timeout: 15_000 });
-    });
+    };
+
+    await test.step("1: open connection manager from the command palette", openManager);
 
     await test.step("2: save a connection; list shows it; form has no password field", async () => {
-      const overlay = page.locator('[data-testid="connections-overlay"]');
+      await page.locator('[data-testid="connections-overlay"] button').filter({ hasText: "Connect…" }).click();
+      const editor = page.locator('[data-testid="add-network-location-overlay"]');
+      await expect(editor).toBeVisible({ timeout: 15_000 });
+      await page.locator('[data-testid="network-location-address"]').fill("sftp://e2e@127.0.0.1:22/");
+      await page.locator('[data-testid="network-location-save-only"]').click();
+      await expect(page.locator('[data-testid="network-location-username"]')).toHaveValue("e2e");
       await expect(
-        overlay.locator('input[type="password"]'),
+        editor.locator('input[type="password"]'),
         "persisted password field must not exist on the save form",
       ).toHaveCount(0);
+      await page.locator('[data-testid="network-location-nickname"]').fill(nick);
+      await page.locator('[data-testid="network-location-save-only"]').click();
+      await expect(editor).toContainText("Saved. Not connected.", { timeout: 15_000 });
+      await page.locator('[data-testid="network-location-close"]').click();
+      await expect(editor).toHaveCount(0);
 
-      await page.locator('[data-testid="connections-nickname"]').fill(nick);
-      await page.locator('[data-testid="connections-host"]').fill("127.0.0.1");
-      await page.locator('[data-testid="connections-port"]').fill("22");
-      await page.locator('[data-testid="connections-username"]').fill("e2e");
-      await page.locator('[data-testid="connections-remote-root"]').fill("/");
-      await page.locator('[data-testid="connections-save"]').click();
-
+      await openManager();
       await expect(
         page.locator(`[data-testid="connections-row-${nick}"]`),
         "saved connection missing from list after refresh",
