@@ -49,6 +49,8 @@ const focus = () => read("document.activeElement?.dataset.testid");
 const cursor = () => read(`document.querySelector('.pane[data-active="true"] .row--cursor')?.getAttribute('aria-label')`);
 const shown = () => read(`document.querySelector('[data-testid="quick-view-path"]')?.textContent`);
 const active = () => read(`document.querySelector('.pane[data-active="true"]')?.dataset.side`);
+/** The panes carrying the brass top edge: one at a time, where the keys go. */
+const edged = () => read(`[...document.querySelectorAll('.pane')].filter((pane) => getComputedStyle(pane.querySelector('.tabstrip')).boxShadow !== 'none').map((pane) => pane.dataset.side)`);
 const scroll = async (axis: "Top" | "Left") => Number(await read(`document.activeElement.scroll${axis}`));
 
 test("reads, skims and leaves the split preview from the keyboard", async () => {
@@ -60,9 +62,12 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
   await page.waitForSelector('[data-testid="quick-view-line-0"]', 10_000);
   await poll(() => read(`document.querySelector('[data-testid="quick-view-keys"]').textContent`)).toBe("Tab Read");
 
+  expect(await edged()).toBe("left");
+
   await press("Tab");
   await poll(focus).toBe("quick-view-scroller");
   expect(await active()).toBe("left");
+  await poll(edged).toBe("right");
   await press("Next");
   await poll(() => scroll("Top")).toBeGreaterThan(100);
   await press("Right");
@@ -99,6 +104,7 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
 
   await press("Escape");
   await poll(focus).toBe("pane-left-rows");
+  await poll(edged).toBe("left");
   await press("Down");
   await poll(cursor).toBe("d-dot.png");
   await press("Tab");
