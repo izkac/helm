@@ -1,0 +1,76 @@
+# TEMPORARY: repeats the tests to find the unreliable ones. Never merge.
+name: Repeat tests
+'on':
+  push:
+    branches:
+    - ci-back-on
+    paths:
+    - .github/workflows/repeat.yml
+env:
+  CARGO_TERM_COLOR: always
+jobs:
+  repeat:
+    name: repeat ${{ matrix.part }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      QUICKTHORN_REQUIRE_SVN_TESTS: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - windows-latest
+        - macos-latest
+        part:
+        - core
+        - tui
+        - crates
+        - cli
+        include:
+        - part: core
+          args: -p quickthorn-core
+        - part: tui
+          args: -p quickthorn-tui
+        - part: crates
+          args: --workspace --exclude quickthorn-core --exclude quickthorn-cli --exclude quickthorn-tui
+        - part: cli
+          args: -p quickthorn-cli --lib --bins --test integration
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Install Tauri system dependencies (Linux)
+      if: matrix.os == 'ubuntu-24.04'
+      run: "sudo apt-get update\nsudo apt-get install -y --no-install-recommends \\\n  libwebkit2gtk-4.1-dev \\\n  libayatana-appindicator3-dev \\\n  librsvg2-dev \\\n  libxdo-dev \\\n  libssl-dev \\\n  xvfb \\\n  subversion\n"
+    - name: Install Subversion (macOS)
+      if: matrix.os == 'macos-latest'
+      run: brew install subversion
+    - name: Install Subversion (Windows)
+      if: matrix.os == 'windows-latest'
+      run: "# The Chocolatey package enables all MSI features, including the CLI tools.\nchoco install tortoisesvn -y --no-progress\nif ($LASTEXITCODE -notin 0, 3010) { exit $LASTEXITCODE }\n$svnBin = Join-Path $env:ProgramFiles 'TortoiseSVN\\bin'\nforeach ($tool in 'svn.exe', 'svnadmin.exe') {\n  & (Join-Path $svnBin $tool) --version --quiet\n  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n}\n# Windows PowerShell's `>>` writes UTF-16, which GITHUB_PATH ignores.\n$svnBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append\n"
+    - name: Check Subversion is on PATH
+      shell: bash
+      run: svn --version --quiet && svnadmin --version --quiet
+    - name: Use a temp folder under its real name (Windows)
+      if: matrix.os == 'windows-latest'
+      shell: pwsh
+      run: "New-Item -ItemType Directory -Force C:\\quickthorn-temp | Out-Null\n\"TEMP=C:\\quickthorn-temp\", \"TMP=C:\\quickthorn-temp\" |\n  Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append\n"
+    - name: Use a temp folder under its real name (macOS)
+      if: matrix.os == 'macos-latest'
+      run: 'mkdir -p "$HOME/quickthorn-temp"
+
+        echo "TMPDIR=$(cd "$HOME/quickthorn-temp" && pwd -P)" >> "$GITHUB_ENV"
+
+        '
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: rustfmt
+    - name: Cache cargo
+      uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ matrix.part }}
+        save-if: 'false'
+    - name: Repeat
+      shell: bash
+      run: "cargo test ${{ matrix.args }} --no-run\nset +e\nend=$((SECONDS + 2700)); n=0\nwhile [ $SECONDS -lt $end ]; do\n  n=$((n+1))\n  cargo test ${{ matrix.args }} --no-fail-fast > run.log 2>&1\n  code=$?\n  if [ $code -ne 0 ]; then\n    echo \"=== run $n exit $code\"\n    grep -E \"^test .* FAILED$|exit code: 0x|signal:\" run.log | sed \"s/^/FLAKY /\"\n    awk '/^failures:$/{f=1} f{print} /^test result:/{f=0}' run.log | head -400\n  fi\ndone\necho \"RESULT runs=$n\"\n"
