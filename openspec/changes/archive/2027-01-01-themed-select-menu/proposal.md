@@ -15,3 +15,7 @@ Show a themed list for ordinary single-choice fields. Preserve native selection 
 ## Impact
 
 Desktop presentation only. No settings, keymap, CLI, core or API changes.
+
+## Decision record
+
+No ADR — non-architectural change
