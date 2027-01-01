@@ -1373,7 +1373,8 @@ impl App {
                         EnumerationPhase::Streaming
                             | EnumerationPhase::Slow
                             | EnumerationPhase::Stalled
-                    ) || search.last_good_offset != search.window_offset
+                    ) || !result.page.complete
+                        || search.last_good_offset != search.window_offset
                         || search.last_good_len != len
                 })
         });
@@ -20023,6 +20024,29 @@ id = "c{id:016x}"
             std::thread::sleep(std::time::Duration::from_micros(100));
         }
         panic!("find fixture did not complete within deterministic work steps");
+    }
+
+    /// Core announces the finished phase a moment before the finished result.
+    /// A look in between must not be the last one.
+    #[test]
+    fn find_keeps_refreshing_until_the_result_itself_is_complete() {
+        let fixture = fixture();
+        let mut app = open_app(fixture.path());
+        app.handle_chord(Chord::from_str("Alt+F7").unwrap());
+        render_buffer(&mut app, 80, 24);
+        app.search.as_mut().unwrap().drafts.name = "*.txt".into();
+        app.handle_key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Enter,
+            crossterm::event::KeyModifiers::CONTROL,
+        ));
+        wait_for_search_total(&mut app, 2);
+        // The status is read just before the page, so it can lag one look behind.
+        app.handle_events(std::iter::empty());
+
+        let seen = app.search.as_mut().unwrap().last_good.as_mut().unwrap();
+        assert_eq!(seen.status.enumeration_phase, EnumerationPhase::Complete);
+        seen.page.complete = false;
+        wait_for_search_total(&mut app, 2);
     }
 
     // Only terminal-outcome assertions opt in; gated/streaming count callers
