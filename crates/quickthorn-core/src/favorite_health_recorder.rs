@@ -466,10 +466,7 @@ impl FavoriteHealthFlushHandle {
                 field: "capture event ID",
                 max: 128,
             })?;
-            let mut queue = self
-                .queue
-                .try_lock()
-                .map_err(|_| FavoriteStateDiagnostic::Busy)?;
+            let mut queue = self.health_admission_queue()?;
             if queue.admissions == FAVORITE_HEALTH_QUEUE_EVENTS
                 || queue.events.len() == FAVORITE_HEALTH_QUEUE_EVENTS
             {

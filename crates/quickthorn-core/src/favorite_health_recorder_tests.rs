@@ -300,6 +300,45 @@ fn health_admission_survives_queue_contention_while_sidecar_io_is_blocked() {
     assert_eq!(writer.processed_updates(), 2);
 }
 
+/// A new favorite is captured once. Refusing it because the worker held the
+/// queue for a moment left its identity unrecorded for good.
+#[test]
+fn identity_capture_survives_queue_contention() {
+    let (_dir, _state, writer, _runtime, update) = setup();
+    let mut mounts = quickthorn_vfs::MountTable::new();
+    mounts.mount(
+        VPath::root(),
+        Arc::new(quickthorn_testkit::FakeVfs::builder().dir("/").build()),
+    );
+    let route = crate::favorite_capture::CaptureRoute::new(
+        quickthorn_vfs::MountedProvider::new(mounts),
+        Arc::new(quickthorn_platform::folder_identity::FakeFolderIdentity::new()),
+    );
+    let (contended, result) = std::thread::scope(|threads| {
+        let queue = writer.queue.lock().expect("queue");
+        let previous = writer.counts.contended_admissions.load(Ordering::Acquire);
+        let capture = threads.spawn(|| {
+            writer.capture(CaptureJob {
+                id: update.id.clone(),
+                guard: update.target_guard,
+                valid: Arc::new(AtomicBool::new(false)),
+                route,
+                health: None,
+            })
+        });
+        let contentions = || writer.counts.contended_admissions.load(Ordering::Acquire);
+        while contentions() == previous && !capture.is_finished() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let contended = contentions() > previous;
+        drop(queue);
+        (contended, capture.join().expect("capture thread"))
+    });
+    assert_eq!(result, Ok(()));
+    assert!(contended, "the capture must encounter the held queue");
+    assert_eq!(writer.dropped_updates(), 0);
+}
+
 #[test]
 fn retained_listing_watch_has_no_unbounded_terminal_error_payload() {
     fn requires_copy<T: Copy>() {}
