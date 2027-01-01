@@ -925,7 +925,19 @@ mod paging {
                 })
                 .expect("plain")
         };
-        let before = plain(&fx);
+        // The lookup of project places runs in the background and changes the
+        // answer once, when it ends.
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let mut before = plain(&fx);
+        while before
+            .project
+            .as_ref()
+            .is_some_and(|project| project.status == ProjectPlacesStatus::Pending)
+        {
+            assert!(Instant::now() < deadline, "the lookup never ended");
+            std::thread::sleep(Duration::from_millis(5));
+            before = plain(&fx);
+        }
         assert!(before.outline.is_none());
         fold(&mut fx, "g-work");
         assert_eq!(plain(&fx), before);

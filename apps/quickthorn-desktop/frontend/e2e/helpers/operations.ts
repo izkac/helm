@@ -218,11 +218,21 @@ export async function startCopy(page: TauriPage): Promise<void> {
       outOfDate = ((await dialog.textContent()) ?? "").includes("Cancel and reopen Copy or Move");
       expect(ready || outOfDate, "the Copy dialog never became ready").toBe(true);
     }).toPass({ timeout: ASSERT_TIMEOUT_MS, intervals: [50, 100] });
-    if (ready && !outOfDate) break;
+    if (ready && !outOfDate) {
+      await page.keyboard.press("Enter");
+      // The same late refresh can also arrive between the check and the key.
+      let closed = false;
+      await expect(async () => {
+        closed = (await dialog.count()) === 0;
+        outOfDate = !closed && ((await dialog.textContent()) ?? "").includes("Cancel and reopen Copy or Move");
+        expect(closed || outOfDate, "the Copy dialog neither started nor explained itself").toBe(true);
+      }).toPass({ timeout: ASSERT_TIMEOUT_MS, intervals: [50, 100] });
+      if (closed) return;
+    }
     await dialog.locator(".transfer-request__close").click();
     await expect(dialog).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
   }
-  await confirmTransferRequest(page);
+  throw new Error("the Copy dialog was out of date three times in a row");
 }
 
 /** Confirm the real preflight added to the function-key Copy/Move route. */
