@@ -1,6 +1,6 @@
 [package]
 name = "quickthorn-tui"
-version = "0.9.3"
+version = "0.9.4"
 license.workspace = true
 edition = "2021"
 description = "Quickthorn TUI shell: ratatui over the headless core"

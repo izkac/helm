@@ -4564,7 +4564,7 @@ dependencies = [
 
 [[package]]
 name = "quickthorn-cli"
-version = "0.9.3"
+version = "0.9.4"
 dependencies = [
  "base64 0.22.1",
  "blake3",
@@ -4635,7 +4635,7 @@ dependencies = [
 
 [[package]]
 name = "quickthorn-desktop"
-version = "0.9.3"
+version = "0.9.4"
 dependencies = [
  "base64 0.22.1",
  "drag",
@@ -4740,7 +4740,7 @@ dependencies = [
 
 [[package]]
 name = "quickthorn-tui"
-version = "0.9.3"
+version = "0.9.4"
 dependencies = [
  "crossterm",
  "insta",
