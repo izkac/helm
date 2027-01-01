@@ -1,0 +1,58 @@
+# TEMPORARY: measures drawing speed on GitHub. Never merge.
+name: Perf record
+'on':
+  push:
+    branches:
+    - ci-back-on
+    paths:
+    - .github/workflows/perf-record.yml
+jobs:
+  record:
+    name: record ${{ matrix.copy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        copy:
+        - 1
+        - 2
+        - 3
+        - 4
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Install Tauri system dependencies (Linux)
+      run: "sudo apt-get update\nsudo apt-get install -y --no-install-recommends \\\
+        \n  libwebkit2gtk-4.1-dev \\\n  libayatana-appindicator3-dev \\\n  librsvg2-dev\
+        \ \\\n  libxdo-dev \\\n  libssl-dev \\\n  xvfb \\\n  subversion\n"
+    - name: Install Node
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: apps/quickthorn-desktop/frontend/.nvmrc
+        cache: npm
+        cache-dependency-path: apps/quickthorn-desktop/frontend/package-lock.json
+    - name: Build the desktop frontend
+      working-directory: apps/quickthorn-desktop/frontend
+      run: 'npm ci
+
+        npm run build
+
+        '
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy
+    - name: Cache cargo
+      uses: Swatinem/rust-cache@v2
+      with:
+        key: benchmarks and app window
+        save-if: 'false'
+    - name: Record
+      env:
+        LIBGL_ALWAYS_SOFTWARE: '1'
+        GALLIUM_DRIVER: llvmpipe
+      run: "set -euo pipefail\ncargo build --release -p quickthorn-desktop\nfor i\
+        \ in 1 2 3 4; do\n  xvfb-run -a node apps/quickthorn-desktop/frontend/scripts/check-perf-baseline.mjs\
+        \ --record-baseline --baseline \"$RUNNER_TEMP/b$i.json\"\n  echo \"BASE $(tr\
+        \ -d '\\n' < \"$RUNNER_TEMP/b$i.json\")\"\ndone\n"
