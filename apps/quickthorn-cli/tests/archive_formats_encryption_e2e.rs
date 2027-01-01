@@ -443,3 +443,40 @@ fn workspace(root: &std::path::Path, input: &str) -> std::process::Output {
         .expect("write workspace commands");
     child.wait_with_output().expect("wait for workspace CLI")
 }
+
+#[test]
+fn pack_without_compression_keeps_full_size_and_refuses_compressing_formats() {
+    let root = tempfile::tempdir().unwrap();
+    let text = "sample line\n".repeat(500);
+    fs::write(root.path().join("payload.txt"), &text).unwrap();
+    let pack = |dest: &str| {
+        archive_command(
+            root.path(),
+            &["pack", "payload.txt", "--dest", dest, "--no-compression"],
+            &["--json"],
+            b"",
+        )
+    };
+    let packed = pack("plain.zip");
+    assert!(packed.status.success(), "{packed:?}");
+    assert!(fs::metadata(root.path().join("plain.zip")).unwrap().len() > text.len() as u64);
+    fs::create_dir(root.path().join("out")).unwrap();
+    let unpacked = archive_command(
+        root.path(),
+        &["unpack", "plain.zip", "--dest", "out"],
+        &[],
+        b"",
+    );
+    assert!(unpacked.status.success(), "{unpacked:?}");
+    assert_eq!(
+        fs::read_to_string(root.path().join("out/payload.txt")).unwrap(),
+        text
+    );
+
+    for dest in ["refused.tar.gz", "refused.7z"] {
+        let refused = pack(dest);
+        assert!(!refused.status.success(), "{refused:?}");
+        assert!(String::from_utf8_lossy(&refused.stderr).contains("always compresses"));
+        assert!(!root.path().join(dest).exists());
+    }
+}

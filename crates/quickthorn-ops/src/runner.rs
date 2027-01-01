@@ -813,7 +813,9 @@ fn execute_item_inner(
         // A lone PackMember packs and publishes once. `run_plan` / the engine
         // batch consecutive members targeting the same archive so the dest is
         // published only after every member has been staged in memory.
-        ItemAction::PackMember => execute_pack_members(std::slice::from_ref(item), ctx),
+        ItemAction::PackMember => {
+            execute_pack_members(std::slice::from_ref(item), ctx, None, false)
+        }
         ItemAction::SkipEncryptedArchive => Executed::SkippedEncrypted,
         ItemAction::TestArchive => {
             match crate::archive_test::verify(
@@ -972,16 +974,13 @@ fn already_moved(item: &PlanItem, ctx: &ItemContext<'_>) -> Option<Executed> {
 /// Source bytes are read into memory first; the destination write happens only
 /// after the full archive blob is ready — cancel/fail before that leaves the
 /// dest absent or with its pre-job bytes (provider staging abandon).
-pub(crate) fn execute_pack_members(items: &[PlanItem], ctx: &ItemContext<'_>) -> Executed {
-    execute_pack_members_with_encryption(items, ctx, None)
-}
-
-pub(crate) fn execute_pack_members_with_encryption(
+pub(crate) fn execute_pack_members(
     items: &[PlanItem],
     ctx: &ItemContext<'_>,
     encryption: Option<quickthorn_vfs::PackEncryption<'_>>,
+    no_compression: bool,
 ) -> Executed {
-    let outcome = execute_pack_members_inner(items, ctx, encryption);
+    let outcome = execute_pack_members_inner(items, ctx, encryption, no_compression);
     match items.first() {
         Some(item) => capture_incoming(outcome, item, ctx.provider),
         None => outcome,
@@ -992,6 +991,7 @@ fn execute_pack_members_inner(
     items: &[PlanItem],
     ctx: &ItemContext<'_>,
     encryption: Option<quickthorn_vfs::PackEncryption<'_>>,
+    no_compression: bool,
 ) -> Executed {
     if items.is_empty() {
         return Executed::Failed(VfsError::InvalidInput {
@@ -1089,6 +1089,7 @@ fn execute_pack_members_inner(
         ctx.progress,
         quickthorn_vfs::PackOptions {
             encryption,
+            no_compression,
             write: WriteOptions {
                 staging_tag: ctx.staging_tag.clone(),
                 // The archive's proof becomes its undo fact (`published_mutation`).
@@ -3431,7 +3432,7 @@ pub fn run_plan(items: &[PlanItem], ctx: &ItemContext<'_>) -> RunReport {
         if queue[index].action() == ItemAction::PackMember {
             let end = pack_batch_end(&queue, index);
             let batch = &queue[index..end];
-            match execute_pack_members(batch, ctx) {
+            match execute_pack_members(batch, ctx, None, false) {
                 Executed::Done { bytes, mutations } => {
                     report.done = report.done.saturating_add(batch.len() as u64);
                     report.bytes = report.bytes.saturating_add(bytes);

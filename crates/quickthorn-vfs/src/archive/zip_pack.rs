@@ -56,10 +56,17 @@ fn already_compressed(name: &str) -> bool {
     })
 }
 
+/// How members are written.
+#[derive(Clone, Copy, Default)]
+struct Method<'a> {
+    encryption: Option<PackEncryption<'a>>,
+    no_compression: bool,
+}
+
 fn encode(
     provider: &dyn VfsProvider,
     input: PackInput<'_>,
-    encryption: Option<PackEncryption<'_>>,
+    method: Method<'_>,
     interrupt: &dyn Fn() -> bool,
     consumed: &dyn Fn(u64),
     buf: &mut [u8],
@@ -70,9 +77,10 @@ fn encode(
     let mut n = source.read(buf)?;
     let mut zip = ZipWriter::new(spooled_tempfile(MEMBER_RAM));
     let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let encryption = method.encryption;
     let options = if let Some(key) = encryption {
         stored.with_aes_encryption(AesMode::Aes256, key.password.expose_secret())
-    } else if n < 64 || already_compressed(input.member_name) {
+    } else if method.no_compression || n < 64 || already_compressed(input.member_name) {
         stored
     } else {
         stored
@@ -189,7 +197,10 @@ pub(super) fn stream_zip(
     options: PackOptions<'_>,
 ) -> Result<(WriteHandle, u64)> {
     check_interrupt(interrupt)?;
-    let encryption = options.encryption;
+    let method = Method {
+        encryption: options.encryption,
+        no_compression: options.no_compression,
+    };
     // merge_archive would silently replace the first central directory entry.
     let mut names = HashSet::with_capacity(inputs.len());
     for input in inputs {
@@ -225,10 +236,10 @@ pub(super) fn stream_zip(
         if let Some(reader) = provider.parallel_reader().filter(|_| {
             // A pair of small inputs costs more to dispatch than to read.
             inputs.len() >= 3
-                && encryption.is_none()
+                && method.encryption.is_none()
                 && inputs.iter().all(|i| provider.is_local_at(i.source))
         }) {
-            parallel(reader, inputs, interrupt, &total, report, merge)?;
+            parallel(reader, inputs, method, interrupt, &total, report, merge)?;
         } else {
             let mut merge = merge;
             let mut buf = vec![0; 64 * 1024];
@@ -236,7 +247,7 @@ pub(super) fn stream_zip(
                 merge(encode(
                     provider,
                     *input,
-                    encryption,
+                    method,
                     interrupt,
                     &|n| {
                         total.fetch_add(n, Relaxed);
@@ -260,6 +271,7 @@ pub(super) fn stream_zip(
 fn parallel(
     provider: &(dyn VfsProvider + Sync),
     inputs: &[PackInput<'_>],
+    method: Method<'_>,
     interrupt: &dyn Fn() -> bool,
     total: &AtomicU64,
     report: impl Fn(),
@@ -301,7 +313,7 @@ fn parallel(
                             let member = encode(
                                 provider,
                                 input,
-                                None,
+                                method,
                                 &stop,
                                 &consumed,
                                 &mut buf,
@@ -372,7 +384,7 @@ mod tests {
                 member_name: "source.zip",
                 source: &source,
             },
-            None,
+            Method::default(),
             &|| false,
             &|n| {
                 bytes.fetch_add(n, Relaxed);

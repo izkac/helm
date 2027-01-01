@@ -136,6 +136,17 @@ describe("Pack dialog", () => {
     });
   });
 
+  it("packs a ZIP without compression when asked, and only a ZIP", () => {
+    const { root, name, format, callbacks } = mount();
+    root.querySelector<HTMLInputElement>('[data-testid="pack-no-compression"]')!.click();
+    key("Enter");
+    expect(callbacks.onConfirm).toHaveBeenLastCalledWith("report.zip", { no_compression: true });
+    format.value = "tar.xz";
+    format.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(root.querySelector('[data-testid="pack-no-compression"]')).toBeNull();
+    name.focus();
+  });
+
   it("offers hidden names for 7z and shows its typed capability refusal inline", async () => {
     const { root, format, callbacks } = mount();
     callbacks.onConfirm.mockRejectedValue(new CoreError({ kind: { archive_encryption_unsupported: { method: "7z AES creation" } }, reason: "Unsupported" }));

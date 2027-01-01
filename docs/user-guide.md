@@ -2298,6 +2298,9 @@ Press **Enter** or **Ctrl+PgDn** to browse an archive like a folder.
   keep both archives. To encrypt the files
   in a ZIP, select **Protect with a password** and enter the password twice
   before choosing **Create archive**. The ZIP uses AES-256 and its file names stay visible.
+  For a ZIP, **Do not compress** stores the files as they are, so the archive is
+  as large as the files. With many small files it saves little or no time, because
+  opening the files takes longer than compressing them.
   Use Quickthorn or 7-Zip to extract it. Windows Explorer's built-in ZIP support
   cannot open AES-encrypted ZIP files. Quickthorn currently creates plain 7z archives.
 

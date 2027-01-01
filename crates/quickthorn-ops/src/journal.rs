@@ -2174,6 +2174,8 @@ enum RequestRecord {
         destination: PathRecord,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         encryption: Option<bool>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_compression: bool,
     },
     Unpack(UnpackRecord),
     TestArchive {
@@ -2239,8 +2241,14 @@ impl UnpackRecord {
 impl RequestRecord {
     fn for_spec(spec: &JobSpec) -> Self {
         let mut request = Self::of(&spec.request);
-        if let Self::Pack { encryption, .. } = &mut request {
+        if let Self::Pack {
+            encryption,
+            no_compression,
+            ..
+        } = &mut request
+        {
             *encryption = spec.pack_encryption;
+            *no_compression = spec.pack_no_compression;
         }
         request
     }
@@ -2250,6 +2258,16 @@ impl RequestRecord {
             Self::Pack { encryption, .. } => *encryption,
             _ => None,
         }
+    }
+
+    fn pack_no_compression(&self) -> bool {
+        matches!(
+            self,
+            Self::Pack {
+                no_compression: true,
+                ..
+            }
+        )
     }
 
     fn pack_or_unpack_record(
@@ -2268,6 +2286,7 @@ impl RequestRecord {
                 sources,
                 destination,
                 encryption: None,
+                no_compression: false,
             };
         };
         Self::Unpack(UnpackRecord {
@@ -2735,11 +2754,13 @@ impl RequestRecord {
                 sources,
                 destination,
                 encryption,
+                no_compression,
             } => (
                 Self::Pack {
                     sources: first(sources),
                     destination: destination.clone(),
                     encryption: *encryption,
+                    no_compression: *no_compression,
                 },
                 sources.len() as u64,
             ),
@@ -4988,6 +5009,7 @@ pub enum RecoveredUndo {
 #[derive(Debug)]
 pub struct RecoveredJob {
     pub(crate) pack_encryption: Option<bool>,
+    pub(crate) pack_no_compression: bool,
     pub(crate) archive_passwords: crate::engine::archive_password::ArchiveDecisions,
     pub(crate) archive_test: Option<crate::archive_test::ArchiveTestCheckpoint>,
     pub pending_failures: BTreeMap<crate::FailureIdentity, crate::PendingFailure>,
@@ -5801,6 +5823,7 @@ fn fold(records: Vec<Record>) -> Recovered {
                     RecoveredJob {
                         archive_test: None,
                         pack_encryption: request.pack_encryption(),
+                        pack_no_compression: request.pack_no_compression(),
                         archive_passwords,
                         pending_failures: BTreeMap::new(),
                         pending_scan_paths: Vec::new(),
@@ -5896,6 +5919,7 @@ fn fold(records: Vec<Record>) -> Recovered {
                     RecoveredJob {
                         archive_test: None,
                         pack_encryption: request.pack_encryption(),
+                        pack_no_compression: request.pack_no_compression(),
                         archive_passwords: Default::default(),
                         pending_failures: BTreeMap::new(),
                         pending_scan_paths: Vec::new(),

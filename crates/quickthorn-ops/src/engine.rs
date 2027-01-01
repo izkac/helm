@@ -3374,6 +3374,7 @@ impl JobRecord {
                 retry_of: job.retry_of,
                 transfer_options: job.transfer_options,
                 pack_encryption: job.pack_encryption,
+                pack_no_compression: job.pack_no_compression,
             }),
             retry_ids: BTreeSet::new(),
             filter_counts: job.filter_counts,
@@ -6078,6 +6079,7 @@ impl Engine {
             error_policy,
             retry_of: Some(original),
             pack_encryption: None,
+            pack_no_compression: false,
             // Verify, speed limit and filters are not carried over: a retry
             // names each failed item exactly, often across several folders.
             transfer_options: crate::TransferOptions::default(),
@@ -6388,10 +6390,10 @@ impl Engine {
                 "Use the reviewed elevated retry command.",
             ));
         }
-        if let Some(encrypt_names) = spec.pack_encryption {
+        if spec.pack_encryption.is_some() || spec.pack_no_compression {
             let JobRequest::Pack { destination, .. } = &spec.request else {
                 return Err(OpsError::InvalidRequest {
-                    message: "encryption requires a pack job".into(),
+                    message: "encryption and no compression require a pack job".into(),
                 });
             };
             let kind = destination
@@ -6401,7 +6403,12 @@ impl Engine {
                 .ok_or_else(|| OpsError::InvalidRequest {
                     message: "unsupported pack extension".into(),
                 })?;
-            quickthorn_vfs::validate_pack_encryption(kind, encrypt_names)?;
+            if let Some(encrypt_names) = spec.pack_encryption {
+                quickthorn_vfs::validate_pack_encryption(kind, encrypt_names)?;
+            }
+            if spec.pack_no_compression {
+                quickthorn_vfs::validate_pack_without_compression(kind)?;
+            }
         }
         if prepared.is_none() {
             self.validate_transfer_options(&spec)?;
@@ -10336,23 +10343,26 @@ fn run_item(
         // sets it, and it is cleared here whatever the outcome — including a
         // batch that never reaches full reads (skip, failure, interruption),
         // where `sink` never sets it at all.
-        let (encrypt_names, password) =
-            lock(&shared.jobs).get(&id).map_or((None, None), |record| {
-                (record.spec.pack_encryption, record.pack_password.clone())
+        let (encrypt_names, password, no_compression) =
+            lock(&shared.jobs)
+                .get(&id)
+                .map_or((None, None, false), |record| {
+                    (
+                        record.spec.pack_encryption,
+                        record.pack_password.clone(),
+                        record.spec.pack_no_compression,
+                    )
+                });
+        let encryption = encrypt_names
+            .zip(password.as_deref())
+            .map(|(encrypt_names, password)| quickthorn_vfs::PackEncryption {
+                password,
+                encrypt_names,
             });
-        let result = match (encrypt_names, password.as_deref()) {
-            (Some(encrypt_names), Some(password)) => {
-                crate::runner::execute_pack_members_with_encryption(
-                    execution_members,
-                    &ctx,
-                    Some(quickthorn_vfs::PackEncryption {
-                        password,
-                        encrypt_names,
-                    }),
-                )
-            }
-            (Some(_), None) => Executed::Interrupted,
-            (None, _) => execute_pack_members(execution_members, &ctx),
+        let result = if encrypt_names.is_some() && encryption.is_none() {
+            Executed::Interrupted
+        } else {
+            execute_pack_members(execution_members, &ctx, encryption, no_compression)
         };
         set_finalizing(shared, id, false);
         match (result, pack_selection) {
@@ -14928,6 +14938,7 @@ mod samples_capacity_tests {
             request: JobRequest::Copy {
                 sources: Vec::new(),
                 destination: vp("/dst"),
+            pack_no_compression: false,
             },
             conflict: ConflictPolicy::Fail,
             error: quickthorn_api::ErrorPolicy::Continue,

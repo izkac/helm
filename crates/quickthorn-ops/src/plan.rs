@@ -167,6 +167,7 @@ fn scan_until_inner(
                     error_policy: spec.error_policy,
                     retry_of: spec.retry_of,
                     pack_encryption: None,
+                    pack_no_compression: false,
                     transfer_options: spec.transfer_options.clone(),
                 },
                 stop,

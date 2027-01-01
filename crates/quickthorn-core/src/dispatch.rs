@@ -854,10 +854,11 @@ fn handle_command_core(
             let pack = if let JobSubmission::Pack {
                 encryption,
                 password,
+                no_compression,
                 ..
             } = &mut submission
             {
-                Some((*encryption, password.take()))
+                Some((*encryption, password.take(), *no_compression))
             } else {
                 None
             };
@@ -865,14 +866,17 @@ fn handle_command_core(
             workspace.refuse_git_revision_job(&request)?;
             // Same capture seam as `Command::ImportFiles` above.
             let capture = workspace.plan_operation_capture(&request);
-            let spec = quickthorn_ops::JobSpec::new(request, conflict)
+            let mut spec = quickthorn_ops::JobSpec::new(request, conflict)
                 .with_error_policy(error)
                 .with_transfer_options(options);
             let engine = engine(workspace)?;
             let id = match pack {
-                Some((encryption, password)) => crate::workspace::archive_commands::submit_pack(
-                    engine, spec, encryption, password,
-                ),
+                Some((encryption, password, no_compression)) => {
+                    spec.pack_no_compression = no_compression;
+                    crate::workspace::archive_commands::submit_pack(
+                        engine, spec, encryption, password,
+                    )
+                }
                 None => engine.submit(spec),
             }
             .map_err(from_ops)?;

@@ -877,3 +877,93 @@ fn invalid_encryption_and_unsupported_formats_are_refused_before_io() {
     }
     assert_eq!(provider.0.load(Ordering::Relaxed), 0);
 }
+
+#[test]
+fn no_compression_stores_every_member_in_parallel_and_alone() {
+    use std::io::Read;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let provider = LocalProvider::new(dir.path().to_path_buf());
+    let files = [
+        ("folder/text.txt", b"sample line\n".repeat(8192)),
+        ("empty", vec![]),
+        ("zeros", vec![0; 2 * 1024 * 1024]),
+        ("short", b"x".to_vec()),
+    ];
+    let paths: Vec<_> = files
+        .iter()
+        .enumerate()
+        .map(|(i, (_, bytes))| {
+            std::fs::write(dir.path().join(i.to_string()), bytes).expect("source");
+            vp(&format!("/{i}"))
+        })
+        .collect();
+    let inputs: Vec<_> = files
+        .iter()
+        .zip(&paths)
+        .map(|((name, _), source)| PackInput {
+            member_name: name,
+            source,
+        })
+        .collect();
+    // One member takes the single-threaded path, all of them the parallel one.
+    for count in [1, files.len()] {
+        let name = format!("out-{count}.zip");
+        pack_and_publish_with_options(
+            &provider,
+            &inputs[..count],
+            &vp(&format!("/{name}")),
+            ArchiveKind::Zip,
+            &|| false,
+            None,
+            PackOptions {
+                no_compression: true,
+                ..PackOptions::default()
+            },
+        )
+        .expect("pack");
+        let output = std::fs::File::open(dir.path().join(name)).expect("file");
+        let mut archive = zip::ZipArchive::new(output).expect("zip");
+        assert_eq!(archive.len(), count);
+        for (index, (name, bytes)) in files[..count].iter().enumerate() {
+            let mut file = archive.by_index(index).expect("member");
+            assert_eq!(file.name(), *name);
+            assert_eq!(file.compression(), zip::CompressionMethod::Stored);
+            let mut stored = Vec::new();
+            file.read_to_end(&mut stored).expect("read and check CRC");
+            assert_eq!(&stored, bytes);
+        }
+    }
+}
+
+#[test]
+fn no_compression_is_refused_before_io_by_formats_that_always_compress() {
+    let path = vp("/file");
+    let inputs = [PackInput {
+        member_name: "file",
+        source: &path,
+    }];
+    for (_, kind) in TAR_FORMATS
+        .into_iter()
+        .filter(|(_, kind)| *kind != ArchiveKind::Tar)
+        .chain([("out.7z", ArchiveKind::SevenZ)])
+    {
+        let provider = NoPackIo(AtomicU64::new(0));
+        let error = pack_and_publish_with_options(
+            &provider,
+            &inputs,
+            &path,
+            kind,
+            &|| false,
+            None,
+            PackOptions {
+                no_compression: true,
+                ..PackOptions::default()
+            },
+        )
+        .map(|_| ())
+        .expect_err("a compressing format must refuse");
+        assert!(error.to_string().contains("always compresses"), "{error}");
+        assert_eq!(provider.0.load(Ordering::Relaxed), 0);
+    }
+}

@@ -15,6 +15,7 @@ pub(super) struct PackDialog {
     name: String,
     encrypt: bool,
     hide_names: bool,
+    no_compression: bool,
     password: ArchiveSecret,
     confirm: ArchiveSecret,
     field: usize,
@@ -40,17 +41,30 @@ impl PackDialog {
 
     fn field_count(&self) -> usize {
         if self.encrypt {
-            4 + usize::from(self.can_hide_names())
+            5
         } else {
-            1 + usize::from(self.encryption_format().is_some())
+            1 + usize::from(self.encryption_format().is_some()) + usize::from(self.is_zip())
         }
+    }
+
+    fn is_zip(&self) -> bool {
+        self.encryption_format() == Some(ArchiveKind::Zip)
+    }
+
+    /// The last field of a ZIP; a 7z has the file names there instead.
+    fn compression_field(&self) -> Option<usize> {
+        self.is_zip().then_some(if self.encrypt { 4 } else { 2 })
     }
 
     fn edit(&mut self, event: KeyEvent) {
         let count = self.field_count();
+        let on_compression = self.compression_field() == Some(self.field);
         match event.code {
             KeyCode::Up | KeyCode::BackTab => self.field = (self.field + count - 1) % count,
             KeyCode::Down | KeyCode::Tab => self.field = (self.field + 1) % count,
+            KeyCode::Char(' ') | KeyCode::Left | KeyCode::Right if on_compression => {
+                self.no_compression = !self.no_compression;
+            }
             KeyCode::Char(' ') | KeyCode::Left | KeyCode::Right if self.field == 1 => {
                 self.encrypt = !self.encrypt;
                 if !self.encrypt {
@@ -62,6 +76,7 @@ impl PackDialog {
             }
             _ => match self.field {
                 0 => self.edit_name(event),
+                _ if on_compression => {}
                 2 => {
                     self.password.edit(event);
                 }
@@ -95,6 +110,7 @@ impl PackDialog {
         } else if !self.can_hide_names() {
             self.hide_names = false;
         }
+        self.no_compression &= self.is_zip();
     }
 
     fn args(&self) -> Result<PackArgs, &'static str> {
@@ -107,6 +123,7 @@ impl PackDialog {
                 name: name.into(),
                 encryption: None,
                 password: None,
+                no_compression: self.no_compression,
             });
         }
         let password = self.password.text();
@@ -124,11 +141,12 @@ impl PackDialog {
                 encrypt_names: self.hide_names,
             }),
             password: self.password.cloned_input(),
+            no_compression: self.no_compression,
         })
     }
 
     pub(super) fn draw(&self, frame: &mut Frame, area: Rect, theme: &TuiTheme) {
-        let inner = archive_modal(frame, centered_modal(area, 78, 13), theme, "Pack files");
+        let inner = archive_modal(frame, centered_modal(area, 78, 14), theme, "Pack files");
         let fields = [
             (
                 format!("Archive name: {}", presentation::escape(&self.name)),
@@ -155,9 +173,21 @@ impl PackDialog {
             .into_iter()
             .enumerate()
             .map(|(index, (text, available))| {
-                Line::styled(text, field_style(self.field == index, available, theme))
+                let focused = self.field == index && self.compression_field() != Some(index);
+                Line::styled(text, field_style(focused, available, theme))
             })
             .collect();
+        lines.push(Line::styled(
+            format!(
+                "Do not compress, larger archive (zip only): [{}]",
+                check(self.no_compression)
+            ),
+            field_style(
+                self.compression_field() == Some(self.field),
+                self.is_zip(),
+                theme,
+            ),
+        ));
         if self.encryption_format() == Some(ArchiveKind::Zip) {
             lines.push(Line::styled(
                 "Windows Explorer cannot open AES-encrypted zip files.",

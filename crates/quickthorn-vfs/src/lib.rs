@@ -33,13 +33,13 @@ pub use archive::{
     is_archive_extension, member_names_for_sources, open_archive_provider,
     open_archive_provider_with_password_source, pack_and_publish, pack_and_publish_with_options,
     pack_and_publish_with_proof, pack_kind_from_name, sniff_archive, sniff_archive_bytes,
-    validate_pack_encryption, verify_archive, verify_archive_with_access, ArchiveAccess,
-    ArchiveEncryptionMethod, ArchiveIndexStatus, ArchiveInspectLimits, ArchiveInspectOutcome,
-    ArchiveKey, ArchiveKind, ArchiveMemberInfo, ArchivePassword, ArchivePasswordScope,
-    ArchivePasswordSource, ArchiveVerifyError, ArchiveVerifyFailure, ArchiveVisitor, ArchiveWalk,
-    DirectZipMember, LocalZipUnpackIndex, LocalZipUnpackWorker, MemberAction, PackEncryption,
-    PackInput, PackOptions, PackPublication, SevenZArchiveProvider, TarArchiveProvider, WalkMember,
-    ZipArchiveProvider,
+    validate_pack_encryption, validate_pack_without_compression, verify_archive,
+    verify_archive_with_access, ArchiveAccess, ArchiveEncryptionMethod, ArchiveIndexStatus,
+    ArchiveInspectLimits, ArchiveInspectOutcome, ArchiveKey, ArchiveKind, ArchiveMemberInfo,
+    ArchivePassword, ArchivePasswordScope, ArchivePasswordSource, ArchiveVerifyError,
+    ArchiveVerifyFailure, ArchiveVisitor, ArchiveWalk, DirectZipMember, LocalZipUnpackIndex,
+    LocalZipUnpackWorker, MemberAction, PackEncryption, PackInput, PackOptions, PackPublication,
+    SevenZArchiveProvider, TarArchiveProvider, WalkMember, ZipArchiveProvider,
 };
 pub use error::{Result, VfsError};
 pub use local::LocalProvider;

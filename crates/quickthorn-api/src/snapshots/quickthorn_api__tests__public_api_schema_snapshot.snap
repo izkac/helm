@@ -23421,6 +23421,10 @@ expression: rendered
                     }
                   ]
                 },
+                "no_compression": {
+                  "description": "Store the files without compressing them (ZIP and TAR only).",
+                  "type": "boolean"
+                },
                 "password": {
                   "writeOnly": true,
                   "type": [
@@ -27831,6 +27835,10 @@ expression: rendered
         },
         "name": {
           "type": "string"
+        },
+        "no_compression": {
+          "description": "Store the files without compressing them (ZIP and TAR only).",
+          "type": "boolean"
         },
         "password": {
           "writeOnly": true,

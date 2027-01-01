@@ -381,7 +381,7 @@ binary. It simulates a process that gave up partway, **not** an I/O error from t
 | --- | --- |
 | `quickthorn-cli copy [--queue DIR] [--wait] [--on-conflict P] <SRC>... <DEST-DIR>` | Copy paths into a directory, as a job |
 | `quickthorn-cli move [--queue DIR] [--wait] [--on-conflict P] <SRC>... <DEST-DIR>` | Move paths into a directory, as a job |
-| `quickthorn-cli pack <SOURCE>... --dest ARCHIVE [--encrypt aes256 --password-stdin] [--encrypt-names] [--on-conflict P] [--queue DIR] [--json]` | Create an archive from files or directories and wait for the outcome |
+| `quickthorn-cli pack <SOURCE>... --dest ARCHIVE [--encrypt aes256 --password-stdin] [--encrypt-names] [--no-compression] [--on-conflict P] [--queue DIR] [--json]` | Create an archive from files or directories and wait for the outcome |
 | `quickthorn-cli unpack <ARCHIVE>... --dest DIR [--each-subdir] [--flat] [--filter GLOB] [--on-conflict P] [--queue DIR] [--password-stdin] [--json]` | Extract archives and wait for the outcome |
 | `quickthorn-cli archive-test <ARCHIVE>... [--queue DIR] [--password-stdin] [--json]` | Verify archive integrity without extracting files |
 | `quickthorn-cli queue list --queue DIR` | One line per job, with state and progress |
@@ -409,6 +409,8 @@ refusals use the exit codes below. Testing preserves undo history.
 
 `pack` creates a new archive at the exact `--dest` path. The destination extension
 selects the format from the [Pack column](user-guide.md#archives).
+`--no-compression` stores the files as they are. It works for `.zip` and `.tar`;
+other formats always compress and are refused before anything is written.
 
 #### Archive passwords on the command line
 

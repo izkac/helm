@@ -31,6 +31,7 @@ export function PackPrompt(props: PackPromptProps) {
   const [format, setFormat] = createSignal<PackFormat>(packFormatOf(props.initialName) ?? DEFAULT_PACK_FORMAT);
   const [encrypt, setEncrypt] = createSignal(false);
   const [hideNames, setHideNames] = createSignal(false);
+  const [noCompression, setNoCompression] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
   const canEncrypt = () => format().id === "zip" || format().id === "7z";
@@ -70,6 +71,7 @@ export function PackPrompt(props: PackPromptProps) {
       setError(password?.value ? "The passwords must match." : "Enter and confirm a password.");
       return;
     }
+    const compression = format().id === "zip" && noCompression() ? { no_compression: true } : undefined;
     setError("");
     setBusy(true);
     try {
@@ -79,7 +81,10 @@ export function PackPrompt(props: PackPromptProps) {
         await props.onConfirm(args.name, {
           encryption: { method: "aes256", encrypt_names: format().id === "7z" && hideNames() },
           password: value,
+          ...compression,
         });
+      } else if (compression) {
+        await props.onConfirm(args.name, compression);
       } else {
         await props.onConfirm(args.name);
       }
@@ -99,6 +104,7 @@ export function PackPrompt(props: PackPromptProps) {
     setFormat(next);
     setEncrypt(false);
     setHideNames(false);
+    setNoCompression(false);
     setError("");
   }
 
@@ -190,6 +196,12 @@ export function PackPrompt(props: PackPromptProps) {
             </label>
           </Show>
         </Show>
+      </Show>
+      <Show when={format().id === "zip"}>
+        <label class="name-prompt__toggle">
+          <input type="checkbox" data-testid="pack-no-compression" checked={noCompression()} disabled={busy()} onChange={event => setNoCompression(event.currentTarget.checked)} />
+          Do not compress (larger archive)
+        </label>
       </Show>
       <Show when={error()}><p class="shell-overlay__error" role="alert">{error()}</p></Show>
       <div class="name-prompt__actions">

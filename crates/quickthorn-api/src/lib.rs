@@ -7770,6 +7770,9 @@ pub struct PackArgs {
     #[serde(default, skip_serializing)]
     #[schemars(with = "Option<String>")]
     pub password: Option<ArchivePasswordInput>,
+    /// Store the files without compressing them (ZIP and TAR only).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_compression: bool,
 }
 
 /// Encryption requested when creating a ZIP or 7z archive.
@@ -8096,6 +8099,9 @@ pub enum JobSubmission {
         #[serde(default, skip_serializing)]
         #[schemars(with = "Option<String>")]
         password: Option<ArchivePasswordInput>,
+        /// Store the files without compressing them (ZIP and TAR only).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_compression: bool,
     },
     /// Extract archives named by explicit paths.
     Unpack {
@@ -12471,6 +12477,7 @@ mod tests {
                 name: "fixture.zip".into(),
                 encryption: None,
                 password: None,
+                no_compression: false,
             },
             unpack_args: UnpackArgs {
                 dest: Some(VPathRepr::from("/out")),

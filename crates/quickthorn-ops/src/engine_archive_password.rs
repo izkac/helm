@@ -483,6 +483,41 @@ mod tests {
     use quickthorn_testkit::{FakeVfs, OpKind};
 
     #[test]
+    fn recovered_pack_still_packs_without_compression() {
+        let content = b"sample line\n".repeat(500);
+        let vfs = Arc::new(
+            FakeVfs::builder()
+                .dir("/dest")
+                .file_with_content("/source.txt", content.clone())
+                .build(),
+        );
+        let target = VPath::parse("/dest/record.zip").unwrap();
+        let mut spec = JobSpec::new(
+            JobRequest::Pack {
+                sources: vec![VPath::parse("/source.txt").unwrap()],
+                destination: target.clone(),
+            },
+            ConflictPolicy::Fail,
+        );
+        spec.pack_no_compression = true;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("jobs.jsonl");
+        let id = JobId::new(1);
+        {
+            // Simulate exit just after durable admission, before a worker can run.
+            let mut journal = Journal::open(&file).unwrap();
+            journal
+                .submitted_plan(id, &spec, &crate::scan(vfs.as_ref(), &spec).unwrap())
+                .unwrap();
+        }
+        let engine = Engine::open(vfs.clone(), Journal::open(file).unwrap(), |_| {}).unwrap();
+        engine.resume_recovered_job(id).unwrap();
+        assert_eq!(engine.wait(id), Some(JobState::Completed));
+        // Compressed, this text would take a few dozen bytes.
+        assert!(vfs.metadata(&target).unwrap().size > content.len() as u64);
+    }
+
+    #[test]
     fn encrypted_pack_admission_recovers_before_its_first_password_question() {
         let vfs = Arc::new(
             FakeVfs::builder()

@@ -40,6 +40,17 @@ The operation engine SHALL accept a pack job that takes one or more source paths
 - **AND** progress counts member bytes consumed by the encoder, excluding read-ahead
 - **AND** the desktop shows archive finalization without a transfer ETA once all member bytes have been consumed
 
+### Requirement: Pack can store files without compression
+A pack job SHALL accept `no_compression`, false by default. For a `.zip` destination every member SHALL then use the Stored method. A `.tar` destination accepts it unchanged. Any other format MUST be refused before any write, naming the formats that can be used. The choice SHALL be kept in the queue journal so a resumed job packs the same way, and SHALL be available from `quickthorn-cli pack --no-compression`, the desktop dialog and the terminal dialog.
+
+#### Scenario: Stored ZIP
+- **WHEN** compressible files are packed into `out/b.zip` with `no_compression = true`
+- **THEN** every member uses the Stored method and reads back with its original bytes
+
+#### Scenario: Compressing format is refused
+- **WHEN** a pack job targets `out/b.tar.gz` or `out/b.7z` with `no_compression = true`
+- **THEN** the job is refused before any write and the message names `.zip` and `.tar`
+
 ### Requirement: Pack conflicts use ConflictPolicy
 When the destination archive path already exists, the pack job SHALL honour the job’s `ConflictPolicy` the same way copy does for an existing dest file (ask / overwrite / skip / fail as configured). Overwrite MUST replace the entire archive atomically only after a successful pack of the new content.
 

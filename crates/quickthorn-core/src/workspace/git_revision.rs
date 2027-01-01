@@ -1260,6 +1260,7 @@ mod tests {
                 destination: quickthorn_api::VPathRepr::from(rev_archive.display()),
                 encryption: None,
                 password: None,
+                no_compression: false,
             },
             quickthorn_api::JobSubmission::Unpack {
                 sources: vec![quickthorn_api::VPathRepr::from(local_doc.display())],

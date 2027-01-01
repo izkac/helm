@@ -28,8 +28,8 @@ pub use inspect::{
 };
 pub use pack::{
     member_names_for_sources, pack_and_publish, pack_and_publish_with_options,
-    pack_and_publish_with_proof, pack_kind_from_name, validate_pack_encryption, PackEncryption,
-    PackInput, PackOptions, PackPublication,
+    pack_and_publish_with_proof, pack_kind_from_name, validate_pack_encryption,
+    validate_pack_without_compression, PackEncryption, PackInput, PackOptions, PackPublication,
 };
 pub use password::{
     ArchiveAccess, ArchiveEncryptionMethod, ArchiveKey, ArchivePassword, ArchivePasswordScope,

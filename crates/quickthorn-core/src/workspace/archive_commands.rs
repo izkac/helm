@@ -321,13 +321,10 @@ fn pack(ws: &mut Workspace, args: PackArgs) -> Result<()> {
     ws.refuse_git_revision_job(&request)?;
     let capture = ws.plan_operation_capture(&request);
     let engine = ws.engine().ok_or(CoreError::NoEngine)?;
-    let job = submit_pack(
-        engine,
-        JobSpec::new(request, ConflictPolicy::Ask),
-        args.encryption,
-        args.password,
-    )
-    .map_err(crate::dispatch::from_ops)?;
+    let mut spec = JobSpec::new(request, ConflictPolicy::Ask);
+    spec.pack_no_compression = args.no_compression;
+    let job = submit_pack(engine, spec, args.encryption, args.password)
+        .map_err(crate::dispatch::from_ops)?;
     ws.record_operation_capture(job, capture);
     Ok(())
 }

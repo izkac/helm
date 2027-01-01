@@ -88,6 +88,10 @@ pub struct PackArgs {
     /// Read one password line from stdin (up to 1024 UTF-8 bytes).
     #[arg(long, requires = "encrypt")]
     password_stdin: bool,
+    /// Store the files without compressing them (.zip and .tar). The archive
+    /// is as large as the files.
+    #[arg(long)]
+    no_compression: bool,
     /// What to do when a destination already exists.
     #[arg(long, value_enum, default_value_t = CliConflictPolicy::Fail)]
     on_conflict: CliConflictPolicy,
@@ -108,6 +112,7 @@ pub(super) fn pack(args: PackArgs) -> Result<(), CliError> {
         destination,
         encryption,
         password,
+        no_compression: args.no_compression,
     };
     run_job(output, submission, args.on_conflict.into(), None)
 }

@@ -46,6 +46,8 @@ pub struct PackOptions<'a> {
     pub write: WriteOptions,
     /// Optional encryption for the new archive.
     pub encryption: Option<PackEncryption<'a>>,
+    /// Store the bytes as they are. The archive is as large as its files.
+    pub no_compression: bool,
 }
 
 /// Derive archive member names by stripping the common parent of `sources`.
@@ -141,7 +143,7 @@ pub fn pack_and_publish_with_proof(
         progress,
         PackOptions {
             write: write_opts,
-            encryption: None,
+            ..PackOptions::default()
         },
     )
 }
@@ -157,6 +159,9 @@ pub fn pack_and_publish_with_options(
     options: PackOptions<'_>,
 ) -> Result<PackPublication> {
     validate_pack(kind, inputs, options.encryption)?;
+    if options.no_compression {
+        validate_pack_without_compression(kind)?;
+    }
     let (writer, source_bytes) = match kind {
         ArchiveKind::Tar
         | ArchiveKind::TarGz
@@ -235,6 +240,17 @@ pub fn validate_pack_encryption(kind: ArchiveKind, encrypt_names: bool) -> Resul
         _ => "tar archive encryption",
     };
     Err(VfsError::ArchiveEncryptionUnsupported { method })
+}
+
+/// Check whether `kind` can hold files without compression.
+pub fn validate_pack_without_compression(kind: ArchiveKind) -> Result<()> {
+    if matches!(kind, ArchiveKind::Zip | ArchiveKind::Tar) {
+        return Ok(());
+    }
+    Err(VfsError::InvalidInput {
+        message: "This format always compresses. Choose .zip or .tar to pack without compression."
+            .to_owned(),
+    })
 }
 
 fn unsupported_pack(kind: ArchiveKind) -> VfsError {

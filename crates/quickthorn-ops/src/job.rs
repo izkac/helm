@@ -482,6 +482,8 @@ pub struct JobSpec {
     pub transfer_options: TransferOptions,
     /// AES-256 pack intent. The value indicates whether to encrypt names.
     pub pack_encryption: Option<bool>,
+    /// Pack without compressing.
+    pub pack_no_compression: bool,
 }
 
 impl JobSpec {
@@ -494,6 +496,7 @@ impl JobSpec {
             retry_of: None,
             transfer_options: TransferOptions::default(),
             pack_encryption: None,
+            pack_no_compression: false,
         }
     }
 
