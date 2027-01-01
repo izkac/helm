@@ -1,0 +1,105 @@
+# TEMPORARY: records a click that was lost once. Never merge.
+name: Click record
+'on':
+  push:
+    branches:
+    - ci-back-on
+    paths:
+    - .github/qv-record.spec.ts
+env:
+  CARGO_TERM_COLOR: always
+jobs:
+  record:
+    name: record ${{ matrix.copy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        copy:
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+        - 6
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Install Tauri system dependencies (Linux)
+      run: "sudo apt-get update\nsudo apt-get install -y --no-install-recommends \\\n  libwebkit2gtk-4.1-dev \\\n  libayatana-appindicator3-dev \\\n  librsvg2-dev \\\n  libxdo-dev \\\n  libssl-dev \\\n  xvfb \\\n  subversion\n"
+    - name: Install Node
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: apps/quickthorn-desktop/frontend/.nvmrc
+        cache: npm
+        cache-dependency-path: apps/quickthorn-desktop/frontend/package-lock.json
+    - name: Build the desktop frontend
+      working-directory: apps/quickthorn-desktop/frontend
+      run: 'npm ci
+
+        npm run build
+
+        '
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy
+    - uses: Swatinem/rust-cache@v2
+      with:
+        key: desktop app tests
+        save-if: 'false'
+    - name: Install Playwright Chromium (e2e runner host)
+      working-directory: apps/quickthorn-desktop/frontend
+      run: 'npx playwright install chromium
+
+        npx playwright install-deps chromium
+
+        '
+    - name: Desktop Playwright smoke (real webview, headless)
+      env:
+        LIBGL_ALWAYS_SOFTWARE: '1'
+        GALLIUM_DRIVER: llvmpipe
+      run: 'set -euo pipefail
+
+        sudo apt-get update
+
+        sudo apt-get install -y xdotool wmctrl metacity x11-utils libxtst6 ffmpeg
+
+        # Not a release build: that one finishes a copy before a test can
+
+        # look at it, pause it or cancel it. The job "benchmarks and
+
+        # app window" runs the release build.
+
+        cargo build -p quickthorn-desktop --features e2e-testing --bin quickthorn-desktop --example e2e_drag_source
+
+        # Some tests read a setting back through the command-line program.
+
+        cargo build -p quickthorn-cli
+
+        export QUICKTHORN_DESKTOP_BIN="$PWD/target/debug/quickthorn-desktop"
+
+        export QUICKTHORN_E2E_DRAG_SOURCE_BIN="$PWD/target/debug/examples/e2e_drag_source"
+
+        export QUICKTHORN_NATIVE_EVIDENCE="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-evidence.XXXXXX")"
+
+        native_state="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-state.XXXXXX")"
+
+        mkdir -p "$native_state/data" "$native_state/cache" "$native_state/config"
+
+        # Playwright keeps its browser in the cache folder hidden on the next line.
+
+        export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
+
+        export XDG_DATA_HOME="$native_state/data" XDG_CACHE_HOME="$native_state/cache" XDG_CONFIG_HOME="$native_state/config"
+
+        export QUICKTHORN_FAKE_CREDENTIALS=1
+
+        cd apps/quickthorn-desktop/frontend
+
+        cp ../../../.github/qv-record.spec.ts e2e/zz-qv-record.spec.ts
+
+        xvfb-run -a bash -c ''set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; end=$((SECONDS + 900)); n=0; bad=0; while [ $SECONDS -lt $end ]; do n=$((n+1)); npx playwright test -c e2e/playwright.config.ts e2e/zz-qv-record.spec.ts --reporter=list > run.log 2>&1 || { bad=$((bad+1)); echo "=== FAILED run $n"; cat run.log; }; done; echo "RESULT runs=$n failed=$bad"''
+
+        '
