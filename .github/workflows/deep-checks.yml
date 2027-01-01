@@ -22,7 +22,6 @@ on:
     - cron: "0 2 * * *"
   push:
     tags: ["v*"]
-    branches: [ci-back-on]
   workflow_dispatch:
 
 permissions:

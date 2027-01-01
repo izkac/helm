@@ -5,7 +5,7 @@ name: CI
 
 on:
   push:
-    branches: [master, ci-back-on]
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
