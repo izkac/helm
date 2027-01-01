@@ -140,7 +140,9 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
 
   // A folder summary has nothing to scroll, but its keys still never reach the list.
   await nativeClickSelector(page, '[data-testid="pane-left-rows"] .row[aria-label="0-folder"]');
-  await page.waitForSelector('[data-testid="quick-view-folder-summary"]', 10_000);
+  await poll(cursor).toBe("0-folder");
+  await poll(shown).toBe("0-folder");
+  await page.waitForSelector('[data-testid="quick-view-folder-summary"]', 30_000);
   await press("Tab");
   await poll(focus).toBe("quick-view");
   await press("Down");

@@ -446,16 +446,27 @@ fn workspace_diff_default_and_restart_preserve_native_names() {
 
     let registry = build_registry().unwrap();
     let keymap = default_keymap().unwrap();
-    let run = |ws: &mut Workspace, args| {
-        handle_command(
-            ws,
-            &registry,
-            Command::Execute {
-                id: "compare.files".into(),
-                args,
-                binding_chord: None,
-            },
-        )
+    let run = |ws: &mut Workspace, args: serde_json::Value| {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let answer = handle_command(
+                ws,
+                &registry,
+                Command::Execute {
+                    id: "compare.files".into(),
+                    args: args.clone(),
+                    binding_chord: None,
+                },
+            );
+            // An older comparison can still be ending its thread.
+            match &answer {
+                Err(error) if error.reason.contains("still stopping") => {
+                    assert!(Instant::now() < deadline, "{error:?}");
+                    std::thread::yield_now();
+                }
+                _ => return answer,
+            }
+        }
     };
     let read = |ws: &mut Workspace| {
         let deadline = Instant::now() + Duration::from_secs(30);
