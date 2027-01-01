@@ -3056,7 +3056,7 @@ impl Serialize for RequestRef<'_> {
 pub struct Journal {
     file: File,
     #[cfg(test)]
-    writes: usize,
+    pub(crate) writes: usize,
     path: PathBuf,
     /// What replaying this journal produced, taken once by the engine.
     ///

@@ -518,6 +518,30 @@ mod tests {
     }
 
     #[test]
+    fn a_finished_pack_is_journaled_in_groups_not_per_member() {
+        let mut builder = FakeVfs::builder().dir("/src").dir("/dest");
+        for index in 0..500 {
+            builder = builder.file_with_content(&format!("/src/{index:03}"), b"x".to_vec());
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let journal = Journal::open(dir.path().join("jobs.jsonl")).unwrap();
+        let engine = Engine::open(Arc::new(builder.build()), journal, |_| {}).unwrap();
+        let id = engine
+            .submit(JobSpec::new(
+                JobRequest::Pack {
+                    sources: vec![VPath::parse("/src").unwrap()],
+                    destination: VPath::parse("/dest/all.zip").unwrap(),
+                },
+                ConflictPolicy::Fail,
+            ))
+            .unwrap();
+        assert_eq!(engine.wait(id), Some(JobState::Completed));
+        assert_eq!(engine.job(id).unwrap().progress.items_done, 500);
+        let writes = lock(&engine.shared.journal).as_ref().unwrap().writes;
+        assert!(writes < 50, "500 members took {writes} journal writes");
+    }
+
+    #[test]
     fn encrypted_pack_admission_recovers_before_its_first_password_question() {
         let vfs = Arc::new(
             FakeVfs::builder()

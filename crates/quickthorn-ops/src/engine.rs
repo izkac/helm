@@ -11608,7 +11608,15 @@ fn serial_step(
     else {
         return false;
     };
-    if let Err(err) = journal_settled(shared, id, cursor, &settled) {
+    // A pack settles all its members at once: one grouped write, not one each.
+    let settled = [(cursor, settled)];
+    let journaled = if members.len() > 1 {
+        journal_settled_batch(shared, id, &settled)
+    } else {
+        journal_settled(shared, id, cursor, &settled[0].1)
+    };
+    let [(_, settled)] = settled;
+    if let Err(err) = journaled {
         fail_job(shared, id, &err);
         return false;
     }
