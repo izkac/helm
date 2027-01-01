@@ -158,13 +158,10 @@ mod tests {
             command,
             marker.to_string_lossy().as_bytes(),
             Instant::now() + Duration::from_secs(8),
-            || marker.is_file(),
+            // The file exists a moment before its text does.
+            || std::fs::read(&marker).is_ok_and(|text| text == b"running under limit"),
         );
         assert_eq!(result, Err(PdfProcessError::Cancelled));
-        assert_eq!(
-            std::fs::read(marker).expect("active worker"),
-            b"running under limit"
-        );
     }
 }
 
