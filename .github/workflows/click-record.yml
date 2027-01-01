@@ -98,8 +98,8 @@ jobs:
 
         cd apps/quickthorn-desktop/frontend
 
-        cp ../../../.github/qv-record.spec.ts e2e/zz-qv-record.spec.ts
+        cp ../../../.github/qv-record.spec.ts e2e/quick-view-keyboard-record.spec.ts
 
-        xvfb-run -a bash -c ''set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; end=$((SECONDS + 900)); n=0; bad=0; while [ $SECONDS -lt $end ]; do n=$((n+1)); npx playwright test -c e2e/playwright.config.ts e2e/zz-qv-record.spec.ts --reporter=list > run.log 2>&1 || { bad=$((bad+1)); echo "=== FAILED run $n"; cat run.log; }; done; echo "RESULT runs=$n failed=$bad"''
+        xvfb-run -a bash -c ''set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; end=$((SECONDS + 900)); n=0; bad=0; while [ $SECONDS -lt $end ]; do n=$((n+1)); npx playwright test -c e2e/playwright.config.ts e2e/pane-operation-reconciliation-native.spec.ts e2e/pane-selection-contract.spec.ts e2e/quick-view-focus.spec.ts e2e/quick-view-keyboard-record.spec.ts --reporter=list > run.log 2>&1 || { bad=$((bad+1)); echo "=== FAILED run $n"; cat run.log; }; done; echo "RESULT runs=$n failed=$bad"''
 
         '

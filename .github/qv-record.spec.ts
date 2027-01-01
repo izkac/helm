@@ -188,3 +188,4 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
   await poll(active).toBe("right");
 });
 // Temporary recorder, see click-record.yml.
+// Second recording: after the files that ran before it.
