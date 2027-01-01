@@ -282,7 +282,7 @@ export function KeymapSection(props: KeymapSectionProps) {
         Find filenames by typing
         <select id="filename-search-mode" class="shell-overlay__filter" data-setting-id="keymap.quick_search" value={searchMode() ?? ""} disabled={searchSaving() || searchMode() === null}
           onChange={event => void saveSearchMode(event.currentTarget.value as QuickSearchMode)}>
-          <option value="" disabled>Loading…</option>
+          <option value="" disabled hidden>Loading…</option>
           <option value="typing">Plain typing</option>
           <option value="ctrl_alt">Ctrl+Alt typing</option>
           <option value="off">Off</option>

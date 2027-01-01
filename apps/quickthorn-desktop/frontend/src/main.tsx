@@ -35,7 +35,7 @@ import type { DropTargetFeedback } from "./panel/dropTargetFeedback";
 import { render } from "solid-js/web";
 import { createStore } from "solid-js/store";
 import { createEffect, createMemo, createResource, createRoot, createSignal, ErrorBoundary, For, lazy, Match, onCleanup, onMount, Show, Switch, type JSX } from "solid-js";
-
+import { installSelectMenu } from "./selectMenu";
 import { hydratePaneCapacity, query, queueStatus, refreshPaneCapacity, CoreError } from "./api";
 import { coreCommands, dispatch, execute } from "./coreCommandGateway";
 import { PHOSPHOR_VIEWBOX, phosphorPaths } from "./icons/phosphor";
@@ -6793,8 +6793,8 @@ function App(props: AppProps) {
     if (isRightAltEvent(event)) setRightAltPressed(false);
     resolver.release(event);
   }
-
   onMount(() => {
+    onCleanup(installSelectMenu());
     let suppressDragClick = false;
     const resetDragClick = () => { suppressDragClick = false; pointerDrag.cancel(); nativeDrag.releasePointer(); };
     const moveDragPointer = (event: MouseEvent) => {

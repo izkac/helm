@@ -143,3 +143,52 @@
     outline-color: Highlight;
   }
 }
+
+/* The option list is in the top layer, including inside modal dialogs. */
+.select-menu {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-2));
+  max-height: 19rem;
+  margin: 0;
+  padding: var(--space-1);
+  scroll-padding: var(--space-1);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: 400 var(--text-sm) var(--font-ui);
+  scrollbar-width: thin;
+}
+
+.select-menu [role="option"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: var(--space-1) calc(var(--space-6) + var(--space-1)) var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.select-menu [aria-disabled="true"] { color: var(--text-secondary); cursor: default; }
+.select-menu [aria-selected="true"] { font-weight: 600; }
+.select-menu [aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: var(--space-2);
+  width: 10px;
+  height: 6px;
+  border: solid var(--action);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.select-menu [data-active] {
+  background: color-mix(in srgb, var(--action) 16%, var(--surface-raised));
+}
