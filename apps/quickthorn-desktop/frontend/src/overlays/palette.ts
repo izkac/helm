@@ -73,10 +73,10 @@ export function rankPaletteCommands(
 }
 
 /**
- * Load the (optionally filtered) command registry for the palette, minus
- * what it cannot run, in palette order ({@link rankPaletteCommands}).
+ * Every command core knows, those that need arguments included. Menus and
+ * bars pick from it by id and supply the arguments themselves.
  */
-export async function loadPaletteCommands(filter: string): Promise<CommandInfo[]> {
+export async function loadAllCommands(filter = ""): Promise<CommandInfo[]> {
   const trimmed = filter.trim();
   const result: QueryResult = await query({
     Commands: { query: trimmed.length === 0 ? null : trimmed },
@@ -84,7 +84,15 @@ export async function loadPaletteCommands(filter: string): Promise<CommandInfo[]
   if (!("Commands" in result)) {
     throw new Error(`expected a Commands result, got ${Object.keys(result)[0]}`);
   }
-  return rankPaletteCommands(result.Commands, trimmed);
+  return result.Commands;
+}
+
+/**
+ * Load the (optionally filtered) command registry for the palette, minus
+ * what it cannot run, in palette order ({@link rankPaletteCommands}).
+ */
+export async function loadPaletteCommands(filter: string): Promise<CommandInfo[]> {
+  return rankPaletteCommands(await loadAllCommands(filter), filter);
 }
 
 /** Execute a palette-confirmed command through the normal shell path. */

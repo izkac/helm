@@ -49,17 +49,23 @@ test.describe("network share controls", () => {
       const savedRow = `[data-testid="catalogue-${side}"] [data-row-id="ep:smb:atheneum.local/storage"]`;
       await exists(savedRow);
       await click(`${savedRow} [data-testid="catalogue-row-menu-ep:smb:atheneum.local/storage"]`);
-      await dom(
-        `(() => { const b = [...document.querySelectorAll('[data-testid="context-menu"] button')]` +
-          `.find(b => b.textContent.trim() === 'Browse server'); if (!b) throw Error('Browse server missing'); b.click(); })()`,
-      );
+      await expect
+        .poll(
+          () =>
+            dom(
+              `(() => { const b = [...document.querySelectorAll('[data-testid="context-menu"] button')]` +
+                `.find(b => b.textContent.trim() === 'Browse server'); b?.click(); return Boolean(b); })()`,
+            ),
+          { message: "Browse server missing" },
+        )
+        .toBe(true);
       await exists(`[data-testid="catalogue-${side}"][data-route-kind="server"]`);
       // The Server route opens on the shares core already knows; Refresh is
       // the explicit bounded enumeration that finds the rest.
       await click(`[data-testid="catalogue-${side}"] [data-testid="catalogue-share-refresh"]`);
     };
     const paneMarker = async (side: string, marker: string) => {
-      await expect.poll(() => dom(`document.querySelector('[data-testid="pane-${side}-rows"]')?.textContent ?? ''`)).toContain(marker);
+      await exists(`[data-testid="pane-${side}-rows"] .row[aria-label="${marker}"]`);
       const workspace = (await query("Workspace")).Workspace;
       const pane = workspace[side];
       const tab = pane.tabs.find((t: any) => t.tab === pane.active_tab);
@@ -96,11 +102,11 @@ test.describe("network share controls", () => {
     // Keyboard handlers must change the actual DOM focus and menu state.
     await dom(`document.querySelector('${publicShare}').focus()`);
     await page.keyboard.press("Shift+F10");
-    await exists(`[data-testid="catalogue-right"] [role="menu"]`);
-    expect(await dom(`document.activeElement?.closest('[role="menu"]') !== null`)).toBe(true);
+    await exists(`[data-testid="context-menu"][role="menu"]`);
+    await expect.poll(() => dom(`document.activeElement?.closest('[role="menu"]') !== null`)).toBe(true);
     await page.keyboard.press("Escape");
-    await expect.poll(() => dom(`document.querySelector('[data-testid="catalogue-right"] [role="menu"]') === null`)).toBe(true);
-    expect(await dom(`document.activeElement?.getAttribute('data-row-id')`)).toBe("smb://atheneum.local/Public");
+    await expect.poll(() => dom(`document.querySelector('[data-testid="context-menu"][role="menu"]') === null`)).toBe(true);
+    await expect.poll(() => dom(`document.activeElement?.getAttribute('data-row-id')`)).toBe("smb://atheneum.local/Public");
     // The bridge dispatches untrusted keys, so a browser-default Enter cannot
     // be exercised here. Activate the focused row explicitly.
     await dom(`document.querySelector('${publicShare}').dispatchEvent(new MouseEvent('click', {bubbles:true}))`);
@@ -112,12 +118,12 @@ test.describe("network share controls", () => {
     await browseServer("left");
     await exists('[data-testid="catalogue-back"]');
     await click(`${storage} [data-testid="catalogue-row-menu-smb://atheneum.local/storage"]`);
-    await dom(`(() => { const b = [...document.querySelectorAll('${storage} [role="menu"] button')].find(b => b.textContent.trim() === 'Disconnect'); if (!b || b.disabled) throw Error('Disconnect unavailable'); b.click(); })()`);
+    await dom(`(() => { const b = [...document.querySelectorAll('[data-testid="context-menu"] button')].find(b => b.textContent.trim() === 'Disconnect'); if (!b || b.disabled) throw Error('Disconnect unavailable'); b.click(); })()`);
     await expect.poll(async () => {
       const snapshot = (await query("NetworkShares")).NetworkShares;
       return snapshot.servers.find((s: any) => s.host === "atheneum.local")?.shares.find((s: any) => s.share === "storage")?.mounts.length;
     }).toBe(0);
-    await expect.poll(() => dom(`document.querySelector('${storage} .catalogue__state')?.textContent ?? ''`)).toContain("Not connected · Saved");
+    await expect.poll(() => dom(`document.querySelector('${storage}')?.getAttribute('aria-label') ?? ''`)).toContain("Not connected · Saved");
     // The failure-free path must not have touched the saved record on disk.
     expect(await readFile(savedFile, "utf8")).toBe(savedBytes);
     const savedAfter = (await query("Connections")).Connections;

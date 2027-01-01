@@ -75,7 +75,7 @@ describe("FilePanel capacity responsive layout", () => {
     expect(webkit).toContain('locator(".panel__capacity-free")');
     expect(webkit).toContain("knownLayout[0]!.stripHeight");
     expect(webkit).toContain("narrowLayout.left.filterTop");
-    expect(webkit).toContain("breadcrumbScrollWidth");
+    expect(webkit).toContain("breadcrumbHiddenCount");
     expect(webkit).toContain("breadcrumbButtonHeights");
     expect(webkit).toContain("inFooter");
   });

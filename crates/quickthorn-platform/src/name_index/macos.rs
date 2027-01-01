@@ -1,5 +1,8 @@
 use super::{CoverageReason, RootCoverage};
-use std::{path::Path, process::Command};
+use std::{
+    path::{Component, Path},
+    process::Command,
+};
 
 const MDFIND: &str = "/usr/bin/mdfind";
 
@@ -7,6 +10,18 @@ pub(super) fn mdfind_command(root: &Path, expression: &str) -> Command {
     let mut command = Command::new(MDFIND);
     command.args(["-0", "-onlyin"]).arg(root).arg(expression);
     command
+}
+
+/// The folder on the way to `root` that keeps Spotlight out, if there is one.
+/// Spotlight indexes nothing inside a folder whose name starts with a dot,
+/// while `mdutil` still reports the whole volume as indexed.
+pub(super) fn hidden_from_spotlight(root: &Path) -> Option<CoverageReason> {
+    root.components().find_map(|component| match component {
+        Component::Normal(name) if name.as_encoded_bytes().starts_with(b".") => Some(
+            CoverageReason::PrunedName(name.to_string_lossy().into_owned()),
+        ),
+        _ => None,
+    })
 }
 
 pub(super) fn parse_mdutil(output: &str, volume: &Path) -> RootCoverage {
@@ -102,6 +117,9 @@ mod native {
             let coverage = bounded(deadline, move |deadline| {
                 if !root.is_absolute() || root.canonicalize()? != root {
                     return Ok(RootCoverage::Unknown);
+                }
+                if let Some(reason) = hidden_from_spotlight(&root) {
+                    return Ok(RootCoverage::NotCovered { reason });
                 }
                 let volume = volume_root(&root)?;
                 let mut command = Command::new(MDUTIL);

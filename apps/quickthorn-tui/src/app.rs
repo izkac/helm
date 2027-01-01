@@ -1373,7 +1373,8 @@ impl App {
                         EnumerationPhase::Streaming
                             | EnumerationPhase::Slow
                             | EnumerationPhase::Stalled
-                    ) || search.last_good_offset != search.window_offset
+                    ) || !result.page.complete
+                        || search.last_good_offset != search.window_offset
                         || search.last_good_len != len
                 })
         });
@@ -11940,12 +11941,6 @@ impl App {
             } else {
                 derived
             };
-            #[cfg(test)]
-            eprintln!(
-                "DBG bp active={active} cur={cursor} prev={:?} top={scroll_top} derived={derived:?} use={travel:?} h={visible_rows} total={} adj_hint",
-                scroll.cursor,
-                tab.total.ok_or_else(not_file_route)?,
-            );
             // The landed window knows whether the view leads with the
             // parent entry, so reveal against the exact view length.
             let length = view_len(&window);
@@ -19799,6 +19794,9 @@ id = "c{id:016x}"
         assert!(buffer_text(&render_buffer(&mut app, 160, 24)).contains("6e 65 77"));
         key(&mut app, KeyCode::Esc);
         assert_eq!(app.mode(), &UiMode::Normal);
+        if cfg!(target_os = "macos") {
+            return; // folders cannot be synchronized there yet
+        }
         palette(&mut app, "sync.start");
         await_render(&mut app, "copy.txt");
         key(&mut app, KeyCode::End);
@@ -20026,6 +20024,29 @@ id = "c{id:016x}"
             std::thread::sleep(std::time::Duration::from_micros(100));
         }
         panic!("find fixture did not complete within deterministic work steps");
+    }
+
+    /// Core announces the finished phase a moment before the finished result.
+    /// A look in between must not be the last one.
+    #[test]
+    fn find_keeps_refreshing_until_the_result_itself_is_complete() {
+        let fixture = fixture();
+        let mut app = open_app(fixture.path());
+        app.handle_chord(Chord::from_str("Alt+F7").unwrap());
+        render_buffer(&mut app, 80, 24);
+        app.search.as_mut().unwrap().drafts.name = "*.txt".into();
+        app.handle_key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Enter,
+            crossterm::event::KeyModifiers::CONTROL,
+        ));
+        wait_for_search_total(&mut app, 2);
+        // The status is read just before the page, so it can lag one look behind.
+        app.handle_events(std::iter::empty());
+
+        let seen = app.search.as_mut().unwrap().last_good.as_mut().unwrap();
+        assert_eq!(seen.status.enumeration_phase, EnumerationPhase::Complete);
+        seen.page.complete = false;
+        wait_for_search_total(&mut app, 2);
     }
 
     // Only terminal-outcome assertions opt in; gated/streaming count callers
@@ -20521,7 +20542,7 @@ id = "c{id:016x}"
         let outcome = app.handle_key(KeyEvent::from(KeyCode::Char('t')));
         new_gate.release();
         let mut page = find_7_5_core_page(&app);
-        for _ in 0..50_000 {
+        for _ in quickthorn_testkit::tries() {
             page = find_7_5_core_page(&app);
             if page.complete && page.outcome != quickthorn_api::FindOutcome::Running {
                 break;
@@ -21094,7 +21115,14 @@ id = "c{id:016x}"
         ] {
             let path = fixture.path().join(name);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, bytes).unwrap();
+            std::fs::write(&path, bytes).unwrap();
+            // The search below asks for files of 2026: 1 June of that year.
+            std::fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_780_272_000))
+                .unwrap();
         }
         let mut app = open_app(fixture.path());
         app.handle_chord(Chord::from_str("Alt+F7").unwrap());
@@ -21240,9 +21268,12 @@ id = "c{id:016x}"
         )
         .unwrap();
         app.shell.with_workspace_mut(|live, _| *live = ws);
-        fake.schedule(FaultRule::delay(OpKind::List, std::time::Duration::ZERO));
+        // Counts the walks: only Find lists this folder. The panes may list /find
+        // again on their own at any time.
+        let late = VPath::parse("/find/late").unwrap();
+        fake.schedule(FaultRule::delay(OpKind::List, std::time::Duration::ZERO).on_path(&late));
         let (rule, gate) = FaultRule::hang(OpKind::List);
-        fake.schedule(rule.on_path(&VPath::parse("/find/late").unwrap()));
+        fake.schedule(rule.on_path(&late));
         struct Release(quickthorn_testkit::HangGate);
         impl Drop for Release {
             fn drop(&mut self) {
@@ -21308,7 +21339,8 @@ id = "c{id:016x}"
             .hits
             .iter()
             .any(|hit| hit.hit == target.hit && hit.path == target.path));
-        let lists = fake.fault_reports()[0].calls_seen;
+        let walks = fake.fault_reports()[0].calls_seen;
+        assert_eq!(walks, 1);
         app.refine_search("z29".into(), quickthorn_api::FindResultSort::Name, true);
         let refined = app
             .search
@@ -21362,7 +21394,7 @@ id = "c{id:016x}"
         );
         assert_eq!(
             fake.fault_reports()[0].calls_seen,
-            lists,
+            walks,
             "refine and preview do not walk again"
         );
     }
@@ -21590,7 +21622,7 @@ id = "c{id:016x}"
             )
             .unwrap()
         });
-        for _ in 0..50_000 {
+        for _ in quickthorn_testkit::tries() {
             if app.shell.with_workspace(|ws, _, _| {
                 ws.column(PaneSide::Left)
                     .active()

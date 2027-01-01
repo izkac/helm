@@ -17,6 +17,7 @@ pub mod storage;
 mod stress;
 pub mod suggestions_corpus;
 mod trash_fixture;
+mod wait;
 
 pub use aged::age_folder;
 pub use clock::TestClock;
@@ -36,3 +37,4 @@ pub use trash_fixture::{
     hostile_lossy_alias_pair, BuiltTrashFixture, InjectedPurgeFault, InjectedRestoreFault,
     TrashFixture, TrashFixtureError, TrashFixtureItem,
 };
+pub use wait::tries;

@@ -75,7 +75,7 @@ fn change(root: &Path, file: &str) -> Change {
 }
 
 fn wait_until<T>(mut next: impl FnMut() -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Some(value) = next() {
             return value;

@@ -106,7 +106,8 @@ fn ignore_tests_keep_directory_results_separate_and_evict_oldest() {
     assert_eq!(launches, expected);
 }
 
-#[cfg(unix)]
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(target_os = "linux")]
 #[test]
 fn ignore_tests_keep_literal_names_and_raw_bytes() {
     use std::os::unix::ffi::OsStrExt;

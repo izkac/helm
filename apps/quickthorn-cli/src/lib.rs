@@ -13227,6 +13227,21 @@ impl QueueSession {
         conflict: ConflictPolicy,
         wait: bool,
     ) -> Result<JobId, CliError> {
+        let (id, outcome) = self.submit_ops_request_with_outcome(request, conflict, wait)?;
+        outcome?;
+        Ok(id)
+    }
+
+    /// Submit, wait if asked to, and return the job's outcome beside its id, so
+    /// a caller can still report on a job that ended badly.
+    ///
+    /// Subscribes before the submission, for the reason [`Self::run`] gives.
+    fn submit_ops_request_with_outcome(
+        &mut self,
+        request: quickthorn_ops::JobRequest,
+        conflict: ConflictPolicy,
+        wait: bool,
+    ) -> Result<(JobId, Result<(), CliError>), CliError> {
         let events = wait.then(|| self.ws.subscribe());
         let engine = self
             .ws
@@ -13238,10 +13253,8 @@ impl QueueSession {
         let id = engine
             .submit(spec)
             .map_err(|err| CliError::Msg(err.to_string()))?;
-        if let Some(events) = events {
-            self.settle_with_events(id, events, true)?;
-        }
-        Ok(id)
+        let outcome = events.map_or(Ok(()), |events| self.settle_with_events(id, events, true));
+        Ok((id, outcome))
     }
 
     /// Format a bounded JSON summary for one submitted or settled job.
@@ -13628,7 +13641,7 @@ impl QueueSession {
     /// restarts them" reported success while making the work unrecoverable.
     ///
     /// So a resumed job is waited for exactly as `--wait` waits for one it
-    /// submitted, through [`Self::settle`]: the queue is not a daemon, and the
+    /// submitted, through [`Self::settle_with_events`]: the queue is not a daemon, and the
     /// only process that can run this work is the one that asked for it. The
     /// exit status is that of the first resumed job that did not end cleanly —
     /// including a job that stopped parked on a collision, which `settle`
@@ -13657,6 +13670,13 @@ impl QueueSession {
                 // Queued. Settling between resumes would let `start_next` start
                 // a sibling, then `ResumeRecovered` for that sibling would
                 // refuse a non-Queued state.
+                //
+                // Subscribed before the first resume, so the last job's undo
+                // step is known to be saved before this process ends.
+                let waits: Vec<_> = interrupted
+                    .iter()
+                    .map(|info| (info.id, self.ws.subscribe()))
+                    .collect();
                 let mut refusal = None;
                 for info in &interrupted {
                     if info.state != JobState::Queued {
@@ -13671,8 +13691,8 @@ impl QueueSession {
                 // the ones behind it running in a process about to end — where
                 // `Engine::drop` cancels them, which is the same bug this
                 // waiting exists to fix, one job over.
-                for info in &interrupted {
-                    if let Err(err) = self.settle(info.id) {
+                for (id, events) in waits {
+                    if let Err(err) = self.settle_with_events(id, events, true) {
                         refusal = refusal.or(Some(err));
                     }
                 }
@@ -13877,8 +13897,7 @@ fn run_links(
     }
     let mut session = QueueSession::open(queue.location)?;
     let wait = queue.waits();
-    let id = session.submit_ops_request(request, policy, false)?;
-    let outcome = if wait { session.settle(id) } else { Ok(()) };
+    let (id, outcome) = session.submit_ops_request_with_outcome(request, policy, wait)?;
     let info = session.job(id)?;
     if json {
         let engine = session

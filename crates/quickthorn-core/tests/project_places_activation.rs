@@ -85,6 +85,11 @@ fn wait_active(workspace: &Workspace, side: PaneSide) {
     wait_listed(workspace, PaneSide::Left);
     wait_listed(workspace, PaneSide::Right);
     wait_until(|| workspace.project_places_state(side).status == ProjectPlacesStatus::Active);
+    // The other pane looks for its own project at the same time; tests that count
+    // provider calls must not start while it still does.
+    for side in [PaneSide::Left, PaneSide::Right] {
+        wait_until(|| workspace.project_places_state(side).status != ProjectPlacesStatus::Pending);
+    }
 }
 
 fn place_id(workspace: &Workspace, side: PaneSide, target: &str) -> String {

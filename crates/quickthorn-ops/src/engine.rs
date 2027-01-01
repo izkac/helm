@@ -5918,6 +5918,13 @@ impl Engine {
         engine_redo::submit(self, engine_redo::Direction::Undo)
     }
 
+    /// The entries the next undo takes away, each with where it goes: another
+    /// path when it is moved back, its own path when it is removed. Entries
+    /// undo only brings back are not listed. Empty when nothing is ready.
+    pub fn undo_departures(&self) -> Vec<(VPath, VPath)> {
+        engine_redo::departures(&self.shared, engine_redo::Direction::Undo)
+    }
+
     /// The top of the redo stack: the most recently undone step. Any
     /// unfinished mutating job masks it as busy.
     pub fn redo_status(&self) -> EngineUndoStatus {
@@ -5934,6 +5941,11 @@ impl Engine {
     /// is submitted; [`OpsError::Journal`] when the queue refused a record.
     pub fn submit_redo(&self) -> Result<JobId> {
         engine_redo::submit(self, engine_redo::Direction::Redo)
+    }
+
+    /// [`Self::undo_departures`] for the next redo.
+    pub fn redo_departures(&self) -> Vec<(VPath, VPath)> {
+        engine_redo::departures(&self.shared, engine_redo::Direction::Redo)
     }
 
     /// Every redo stack entry, newest (next to redo) first.

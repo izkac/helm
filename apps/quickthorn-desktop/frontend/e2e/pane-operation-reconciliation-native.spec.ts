@@ -123,7 +123,8 @@ test.describe("native operation reconciliation", () => {
     fixture = { root, source, destination, trash, isolation, settingsFile, entryNames: ["source", "destination"] };
     stages = [];
     page = undefined;
-    if (!process.env.QUICKTHORN_DESKTOP_BIN || process.env.DISPLAY !== ":94") throw new Error("Select the exact binary and isolated DISPLAY=:94");
+    // Real pointer and key input: never on the display somebody works on.
+    if (!process.env.QUICKTHORN_DESKTOP_BIN || (process.env.DISPLAY ?? ":0") === ":0") throw new Error("Select the exact binary and an isolated DISPLAY");
     desktop = await startDesktopWithFixture(fixture, 45_000, { XDG_DATA_HOME: join(isolation, "xdg-data"), WEBKIT_DISABLE_DMABUF_RENDERER: "1" });
     await mkdir(evidence, { recursive: true });
   });
@@ -206,8 +207,8 @@ test.describe("native operation reconciliation", () => {
     await attach(tauriPage);
     await nativeClickSelector(page!, left("charlie.txt"));
     await nativeKeyInput({ key: "F6", shiftKey: true });
-    await expect(page!.locator(".name-prompt__input")).toBeVisible();
-    await nativeClickSelector(page!, ".name-prompt__input");
+    await expect(page!.locator('[data-testid="pane-left-rows"] .row__rename-input')).toBeVisible();
+    await nativeClickSelector(page!, '[data-testid="pane-left-rows"] .row__rename-input');
     await nativeKeyInput({ key: "a", ctrlKey: true });
     await nativeDragInput({ phase: "key", keys: ["y", "a", "n", "k", "e", "e", "period", "t", "x", "t"] });
     await nativeKeyInput({ key: "Return" });
@@ -278,7 +279,7 @@ test.describe("native operation reconciliation", () => {
     const queueBeforeRestore = await queueDisk();
     await nativeClickSelector(page!, `${left("bravo.txt")} .row__name`, { button: 3 });
     const action = '[data-testid="context-menu-select-restore-previous"]';
-    await expect(page!.locator(action)).toHaveText("Restore Previous Selection");
+    await expect(page!.locator(action)).toContainText("Restore Previous Selection");
     await capture("restore-offered");
     await nativeClickSelector(page!, action);
     await chosen(["bravo.txt", "delta.txt"]);
@@ -293,7 +294,8 @@ test.describe("native operation reconciliation", () => {
     await confirmTransferRequest(page!);
     await expect(page!.locator(".conflict-card")).toBeVisible({ timeout: 30_000 });
     await nativeClickSelector(page!, `${left("echo.txt")} .row__check`);
-    await nativeClickSelector(page!, left("delta.txt"));
+    // The conflict card covers the middle of the row.
+    await nativeClickSelector(page!, `${left("delta.txt")} .row__name`);
     await chosen(["bravo.txt", "echo.txt", "zulu.txt"]);
     await current("delta.txt");
     await capture("newer-input-while-parked");
@@ -307,7 +309,8 @@ test.describe("native operation reconciliation", () => {
     await nativeKeyInput({ key: "F5" });
     await confirmTransferRequest(page!);
     await expect(page!.locator(".conflict-card")).toBeVisible({ timeout: 30_000 });
-    await nativeKeyInput({ key: "BackSpace" });
+    // The open question owns the keyboard, so go up with the mouse.
+    await nativeClickSelector(page!, `[data-testid="pane-left-breadcrumbs"] [data-target="${fixture.root}"]`);
     await expect(page!.locator('[data-testid="pane-left-breadcrumbs"] [aria-current="location"]')).toHaveAttribute("data-target", fixture.root);
     await nativeClickSelector(page!, left("destination"));
     await current("destination");

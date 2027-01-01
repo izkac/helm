@@ -114,7 +114,7 @@ fn discard_clears_dirty_edits_and_close_only_removes_them_when_allowed() {
 }
 
 fn next_invalidation(events: &crate::EventSubscription, after: u64) -> u64 {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let tagged = events
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))

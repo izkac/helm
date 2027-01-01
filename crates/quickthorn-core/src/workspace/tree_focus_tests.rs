@@ -10,7 +10,7 @@ use crate::folder_tree::TreeViewId;
 use crate::{build_registry, default_keymap, handle_command, handle_query, Workspace};
 
 fn wait_for(mut ready: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !ready() {
         assert!(Instant::now() < deadline, "fixture did not settle");
         std::thread::yield_now();

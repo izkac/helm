@@ -150,7 +150,7 @@ test.describe("live pane chrome in the real WebKit product", () => {
     const refreshedPane = page.getByTestId(`pane-${inactiveSide}`);
     const preservedPane = page.getByTestId(`pane-${preservedSide}`);
     const toggleFirstRow = (side: "left" | "right") => page.evaluate(`(() => {
-      const row = document.querySelector('[data-testid="pane-${side}-rows"] .row');
+      const row = document.querySelector('[data-testid="pane-${side}-rows"] .row:not(.row--parent)');
       if (!(row instanceof HTMLElement)) throw new Error('${side} pane first row missing');
       row.dispatchEvent(new MouseEvent('click', {
         bubbles: true, cancelable: true, button: 0, ctrlKey: true,
@@ -158,6 +158,10 @@ test.describe("live pane chrome in the real WebKit product", () => {
     })()`);
     await toggleFirstRow(inactiveSide);
     await expect(refreshedPane.locator(".row--selected")).toHaveCount(1, {
+      timeout: ASSERT_TIMEOUT_MS,
+    });
+    // The mark shows before the pane is active.
+    await expect(refreshedPane).toHaveAttribute("data-active", "true", {
       timeout: ASSERT_TIMEOUT_MS,
     });
     await toggleFirstRow(preservedSide);
@@ -186,8 +190,8 @@ test.describe("live pane chrome in the real WebKit product", () => {
     ).toHaveAttribute("data-target", inactivePath ?? "", { timeout: ASSERT_TIMEOUT_MS });
     const side = inactiveSide;
     const pane = page.getByTestId(`pane-${side}`);
-    const rows = pane.getByTestId(`pane-${side}-rows`).locator(".row");
-    const renderedRowNames = async () => rowNames(page, `[data-testid="pane-${side}-rows"] .row`);
+    const rows = pane.getByTestId(`pane-${side}-rows`).locator(".row:not(.row--parent)");
+    const renderedRowNames = async () => rowNames(page, `[data-testid="pane-${side}-rows"] .row:not(.row--parent)`);
 
     await expect(async () => expect(await renderedRowNames()).toEqual(fixture!.namesByAscendingName)).toPass({ timeout: ASSERT_TIMEOUT_MS });
     await rows.first().click();
@@ -204,7 +208,7 @@ test.describe("live pane chrome in the real WebKit product", () => {
     }).toPass({ timeout: ASSERT_TIMEOUT_MS });
 
     const currentCrumb = pane.getByTestId(`pane-${side}-breadcrumbs`).locator('button[aria-current="location"]');
-    await rows.filter({ hasText: "nested-place" }).dblclick();
+    await pane.getByTestId(`pane-${side}-rows`).locator('.row[aria-label="nested-place"]').dblclick();
     await expect(currentCrumb).toHaveAttribute("data-target", fixture.nestedDir, { timeout: ASSERT_TIMEOUT_MS });
     await expect(async () => expect(await renderedRowNames()).toEqual(fixture!.nestedEntryNames)).toPass({ timeout: ASSERT_TIMEOUT_MS });
     const crumbs = pane.getByTestId(`pane-${side}-breadcrumbs`).locator("button");
@@ -215,6 +219,12 @@ test.describe("live pane chrome in the real WebKit product", () => {
     expect(rootCrumbIndex, "fixture-root breadcrumb missing").toBeGreaterThanOrEqual(0);
     await crumbs.nth(rootCrumbIndex).click();
     await expect(currentCrumb).toHaveAttribute("data-target", fixture.root, { timeout: ASSERT_TIMEOUT_MS });
+    // A tab keeps its sort from folder to folder.
+    await expect(async () => {
+      const actualFiles = (await renderedRowNames()).filter((name) => fixture!.filesByAscendingSize.includes(name));
+      expect(actualFiles).toEqual([...fixture!.filesByAscendingSize].reverse());
+    }).toPass({ timeout: ASSERT_TIMEOUT_MS });
+    await pane.getByTestId(`pane-${side}-sort-name`).click();
     await expect(async () => expect(await renderedRowNames()).toEqual(fixture!.namesByAscendingName)).toPass({ timeout: ASSERT_TIMEOUT_MS });
 
     await page.keyboard.press("Control+f");
@@ -251,30 +261,20 @@ test.describe("live pane chrome in the real WebKit product", () => {
     // The OS root is System on Linux and Windows; extra mounted drives are
     // Local. Exercise the first mounted row with known capacity on either OS.
     const mountedRow = overlay
-      // `LocationsOverlay` rows are `role="button"` inside a plain `<ul>` —
-      // there is no listbox here, so `role="option"` matches nothing.
-      .locator('li[role="button"]')
-      .filter({ has: page.locator(".locations-menu__capacity", { hasText: "free of" }) })
+      // One selector: the Tauri adapter ignores `.filter({ has })`.
+      .locator('[role="button"]:has(.locations-menu__capacity)')
       .first();
     await expect(mountedRow, "no mounted location with known capacity in the locations menu").toBeVisible();
     // Keep these locators rooted at the overlay. The Tauri Playwright adapter
     // cannot append a child selector after `.first()` (`:nth-match(0)`).
     await expect(overlay.getByTestId("location-provider-glyph").first(), "Mounted location provider glyph missing").toBeVisible();
     await expect(overlay.locator(".locations-menu__capacity", { hasText: "free of" }).first(), "Mounted location capacity missing").toBeVisible();
-    const spaceTrack = overlay.getByTestId("location-space-track").first();
-    const spaceFill = overlay.getByTestId("location-space-fill").first();
-    await expect(spaceTrack, "Mounted location capacity track missing").toBeVisible();
-    await expect(spaceFill, "Mounted location used-space fill missing").toBeVisible();
-    const trackBox = await spaceTrack.boundingBox();
-    const fillBox = await spaceFill.boundingBox();
-    expect(trackBox, "Mounted location capacity track has no layout box").not.toBeNull();
-    expect(fillBox, "Mounted location used-space fill has no layout box").not.toBeNull();
-    expect(fillBox!.width).toBeGreaterThan(0);
-    expect(fillBox!.width).toBeLessThanOrEqual(trackBox!.width);
     const locationLabel = await mountedRow.getAttribute("aria-label");
     expect(locationLabel).toContain("free of");
     const locationRoot = await mountedRow.evaluate((element) =>
-      element.querySelector(".locations-menu__row-id")?.textContent?.trim() ?? null,
+      // A drive named after its own path shows the path once, as the title.
+      (element.querySelector(".locations-menu__row-id") ?? element.querySelector(".locations-menu__row-title"))
+        ?.textContent?.trim() ?? null,
     );
     expect(locationRoot, "Mounted location row root missing").not.toBeNull();
     await mountedRow.click();

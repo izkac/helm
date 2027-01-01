@@ -657,6 +657,15 @@ impl Workspace {
         &self.restore_tab_failures
     }
 
+    /// What startup restore has reported so far. Reconnect attempts settle in
+    /// the background, so a later call can hold failures an earlier one did not.
+    pub fn restore_report(&mut self) -> WorkspaceRestoreReport {
+        WorkspaceRestoreReport {
+            auto_reconnect: self.poll_auto_reconnect(),
+            tab_failures: self.restore_tab_failures.clone(),
+        }
+    }
+
     /// Capture the current workspace as a v1 [`Session`] snapshot (paths as
     /// VPath display strings; cursor/selection as basenames). Applies any
     /// pending basename rebinds for tabs whose listings are already complete.

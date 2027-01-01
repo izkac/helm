@@ -1627,7 +1627,10 @@ mod precheck_tests {
             .expect("open proved");
         handle.write_all(b"proved").expect("write");
         let publication = handle.finish_with_proof().expect("finish");
-        assert!(publication.proof.is_some());
+        assert_eq!(
+            publication.proof.is_some(),
+            provider.capabilities().strong_mutation_proof
+        );
         assert_eq!(
             take_publish_events(),
             vec![PublishTestEvent::Rename],

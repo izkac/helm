@@ -310,9 +310,9 @@ fn observation_never_names_a_finished_batch_item_as_current() {
             .iter()
             .find(|(n, _)| plan[*n].target().display() == current.path)
             .expect("gate of the current item");
-        assert_eq!(
-            gate.waiting(),
-            1,
+        // It is named current a moment before its worker reaches the gate.
+        assert!(
+            eventually(WAIT, || gate.waiting() == 1),
             "{} is current but not in flight",
             current.path
         );

@@ -451,7 +451,7 @@ fn group4_r4_failed_entry_facts_exclude_other_entries_inputs_and_keep_shared_nat
 }
 fn settle(ws: &mut Workspace, r: Value) -> Value {
     let mut r = r["FolderOpen"].clone();
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         if r["status"] != "pending" {
             if r["status"] == "opened" {
                 for pane in [PaneSide::Left, PaneSide::Right] {
@@ -936,7 +936,7 @@ fn changed_favorite_during_concrete_preflight_cannot_install_a_tab() {
     )
     .expect("start");
     // Poll commits resolution into the ordinary listing worker, which blocks.
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         f.ws.poll_folder_work();
         if f.vfs.fault_reports().iter().any(|r| r.calls_seen > 0) {
             break;
@@ -1004,7 +1004,7 @@ fn resolution_status_query_cannot_publish_queued_activation_focus() {
     gate.wait();
     f.ws.set_active_side(PaneSide::Right);
     gate.release();
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         let r =
             f.ws.dynamic_resolution_status("query-isolation", 1)
                 .expect("resolution status");
@@ -1042,7 +1042,7 @@ fn activation_never_reuses_an_identical_completed_preview_snapshot() {
         current_folder: None,
     };
     f.ws.begin_dynamic_resolution(args).expect("preview");
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         if f.ws
             .dynamic_resolution_status("preview-then-open", 1)
             .expect("status")
@@ -1370,7 +1370,7 @@ fn supersession_during_concrete_preflight_cancels_old_work_before_retry() {
         json!({"id":id,"intent":"handoff","generation":1,"mode":"new_tab"}),
     )
     .expect("old start");
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         f.ws.poll_folder_work();
         if f.vfs.fault_reports().iter().any(|r| r.calls_seen > 0) {
             break;
@@ -1406,7 +1406,7 @@ fn supersession_during_concrete_preflight_cancels_old_work_before_retry() {
         "old worker retains its permit until its real exit"
     );
     let mut accepted = None;
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         match exec(&mut f.ws, "hotlist.go", newer.clone()) {
             Ok(r) => {
                 accepted = Some(r);
@@ -1449,7 +1449,7 @@ fn distinct_dynamic_favorites_never_merge_pending_intents_by_concrete_path() {
         json!({"id":first,"intent":"separate-a","mode":"new_tab"}),
     )
     .expect("first");
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         f.ws.poll_folder_work();
         if f.vfs.fault_reports().iter().any(|r| r.calls_seen > 0) {
             break;
@@ -1464,7 +1464,7 @@ fn distinct_dynamic_favorites_never_merge_pending_intents_by_concrete_path() {
     )
     .expect("second");
     let mut error = None;
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         if let Err(e) = f.ws.folder_open_result("separate-b") {
             error = Some(e);
             break;

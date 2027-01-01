@@ -137,6 +137,8 @@ test.describe("operations bar spacing and feedback", () => {
     try {
       await selectNames(page, ["alpha.txt"]);
       await startCopy(page);
+      // The copy stops and asks about the file it cannot read.
+      await page.locator('.conflict-card [data-decision="Skip"]').click();
       const review = page.locator("button.activity-row__issue");
       await expect(review).toBeVisible({ timeout: COPY_TIMEOUT_MS });
       await expect(review).toContainText("Review");

@@ -194,6 +194,8 @@ fn settle_left(ws: &mut Workspace, tab_id: quickthorn_api::TabId) {
             _ => false,
         };
         if complete {
+            // The listing may have ended just after the last request to rebind.
+            ws.apply_pending_session_rebinds();
             return;
         }
         assert!(

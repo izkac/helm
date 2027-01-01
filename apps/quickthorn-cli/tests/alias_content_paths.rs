@@ -252,6 +252,8 @@ fn alias_content_paths_copy_move_and_multi_rename_apply_multiple_alias_arguments
     assert!(!dir.path().join("target/dest/renamed.txt").exists());
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn alias_content_paths_native_base_and_rest_are_real_file_identity() {
     use std::ffi::OsString;

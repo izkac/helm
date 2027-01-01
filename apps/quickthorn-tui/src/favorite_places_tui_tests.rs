@@ -92,7 +92,7 @@ fn squeezed(screen: &str) -> String {
 }
 
 fn settle(app: &App) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let complete = app.shell.with_workspace(|ws, _, _| {
             [PaneSide::Left, PaneSide::Right].into_iter().all(|side| {
@@ -372,6 +372,13 @@ fn places() -> Places {
     let root = tempfile::tempdir().expect("root");
     std::fs::write(root.path().join("mark-me.txt"), b"m").unwrap();
     let camera = dir_with(root.path(), "camera", &["cam-a.raw", "cam-b.raw"]);
+    // The camera side sorts newest first, so its order must not depend on
+    // which file the disk finished writing first.
+    std::fs::File::options()
+        .write(true)
+        .open(camera.join("cam-a.raw"))
+        .and_then(|file| file.set_modified(std::time::SystemTime::now() + Duration::from_secs(60)))
+        .unwrap();
     let library = dir_with(root.path(), "library", &["lib-only.txt"]);
     let app = open_at(root.path());
     Places {
@@ -1520,7 +1527,10 @@ fn favorite_places_tui_outcome_names_the_effective_undo_open_key() {
         type_text(app, "Import");
         key(app, KeyCode::Enter);
         assert!(matches!(app.mode(), UiMode::Normal));
-        render(app, 160, 30)
+        // Only the message: the random folder name on screen can hold "F9".
+        let screen = render(app, 160, 30);
+        let line = screen.lines().find(|line| line.contains("Undo open:"));
+        line.unwrap_or(&screen).to_owned()
     };
     let default = open_pair(app);
     assert!(

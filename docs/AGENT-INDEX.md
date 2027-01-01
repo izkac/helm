@@ -100,7 +100,7 @@ Paths are relative to the repo root unless noted.
 | ----- | ---- | ------------ |
 | How to run tests | [monorepo.md](monorepo.md) §2 · [../AGENTS.md](../AGENTS.md) § Tests | Local narrow vs workspace commands |
 | Product-loop policy | [../AGENTS.md](../AGENTS.md) § Product loop | When to drive `quickthorn-cli` / later Playwright |
-| CI workflow | [../.github/workflows/ci.yml](../.github/workflows/ci.yml) | Gates, OS matrix, coverage exemptions |
+| CI workflows | [../.github/workflows/ci.yml](../.github/workflows/ci.yml) · [../.github/workflows/deep-checks.yml](../.github/workflows/deep-checks.yml) | Checks on every push · nightly coverage, benchmarks and real-app runs |
 | Mutation testing | [mutation-testing.md](mutation-testing.md) | `cargo-mutants` baseline, survivor triage, why it is not a CI gate yet |
 
 ## OpenSpec

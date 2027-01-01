@@ -286,6 +286,11 @@ fn attempts(cli: &mut Live) -> Value {
     cli.query(json!({"ConnectionAttempts":{"query":{}}}))["ConnectionAttempts"].clone()
 }
 fn state(cli: &mut Live) -> Value {
+    let mut favorites = hotlist(cli);
+    // An earlier opening records its success or failure a moment later.
+    for entry in favorites["entries"].as_array_mut().unwrap() {
+        entry.as_object_mut().unwrap().remove("health");
+    }
     let workspace = cli.query(json!("Workspace"));
     let mut windows = Vec::new();
     for side in ["left", "right"] {
@@ -295,7 +300,7 @@ fn state(cli: &mut Live) -> Value {
     }
     json!({"workspace":workspace,"session":cli.query(json!("Session")),
         "history":cli.query(json!("TabHistory")),"windows":windows,"recents":recents(cli),
-        "favorites":hotlist(cli),"jobs":cli.query(json!("Jobs")),"undo":cli.query(json!("Undo")),
+        "favorites":favorites,"jobs":cli.query(json!("Jobs")),"undo":cli.query(json!("Undo")),
         "attempts":attempts(cli),"connections":cli.query(json!("Connections")),"locations":cli.query(json!("Locations"))})
 }
 fn populate_panes(cli: &mut Live, f: &Fixture) {

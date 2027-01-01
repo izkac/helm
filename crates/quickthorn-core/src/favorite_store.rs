@@ -675,7 +675,7 @@ impl FavoriteStore {
                 .lock_wait_gate
                 .load(std::sync::atomic::Ordering::Acquire)
             {
-                std::thread::yield_now();
+                std::thread::sleep(std::time::Duration::from_millis(1));
             }
             std::thread::sleep(wait);
         }) {

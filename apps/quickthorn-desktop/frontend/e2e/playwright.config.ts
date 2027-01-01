@@ -11,6 +11,13 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
   testMatch: /.*\.spec\.ts/,
+  // These take screenshots of one design step and compare them with its
+  // reference pictures. They are records for a person to look at, not checks
+  // of today's app. Set QUICKTHORN_E2E_EVIDENCE=1 to run them.
+  testIgnore:
+    process.env.QUICKTHORN_E2E_EVIDENCE === "1"
+      ? []
+      : [/visual-[^/]*\.spec\.ts/, /identity-screenshots\.spec\.ts/, /operations-visual\.spec\.ts/],
   fullyParallel: false,
   workers: 1,
   retries: 0,

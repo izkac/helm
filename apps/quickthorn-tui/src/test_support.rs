@@ -293,6 +293,12 @@ fn open_inner(root: &Path, startup: StartupFixture<'_>) -> IsolatedApp {
         std::fs::write(&hotlist, source).expect("write isolated hotlist fixture");
     }
 
+    // macOS reports a change to a folder a moment after it happened, also to a
+    // watcher that started later: let the news about the fixture pass first.
+    if cfg!(target_os = "macos") {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+
     let guard = env_lock();
     let _queue_var = scoped_var(
         QUEUE_DIR_ENV,

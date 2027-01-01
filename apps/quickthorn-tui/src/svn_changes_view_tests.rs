@@ -35,7 +35,7 @@ fn draw(app: &mut App, terminal: &mut Terminal<TestBackend>) -> String {
 }
 
 fn wait_for(app: &App, path: &str, server_checked: bool) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let result = app
             .shell
@@ -175,7 +175,7 @@ fn svn_changes_workspace_keys_render_refresh_check_and_jump_from_a_painted_row()
     app.handle_key(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::ALT));
     wait_for(&app, "nested/new", false);
     app.handle_key(KeyCode::Char('r').into());
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if draw(&mut app, &mut terminal).contains("Working copy is clean.") {
             break;

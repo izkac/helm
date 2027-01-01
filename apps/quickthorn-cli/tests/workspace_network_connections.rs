@@ -18,6 +18,7 @@
 //!     the intent that asked for it.
 //!   * `--credential-fixture DIR` — a file-backed `CredentialStore` whose
 //!     `credentials.json` names every stored account and never a secret.
+#![cfg(feature = "dev-fixtures")]
 #![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 use std::io::{BufRead, BufReader, Read, Write};

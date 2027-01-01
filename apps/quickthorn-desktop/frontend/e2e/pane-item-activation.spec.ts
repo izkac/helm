@@ -227,7 +227,8 @@ test.describe("pane item activation native input", () => {
     await expect
       .poll(async () => locationOf("left"), { timeout: ASSERT_TIMEOUT_MS })
       .toBe(fixture.nestedDir);
-    await expect(page.locator(rowSelector("left", "inside-nested.txt"))).toHaveClass(/row--cursor/, {
+    // Entering a folder puts the cursor on its first row, the parent row.
+    await expect(page.locator(rowSelector("left", ".."))).toHaveClass(/row--cursor/, {
       timeout: ASSERT_TIMEOUT_MS,
     });
     await screenshot("activation-dir-enter.png");

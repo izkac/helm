@@ -133,7 +133,7 @@ test.describe("operations details — tracks, Review, dismissal", () => {
       };
     })()`)) as { ok: boolean; decision?: string | null; count?: number; type?: string | null };
     expect(reach.ok, `Review must leave a focusable conflict-card decision: ${JSON.stringify(reach)}`).toBe(true);
-    expect(reach.count, "conflict card must expose Skip/Overwrite/Rename/Fail").toBe(4);
+    expect(reach.count, "conflict card must expose Skip/Overwrite/Overwrite older/Rename/Fail").toBe(5);
     expect(reach.type).toBe("button");
     expect(reach.decision).toBeTruthy();
 

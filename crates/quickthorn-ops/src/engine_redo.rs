@@ -9,6 +9,7 @@
 //! stack first. Undo, redo, and archive verification keep it. Redo entries own no
 //! backups, so they count nothing toward the byte budget.
 
+use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -244,6 +245,45 @@ fn ready_plan(
             source,
         })?;
     Ok((receipt, plan))
+}
+
+/// See [`Engine::undo_departures`].
+pub(super) fn departures(shared: &Shared, direction: Direction) -> Vec<(VPath, VPath)> {
+    let stack = lock(direction.stack(shared));
+    let TopRef::Ready(receipt) = stack.top_ref() else {
+        return Vec::new();
+    };
+    // Submission reports why a plan is refused.
+    let Ok(plan) = direction.plan(receipt) else {
+        return Vec::new();
+    };
+    drop(stack);
+    let mut moves: Vec<(VPath, VPath)> = Vec::new();
+    // Names that swap places go through a temporary one: follow each entry to
+    // where it ends up.
+    let mut by_destination: HashMap<VPath, usize> = HashMap::new();
+    for item in plan.items() {
+        let (from, to) = match item {
+            ReversePlanItem::Relocate {
+                source,
+                destination,
+                ..
+            } => (source, destination),
+            ReversePlanItem::RestoreCrossVolumeMove { from, to, .. } => (to, from),
+            ReversePlanItem::RemoveCreated { target, .. }
+            | ReversePlanItem::RemoveLink { target, .. } => (target, target),
+            ReversePlanItem::RestoreReplaced { .. }
+            | ReversePlanItem::RestoreTrashed { .. }
+            | ReversePlanItem::CreateDirectory { .. } => continue,
+        };
+        let index = by_destination.remove(from.path()).unwrap_or_else(|| {
+            moves.push((from.path().clone(), to.path().clone()));
+            moves.len() - 1
+        });
+        moves[index].1 = to.path().clone();
+        by_destination.insert(to.path().clone(), index);
+    }
+    moves
 }
 
 /// Why the storage identity blocks `direction`, naming that direction.

@@ -395,6 +395,9 @@ impl Workspace {
         // reads. Never mistake that race for an exited worker with no result.
         let exited = physical.worker.is_finished();
         let finished = physical.completion.try_recv().ok();
+        // The worker answers as its last step, so its native call is over and
+        // the next request may start. The thread itself can end a moment later.
+        let released = exited || finished.is_some();
         if let Some(job) = state.jobs.iter_mut().find(|job| job.id == physical.id) {
             if job.status == IdentityWorkStatus::Pending {
                 let outcome = if let Some(finished) = finished {
@@ -416,7 +419,7 @@ impl Workspace {
                 }
             }
         }
-        if exited {
+        if released {
             state.physical = None;
         }
     }

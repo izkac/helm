@@ -154,9 +154,11 @@ function assertDetailsLaidOut(geometry: DetailsGeometry, at: string): void {
     geometry.viewport.height + 1,
   );
 
-  // All five OPERATIONS.md regions lay out and, once scrolled to, sit inside
-  // the dialog rather than spilling out of a collapsed scroll box.
-  for (const name of ["header", "route", "overall", "currentFile", "tabs"]) {
+  // A copy that waits for an answer moves no file, so it has no current-file
+  // region. The other four OPERATIONS.md regions lay out and, once scrolled
+  // to, sit inside the dialog rather than spilling out of a collapsed scroll box.
+  expect(geometry.regions.currentFile, `${at}: a waiting copy names no current file`).toBeNull();
+  for (const name of ["header", "route", "overall", "tabs"]) {
     const region = geometry.regions[name];
     expect(region, `${at}: region ${name} is missing from the dialog`).not.toBeNull();
     expect(region!.height, `${at}: region ${name} laid out at zero height`).toBeGreaterThan(0);
@@ -233,7 +235,7 @@ test.describe("transfer details dialog — laid-out regions at the supported vie
   test.describe.configure({ mode: "serial" });
   test.use({ mode: "tauri" });
 
-  test("lays out all five regions at both supported viewports", async ({ tauriPage }) => {
+  test("lays out every region at both supported viewports", async ({ tauriPage }) => {
     test.setTimeout(240_000);
     if (!desktop || !fixture) throw new Error("operations fixture did not start");
     const page = await waitForMainWindow(tauriPage);

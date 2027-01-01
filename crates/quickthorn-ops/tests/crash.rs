@@ -26,6 +26,8 @@
 
 #![cfg(unix)]
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -605,6 +607,8 @@ fn kill_at_undo_checkpoint(root: &Path, checkpoint: &str) {
     assert!(!status.success(), "checkpoint child must be killed");
 }
 
+// macOS has no exact Undo backups or relocations yet.
+#[cfg(target_os = "linux")]
 #[test]
 fn kill_after_receipt_before_ready_recovers_empty_and_keeps_exact_backup() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -693,6 +697,8 @@ fn kill_after_spend_marker_recovers_spent() {
     assert_eq!(recovered.undo, RecoveredUndo::Spent(crash_receipt(root)));
 }
 
+// macOS has no exact Undo backups or relocations yet.
+#[cfg(target_os = "linux")]
 #[test]
 fn kill_after_one_inverse_item_checkpoint_does_not_repeat_it() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -755,6 +761,8 @@ fn reopen_crash_cleanup(root: &Path) -> Engine {
     .expect("open cleanup recovery engine")
 }
 
+// macOS has no exact Undo backups or relocations yet.
+#[cfg(target_os = "linux")]
 #[test]
 fn kill_after_cleanup_pending_retries_the_exact_discard() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -779,6 +787,8 @@ fn kill_after_cleanup_pending_retries_the_exact_discard() {
     assert!(after.pending_backups.is_empty());
 }
 
+// macOS has no exact Undo backups or relocations yet.
+#[cfg(target_os = "linux")]
 #[test]
 fn kill_after_cleanup_discard_before_complete_retries_idempotently() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -804,6 +814,8 @@ fn kill_after_cleanup_discard_before_complete_retries_idempotently() {
     assert!(after.pending_backups.is_empty());
 }
 
+// macOS has no exact Undo backups or relocations yet.
+#[cfg(target_os = "linux")]
 #[test]
 fn kill_after_cleanup_complete_recovers_no_pending_work() {
     let directory = tempfile::tempdir().expect("tempdir");

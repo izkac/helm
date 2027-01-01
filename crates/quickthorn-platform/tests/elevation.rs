@@ -261,6 +261,8 @@ mod executor {
     }
 }
 
+// The administrator helper exists on Linux and Windows only.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn helper_refuses_tampering_expiry_replay_and_another_user() {
     let request = plan().launch(20, 100).unwrap();

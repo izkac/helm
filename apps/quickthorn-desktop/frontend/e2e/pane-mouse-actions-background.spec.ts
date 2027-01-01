@@ -301,7 +301,9 @@ test.describe("native pane background clicks and folder menu", () => {
     await nativeKeyInput({ key: "Insert" });
     await expect
       .poll(() => rowNames(page!, `[data-testid="pane-${side}-rows"] .row--cursor`))
-      .toEqual([]);
+      .toEqual([".."]);
+    // The parent row cannot be marked.
+    await expect(page!.locator(`[data-testid="pane-${side}-rows"] .row--selected`)).toHaveCount(0);
     // No crash / statusbar error from navigating an empty listing.
     await expect(page!.locator(".statusbar__error")).toHaveCount(0);
     await capture("empty-focus-valid");
@@ -367,11 +369,11 @@ test.describe("native pane background clicks and folder menu", () => {
     const sizes = new Map<string, number>();
     for (const name of fixture.entryNames) sizes.set(name, (await stat(join(fixture.root, name))).size);
     const expectedBySize = [...fixture.entryNames].sort((a, b) => (sizes.get(a)! - sizes.get(b)!) || a.localeCompare(b));
-    const beforeSort = await rowNames(page!, `[data-testid="pane-${side}-rows"] .row`);
+    const beforeSort = await rowNames(page!, `[data-testid="pane-${side}-rows"] .row:not(.row--parent)`);
     expect(beforeSort.sort()).not.toEqual(expectedBySize.slice().sort().reverse()); // sanity: names differ
     await clickMenuItem("view-sort-size");
     await expect
-      .poll(() => rowNames(page!, `[data-testid="pane-${side}-rows"] .row`))
+      .poll(() => rowNames(page!, `[data-testid="pane-${side}-rows"] .row:not(.row--parent)`))
       .toEqual(expectedBySize);
     await capture("sorted-by-size");
 
@@ -448,14 +450,18 @@ test.describe("native pane background clicks and folder menu", () => {
     // of this test — untouched by every folder action above — still lands
     // byte-identical, while marks are still exactly {markA, markB}.
     const originalBytes = await readFile(join(fixture.root, copyTarget));
-    const destId = await page!.evaluate(`(() => document.querySelector(${JSON.stringify(row(side, "folder-menu-mkdir"))})?.id ?? null)()`);
-    expect(destId).not.toBeNull();
-    await page!.dblclick(`#${destId}`);
-    await expect
-      .poll(async () =>
-        page!.getAttribute(`[data-testid="pane-${side}-breadcrumbs"] [aria-current="location"]`, "data-target"),
-      )
-      .toBe(join(fixture.root, "folder-menu-mkdir"));
+    // A double-click that lands while the refreshed rows are being replaced is
+    // dropped, so look up the row and try again.
+    const subfolder = join(fixture.root, "folder-menu-mkdir");
+    const shownFolder = () =>
+      page!.getAttribute(`[data-testid="pane-${side}-breadcrumbs"] [aria-current="location"]`, "data-target");
+    await expect(async () => {
+      if ((await shownFolder()) === subfolder) return;
+      const destId = await page!.evaluate(`(() => document.querySelector(${JSON.stringify(row(side, "folder-menu-mkdir"))})?.id ?? null)()`);
+      expect(destId).not.toBeNull();
+      await page!.dblclick(`#${destId}`);
+      await expect.poll(shownFolder, { timeout: 4_000 }).toBe(subfolder);
+    }).toPass({ timeout: 20_000 });
     await openBackgroundMenu(side);
     await clickMenuItem("file-clipboard-paste");
     await expect

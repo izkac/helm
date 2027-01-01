@@ -2191,7 +2191,7 @@ impl Workspace {
         }
         let tab = self.column(self.active_side()).active().file()?;
         let selection: Vec<crate::listing::EntryId> =
-            tab.action_selection().iter().copied().collect();
+            tab.action_selection()?.iter().copied().collect();
         let mut rows = tab
             .rows_within_epoch(&selection)
             .ok_or(CoreError::NothingChosen)?;
@@ -2243,7 +2243,7 @@ impl Workspace {
             let (generation, epoch, cursor_token) = file.session().capture_chosen_identity(
                 file.enumeration_epoch(),
                 file.cursor(),
-                file.action_selection(),
+                file.action_selection()?,
             )?;
             quickthorn_api::ChosenSource::Directory {
                 source_id: file.session().source_id(),
@@ -2275,7 +2275,7 @@ impl Workspace {
             }
             let tab = self.column(self.active_side()).active().file()?;
             let selection: Vec<crate::listing::EntryId> =
-                tab.action_selection().iter().copied().collect();
+                tab.action_selection()?.iter().copied().collect();
             let mut names = tab
                 .session()
                 .entry_names_within_epoch(tab.enumeration_epoch(), &selection)
@@ -2950,20 +2950,20 @@ impl Workspace {
 
     /// Consume the engine-owned global undo slot and queue its reverse job.
     pub(crate) fn submit_undo(&mut self) -> Result<()> {
-        let engine = self.engine().ok_or(CoreError::NoEngine)?;
-        engine
-            .submit_undo()
-            .map(|_| ())
-            .map_err(crate::dispatch::from_ops)
+        let engine = self.engine().ok_or(CoreError::NoEngine)?.clone();
+        let capture = self.plan_reversal_capture(engine.undo_departures());
+        let id = engine.submit_undo().map_err(crate::dispatch::from_ops)?;
+        self.record_operation_capture(id, capture);
+        Ok(())
     }
 
     /// Pop the engine-owned global redo stack and queue its forward job.
     pub(crate) fn submit_redo(&mut self) -> Result<()> {
-        let engine = self.engine().ok_or(CoreError::NoEngine)?;
-        engine
-            .submit_redo()
-            .map(|_| ())
-            .map_err(crate::dispatch::from_ops)
+        let engine = self.engine().ok_or(CoreError::NoEngine)?.clone();
+        let capture = self.plan_reversal_capture(engine.redo_departures());
+        let id = engine.submit_redo().map_err(crate::dispatch::from_ops)?;
+        self.record_operation_capture(id, capture);
+        Ok(())
     }
 
     /// Whether an unconfirmed `file.delete_permanent` must be refused right

@@ -393,9 +393,10 @@ fn recover_resume_finishes_the_copy_the_kill_interrupted() {
 /// an id naming terminal work that had never happened, that `queue recover`
 /// would never report again and nothing could ever resume.
 ///
-/// The source is the same 23 MB blob the crash tests use, for the same reason:
-/// the claim is about a job that is **still running** when the process ends, and
-/// a copy that finishes first would make this test say nothing about shutdown.
+/// The source is the same 23 MB blob the crash tests use, copied at a limited
+/// speed: the claim is about a job that is **still running** when the process
+/// ends, and a copy that finishes first would make this test say nothing about
+/// shutdown.
 /// The assertion is exact, so a run where the copy did somehow finish goes red
 /// rather than passing on a technicality.
 #[test]
@@ -404,10 +405,18 @@ fn a_submission_that_does_not_wait_leaves_work_the_next_invocation_can_finish() 
     let root = dir.path();
     let bytes = fixture(root);
 
-    let submitted = run(&mut quickthorn_cli(
-        root,
-        &["copy", "--queue", "queue", "src/blob.bin", "dst"],
-    ));
+    // A fast disk copies the blob before the command has ended. This limit is
+    // for the submitting run alone: the blob would take it over five seconds.
+    let settings = root.join("slow.toml");
+    std::fs::write(
+        &settings,
+        "version = 1\n[transfer]\nspeed_limit = 4000000\n",
+    )
+    .expect("settings");
+    let submitted = run(
+        quickthorn_cli(root, &["copy", "--queue", "queue", "src/blob.bin", "dst"])
+            .env("QUICKTHORN_SETTINGS_FILE", &settings),
+    );
     assert!(
         submitted.status.success(),
         "a fire-and-forget submission is accepted, stderr: {}",

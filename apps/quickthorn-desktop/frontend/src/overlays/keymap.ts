@@ -331,6 +331,8 @@ export class KeymapEditorController {
   #armed = false;
   #resetAllArmed = false;
   #query = "";
+  /** Counts reloads, so a slow answer to an older filter is not shown. */
+  #reloads = 0;
   /**
    * The preset list's own state machine.
    *
@@ -376,6 +378,11 @@ export class KeymapEditorController {
     return this.#commands;
   }
 
+  /** How many commands the unfiltered list holds; 0 until it has loaded. */
+  totalCommands(): number {
+    return this.#allCommands.length;
+  }
+
   /** The local highlight's current index — synchronous, always up to date
    *  the instant `move()` returns. */
   highlightIndex(): number {
@@ -409,12 +416,19 @@ export class KeymapEditorController {
   async refresh(): Promise<void> { await this.#reload(true); }
 
   async #reload(afterWrite = false): Promise<void> {
+    const reload = ++this.#reloads;
+    const query = this.#query;
     if (afterWrite && this.#query.trim() && this.#allCommands.some(command => favoriteBindings(command).length)) {
       this.#allCommands = await loadKeymapCommands("");
     }
-    const ranked = await loadKeymapCommands(this.#query);
-    if (!this.#query.trim()) this.#allCommands = ranked;
-    const tokens = this.#query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    const ranked = await loadKeymapCommands(query);
+    if (!query.trim()) this.#allCommands = ranked;
+    if (reload !== this.#reloads) {
+      // The filter changed meanwhile. Only the total is still of use.
+      this.callbacks.onCommandsChange(this.#commands);
+      return;
+    }
+    const tokens = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     const commands = tokens.length ? [...ranked, ...this.#allCommands.filter(command => !ranked.some(row => row.id === command.id) &&
       tokens.every(token => favoriteBindings(command).some(binding => bindingDescription(binding).toLocaleLowerCase().includes(token))))] : ranked;
     this.#commands = commands;

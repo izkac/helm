@@ -1187,6 +1187,12 @@ mod native {
         }
     }
 
+    /// Whether no process of the group runs any more, its leader included.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn process_group_has_ended(pgid: libc::pid_t) -> Result<bool, String> {
+        other_pgid_members(pgid, 0).map(|members| members.is_empty())
+    }
+
     #[cfg(target_os = "macos")]
     fn other_pgid_members(pgid: libc::pid_t, leader_pid: libc::pid_t) -> Result<Vec<u32>, String> {
         const SZOMB: u32 = 5;
@@ -1367,6 +1373,9 @@ mod native {
     }
 }
 
+#[cfg(target_os = "macos")]
+pub(crate) use native::process_group_has_ended;
+
 fn run_supervised(request: &ExecRequest<'_>) -> io::Result<ExecOutcome> {
     native::run_supervised(request)
 }
@@ -1441,7 +1450,7 @@ mod tests {
         unsafe { libc::kill(pid as libc::pid_t, 0) == 0 }
     }
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     fn kill_pid(pid: u32) {
         // SAFETY: test cleanup for an explicitly spawned breakaway child.
         unsafe {
@@ -1866,7 +1875,10 @@ mod tests {
         });
 
         let deadline = Instant::now() + Duration::from_secs(10);
-        while !ready_file.exists() && Instant::now() < deadline {
+        // The file exists a moment before the number is in it.
+        while fs::read_to_string(&ready_file).map_or(true, |pid| pid.is_empty())
+            && Instant::now() < deadline
+        {
             std::thread::sleep(Duration::from_millis(20));
         }
         let child_pid: u32 = fs::read_to_string(&ready_file)
@@ -1888,7 +1900,8 @@ mod tests {
         assert!(!process_alive(child_pid));
     }
 
-    #[cfg(unix)]
+    // macOS has no `setsid` command to break away with.
+    #[cfg(target_os = "linux")]
     #[test]
     fn exec_detects_setsid_breakaway_and_reports_supervision_lost() {
         let _serial = test_serial();

@@ -1504,6 +1504,9 @@ fn elevated_retry_reviews_only_failure_evidence_and_checks_the_digest() {
         )
         .unwrap();
     assert_eq!(engine.wait(job), Some(JobState::CompletedWithErrors));
+    // Both panes read their folder in the background. Those reads must not count
+    // as work the question below caused.
+    until("both panes to list", || vfs.call_count(OpKind::List) >= 2);
     let before = vfs.call_count(OpKind::List);
     let query = Query::JobErrors {
         job,

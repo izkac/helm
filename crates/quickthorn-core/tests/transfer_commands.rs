@@ -83,7 +83,7 @@ fn settle(
     engine: &quickthorn_ops::Engine,
     id: quickthorn_api::JobId,
 ) -> quickthorn_ops::JobSummary {
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         let j = engine.job(id).expect("job");
         if j.state.is_terminal() || j.state == quickthorn_api::JobState::AwaitingDecision {
             return j;

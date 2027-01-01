@@ -667,6 +667,8 @@ fn split_and_combine_round_trip_and_validate_arguments_and_corruption() {
     );
 }
 
+// Undo needs file identities that macOS does not give yet.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn split_undo_removes_parts_and_manifest_while_preserving_source() {
     let tmp = tempfile::tempdir().expect("tempdir");

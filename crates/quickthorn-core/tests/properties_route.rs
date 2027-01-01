@@ -124,14 +124,24 @@ impl Harness {
         }
     }
 
-    fn ask(&mut self, query: Query) -> QueryResult {
-        handle_query(
-            Some(&mut self.ws),
-            &build_registry().unwrap(),
-            &default_keymap().unwrap(),
-            query,
-        )
-        .unwrap()
+    /// Ask about the shown listing, again if the pane was refreshed in between.
+    fn ask(&mut self, query: impl Fn(FileSource) -> Query) -> QueryResult {
+        loop {
+            let query = query(self.source());
+            match handle_query(
+                Some(&mut self.ws),
+                &build_registry().unwrap(),
+                &default_keymap().unwrap(),
+                query,
+            ) {
+                Err(error)
+                    if matches!(
+                        error.kind,
+                        quickthorn_api::ApiErrorKind::CursorGenerationMismatch { .. }
+                    ) => {}
+                answer => return answer.unwrap(),
+            }
+        }
     }
 
     /// The route the desktop asks for: decision only, no native call.
@@ -145,8 +155,7 @@ impl Harness {
     }
 
     fn route_with(&mut self, probe_support: bool) -> quickthorn_api::PropertiesRoute {
-        let source = self.source();
-        match self.ask(Query::PropertiesRoute {
+        match self.ask(|source| Query::PropertiesRoute {
             source,
             probe_support,
         }) {
@@ -158,8 +167,7 @@ impl Harness {
     /// The same capture the route decided from, for asserting the fixture's
     /// own shape rather than trusting it.
     fn export(&mut self) -> quickthorn_api::FileExport {
-        let source = self.source();
-        match self.ask(Query::ExportFiles {
+        match self.ask(|source| Query::ExportFiles {
             source_id: source.source_id,
             pane: source.pane,
             tab: source.tab,

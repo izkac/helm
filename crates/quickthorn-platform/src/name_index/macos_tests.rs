@@ -1,5 +1,5 @@
 use super::{
-    macos::{mdfind_command, parse_mdutil},
+    macos::{hidden_from_spotlight, mdfind_command, parse_mdutil},
     translate, Availability, BackendId, CoverageReason, Freshness, IndexProbe, NameMode,
     RootCoverage, UnavailableReason,
 };
@@ -25,6 +25,24 @@ fn spotlight_status_requires_a_recognized_status_for_the_requested_volume() {
         parse_mdutil("Indexing enabled.\n", Path::new("/")),
         RootCoverage::Unknown
     );
+}
+
+/// Find reported "no matches, complete" for a folder Spotlight never looks into.
+#[test]
+fn spotlight_does_not_cover_a_folder_inside_a_dot_folder() {
+    for (root, dot_folder) in [
+        ("/Users/me/.config", ".config"),
+        ("/Users/me/.cache/app/files", ".cache"),
+    ] {
+        assert_eq!(
+            hidden_from_spotlight(Path::new(root)),
+            Some(CoverageReason::PrunedName(dot_folder.into())),
+            "{root}"
+        );
+    }
+    for root in ["/", "/Users/me/Documents", "/Users/me/v1.2/file.d"] {
+        assert_eq!(hidden_from_spotlight(Path::new(root)), None, "{root}");
+    }
 }
 
 #[test]

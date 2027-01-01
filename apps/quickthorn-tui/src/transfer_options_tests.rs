@@ -44,7 +44,7 @@ fn matching_lines(text: &str, labels: &[&str]) -> String {
 }
 
 fn eventually<T>(mut check: impl FnMut() -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Some(result) = check() {
             return result;

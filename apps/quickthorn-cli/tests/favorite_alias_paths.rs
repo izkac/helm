@@ -988,6 +988,8 @@ fn remote_alias_pick_only_returns_saved_identity_and_never_connects() {
     cli.finish();
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn native_favorite_identity_survives_typed_workspace_alias_navigation() {
     let fixture = Fixture::new();

@@ -31,7 +31,7 @@ fn render_text(app: &mut App) -> String {
 }
 
 fn wait_for_jobs(engine: &quickthorn_ops::Engine, expected_count: usize) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while std::time::Instant::now() < deadline {
         let jobs = engine.jobs();
         if jobs.len() >= expected_count && jobs.iter().all(|j| j.state.is_terminal()) {

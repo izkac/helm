@@ -2,6 +2,8 @@
 //! `file.redo`, the queue strip shows the undo step count and the next redo
 //! action from `Query::Undo`, and a refused redo uses the typed wording.
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 
 use std::str::FromStr;
 use std::time::{Duration, Instant};
@@ -148,7 +150,7 @@ fn redo_status_tight_width_drops_the_step_count_before_the_actions() {
 // ---- app end to end -------------------------------------------------------
 
 fn wait_for<T>(what: &str, mut probe: impl FnMut() -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Some(value) = probe() {
             return value;

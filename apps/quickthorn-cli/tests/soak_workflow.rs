@@ -2,8 +2,7 @@
 //! "Nightly soak workflow is committed and dispatchable" / "Both platforms are
 //! gated", task 7.3 of `copy-engine-throughput`): the smoke suite runs on a
 //! Linux and a Windows runner, each uploads its own JSONL report under a
-//! distinct artifact name, and the workflow stays manually dispatchable while
-//! repository CI is disabled.
+//! distinct artifact name, and the workflow stays manually dispatchable.
 //!
 //! The workspace carries no YAML parser, so this reads the file's GitHub
 //! Actions layout by indentation: two-space job keys under `jobs:`, and the

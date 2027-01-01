@@ -1611,6 +1611,7 @@ fn on_disk(store: &Path, folder: &str) -> bool {
         .any(|path| path == folder)
 }
 
+/// The limit only ends a hang. A loaded machine can need seconds, so keep it wide.
 fn wait_until(limit: Duration, mut ready: impl FnMut() -> bool) -> bool {
     let deadline = std::time::Instant::now() + limit;
     while std::time::Instant::now() < deadline {
@@ -1655,7 +1656,7 @@ fn timer_idle_process_writes_a_learned_visit_without_any_poll_call() {
     );
     let learned = std::time::Instant::now();
     let mut appeared = None;
-    while learned.elapsed() < Duration::from_secs(3) {
+    while learned.elapsed() < Duration::from_secs(20) {
         if on_disk(&store, "/keep") {
             appeared = Some(learned.elapsed());
             break;
@@ -1693,7 +1694,7 @@ fn timer_idle_completed_navigation_is_learned_without_frontend_promotion() {
     // Drive only the injected clock and inspect durable bytes. No frontend
     // query, explicit promotion, poll or flush helps the idle timer.
     assert!(
-        wait_until(Duration::from_secs(3), || {
+        wait_until(Duration::from_secs(20), || {
             clock.advance(Duration::from_secs(5));
             on_disk(&store, "/keep")
         }),
@@ -1827,7 +1828,7 @@ fn paused_promotion(mutation: PromotionMutation, foreground: bool) {
     for folder in ["/other", "/keep"] {
         visit(&mut ws, folder);
         assert!(
-            wait_until(Duration::from_secs(5), || {
+            wait_until(Duration::from_secs(20), || {
                 ws.suggestions_live_displays_for_test()
                     .iter()
                     .any(|learned| learned == folder)
@@ -1979,7 +1980,7 @@ fn timer_idle_process_drops_data_another_process_cleared() {
             .any(|path| path == "/keep"),
         "the visit is learned in memory"
     );
-    let cleared = wait_until(Duration::from_secs(3), || {
+    let cleared = wait_until(Duration::from_secs(20), || {
         let mut writer = match SuggestionWriter::open(
             store.clone(),
             Probe::enabled(),
@@ -1999,7 +2000,7 @@ fn timer_idle_process_drops_data_another_process_cleared() {
         !on_disk(&store, "/keep"),
         "clear removed the folder from the file"
     );
-    let dropped = wait_until(Duration::from_secs(2), || {
+    let dropped = wait_until(Duration::from_secs(20), || {
         !ws.suggestions_live_displays_for_test()
             .iter()
             .any(|path| path == "/keep")
@@ -2049,7 +2050,7 @@ fn timer_navigation_does_not_wait_while_the_timer_holds_the_store() {
         "the visit was not waiting in the side queue: {queued:?}"
     );
     drop(lock_file);
-    let written = wait_until(Duration::from_secs(3), || on_disk(&store, "/keep"));
+    let written = wait_until(Duration::from_secs(20), || on_disk(&store, "/keep"));
     assert!(written, "the queued visit never reached the file");
 }
 
@@ -2070,7 +2071,7 @@ fn timer_thread_stops_when_the_workspace_is_dropped() {
         "the timer flag was clear before drop"
     );
     drop(ws);
-    let stopped = wait_until(Duration::from_secs(2), || !alive.load(Ordering::SeqCst));
+    let stopped = wait_until(Duration::from_secs(20), || !alive.load(Ordering::SeqCst));
     assert!(
         stopped,
         "the suggestions thread was still running after drop"

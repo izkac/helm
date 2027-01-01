@@ -607,6 +607,9 @@ test.describe("pane inline rename native input", () => {
     await openWithContextMenu("left", listing.stemFile);
     await editor("left").focus();
     await editor("left").fill("scrolled-draft.txt");
+    // The browser scrolls the text cursor into view just after typing. Let that
+    // pass, or it undoes the scroll below.
+    await new Promise((resolve) => setTimeout(resolve, 300));
     await page!.evaluate(`(() => {
       const pane = document.querySelector('[data-testid="pane-left-rows"]');
       if (pane == null) throw new Error("no left pane rows");

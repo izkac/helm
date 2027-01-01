@@ -465,7 +465,8 @@ fn proven_entries(sources: &[CapturedSource], proof: &Proof) -> Vec<EntryId> {
 /// Everything else pairs nothing, and therefore captures nothing — the marks
 /// simply stay where the user put them, which is the same safe direction every
 /// other "not proven" case takes. That covers requests with no per-source
-/// destination at all (`Mkdir`, `CreateFile`, `Pack`, engine-owned undo).
+/// destination at all (`Mkdir`, `CreateFile`, `Pack`), and undo and redo,
+/// whose pairs the engine gives ([`Workspace::plan_reversal_capture`]).
 ///
 /// Borrowed, with each destination resolved only for a source a capture
 /// keeps: cloning two paths per source cost a 135k-file move ~0.3 s on the
@@ -694,6 +695,15 @@ impl Workspace {
             return self.plan_children_removal_capture(parent, names);
         }
         self.plan_operation_capture_inner(request, None)
+    }
+
+    /// The capture an undo or redo owes. Its request names only the step it
+    /// reverses, so the engine says which entries leave and where they go.
+    pub(super) fn plan_reversal_capture(
+        &self,
+        pairs: Vec<(VPath, VPath)>,
+    ) -> Option<PendingCapture> {
+        self.plan_operation_capture(&quickthorn_ops::JobRequest::MultiRename { pairs })
     }
 
     /// Bounded capture for compact directory delete/trash requests: resolves

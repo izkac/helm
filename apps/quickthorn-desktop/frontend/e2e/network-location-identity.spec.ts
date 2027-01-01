@@ -11,7 +11,7 @@ import {
 import { expect, test } from "./fixtures.ts";
 
 const RECONNECT_NICKNAME = "Work Server";
-const RECONNECT_REASON = `Saved connection "${RECONNECT_NICKNAME}" needs credentials to reconnect.`;
+const RECONNECT_REASON = `Saved connection "${RECONNECT_NICKNAME}" could not reconnect`;
 const NETWORK_CHILD = "projects";
 
 interface NetworkingFixtureInfo {
@@ -79,7 +79,7 @@ test.describe("network location identity", () => {
     await test.step("the startup notice opens Connections without retrying", async () => {
       const notice = page.locator(".statusbar__reconnect-notice");
       await expect(notice).toBeVisible();
-      await expect(notice).toContainText(RECONNECT_REASON);
+      await expect(notice).toContainText("1 connection needs credentials");
       await expect(notice).not.toContainText("nickname=");
 
       await page.evaluate(`(() => {
@@ -93,7 +93,7 @@ test.describe("network location identity", () => {
 
       const openConnections = notice
         .locator("button")
-        .filter({ hasText: "Open Connections" });
+        .filter({ hasText: "Saved connections" });
       await openConnections.click();
       const connections = page.getByTestId("connections-overlay");
       await expect(connections).toBeVisible();
@@ -143,7 +143,7 @@ test.describe("network location identity", () => {
         `[data-row-key="ep:smb:atheneum.local/storage"]`,
       );
       await expect(mounted).toHaveCount(1);
-      await mounted.click();
+      await mounted.locator("[data-location-focus]").click();
       await expect(locations).toHaveCount(0);
 
       const provider = page.getByTestId("pane-left-provider");
@@ -200,7 +200,9 @@ test.describe("network location identity", () => {
       ).toBe(true);
       // The mounted share's own server stays a browsable Nearby row, and
       // neither identity is duplicated.
-      expect(await page.evaluate(`document.querySelectorAll('[data-testid="catalogue-left"] [data-row-id^="ep:smb:atheneum.local"]').length`)).toBe(1);
+      for (const row of ['[data-row-id^="ep:smb:atheneum.local"]:not([data-row-id*="/"])', '[data-row-id="ep:smb:atheneum.local/storage"]']) {
+        expect(await page.evaluate(`document.querySelectorAll('[data-testid="catalogue-left"] ${row}').length`), row).toBe(1);
+      }
       await page.keyboard.press("Alt+F1");
       await expect(locations).toBeVisible();
       // The switcher reads its snapshot asynchronously; poll rather than race it.

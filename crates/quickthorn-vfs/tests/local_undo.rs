@@ -531,7 +531,8 @@ fn symlink_proof_describes_the_link_target_not_target_file_bytes() {
     );
 }
 
-#[cfg(unix)]
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(target_os = "linux")]
 #[test]
 fn non_utf8_destination_round_trips_through_an_exact_backup() {
     use std::os::unix::ffi::OsStringExt;

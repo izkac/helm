@@ -47,15 +47,26 @@ fn native_paused_submissions_recover_as_queued_without_questions_or_effects() {
     }
 }
 
+/// Runs on a thread with the stack `run_main` gives every command. A test's own
+/// thread has 2 MiB, which a Windows debug build overflows.
 fn answer(args: &[&str], queue: &Path) -> Result<String, quickthorn_cli::CliError> {
     let mut argv = vec!["quickthorn-cli", "queue"];
     argv.extend_from_slice(args);
     argv.extend(["--queue", queue.to_str().expect("queue text")]);
-    let cli = Cli::try_parse_from(argv).expect("public queue grammar");
-    let Commands::Queue { action } = cli.command else {
-        panic!("queue")
-    };
-    quickthorn_cli::run_queue(action)
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .stack_size(8 * 1024 * 1024)
+            .spawn_scoped(scope, || {
+                let cli = Cli::try_parse_from(argv).expect("public queue grammar");
+                let Commands::Queue { action } = cli.command else {
+                    panic!("queue")
+                };
+                quickthorn_cli::run_queue(action)
+            })
+            .expect("command thread")
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+    })
 }
 
 fn assert_reopened_copy_undo(

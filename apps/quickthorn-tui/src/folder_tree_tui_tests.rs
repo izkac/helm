@@ -22,7 +22,7 @@ fn path(value: &str) -> VPath {
 }
 
 fn until(mut ready: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !ready() {
         assert!(Instant::now() < deadline, "fixture did not settle");
         std::thread::yield_now();

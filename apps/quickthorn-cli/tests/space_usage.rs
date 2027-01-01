@@ -61,6 +61,7 @@ fn usage_fixture() -> UsageFixture {
     fs::write(alpha.join("top.bin"), &alpha_top).expect("write top.bin");
     fs::write(beta.join("b.bin"), &beta_bytes).expect("write b.bin");
     fs::write(dir.path().join("root_file.bin"), &root_bytes).expect("write root_file.bin");
+    crate::folder_news::let_folder_news_pass();
 
     UsageFixture {
         dir,

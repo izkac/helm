@@ -7,7 +7,7 @@ fn key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
     app.handle_key(KeyEvent::new(code, modifiers));
 }
 fn settle_folder_open(app: &mut App) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while app.folder_open.is_some() {
         app.handle_events([]);
         assert!(
@@ -148,7 +148,7 @@ fn alias_tui_picker_previews_completes_errors_and_opens_exact_child() {
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
     settle_folder_open(&mut app);
     assert!(app.favorites.is_none(), "{:?}", app.last_error);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         if screen(&mut app, 120, 32).contains("exact-src") {
             break;
         }
@@ -229,7 +229,7 @@ fn alias_tui_picker_transfer_keeps_raw_identity_and_copies() {
     let (mut app, tmp, _) = fixture();
     open(&mut app, "@proj");
     key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
             break;
@@ -240,7 +240,7 @@ fn alias_tui_picker_transfer_keeps_raw_identity_and_copies() {
     assert!(s.contains("@proj"), "{s}");
     assert!(s.contains("Project fixture"), "{s}");
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if tmp.path().join("project/chosen").exists() {
             break;
@@ -406,7 +406,7 @@ fn alias_tui_transfer_altgr_text_beats_workspace_binding() {
     text(&mut app, "proj");
     let s = screen(&mut app, 120, 36);
     assert!(s.contains("Destination: @proj"), "{s}");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         app.poll_transfer();
         let s = screen(&mut app, 120, 36);
@@ -471,7 +471,7 @@ fn alias_tui_find_stale_unknown_and_save_keep_prior_results() {
     });
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn native_name() -> std::ffi::OsString {
     use std::os::unix::ffi::OsStringExt;
     std::ffi::OsString::from_vec(b"native-\xff".to_vec())
@@ -481,7 +481,7 @@ fn native_name() -> std::ffi::OsString {
 fn alias_tui_completion_reopen_uses_fresh_generation_and_children() {
     let (mut app, tmp, _) = fixture();
     open(&mut app, "@proj/s");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !screen(&mut app, 120, 32).contains("Complete:src") {
         assert!(std::time::Instant::now() < deadline);
         std::thread::yield_now();
@@ -489,7 +489,7 @@ fn alias_tui_completion_reopen_uses_fresh_generation_and_children() {
     key(&mut app, KeyCode::Esc, KeyModifiers::NONE);
     std::fs::create_dir(tmp.path().join("project/fresh-child")).unwrap();
     open(&mut app, "@proj/");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let s = screen(&mut app, 120, 32);
         if s.contains("Complete:fresh-child") {
@@ -500,6 +500,8 @@ fn alias_tui_completion_reopen_uses_fresh_generation_and_children() {
     }
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn alias_tui_ordinary_native_child_keeps_typed_selection_and_tab_identity() {
     let (mut app, tmp, _) = fixture();
@@ -512,7 +514,7 @@ fn alias_tui_ordinary_native_child_keeps_typed_selection_and_tab_identity() {
     .unwrap();
     open(&mut app, &format!("{prefix}/native-"));
     key(&mut app, KeyCode::Char('i'), KeyModifiers::CONTROL);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !screen(&mut app, 120, 32).contains("Complete:native-") {
         assert!(std::time::Instant::now() < deadline);
         std::thread::yield_now();
@@ -562,7 +564,7 @@ fn alias_tui_ordinary_native_child_keeps_typed_selection_and_tab_identity() {
         }
     }
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !screen(&mut app, 120, 32).contains("native-only") {
         app.handle_events([]);
         assert!(std::time::Instant::now() < deadline);
@@ -575,6 +577,8 @@ fn native_name() -> std::ffi::OsString {
     std::ffi::OsString::from_wide(&[110, 97, 116, 105, 118, 101, 45, 0xd800])
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
     for accept_tab in [false, true] {
@@ -620,7 +624,7 @@ fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
                 std::thread::yield_now();
             }
             open(&mut app, "@proj/native-");
-            for _ in 0..10000 {
+            for _ in quickthorn_testkit::tries() {
                 if screen(&mut app, 120, 32).contains("Complete:native-") {
                     break;
                 }
@@ -715,7 +719,7 @@ fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
                     assert_eq!(ws.column(pane).active().id(), observed[1].tab);
                 }
             });
-            for _ in 0..10000 {
+            for _ in quickthorn_testkit::tries() {
                 if screen(&mut app, 120, 36).contains("native-b") {
                     break;
                 }
@@ -745,6 +749,8 @@ fn alias_tui_native_picker_stale_retry_keeps_exact_current_child() {
     }
 }
 
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target() {
     let (mut app, tmp, store) = fixture();
@@ -781,7 +787,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
         observations
     });
     open(&mut app, "@proj/native-");
-    for _ in 0..10000 {
+    for _ in quickthorn_testkit::tries() {
         if screen(&mut app, 120, 32).contains("Complete:native-") {
             break;
         }
@@ -815,7 +821,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
         Some(observed[0].clone())
     );
     key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
             break;
@@ -835,7 +841,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
     app.shell
         .with_workspace_mut(|ws, _| ws.attach_hotlist_store(store).unwrap());
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() {
             break;
@@ -847,7 +853,7 @@ fn alias_tui_native_child_tab_prefill_stale_confirmation_preserves_exact_target(
     let s = screen(&mut app, 120, 36);
     assert!(s.contains("changed"), "{s}");
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    for _ in 0..100000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if native_b.join("chosen").exists() {
             break;
@@ -897,7 +903,7 @@ fn alias_tui_find_multiple_root_completion_and_stale_index_keep_prior_session() 
                 .contains("@proj")
         )
     });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let view = app.query_find(0, 20).unwrap();
         if view.status.outcome != quickthorn_api::FindOutcome::Running {

@@ -47,6 +47,7 @@ describe("Delete permanently from a trash prompt", () => {
 
     expect(calls).toEqual([]);
     expect(errors.at(-1)).toContain("was not confirmed");
+    expect(errors.at(-1)).not.toMatch(/permanent/i);
   });
 
   it("does nothing on a permanent-delete prompt", async () => {

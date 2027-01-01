@@ -8,6 +8,10 @@ pub const WORKER_ARG: &str = "--quickthorn-pdf-worker";
 pub const ISOLATION_EXIT: i32 = 78;
 const MEMORY_LIMIT: usize = 768 * 1024 * 1024;
 const MAX_REPLY_BYTES: u64 = 6 * 1024 * 1024;
+/// mimalloc, the allocator of our executables, reserves 1 GiB of addresses at
+/// start. That alone is more than [`MEMORY_LIMIT`], so each later request to
+/// the OS was refused and about one page in fifty failed.
+const ALLOCATOR_RESERVE: (&str, &str) = ("MIMALLOC_ARENA_RESERVE", "32MiB");
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PdfProcessError {
@@ -38,6 +42,7 @@ fn run_command(
     check_deadline(deadline, &cancelled)?;
     command
         .env_clear()
+        .env(ALLOCATOR_RESERVE.0, ALLOCATOR_RESERVE.1)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -122,7 +127,8 @@ fn check_deadline(deadline: Instant, cancelled: &impl Fn() -> bool) -> Result<()
     }
 }
 
-#[cfg(all(test, any(windows, target_os = "linux", target_os = "macos")))]
+// macOS refuses the memory limit, so there the PDF reader never starts.
+#[cfg(all(test, any(windows, target_os = "linux")))]
 mod tests {
     use super::*;
 
@@ -157,13 +163,10 @@ mod tests {
             command,
             marker.to_string_lossy().as_bytes(),
             Instant::now() + Duration::from_secs(8),
-            || marker.is_file(),
+            // The file exists a moment before its text does.
+            || std::fs::read(&marker).is_ok_and(|text| text == b"running under limit"),
         );
         assert_eq!(result, Err(PdfProcessError::Cancelled));
-        assert_eq!(
-            std::fs::read(marker).expect("active worker"),
-            b"running under limit"
-        );
     }
 }
 
@@ -294,6 +297,29 @@ mod os {
             {
                 return Err(io::Error::last_os_error());
             }
+        }
+        check_room_under_limit()
+    }
+
+    /// Addresses reserved before the limit count against it. Say so at once if
+    /// nothing is left, rather than fail on some pages and not on others.
+    fn check_room_under_limit() -> io::Result<()> {
+        const PROBE: usize = 64 * 1024;
+        // SAFETY: a fresh anonymous mapping that is never read or written, and
+        // is released here.
+        unsafe {
+            let probe = libc::mmap(
+                std::ptr::null_mut(),
+                PROBE,
+                libc::PROT_NONE,
+                libc::MAP_PRIVATE | libc::MAP_ANON,
+                -1,
+                0,
+            );
+            if probe == libc::MAP_FAILED {
+                return Err(io::Error::last_os_error());
+            }
+            libc::munmap(probe, PROBE);
         }
         Ok(())
     }

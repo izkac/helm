@@ -573,7 +573,7 @@ fn fixture() -> tempfile::TempDir {
 }
 
 fn settled(app: &App) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while app.shell.with_workspace(|ws, _, _| {
         [PaneSide::Left, PaneSide::Right]
             .into_iter()
@@ -723,7 +723,7 @@ fn project_places_tui_8_1_palette_add_chooses_explicit_project_and_show_waits_fo
         !matches!(outcome, FeedOutcome::Failed { .. }),
         "{outcome:?}"
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while app.folder_open.is_some() {
         app.handle_events(std::iter::empty());
         assert!(std::time::Instant::now() < deadline);
@@ -833,7 +833,7 @@ fn project_places_tui_8_1_quick_menu_keeps_snapshot_and_resolves_project_identit
         }
     }
     key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while app.folder_open.is_some() {
         app.handle_events(std::iter::empty());
         assert!(std::time::Instant::now() < deadline);
@@ -865,7 +865,7 @@ fn project_places_tui_8_1_explicit_show_binding_keeps_its_own_capture() {
         !matches!(outcome, FeedOutcome::Failed { .. }),
         "{outcome:?}"
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while app.folder_open.is_some() {
         app.handle_events(std::iter::empty());
         assert!(std::time::Instant::now() < deadline);

@@ -39,7 +39,7 @@ fn fixture() -> (Workspace, Arc<FakeVfs>) {
             .file()
             .expect("file")
             .session();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
         while !session.is_complete() && std::time::Instant::now() < deadline {
             std::thread::yield_now();
         }

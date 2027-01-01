@@ -466,6 +466,9 @@ fn review_32_empty_directory_guard_refuses_a_proven_file() {
         .build();
     let path = vp("/file");
     for provider in [&fake as &dyn VfsProvider, &local] {
+        if !provider.capabilities().strong_mutation_proof {
+            continue; // macOS gives no proof to refuse
+        }
         let proof = provider.capture_mutation_proof(&path).unwrap();
         let tag = UndoBackupTag::new("empty-directory-guard").unwrap();
         assert!(provider

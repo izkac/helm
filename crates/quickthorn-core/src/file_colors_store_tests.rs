@@ -344,7 +344,7 @@ fn workspace_opens_with_a_broken_store_and_replace_is_explicit() {
 
     let mut workspace = open_workspace(&dir);
     let tab = workspace.column(PaneSide::Left).active().id();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let window = workspace
             .query_list_window(tab, 0, 10)

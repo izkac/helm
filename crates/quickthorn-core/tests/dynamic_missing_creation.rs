@@ -178,15 +178,20 @@ fn args(id: &str, capture: &Value, plan: &Value, intent: &str, confirmed: bool) 
     json!({"id":id,"expected":plan["resolved"]["target"],"capture":capture,"intent":intent,"confirmed":confirmed})
 }
 /// A job counts as finished a moment before its Undo step is there.
-fn undo_gets_ready(engine: &quickthorn_ops::Engine) -> bool {
+fn undo_gets(engine: &quickthorn_ops::Engine, wanted: impl Fn(&EngineUndoStatus) -> bool) -> bool {
     let deadline = Instant::now() + Duration::from_secs(20);
     while Instant::now() < deadline {
-        if matches!(engine.undo_status(), EngineUndoStatus::Ready(_)) {
+        if wanted(&engine.undo_status()) {
             return true;
         }
         std::thread::yield_now();
     }
     false
+}
+fn undo_gets_ready(engine: &quickthorn_ops::Engine) -> bool {
+    undo_gets(engine, |status| {
+        matches!(status, EngineUndoStatus::Ready(_))
+    })
 }
 fn creation(f: &mut Fx, intent: &str) -> Value {
     let mut r = query(
@@ -349,6 +354,8 @@ fn real_jobs_are_sequential_at_engine_widths_one_and_four_and_latest_job_owns_un
         let jobs = f.engine.jobs();
         assert_eq!(jobs.len(), created.len());
         for (i, p) in ["base/2026", "base/2026/11"].iter().enumerate() {
+            // Undo is busy until the engine lets go of the finished job.
+            f.engine.wait_terminal(jobs[i].id);
             assert!(f.vfs.metadata(&path(p)).expect("real effect").is_dir());
             assert_eq!(created[i]["target"], local(p));
             assert_eq!(created[i]["job"], json!(jobs[i].id));
@@ -362,9 +369,10 @@ fn real_jobs_are_sequential_at_engine_widths_one_and_four_and_latest_job_owns_un
                 1
             );
         }
-        assert!(
-            matches!(f.engine.undo_status(),EngineUndoStatus::Ready(d) if d.source_job_id()==jobs.last().expect("last").id)
-        );
+        assert!(undo_gets(
+            &f.engine,
+            |status| matches!(status, EngineUndoStatus::Ready(d) if d.source_job_id()==jobs.last().expect("last").id)
+        ));
         assert_eq!(
             f.ws.column(quickthorn_api::PaneSide::Left)
                 .active()
@@ -646,9 +654,10 @@ fn partial_failure_reports_exact_successful_job_and_leaves_normal_undo() {
     assert!(f.vfs.metadata(&path("base/first")).is_ok());
     assert!(f.vfs.metadata(&path("base/first/second")).is_err());
     assert_eq!(before, f.ws.session_snapshot());
-    assert!(
-        matches!(f.engine.undo_status(),EngineUndoStatus::Ready(d) if d.source_job_id()==jobs[0].id)
-    );
+    assert!(undo_gets(
+        &f.engine,
+        |status| matches!(status, EngineUndoStatus::Ready(d) if d.source_job_id()==jobs[0].id)
+    ));
 }
 #[test]
 fn typed_folders_open_preserves_other_new_tab_capture_until_creation_finishes() {
@@ -1271,9 +1280,10 @@ fn eight_real_mkdir_receipts_are_in_order_and_published_on_the_workspace_job_bus
             "real Engine events reach the existing workspace bus"
         );
     }
-    assert!(
-        matches!(f.engine.undo_status(),EngineUndoStatus::Ready(d) if d.source_job_id()==jobs.last().expect("last").id)
-    );
+    assert!(undo_gets(
+        &f.engine,
+        |status| matches!(status, EngineUndoStatus::Ready(d) if d.source_job_id()==jobs.last().expect("last").id)
+    ));
 }
 #[test]
 fn workspace_reconciliation_after_real_job_events_advances_the_chain_without_creation_queries() {
@@ -1551,7 +1561,10 @@ fn successful_ordinary_mkdir_with_unavailable_undo_is_still_an_actual_created_ef
             .is_empty());
     }
     assert!(
-        matches!(f.engine.undo_status(), EngineUndoStatus::Unavailable(_)),
+        undo_gets(&f.engine, |status| matches!(
+            status,
+            EngineUndoStatus::Unavailable(_)
+        )),
         "preserve ordinary provider Undo refusal, never invent reversibility"
     );
 }

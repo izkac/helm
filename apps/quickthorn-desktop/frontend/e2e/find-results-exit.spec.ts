@@ -96,7 +96,7 @@ test.describe("desktop find: Advanced keeps results, fed pane closes results", (
     const side = (await page.getAttribute('.pane[data-active="true"]', "data-side")) as "left" | "right";
     expect(side).toMatch(/^(left|right)$/);
     const paneSelector = `[data-testid="pane-${side}"]`;
-    const rowsSelector = `[data-testid="pane-${side}-rows"] .row`;
+    const rowsSelector = `[data-testid="pane-${side}-rows"] .row:not(.row--parent)`;
     await expect(page.locator(rowsSelector)).toHaveCount(fixture.entryNames.length, {
       timeout: ASSERT_TIMEOUT_MS,
     });

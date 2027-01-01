@@ -2391,7 +2391,7 @@ Open **Commands** with **Ctrl+P** on desktop or in the terminal.
 - One or both folders can be on a network share. Often those changes
   cannot be undone, so check the review first. Some servers and USB sticks give Quickthorn no way
   to notice that a file was replaced after your review; Quickthorn then says so and
-  does not synchronize.
+  does not synchronize. On macOS this is the case for every folder for now.
 - **All**, **Different** and **Issues** cover the whole comparison. Scroll
   continuously or focus the results and use the arrow keys, Page Up, Page Down,
   Home and End. The counts update as Quickthorn compares the folders. In the terminal,
@@ -2644,7 +2644,7 @@ to cancel active comparison work.
   move through rows and columns or jump to a numbered row. In a PDF, scroll
   in either direction or use the page controls to move or jump. The page
   indicator follows the viewport. A PDF that cannot be rendered shows its
-  document summary. Use **Text** or **Hex**
+  document summary; on macOS that is every PDF for now. Use **Text** or **Hex**
   for the original file, and **Auto** to return to the preview.
 - Desktop **Ctrl+F** opens F3 search in text mode. Enable **Regex** to use
   a regular expression on each line. **Match case** controls case sensitivity,
@@ -2725,7 +2725,8 @@ each candidate’s depth even if the index returns deeper paths. On Windows,
   setting can affect matches for accented names.
 - On **macOS**, Spotlight uses the built-in `mdfind` tool and needs indexing
   enabled for the volume. It can omit hidden files, system locations and
-  folders excluded in Spotlight Privacy.
+  folders excluded in Spotlight Privacy. It never looks inside a folder whose
+  name starts with a dot, so Quickthorn searches those folders directly.
 - On **Linux**, install `plocate` or `mlocate` and have a readable database
   built by `updatedb`. Quickthorn looks for `plocate` first. The `PRUNE*` settings
   in `/etc/updatedb.conf` can exclude paths, folder names and file systems.
@@ -3351,7 +3352,8 @@ and `never_touch` names), shows measured sizes and a recommended action for
 each folder (**Move**, **Move + link**, **Watch in place**, or **Skip**), and
 only moves what you confirm. Every relocation runs through Quickthorn's operation
 queue so **Undo** (`Ctrl+Z` or `quickthorn-cli undo --queue`) can put moved folders
-and links back.
+and links back. On macOS Undo cannot do that yet, so a confirmed move is put
+back at once and reported as failed; use **Watch in place** there.
 
 From the CLI, you can also enroll a single-purpose watch location with
 `managed config add-root ID --path PATH --mode observe`, or use `allocate` if

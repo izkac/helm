@@ -2,8 +2,8 @@
  * Start / stop an e2e-featured quickthorn-desktop against a fixture directory.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { access, constants, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { access, constants, mkdir, unlink, writeFile } from "node:fs/promises";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createSmokeFixture, type SmokeFixture } from "./fixture.ts";
@@ -99,9 +99,17 @@ export async function startDesktopWithFixture(
   const savedSearchesFile = join(fixture.isolation, "saved-searches.json");
   const connectionsFile = join(fixture.isolation, "connections.toml");
   const queueDir = join(fixture.isolation, "queue");
+  // "Open" actions hand the file to this stand-in, which does nothing. The
+  // real default program can take seconds to appear, and then takes the
+  // keyboard away from whichever test runs next. Tests that check what was
+  // opened put their own recorder on PATH through `environment`.
+  const openerDir = join(fixture.isolation, "opener");
+  await mkdir(openerDir, { recursive: true });
+  await writeFile(join(openerDir, "xdg-open"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
 
   const env: NodeJS.ProcessEnv = {
     ...process.env,
+    PATH: `${openerDir}${delimiter}${process.env.PATH ?? ""}`,
     // A new fixture opens both panes on its launch root; reusing the fixture
     // intentionally restores this same isolated session store.
     QUICKTHORN_SESSION_FILE: sessionFile,

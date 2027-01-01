@@ -3,14 +3,12 @@
 # Runs `quickthorn-cli soak all --profile smoke --check` nightly and on workflow
 # dispatch on a Linux and a Windows runner, each uploading its own JSONL
 # report as a build artifact (`soak-report` and `soak-report-windows`); a
-# failing gate on either leg fails the workflow. While repo CI
-# remains disabled (see ci.yml), the schedule trigger is commented out with
-# the same re-enable convention ci.yml uses.
+# failing gate on either leg fails the workflow. The nightly
+# schedule is commented out for now, so the runs start by hand only.
 name: Soak
 
-# TEMPORARILY DISABLED (2026-07-30): CI was blocking Phase 3B landings
-# (coverage / Windows path-casing noise) without paying for itself. Re-enable
-# by restoring the `schedule:` trigger below when ready to re-gate the tree.
+# The nightly schedule has been off since 2026-07-30. Restore the `schedule:`
+# trigger below to turn it back on.
 on:
   workflow_dispatch:
   # schedule:

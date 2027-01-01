@@ -528,7 +528,7 @@ test.describe("network browser — native product loop", () => {
     const rightBefore = (await driver.query("Workspace")).Workspace.right;
     const leftBefore = (await driver.query("Workspace")).Workspace.left;
     await driver.click(
-      `[data-testid="locations-overlay"] [data-row-key="${mountedKey}"]`,
+      `[data-testid="locations-overlay"] [data-row-key="${mountedKey}"] [data-location-focus]`,
     );
     await driver.gone('[data-testid="locations-overlay"]');
     await expect
@@ -734,7 +734,7 @@ test.describe("network browser — native product loop", () => {
     await browseNetwork(driver, "left");
     await releaseDiscovery(driver);
     await refreshDiscovery(driver, "left");
-    const serverRow = '[data-testid="catalogue-left"] [data-row-id^="ep:smb:atheneum.local"]';
+    const serverRow = '[data-testid="catalogue-left"] [data-row-id^="ep:smb:atheneum.local"]:not([data-row-id*="/"])';
     await driver.exists(serverRow);
     await activateRouteRow(driver, serverRow);
     await driver.exists('[data-testid="catalogue-left"][data-route-kind="server"]');
@@ -1381,7 +1381,7 @@ test.describe("network browser — native product loop", () => {
     await browseNetwork(driver, "left");
     await releaseDiscovery(driver);
     await refreshDiscovery(driver, "left");
-    const serverRow = '[data-testid="catalogue-left"] [data-row-id^="ep:smb:atheneum.local"]';
+    const serverRow = '[data-testid="catalogue-left"] [data-row-id^="ep:smb:atheneum.local"]:not([data-row-id*="/"])';
     await driver.exists(serverRow);
     await activateRouteRow(driver, serverRow);
     await driver.exists('[data-testid="catalogue-left"][data-route-kind="server"]');

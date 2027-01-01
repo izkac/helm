@@ -30,7 +30,9 @@ impl Fixture {
     fn command(&self) -> Command {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_quickthorn-cli"));
         cmd.env_clear().envs(
-            ["SystemRoot", "TEMP", "TMP", "PATH"]
+            // The last one keeps a coverage run from writing its result into the
+            // folder these tests compare.
+            ["SystemRoot", "TEMP", "TMP", "PATH", "LLVM_PROFILE_FILE"]
                 .into_iter()
                 .filter_map(|key| std::env::var_os(key).map(|v| (key, v))),
         );

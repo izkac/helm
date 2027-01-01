@@ -404,23 +404,24 @@ export interface ConfirmDeleteCallbacks {
   onDeleted: (commandId: string) => void;
 }
 
-/** What a confirmation is refused with when the chosen set may have moved. */
+/** What a confirmation is refused with when the chosen set may have moved. It
+ *  names no kind of delete: a move to the Trash is refused the same way. */
 function staleMessage(target: string): string {
   return (
-    `Permanent delete of ${target} was not confirmed: the listing changed, ` +
-    `so this may no longer be what would be deleted. Press permanent delete again.`
+    `Deleting ${target} was not confirmed: the listing changed, ` +
+    `so this may no longer be what would be deleted. Press the delete key again.`
   );
 }
 
 /** …and when one prompt is already asking. Silence here reads as a frozen
  *  window: the keypress round-tripped to core and produced nothing. */
 function alreadyAskingMessage(target: string): string {
-  return `Already asking whether to permanently delete ${target}.`;
+  return `Already asking whether to delete ${target}.`;
 }
 
 /** …and when the previous confirmation is still being carried out. */
 function stillDeletingMessage(): string {
-  return "A confirmed permanent delete is still running — wait for it, then try again.";
+  return "A confirmed delete is still running — wait for it, then try again.";
 }
 
 /**

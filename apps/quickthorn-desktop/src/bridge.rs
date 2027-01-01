@@ -131,7 +131,7 @@ impl ConfigDiagnostics {
             queue_error: state.queue_error().map(str::to_owned),
             settings_error: state.settings_error().map(str::to_owned),
             session_error: state.session_error().map(str::to_owned),
-            connections_error: state.connections_error().map(str::to_owned),
+            connections_error: state.connections_error(),
             keymap_error: state.keymap_error().map(str::to_owned),
             hotlist_error: state.hotlist_error().map(str::to_owned),
             suggestions_error: state.suggestions_error().map(str::to_owned),

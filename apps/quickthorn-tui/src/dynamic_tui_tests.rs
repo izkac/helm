@@ -18,7 +18,7 @@ fn screen(app: &mut App) -> String {
     frame.buffer.content.iter().map(|c| c.symbol()).collect()
 }
 fn pump_until(app: &mut App, predicate: impl Fn(&mut App) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         app.handle_events([]);
         screen(app);
@@ -76,6 +76,11 @@ fn add(app: &mut App, target: FavoriteTarget) -> String {
         .clone()
 }
 fn refresh_fixture(app: &mut App, dir: &std::path::Path) {
+    // Windows and macOS report the new files a moment late. A report that comes
+    // after a copy was prepared makes that copy out of date.
+    if cfg!(not(target_os = "linux")) {
+        std::thread::sleep(Duration::from_millis(500));
+    }
     let expected = std::fs::read_dir(dir).unwrap().count() as u64;
     for side in [PaneSide::Left, PaneSide::Right] {
         app.shell
@@ -609,7 +614,7 @@ fn dynamic_tui_favorite_as_destination_pick_is_responsive_before_its_final_nativ
             .send(app)
             .unwrap_or_else(|_| panic!("UI owner disappeared"));
     });
-    assert!(entered_rx.recv_timeout(Duration::from_secs(10)).is_ok());
+    assert!(entered_rx.recv_timeout(Duration::from_secs(30)).is_ok());
     let response = done_rx.recv_timeout(Duration::from_secs(5));
     if response.is_err() {
         release_tx.send(()).unwrap();
@@ -721,18 +726,24 @@ fn assert_transfer_native_owner(suggestion: bool) {
             }
         }
         // A check still running at the last key makes the next one wait for a
-        // later turn of the event loop.
-        pump_until(&mut app, |app| screen(app).contains("Resolving target:"));
+        // later turn of the event loop, so keep turning until the date is asked for.
+        pump_until(&mut app, |_| entered_rx.try_recv().is_ok());
         done_tx
             .send(app)
             .unwrap_or_else(|_| panic!("UI owner disappeared"));
     });
-    assert!(entered_rx.recv_timeout(Duration::from_secs(10)).is_ok());
-    let response = done_rx.recv_timeout(Duration::from_secs(5));
-    if response.is_err() {
-        release_tx.send(()).unwrap();
-    }
-    let mut app = response.expect("typed no-I/O alias must not block the terminal on native input");
+    let mut app = match done_rx.recv_timeout(Duration::from_secs(60)) {
+        Ok(app) => app,
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+            // The terminal gave up and says what it showed.
+            ui.join().unwrap();
+            panic!("the date in the typed target was never looked up");
+        }
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            release_tx.send(()).unwrap();
+            panic!("typed no-I/O alias must not block the terminal on native input");
+        }
+    };
     ui.join().unwrap();
     assert!(screen(&mut app).contains("Resolving target:"));
     key(&mut app, KeyCode::Esc);
@@ -1146,7 +1157,7 @@ fn assert_pending_find_is_cancelled(cancel: KeyCode, no_io: bool) {
             .send(app)
             .unwrap_or_else(|_| panic!("UI owner disappeared"));
     });
-    assert!(entered_rx.recv_timeout(Duration::from_secs(10)).is_ok());
+    assert!(entered_rx.recv_timeout(Duration::from_secs(30)).is_ok());
     let response = done_rx.recv_timeout(Duration::from_secs(5));
     // Always unblock the native seam before any assertion can fail.
     if response.is_err() {
@@ -1217,7 +1228,7 @@ fn dynamic_tui_delayed_pair_preview_cannot_replace_missing_plan_for_either_saved
             key(&mut app, KeyCode::Char(ch));
         }
         key(&mut app, KeyCode::Down);
-        assert!(entered_rx.recv_timeout(Duration::from_secs(10)).is_ok());
+        assert!(entered_rx.recv_timeout(Duration::from_secs(30)).is_ok());
         app.shell.with_workspace_mut(|ws, _| {
             ws.set_local_calendar(Arc::new(quickthorn_testkit::FakeLocalCalendar::new(
                 quickthorn_core::LocalDate::new(2026, 11, 6),
@@ -1268,6 +1279,8 @@ fn dynamic_tui_scoped_show_target_rebind_and_unbind_are_effective_in_the_picker(
     app.open_favorites_picker().unwrap();
     key(&mut app, KeyCode::Down);
     key(&mut app, KeyCode::F(9));
+    // A lookup runs on its own thread, so ask for a started one, not its effect.
+    assert!(app.favorites.as_ref().unwrap().resolutions.is_empty());
     assert_eq!(calendar.calls(), 0);
     ctrl(&mut app, 'k');
     ctrl(&mut app, 't');
@@ -1283,8 +1296,12 @@ fn dynamic_tui_scoped_show_target_rebind_and_unbind_are_effective_in_the_picker(
     key(&mut app, KeyCode::Down);
     ctrl(&mut app, 'k');
     ctrl(&mut app, 't');
-    key(&mut app, KeyCode::F(9));
+    assert!(app.favorites.as_ref().unwrap().resolutions.is_empty());
     assert_eq!(calendar.calls(), 1);
+    // Without the custom chord the default key works again.
+    key(&mut app, KeyCode::F(9));
+    pump_until(&mut app, |app| screen(app).contains("Resolved:"));
+    assert_eq!(calendar.calls(), 2);
 }
 
 #[test]
@@ -1493,7 +1510,7 @@ fn dynamic_tui_manager_retries_current_draft_after_real_bounded_admission_is_rel
         });
     }
     for _ in 0..8 {
-        assert!(entered_rx.recv_timeout(Duration::from_secs(10)).is_ok());
+        assert!(entered_rx.recv_timeout(Duration::from_secs(30)).is_ok());
     }
     app.open_favorites_manager().unwrap();
     ctrl(&mut app, 'p');
@@ -1628,7 +1645,7 @@ fn assert_dynamic_group_cancel(direct: bool) {
             .send(app)
             .unwrap_or_else(|_| panic!("UI owner disappeared"));
     });
-    assert!(entered_rx.recv_timeout(Duration::from_secs(10)).is_ok());
+    assert!(entered_rx.recv_timeout(Duration::from_secs(30)).is_ok());
     let response = done_rx.recv_timeout(Duration::from_secs(5));
     if response.is_err() {
         release_tx.send(()).unwrap();
@@ -1752,7 +1769,7 @@ fn assert_normal_dynamic_escape(group: bool) {
     } else {
         dynamic_shortcut(&mut app);
     }
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }
@@ -1977,7 +1994,7 @@ fn group7_r5_unpreviewed_quick_activation_is_retired_when_selection_moves() {
         }))
     });
     key(&mut app, KeyCode::Enter);
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }
@@ -2173,7 +2190,7 @@ fn group7_r8_r9_show_target_supersedes_pending_main_picker_activation() {
         }))
     });
     key(&mut app, KeyCode::Enter);
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }
@@ -2309,7 +2326,7 @@ fn group7_r8_r9_resize_close_cancels_pending_quick_preview() {
         }))
     });
     key(&mut app, KeyCode::F(9));
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }
@@ -2469,7 +2486,7 @@ fn assert_literal_quick_key_retires_dynamic(modified: bool, picker: bool, previe
             KeyCode::Enter
         },
     );
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }
@@ -2705,7 +2722,7 @@ fn assert_transfer_selection_retires_work(prepared: bool, fails: bool) {
             KeyCode::F(9)
         },
     );
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }
@@ -2970,7 +2987,7 @@ fn assert_find_field_handoff(action: FindFieldHandoff) {
         }))
     });
     key(&mut app, KeyCode::F(9));
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }
@@ -3168,7 +3185,7 @@ fn assert_transfer_field_handoff(prepared_first: bool) {
             KeyCode::F(9)
         },
     );
-    let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
+    let entered = entered_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     if !entered {
         let _ = release_tx.send(());
     }

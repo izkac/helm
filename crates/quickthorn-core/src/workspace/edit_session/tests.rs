@@ -70,7 +70,7 @@ impl Fixture {
     }
 
     fn settle(&mut self, job: quickthorn_api::JobId) {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + Duration::from_secs(30);
         while !self
             .ws
             .engine()

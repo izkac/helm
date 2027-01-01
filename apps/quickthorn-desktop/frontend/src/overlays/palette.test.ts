@@ -16,6 +16,7 @@ const {
   executePaletteCommand,
   formatPaletteBindings,
   highlightPaletteTitle,
+  loadAllCommands,
   loadPaletteCommands,
   PALETTE_DEFAULT_PAGE_STEP,
   paletteCanRun,
@@ -123,6 +124,16 @@ describe("UX-16 palette contents and order", () => {
     for (const id of ["file.mkdir", "file.rename", "file.pack", "select.pattern"]) {
       expect(paletteCanRun(command({ id, title: id, requires_arguments: true }))).toBe(true);
     }
+  });
+
+  it("keeps every command for the menus, which supply arguments themselves", async () => {
+    const all = [
+      command({ id: "view.sort", title: "Sort By", requires_arguments: true }),
+      command({ id: "ui.theme_cycle", title: "Cycle Theme" }),
+    ];
+    queryMock.mockResolvedValueOnce({ Commands: all });
+
+    expect(await loadAllCommands()).toEqual(all);
   });
 
   it("drops hidden commands from what the overlay loads", async () => {

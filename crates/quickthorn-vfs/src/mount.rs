@@ -2180,11 +2180,20 @@ mod tests {
         assert!(mounted.case_insensitive_names(&path("/win/Docs")));
         assert!(!mounted.case_insensitive_names(&path("/home/docs")));
         assert!(!MountedProvider::new(MountTable::new()).case_insensitive_names(&path("/x")));
-        assert_eq!(
-            crate::LocalProvider::new(std::env::temp_dir()).case_insensitive_names(&path("/")),
-            cfg!(windows),
-            "local names fold on Windows only"
-        );
+    }
+
+    /// On a Mac this said "no" for a disk that takes `Name` and `NAME` for the
+    /// same entry, and a folder moved onto itself lost its empty folders.
+    #[test]
+    fn local_names_fold_where_the_disk_folds_them() {
+        let dir = tempfile::tempdir().expect("folder");
+        std::fs::create_dir(dir.path().join("Name")).expect("subfolder");
+        let folds = dir.path().join("NAME").exists();
+        let local = crate::LocalProvider::new(dir.path().to_path_buf());
+        for path in ["/", "/Name", "/Name/not/there"] {
+            let path = VPath::parse(path).expect("path");
+            assert_eq!(local.case_insensitive_names(&path), folds, "{path:?}");
+        }
     }
 
     /// Stub that reports fixed capability flags — discriminates watch/write

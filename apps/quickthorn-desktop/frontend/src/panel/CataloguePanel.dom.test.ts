@@ -9,7 +9,7 @@
  * whether Escape actually closes the details panel. A source-text grep passes
  * all four while the pane is broken, which is how the first three shipped.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 
@@ -30,6 +30,7 @@ import { CataloguePanel } from "./CataloguePanel.tsx";
 
 let dispose: (() => void) | undefined;
 afterEach(() => {
+  vi.restoreAllMocks();
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = "";
@@ -359,6 +360,26 @@ describe("focus returns by stable row id", () => {
     await settle();
 
     expect(document.activeElement?.getAttribute("data-row-id")).toBe("ep:smb:two");
+  });
+
+  it("keeps an open row menu open when the list is read again", async () => {
+    // A browser cannot focus the menu while it is hidden for its first placement.
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement) {
+      if (this.closest<HTMLElement>('[role="menu"]')?.style.visibility !== "hidden") focus.call(this);
+    });
+    const panel = await focusedPanel();
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    panel.host.querySelector<HTMLButtonElement>('[data-row-id="ep:smb:two"] .catalogue__menu-trigger')!.click();
+    await settle(); await frame(); await frame();
+    expect(document.activeElement?.closest('[role="menu"]')).not.toBeNull();
+
+    // Every computer that discovery finds reads the list again.
+    panel.bumpRevision();
+    await settle(); await frame(); await frame();
+
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    expect(document.activeElement?.closest('[role="menu"]')).not.toBeNull();
   });
 
   it("does not steal focus from the control the user is actually on", async () => {

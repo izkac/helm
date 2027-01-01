@@ -43,7 +43,7 @@ fn multi_rename_undo_alias_names_the_newer_latest_step_in_plain_words() {
         quickthorn_ops::ConflictPolicy::Fail,
     )
     .expect("newer mkdir");
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !matches!(engine.undo_status(), EngineUndoStatus::Ready(ref d) if d.origin() == UndoOrigin::Mkdir)
     {
         assert!(Instant::now() < deadline, "mkdir never became undoable");

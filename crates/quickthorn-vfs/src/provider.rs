@@ -2368,6 +2368,7 @@ pub trait VfsProvider {
     /// The default is `false` (names are exact: POSIX local, SFTP, archives).
     /// [`crate::LocalProvider`] answers `true` on Windows, the file systems'
     /// default there; per-directory case sensitivity (WSL) is not detected.
+    /// On macOS it asks the disk that holds `path`.
     /// A routing provider answers for the mount serving `path`. Aliases a
     /// provider cannot see from names alone — symlinks, junctions, bind
     /// mounts — are not folded.

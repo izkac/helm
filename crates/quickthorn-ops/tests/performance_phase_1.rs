@@ -1,6 +1,8 @@
 //! Deterministic work-count and correctness regressions for Performance Phase 1.
 
 #![allow(clippy::expect_used, clippy::panic)]
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;

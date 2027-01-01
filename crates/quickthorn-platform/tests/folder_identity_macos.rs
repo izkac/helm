@@ -53,7 +53,7 @@ fn resolve(path: &Path, identity: &FolderIdentity) -> IdentityResolution {
 fn folder_identity_macos_apfs_rename_and_cross_subtree_move_keep_witness_and_native_bytes() {
     let dir = fixture();
     let root = fs::canonicalize(dir.path()).unwrap();
-    let original = root.join(OsStr::from_bytes(b"original-\xff"));
+    let original = root.join("original-é");
     let renamed = root.join("renamed");
     let moved = root.join("unrelated/subtree/moved");
     fs::create_dir(&original).unwrap();
@@ -85,7 +85,7 @@ fn folder_identity_macos_apfs_rename_and_cross_subtree_move_keep_witness_and_nat
         fs::read(original.join("witness")).unwrap(),
         b"replacement at old spelling"
     );
-    let native_moved = root.join(OsStr::from_bytes(b"moved-\xff"));
+    let native_moved = root.join("moved-é");
     fs::rename(&moved, &native_moved).unwrap();
     assert_eq!(
         resolve(&original, &identity),

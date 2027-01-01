@@ -34,7 +34,11 @@ fn r12_render(app: &mut App) -> String {
 }
 
 fn r12_pump(app: &mut App, ready: impl Fn(&mut App) -> bool) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    r12_pump_mut(app, ready);
+}
+
+fn r12_pump_mut(app: &mut App, mut ready: impl FnMut(&mut App) -> bool) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         app.handle_events([]);
         r12_render(app);
@@ -117,17 +121,27 @@ fn assert_r12_preview_supersedes_finish(
         .unwrap();
     let bytes = std::fs::read(&store_path).unwrap();
     let mut app = crate::test_support::open_isolated_app(temp.path());
-    r12_pump(&mut app, |app| {
-        app.shell.with_workspace(|ws, _, _| {
-            [PaneSide::Left, PaneSide::Right].iter().all(|side| {
-                ws.column(*side)
-                    .active()
-                    .file()
-                    .unwrap()
-                    .session()
-                    .is_complete()
-            })
-        })
+    // A Mac may report the files made above late, and the panes then read the
+    // folder again. Start once that has been over for a moment.
+    let mut seen = Vec::new();
+    let mut quiet_since = std::time::Instant::now();
+    r12_pump_mut(&mut app, |app| {
+        let now: Vec<_> = app.shell.with_workspace(|ws, _, _| {
+            [PaneSide::Left, PaneSide::Right]
+                .iter()
+                .map(|side| {
+                    let session = ws.column(*side).active().file().unwrap().session();
+                    (session.is_complete(), session.generation())
+                })
+                .collect()
+        });
+        if now != seen {
+            seen = now;
+            quiet_since = std::time::Instant::now();
+        }
+        let quiet = if cfg!(target_os = "macos") { 1000 } else { 0 };
+        seen.iter().all(|(complete, _)| *complete)
+            && quiet_since.elapsed() >= Duration::from_millis(quiet)
     });
     app.shell.with_workspace_mut(|ws, _| {
         ws.attach_hotlist_store(store).unwrap();
@@ -363,7 +377,7 @@ fn assert_r12_preview_supersedes_finish(
 }
 
 fn settle(app: &mut App) {
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_worker.is_none() && app.transfer_dialog.as_ref().is_some_and(|d| !d.dirty) {
             return;
@@ -429,7 +443,7 @@ fn alias_transfer_field_preserves_raw_preview_completion_and_real_copy() {
         Some(TransferInterpretation::Directory)
     );
     app.handle_transfer_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_dialog.is_none() && out.join("chosen").exists() {
             break;
@@ -531,7 +545,7 @@ fn alias_transfer_stale_refusal_redisplays_new_target_before_second_enter() {
     assert!(!out.path().join("chosen").exists());
     assert!(!changed.path().join("chosen").exists());
     app.handle_transfer_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    for _ in 0..100_000 {
+    for _ in quickthorn_testkit::tries() {
         app.poll_transfer();
         if app.transfer_dialog.is_none()
             && app.shell.with_workspace(|ws, _, _| {

@@ -255,10 +255,17 @@ impl ProcessGroup {
             return Ok(true);
         }
         let error = io::Error::last_os_error();
-        if error.raw_os_error() == Some(libc::ESRCH) {
-            Ok(false)
-        } else {
-            Err(error)
+        match error.raw_os_error() {
+            Some(libc::ESRCH) => Ok(false),
+            // macOS also answers this when every process of the group has
+            // ended and only the unreaped leader is left.
+            #[cfg(target_os = "macos")]
+            Some(libc::EPERM)
+                if crate::managed_exec::process_group_has_ended(self.0).unwrap_or(false) =>
+            {
+                Ok(false)
+            }
+            _ => Err(error),
         }
     }
 }

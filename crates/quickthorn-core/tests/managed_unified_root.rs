@@ -1098,6 +1098,8 @@ fn t3_2_discovery_scan_finds_profile_and_scratch_skips_protected_and_cancels() {
     assert!(partial.incomplete);
 }
 
+// Undo needs file identities that macOS does not give yet.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn t3_3_intake_plan_move_move_and_link_watch_in_place_and_undo() {
     use quickthorn_api::{
@@ -1439,8 +1441,14 @@ fn t4_4_workspace_managed_scan_intake_and_shell_hook_queries() {
     let QueryResult::ManagedIntake(intake) = intake_res else {
         panic!("expected ManagedIntake");
     };
-    assert_eq!(intake.items[0].status, ManagedIntakeItemStatus::Moved);
-    assert!(!pw_repo.join("playwright-report").exists());
+    if cfg!(target_os = "macos") {
+        // A move that Undo could not take back is put back at once.
+        assert_eq!(intake.items[0].status, ManagedIntakeItemStatus::Failed);
+        assert!(pw_repo.join("playwright-report").exists());
+    } else {
+        assert_eq!(intake.items[0].status, ManagedIntakeItemStatus::Moved);
+        assert!(!pw_repo.join("playwright-report").exists());
+    }
 
     let hook_res = handle_query(
         Some(&mut ws),

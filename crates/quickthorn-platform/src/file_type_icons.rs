@@ -1655,10 +1655,7 @@ mod service_tests {
     use super::*;
     use std::sync::Arc;
     #[cfg(unix)]
-    use std::{
-        sync::mpsc,
-        time::{Duration, Instant},
-    };
+    use std::{sync::mpsc, time::Duration};
 
     fn size() -> IconSize {
         IconSize::clamped(32)
@@ -1992,18 +1989,20 @@ mod service_tests {
             "a path that does not exist answers exactly like the bare name"
         );
 
-        let cache = FileTypeIconCache::new(Arc::new(OsFileTypeIcons::default()));
-        let started = Instant::now();
-        let answer = cache.icon_for(
-            fifo.to_str().expect("utf-8 fixture path"),
-            EntryKind::File,
-            size(),
-        );
-        let elapsed = started.elapsed();
-        assert!(
-            elapsed < Duration::from_secs(2),
-            "resolution took {elapsed:?}; something opened the blocking fixture"
-        );
+        // Opening the fixture never returns, so a slow answer is still proof
+        // that nothing opened it. A busy Mac has needed three seconds.
+        let (tx, rx) = mpsc::channel();
+        let depicted = fifo.to_str().expect("utf-8 fixture path").to_owned();
+        std::thread::spawn(move || {
+            let cache = FileTypeIconCache::new(Arc::new(OsFileTypeIcons::default()));
+            let _ = tx.send(cache.icon_for(&depicted, EntryKind::File, size()));
+        });
+        let answer = rx
+            .recv_timeout(Duration::from_secs(30))
+            .unwrap_or_else(|_| {
+                unblock_fifo(&fifo);
+                panic!("no answer after 30 seconds; something opened the blocking fixture")
+            });
         assert!(answer.is_ok() || !source.support().is_available());
 
         unblock_fifo(&fifo);

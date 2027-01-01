@@ -10,7 +10,7 @@ use serde_json::Value;
 
 struct Cli {
     _tmp: tempfile::TempDir,
-    /// Stands in for LOCALAPPDATA / XDG_DATA_HOME, so a `quickthorn-cli` started
+    /// Stands in for LOCALAPPDATA, XDG_DATA_HOME or the macOS data folder, so a `quickthorn-cli` started
     /// without `--config-dir` (the Claude hook) finds `cfg` and nothing real.
     local: PathBuf,
     cfg: PathBuf,
@@ -22,7 +22,11 @@ struct Cli {
 impl Cli {
     fn new() -> Self {
         let tmp = tempfile::tempdir().unwrap();
-        let local = tmp.path().join("local");
+        let local = tmp.path().join(if cfg!(target_os = "macos") {
+            "Library/Application Support"
+        } else {
+            "local"
+        });
         let cfg = local.join("quickthorn");
         let unified = tmp.path().join("unified");
         let sandbox = tmp.path().join("sandbox");
@@ -41,6 +45,11 @@ impl Cli {
         }
     }
 
+    /// macOS finds the data folder through HOME only.
+    fn home(&self) -> Option<(&str, &Path)> {
+        cfg!(target_os = "macos").then(|| ("HOME", self._tmp.path()))
+    }
+
     fn command(&self, args: &[&str]) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_quickthorn-cli"));
         command
@@ -51,6 +60,7 @@ impl Cli {
             .env("QUICKTHORN_WIRING_SANDBOX", &self.sandbox)
             .env("LOCALAPPDATA", &self.local)
             .env("XDG_DATA_HOME", &self.local)
+            .envs(self.home())
             .env_remove("QUICKTHORN_SESSION_ID")
             .env_remove("QUICKTHORN_SESSION_DIR");
         command
@@ -421,6 +431,7 @@ fn product_loop_wires_agents_and_removes_cleanly() {
         .env("QUICKTHORN_WIRING_SANDBOX", &cli.sandbox)
         .env("LOCALAPPDATA", &cli.local)
         .env("XDG_DATA_HOME", &cli.local)
+        .envs(cli.home())
         .env_remove("QUICKTHORN_SESSION_ID")
         .env_remove("QUICKTHORN_SESSION_DIR")
         .output()

@@ -23,6 +23,8 @@ export const ASSERT_TIMEOUT_MS = 20_000;
 export const COPY_TIMEOUT_MS = 60_000;
 export const ATTACH_TIMEOUT_MS = 60_000;
 export const BULK_FILE_COUNT = 4000;
+/** The bulk folder holds 16 MB, so copying it takes about half a minute. */
+const BULK_SPEED_LIMIT = 512 * 1024;
 export const BULK_DIR_NAME = "bulk";
 export const CHILD_ENV: NodeJS.ProcessEnv = {
   TZ: "UTC",
@@ -61,6 +63,8 @@ export async function createOperationsFixture(options?: {
   withBulk?: boolean;
   withLongName?: boolean;
   theme?: string;
+  /** Bytes per second. Without it only the bulk folder is slowed down. */
+  speedLimit?: number;
 }): Promise<OperationsFixture> {
   const isolation = await mkdtemp(join(tmpdir(), "quickthorn-pw-ops-"));
   const root = join(isolation, "listing");
@@ -110,9 +114,13 @@ export async function createOperationsFixture(options?: {
 
   const theme = options?.theme ?? "light";
   const settingsFile = join(isolation, "settings.toml");
+  // The app's own speed limit keeps a copy running while a spec measures it,
+  // on a fast disk as well as on a slow one.
+  const speedLimit = options?.speedLimit ?? (options?.withBulk ? BULK_SPEED_LIMIT : undefined);
+  const transfer = speedLimit === undefined ? "" : `[transfer]\nspeed_limit = ${speedLimit}\n`;
   await writeFile(
     settingsFile,
-    `version = 1\n[ui]\ntheme = "${theme}"\nfirst_run_seen = true\n`,
+    `version = 1\n[ui]\ntheme = "${theme}"\nfirst_run_seen = true\n${transfer}`,
     "utf8",
   );
 
@@ -197,15 +205,41 @@ export async function selectNames(page: TauriPage, names: string[]): Promise<voi
 }
 
 export async function startCopy(page: TauriPage): Promise<void> {
-  await page.locator('[data-testid="fnbar-file-copy"]').click();
-  await confirmTransferRequest(page);
+  const dialog = page.locator("dialog.transfer-request");
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await page.locator('[data-testid="fnbar-file-copy"]').click();
+    await expect(dialog).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
+    // A refresh of a folder the test has just changed can arrive only now. The
+    // dialog then asks to be reopened, so do that.
+    let ready = false;
+    let outOfDate = false;
+    await expect(async () => {
+      ready = await dialog.locator(".shell-overlay__btn--primary").isEnabled();
+      outOfDate = ((await dialog.textContent()) ?? "").includes("Cancel and reopen Copy or Move");
+      expect(ready || outOfDate, "the Copy dialog never became ready").toBe(true);
+    }).toPass({ timeout: ASSERT_TIMEOUT_MS, intervals: [50, 100] });
+    if (ready && !outOfDate) {
+      await page.keyboard.press("Enter");
+      // The same late refresh can also arrive between the check and the key.
+      let closed = false;
+      await expect(async () => {
+        closed = (await dialog.count()) === 0;
+        outOfDate = !closed && ((await dialog.textContent()) ?? "").includes("Cancel and reopen Copy or Move");
+        expect(closed || outOfDate, "the Copy dialog neither started nor explained itself").toBe(true);
+      }).toPass({ timeout: ASSERT_TIMEOUT_MS, intervals: [50, 100] });
+      if (closed) return;
+    }
+    await dialog.locator(".transfer-request__close").click();
+    await expect(dialog).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
+  }
+  throw new Error("the Copy dialog was out of date three times in a row");
 }
 
 /** Confirm the real preflight added to the function-key Copy/Move route. */
 export async function confirmTransferRequest(page: TauriPage | Page): Promise<void> {
   const dialog = page.locator("dialog.transfer-request");
   await expect(dialog).toBeVisible({ timeout: ASSERT_TIMEOUT_MS });
-  await expect(dialog.locator(".name-prompt__btn--primary")).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
+  await expect(dialog.locator(".shell-overlay__btn--primary")).toBeEnabled({ timeout: ASSERT_TIMEOUT_MS });
   await page.keyboard.press("Enter");
   await expect(dialog).toHaveCount(0, { timeout: ASSERT_TIMEOUT_MS });
 }

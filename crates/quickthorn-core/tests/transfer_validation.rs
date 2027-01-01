@@ -945,6 +945,11 @@ fn transfer_validation_native_geometry_is_provider_owned() {
     std::fs::create_dir(temp.path().join("src")).expect("source dir");
     std::fs::create_dir(temp.path().join("out")).expect("target dir");
     std::fs::write(temp.path().join("src/a"), PAYLOAD).expect("source payload");
+    // macOS reports a change to a folder a moment after it happened, also to a
+    // watcher that started later, and that would make the draft stale.
+    if cfg!(target_os = "macos") {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
     let mut mounts = MountTable::new();
     mounts.mount(
         VPath::root(),

@@ -117,7 +117,7 @@ fn status(
     )
 }
 fn finish(ws: &mut Workspace, intent: &str, generation: u64) -> Value {
-    for _ in 0..1_000_000 {
+    for _ in quickthorn_testkit::tries() {
         let r = status(ws, intent, generation).expect("status");
         if r["status"] != "pending" {
             return r;
@@ -345,7 +345,7 @@ fn shared_eight_admission_includes_ordinary_completion_and_cancelled_workers() {
     let input = args(&ws, "still-full", 1, &native("{yyyy}"), false);
     assert!(begin(&mut ws, input).is_err());
     gate.release();
-    for _ in 0..1_000_000 {
+    for _ in quickthorn_testkit::tries() {
         ws.poll_folder_work();
         let input = args(&ws, "reclaimed", 1, &native("{yyyy}"), false);
         if begin(&mut ws, input).is_ok() {
@@ -783,7 +783,7 @@ fn ordinary_folder_work_uses_the_same_admission_and_resolve_poll_does_not_publis
         before,
         "resolve status must not install an unrelated ready folder open"
     );
-    for _ in 0..1_000_000 {
+    for _ in quickthorn_testkit::tries() {
         ws.poll_folder_work();
         if ws.session_snapshot() != before {
             return;

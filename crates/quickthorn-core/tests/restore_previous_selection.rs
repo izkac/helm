@@ -280,11 +280,20 @@ impl Wire {
         }
     }
 
+    /// The settled undo state: a finished copy keeps it `Busy` for a moment
+    /// while its undo record is being saved.
     fn undo_info(&mut self) -> UndoInfo {
-        match self.ask(Query::Undo) {
-            Ok(QueryResult::Undo(info)) => info,
-            other => panic!("Query::Undo must answer, got {other:?}"),
-        }
+        let mut settled = None;
+        until("the undo record to be saved", || {
+            settled = match self.ask(Query::Undo) {
+                Ok(QueryResult::Undo(info)) => {
+                    (info.state != quickthorn_api::UndoState::Busy).then_some(info)
+                }
+                other => panic!("Query::Undo must answer, got {other:?}"),
+            };
+            settled.is_some()
+        });
+        settled.expect("until returned")
     }
 
     /// The source tab's own summary, off `Query::Workspace` — the wire shape

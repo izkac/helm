@@ -16,6 +16,7 @@ const {
   SettingChoiceController,
   SettingTextController,
   SettingToggleController,
+  settingsWritesSettled,
   updateSettings,
 } = await import("./setting-controls");
 
@@ -71,6 +72,35 @@ describe("loadSettingsSnapshot", () => {
     queryMock.mockResolvedValueOnce({ Hotlist: [] });
 
     await expect(loadSettingsSnapshot()).rejects.toThrow(/expected a Settings result/);
+  });
+});
+
+describe("settingsWritesSettled", () => {
+  // Closing Settings right after a switch was flipped re-read the old value:
+  // the function-key bar stayed on screen although it was now hidden.
+  it("waits for a write that is still under way", async () => {
+    const write = deferred<null>();
+    dispatchMock.mockReturnValueOnce(write.promise);
+    queryMock.mockResolvedValue({ Settings: settingsFixture() });
+    const update = updateSettings({ fn_bar_hidden: true });
+    let settled = false;
+    const waiting = settingsWritesSettled().then(() => (settled = true));
+    await flush();
+    expect(settled).toBe(false);
+    write.resolve(null);
+    await waiting;
+    await update;
+    expect(settled).toBe(true);
+  });
+
+  it("does not fail when the write is refused", async () => {
+    const write = deferred<null>();
+    dispatchMock.mockReturnValueOnce(write.promise);
+    const update = updateSettings({ fn_bar_hidden: true }).catch(() => "refused");
+    const waiting = settingsWritesSettled();
+    write.reject(new Error("read-only"));
+    await expect(waiting).resolves.toBeUndefined();
+    expect(await update).toBe("refused");
   });
 });
 

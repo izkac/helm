@@ -1302,6 +1302,58 @@ mod tests {
         ));
     }
 
+    /// A folder that changes under an open menu must not turn "this row" into
+    /// "the marked files": a Delete or Move would then take the wrong ones.
+    #[test]
+    fn a_folder_change_under_a_row_menu_refuses_the_action_and_spares_the_marks() {
+        let vfs = FakeVfs::builder()
+            .dir("/a")
+            .dir("/b")
+            .file("/a/marked.txt", 1)
+            .file("/a/hidden.log", 2)
+            .file("/a/target.txt", 3)
+            .file("/a/leaving.txt", 4)
+            .build();
+        let folder = vfs.watch_script(&vp("/a"));
+        let mut ws = workspace(vfs, "/a", "/b");
+        for name in ["marked.txt", "hidden.log"] {
+            let index = context_index(&ws, name);
+            ws.toggle_selection_at(index).expect("mark fixture row");
+        }
+        let index = context_index(&ws, "target.txt");
+        let scope = prepare_context(&mut ws, Some(index));
+        assert_eq!(ws.chosen_paths().expect("row"), [vp("/a/target.txt")]);
+        let generation = |ws: &Workspace| ws.active_tab().file().unwrap().session().generation();
+        let before = generation(&ws);
+
+        folder.emit(quickthorn_vfs::WatchEvent {
+            path: vp("/a/leaving.txt"),
+            kind: quickthorn_vfs::WatchEventKind::Deleted,
+        });
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while generation(&ws) == before {
+            assert!(Instant::now() < deadline, "no folder change");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+
+        for refused in [
+            ws.chosen_paths().map(|_| ()),
+            ws.chosen_targets_captured(None).map(|_| ()),
+            ws.capture_chosen_scope().map(|_| ()),
+        ] {
+            assert!(
+                matches!(refused, Err(CoreError::ContextScopeStale)),
+                "{refused:?}"
+            );
+        }
+
+        ws.release_context_scope(scope.token).expect("release");
+        assert_eq!(
+            ws.chosen_paths().expect("marks"),
+            [vp("/a/hidden.log"), vp("/a/marked.txt")]
+        );
+    }
+
     #[test]
     fn keyboard_context_prepare_counts_the_marks_with_cursor_on_unmarked_row() {
         let mut ws = context_workspace();

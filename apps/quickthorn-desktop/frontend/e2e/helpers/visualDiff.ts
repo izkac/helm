@@ -172,8 +172,10 @@ function oklchToSrgb(text: string): [number, number, number] {
   const lightness = match[2] === "%" ? Number(match[1]) / 100 : Number(match[1]);
   const chroma = Number(match[3]);
   const hueRadians = (Number(match[4]) * Math.PI) / 180;
-  const a = chroma * Math.cos(hueRadians);
-  const b = chroma * Math.sin(hueRadians);
+  return oklabToSrgb(lightness, chroma * Math.cos(hueRadians), chroma * Math.sin(hueRadians));
+}
+
+function oklabToSrgb(lightness: number, a: number, b: number): [number, number, number] {
   const lPrime = lightness + 0.3963377774 * a + 0.2158037573 * b;
   const mPrime = lightness - 0.1055613458 * a - 0.0638541728 * b;
   const sPrime = lightness - 0.0894841775 * a - 1.291485548 * b;
@@ -200,6 +202,15 @@ function oklchToSrgb(text: string): [number, number, number] {
 export function parseCssColor(text: string): [number, number, number] {
   if (text.startsWith("oklch(")) {
     return oklchToSrgb(text);
+  }
+  // `color-mix(in oklab, …)` computes to this form.
+  const lab = /^oklab\(\s*([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/.exec(text);
+  if (lab) return oklabToSrgb(Number(lab[1]), Number(lab[2]), Number(lab[3]));
+  // `color-mix(in srgb, …)` computes to this form, with channels from 0 to 1.
+  const mixed = /^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/.exec(text);
+  if (mixed) {
+    const channel = (index: number) => Math.round(Math.min(1, Math.max(0, Number(mixed[index]))) * 255);
+    return [channel(1), channel(2), channel(3)];
   }
   const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(text);
   if (!match) {

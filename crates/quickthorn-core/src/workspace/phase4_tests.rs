@@ -23,7 +23,7 @@ fn workspace(vfs: FakeVfs) -> Workspace {
 }
 
 fn settle(ws: &mut Workspace) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !ws
         .active_tab()
         .file()

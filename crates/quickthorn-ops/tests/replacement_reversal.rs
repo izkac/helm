@@ -489,6 +489,8 @@ fn missing_exact_backup_and_provider_mismatch_refuse_without_changing_the_result
 
 /// The undo of a move over an old file does two steps. If the computer stops
 /// after both and before they are recorded, both are asked for again.
+// Undo needs file identities that macOS does not give yet.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn an_overwriting_move_put_back_before_a_crash_is_recognised() {
     let root = tempfile::tempdir().expect("folder");

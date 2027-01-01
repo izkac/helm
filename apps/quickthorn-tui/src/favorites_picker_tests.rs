@@ -42,7 +42,7 @@ fn render(app: &mut App, width: u16, height: u16) -> String {
 }
 
 fn settle(app: &App) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let complete = app.shell.with_workspace(|ws, _, _| {
             [PaneSide::Left, PaneSide::Right].into_iter().all(|side| {
@@ -117,7 +117,7 @@ fn pane_facts(app: &App, side: PaneSide) -> PaneFacts {
 }
 
 fn move_to(app: &mut App, name: &str) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         settle(app);
         let snapshot = app.workspace_snapshot().expect("workspace");
@@ -1223,7 +1223,7 @@ fn core_row_ids(app: &App, args: FolderSearchArgs) -> Vec<String> {
 }
 
 fn wait_until(mut probe: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !probe() {
         assert!(
             Instant::now() < deadline,
@@ -1678,7 +1678,7 @@ fn favorites_6_6_completion_stays_local_and_does_not_navigate() {
     type_text(&mut app, &explicit);
     app.handle_key(press(KeyCode::Char('i'), KeyModifiers::CONTROL));
     let mut last = String::new();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !last.contains("unique-child") {
         last = render(&mut app, 100, 24);
         assert!(

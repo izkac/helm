@@ -39,7 +39,7 @@ fn run_git(root: &Path, args: &[&str]) -> String {
 fn wait_ready(ws: &Workspace, side: PaneSide) -> quickthorn_api::WindowResult {
     let tab = ws.column(side).active();
     let file = tab.file().expect("file tab");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let w = file.session().query_window(0, 200);
         if w.complete {

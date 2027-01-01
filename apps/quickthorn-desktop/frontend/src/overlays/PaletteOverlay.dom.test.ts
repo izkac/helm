@@ -348,4 +348,25 @@ describe("PaletteOverlay presentation, registry contract, and controls", () => {
     pressKey(input(), "Enter");
     expect(onConfirm).not.toHaveBeenCalled();
   });
+
+  it("waits for the typed text's own list before Enter runs a command", async () => {
+    const [first, wanted] = makeCommands(2);
+    let answer!: (value: unknown) => void;
+    queryMock.mockResolvedValueOnce({ Commands: [first, wanted] });
+    queryMock.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+
+    const { onConfirm } = mountPalette();
+    await vi.waitFor(() => expect(rows()).toHaveLength(2));
+    const type = (text: string) => {
+      input().value = text;
+      input().dispatchEvent(new InputEvent("input", { bubbles: true }));
+    };
+    type("Item 1");
+    pressKey(input(), "Enter");
+    expect(onConfirm, "the old top row is not what was typed").not.toHaveBeenCalled();
+
+    answer({ Commands: [wanted] });
+    await vi.waitFor(() => expect(onConfirm).toHaveBeenCalledWith(wanted!.id));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
 });

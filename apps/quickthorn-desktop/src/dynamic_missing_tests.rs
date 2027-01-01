@@ -191,7 +191,10 @@ fn confirmed_desktop_dispatch_uses_normal_jobs_and_opens_actual_created_folder()
         let engine = ws.engine().expect("engine");
         let jobs = engine.jobs();
         assert_eq!(jobs.len(), result.created.len());
+        // A job says it is completed a moment before the engine lets go of it,
+        // and Undo is busy until then.
         for job in &jobs {
+            engine.wait_terminal(job.id);
             assert_eq!(job.state, quickthorn_ops::JobState::Completed);
             assert_eq!(job.progress.items_done, 1);
         }

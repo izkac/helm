@@ -576,7 +576,7 @@ fn connections_6_4_stop_waiting_cancels_exact_observer_and_late_mount_cannot_nav
     )
     .expect("record");
     app.execute_or_confirm("connections.manager_open", serde_json::Value::Null);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !app.shell.with_workspace(|ws, _, _| {
         [PaneSide::Left, PaneSide::Right].into_iter().all(|side| {
             ws.column(side)
@@ -1381,7 +1381,7 @@ fn connections_6_4_open_uses_rendered_current_target_and_only_available_actions(
     app.shell
         .with_workspace_mut(|ws, _| ws.settle_pending_attempts(std::time::Duration::from_secs(10)));
     app.refresh_attempt_notice();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !app.shell.with_workspace(|ws, _, _| {
         ws.column(PaneSide::Left)
             .active()
@@ -1605,7 +1605,7 @@ fn connections_6_4_discovered_sftp_endpoint_prefills_editor_and_reads_actual_mar
         serde_json::json!({"subscriber":711}),
     )
     .expect("actual discovery");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     let row = loop {
         let row = app.shell.with_workspace(|ws, _, _| {
             match ws

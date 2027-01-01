@@ -1,6 +1,7 @@
 //! Bind synchronization to no-follow, same-mount directory handles.
 
 use super::*;
+use crate::local_undo::capture_entry_state;
 use crate::{ObjectIdentity, SyncDirectory};
 
 pub(super) struct Directory {

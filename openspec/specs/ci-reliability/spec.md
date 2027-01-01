@@ -10,12 +10,19 @@ Workspace Clippy lints SHALL deny `unwrap_used`, `expect_used`, and `panic` for 
 - **WHEN** production code in `quickthorn-core` contains `unwrap()`
 - **THEN** `cargo clippy -p quickthorn-core -- -D warnings` fails
 
-### Requirement: Three-OS CI workflow authored
-The repository SHALL include `.github/workflows/ci.yml` with a matrix of `ubuntu-latest`, `windows-latest`, and `macos-latest` running fmt check, clippy (`-D warnings`), tests, and coverage gating for crates with real logic.
+### Requirement: Every push is checked on three systems
+`.github/workflows/ci.yml` SHALL run for every push to `master` and every pull request, on `ubuntu-latest`, `windows-latest` and `macos-latest`: the frontend build and its tests, fmt check, clippy (`-D warnings`) and all Rust tests except the soak tests. Its parts SHALL be separate jobs, so one failing does not hide the others.
 
-#### Scenario: Workflow present
-- **WHEN** the change is complete
-- **THEN** `.github/workflows/ci.yml` exists with the three-OS matrix and the listed steps
+#### Scenario: A break on one system shows at once
+- **WHEN** a push to `master` builds on Linux but not on macOS
+- **THEN** the macOS job of that push fails and the other jobs still report
+
+### Requirement: The slow checks run nightly and for every release tag
+`.github/workflows/deep-checks.yml` SHALL run every night, for every `v*` tag and on request. It SHALL hold the coverage floors for crates with real logic, each system with its own floors, and the real-filesystem suites on all three systems, and on Linux the benchmark budgets and the real app in a window.
+
+#### Scenario: A release tag gets the slow checks
+- **WHEN** a `v*` tag is pushed
+- **THEN** the deep checks run for that tag beside the release build
 
 ### Requirement: Executable product loop
 The change MUST provide a Forge spine row naming `quickthorn-cli ls` as runtime owner and an `e2e.json` whose steps assert fixture row names on CLI output (would fail against a stubbed handler).

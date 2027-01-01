@@ -600,6 +600,9 @@ mod tests {
             missing_target
         );
 
+        if cfg!(target_os = "macos") {
+            return; // it refuses to create a name that is not UTF-8
+        }
         let non_utf8 = dir
             .path()
             .join(std::ffi::OsString::from_vec(b"entry-\xff".to_vec()));

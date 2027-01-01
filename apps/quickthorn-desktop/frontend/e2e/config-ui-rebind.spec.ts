@@ -127,6 +127,8 @@ test.describe("Config UI keymap editor", () => {
       ).toBeVisible({ timeout: 15_000 });
 
       // The section nav takes focus on mount, so ArrowDown needs no Tab.
+      // Keymap is the second section below Appearance, after File colours.
+      await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
       await expect(
         page.locator('[data-testid="settings-section-keymap"]'),

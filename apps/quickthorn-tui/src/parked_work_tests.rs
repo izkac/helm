@@ -45,7 +45,7 @@ fn submit(app: &App, source: &str) -> JobId {
     }
 }
 fn wait(app: &App, id: JobId, predicate: impl Fn(JobState) -> bool) -> JobInfo {
-    for _ in 0..200_000 {
+    for _ in quickthorn_testkit::tries() {
         let job = app.query_job(id).unwrap().unwrap();
         if predicate(job.state) {
             return job;
@@ -71,7 +71,7 @@ fn paint_size(app: &mut App, width: u16, height: u16) -> String {
 }
 
 fn wait_after(app: &App, id: JobId, generation: u64) -> JobInfo {
-    for _ in 0..200_000 {
+    for _ in quickthorn_testkit::tries() {
         let job = app.query_job(id).unwrap().unwrap();
         if job.state == JobState::AwaitingDecision && job.generation != generation {
             return job;

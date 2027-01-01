@@ -436,8 +436,8 @@ A first-class crate, maintained with the same care as the product, providing:
 
 ### 8.4 Coverage policy
 
-- Line + branch coverage via `cargo llvm-cov`, reported on every PR.
-- **Gates: ≥ 90% on `quickthorn-core`, `quickthorn-vfs`, `quickthorn-ops`; ≥ 80% on `quickthorn-platform`** (some paths are only reachable on specific OS/hardware). Gates ratchet: they may rise, never fall.
+- Line coverage via `cargo llvm-cov`, measured every night and for every release tag.
+- **Each core crate has a floor per operating system**, set just below the measured number; the values are the `floors` in `.github/workflows/deep-checks.yml`. A crate also holds code for the other systems that cannot run there, so one shared number would fit none of them. Gates ratchet: they may rise, never fall. They were set again once, on 2027-01-01, when the checks came back after five months switched off and the count changed to every crate's tests on each system.
 - Coverage is a floor, not a target. A PR that games coverage with assertion-free tests fails review; mutation testing (§8.3) exists to catch exactly this.
 
 ### 8.5 Reliability policies

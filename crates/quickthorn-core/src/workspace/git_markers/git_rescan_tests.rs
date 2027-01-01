@@ -41,7 +41,7 @@ fn an_ignore_batch_finishing_after_a_new_scan_does_not_publish() {
             markers.request_rescan(&root);
         }
         ready
-            .recv_timeout(Duration::from_secs(5))
+            .recv_timeout(Duration::from_secs(30))
             .expect("status ready");
         let mut cache = markers.shared.lock();
         assert_eq!(cache.scans.settle(), vec![root.clone()]);
@@ -136,7 +136,7 @@ fn ignored_markers_stay_visible_during_recheck_and_unchanged_recheck_does_not_no
         ));
         cache.scans.request(&root, false);
     }
-    ready.recv_timeout(Duration::from_secs(5)).expect("scan 1");
+    ready.recv_timeout(Duration::from_secs(30)).expect("scan 1");
     let gen1 = {
         let mut cache = markers.shared.lock();
         assert_eq!(cache.scans.settle(), vec![root.clone()]);
@@ -174,7 +174,7 @@ fn ignored_markers_stay_visible_during_recheck_and_unchanged_recheck_does_not_no
 
     // Trigger a second scan whose status changed (b0 -> b1).
     markers.request_rescan(&root);
-    ready.recv_timeout(Duration::from_secs(5)).expect("scan 2");
+    ready.recv_timeout(Duration::from_secs(30)).expect("scan 2");
     let gen2 = {
         let mut cache = markers.shared.lock();
         assert_eq!(cache.scans.settle(), vec![root.clone()]);
@@ -243,7 +243,7 @@ fn uncached_subfolder_reuses_cached_repo_status_while_discovery_runs() {
         ));
         cache.scans.request(&root, false);
     }
-    ready.recv_timeout(Duration::from_secs(5)).expect("scan");
+    ready.recv_timeout(Duration::from_secs(30)).expect("scan");
     markers.shared.lock().scans.settle();
 
     let rows = vec![Row {

@@ -55,6 +55,15 @@ async function openNamed(name: string, side: "left" | "right", witness: string) 
   await page!.waitForSelector(row(side, witness), 25_000);
   await expect(page!.locator(picker)).toHaveCount(0);
 }
+/** Escape clears the search text first and closes the picker after that. */
+async function closePicker() {
+  if (await page!.getByTestId("favorites-search").inputValue()) {
+    await nativeKeyInput({key: "Escape"});
+    await expect(page!.getByTestId("favorites-search")).toHaveValue("");
+  }
+  await nativeKeyInput({key: "Escape"});
+  await expect(page!.locator(picker)).toHaveCount(0);
+}
 async function returnToOrigin() {
   await openPicker(origin);
   await nativeKeyInput({key: "Return"});
@@ -200,7 +209,7 @@ for (const theme of ["Daylight", "Night"] as const) {
       await capture("manager-recorded-details");
       await nativeKeyInput({key: "Escape"});
       await expect(page.getByTestId("favorites-manager")).toHaveCount(0);
-      await nativeKeyInput({key: "Escape"});
+      await closePicker();
       await returnToOrigin();
 
       // Exercise actual main.tsx outside-picker adoption from the right pane.
@@ -237,7 +246,7 @@ for (const theme of ["Daylight", "Night"] as const) {
       await capture("escape-declined");
       milestone("captured right binding declined with complete state intact");
       records.checks.push("Real assigned Ctrl+F captured the right pane and selected favorite; Escape preserved full panes, store, row, query and originating row focus");
-      await nativeKeyInput({key: "Escape"});
+      await closePicker();
 
       // Normal desktop Trash route, isolated XDG home, exact owned receipt.
       await nativeClickSelector(page, row("left", "origin-witness.txt"));

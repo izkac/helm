@@ -289,23 +289,31 @@ fn a_missed_event_is_recoverable_by_re_querying() {
 #[test]
 fn an_event_carries_no_row_content() {
     let (state, _dir) = shell();
+    let text = |event: &Event| {
+        serde_json::to_value(event)
+            .expect("events serialise")
+            .to_string()
+    };
+    // What an event *does* carry: enough to name the stale tab and to tell a
+    // consumer whether its window is out of date. Events about something other
+    // than a listing (project places) can come first.
+    let names_a_tab = |text: &str| {
+        text.contains("tab") && (text.contains("generation") || text.contains("Invalidated"))
+    };
     let events = drain_until(&state.subscribe(), Duration::from_secs(5), |seen| {
-        !seen.is_empty()
+        seen.iter().any(|event| names_a_tab(&text(event)))
     });
-    let event = events.first().expect("at least one event");
-
-    let json = serde_json::to_value(event).expect("events serialise");
-    let text = json.to_string();
+    let texts: Vec<String> = events.iter().map(text).collect();
     assert!(
-        !text.contains("rows"),
-        "an event must not carry row content: {text}"
+        texts.iter().any(|text| names_a_tab(text)),
+        "a listing event must name the tab it concerns: {texts:?}"
     );
-    // What it *does* carry: enough to name the stale tab and to tell a
-    // consumer whether its window is out of date.
-    assert!(
-        text.contains("tab") && (text.contains("generation") || text.contains("Invalidated")),
-        "an event must name the tab it concerns: {text}"
-    );
+    for text in &texts {
+        assert!(
+            !text.contains("rows"),
+            "an event must not carry row content: {text}"
+        );
+    }
 }
 
 /// Spin until `condition` holds, or fail saying what never happened.

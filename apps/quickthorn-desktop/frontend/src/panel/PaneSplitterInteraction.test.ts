@@ -217,14 +217,19 @@ describe("PaneSplitterInteraction keyboard orchestration", () => {
     (key, start, expected) => {
       const fixture = harness(start);
       let prevented = 0;
+      let stopped = 0;
       fixture.interaction.onKeyDown({
         key,
         preventDefault: () => {
           prevented += 1;
         },
+        stopPropagation: () => {
+          stopped += 1;
+        },
       });
 
       expect(prevented).toBe(1);
+      expect(stopped, "the file list must not act on the same key").toBe(1);
       expect(fixture.previews).toEqual([expected]);
       expect(fixture.completions).toEqual([expected]);
     },
@@ -233,14 +238,19 @@ describe("PaneSplitterInteraction keyboard orchestration", () => {
   it("leaves unrelated keys entirely untouched", () => {
     const fixture = harness(58);
     let prevented = 0;
+    let stopped = 0;
     fixture.interaction.onKeyDown({
       key: "PageDown",
       preventDefault: () => {
         prevented += 1;
       },
+      stopPropagation: () => {
+        stopped += 1;
+      },
     });
 
     expect(prevented).toBe(0);
+    expect(stopped).toBe(0);
     expect(fixture.previews).toEqual([]);
     expect(fixture.completions).toEqual([]);
     expect(fixture.value()).toBe(58);

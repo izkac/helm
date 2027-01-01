@@ -116,7 +116,7 @@ test.describe("expanded find: saved searches and recent drafts (F11)", () => {
 
     await test.step("an explicit Search runs the loaded criteria", async () => {
       const before = await find.status();
-      await find.tid("find-start").click();
+      await find.start();
       await find.waitIdle();
       const ran = await find.status();
       expect(ran.session, "Search starts a new session").not.toBe(before.session);
@@ -280,7 +280,7 @@ test.describe("expanded find: saved searches and recent drafts (F11)", () => {
     );
 
     const before = await find.status();
-    await find.tid("find-recent-row").first().locator('[data-testid="find-recent-load"]').click();
+    await find.tid("find-recent-load").first().click();
     await expect(find.tid("find-name-input")).toHaveValue("recent-probe-*.txt");
     expect((await find.status()).session, "loading a recent search starts nothing").toBe(before.session);
 

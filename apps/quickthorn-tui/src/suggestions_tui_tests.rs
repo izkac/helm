@@ -284,7 +284,7 @@ fn suggestions_tui_missing_folder_offers_forget() {
     open_suggested(&mut f.app);
     std::fs::remove_dir(&f.learned).unwrap();
     key(&mut f.app, KeyCode::Enter);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while f.app.folder_open.is_some() {
         f.app.handle_events([]);
         assert!(

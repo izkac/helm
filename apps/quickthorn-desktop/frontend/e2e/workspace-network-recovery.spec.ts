@@ -751,10 +751,9 @@ test.describe("network recovery — native product loop", () => {
       expect(snapshot.connected).toEqual([]);
       expect(snapshot.reconnect_failures).toHaveLength(1);
       expect(snapshot.reconnect_failures[0].nickname).toBe(SFTP_NICKNAME);
-      expect(snapshot.reconnect_failures[0].reason).toContain(
-        "no credential found for SFTP account",
-      );
-      expect(snapshot.reconnect_failures[0].reason).toContain(SFTP_HOST);
+      // SSH keys and the agent are tried before a stored password, so the
+      // host that does not exist is what stops this attempt.
+      expect(snapshot.reconnect_failures[0].reason).toContain("SFTP TCP/SSH connect failed");
       expect(snapshot.tab_failures).toHaveLength(1);
       expect(snapshot.tab_failures[0]).toMatchObject({
         pane: "left",
@@ -810,7 +809,7 @@ test.describe("network recovery — native product loop", () => {
         .poll(() => driver.text(`[data-testid="connections-restore-failure-${SFTP_NICKNAME}"]`), {
           timeout: ASSERT_TIMEOUT_MS,
         })
-        .toContain("no credential found for SFTP account");
+        .toContain("SFTP TCP/SSH connect failed");
       expect(await driver.text(`[data-testid="connections-connect-${SFTP_NICKNAME}"]`)).toBe(
         "Sign in",
       );
@@ -869,13 +868,13 @@ test.describe("network recovery — native product loop", () => {
       record.dismissal = { noticeHidden: true, perRecordReasonRetained: true };
     });
 
-    await test.step("Retry runs the real reconnect and reports the missing credential in place", async () => {
+    await test.step("Retry runs the real reconnect and reports why in place", async () => {
       await driver.click('[data-testid="pane-left-unavailable-retry"]');
       await expect
         .poll(() => driver.text('[data-testid="pane-left-unavailable-error"]'), {
           timeout: SETTLE_TIMEOUT_MS,
         })
-        .toMatch(/credential/i);
+        .toContain("SFTP TCP/SSH connect failed");
       // The honest failure changes nothing: the pane keeps its destination.
       expect((await routeOf(driver, "left"))).toMatchObject({
         kind: "unavailable",
@@ -883,7 +882,7 @@ test.describe("network recovery — native product loop", () => {
         cause: "unreachable_host",
       });
       record.retryAction = {
-        surfacedMissingCredential: true,
+        surfacedReason: true,
         paneUnchanged: true,
       };
     });
@@ -1027,7 +1026,7 @@ test.describe("network recovery — native product loop", () => {
           ` ?.getAttribute('data-row-key')) ?? null`,
       )) as string | null;
       expect(rowKey, "the mounted+saved share must be one switcher row").toBeTruthy();
-      await driver.click(`[data-testid="locations-overlay"] [data-row-key="${rowKey}"]`);
+      await driver.click(`[data-testid="locations-overlay"] [data-row-key="${rowKey}"] [data-location-focus]`);
       await driver.gone('[data-testid="locations-overlay"]');
       await expect
         .poll(async () => activeTab((await driver.query("Workspace")).Workspace, "left")?.path ?? null, {
@@ -1046,10 +1045,13 @@ test.describe("network recovery — native product loop", () => {
     await test.step("Disconnect through Saved connections converts the open tab to N14 in place", async () => {
       await resizeTo(driver.page, 1280, 800);
       await openManager(driver);
-      expect(
-        await driver.attr(`[data-testid="connections-row-${SMB_NICKNAME}"]`, "data-connected"),
-        "the fixture's mounted share must read connected before a Disconnect is offered",
-      ).toBe("true");
+      // The list is drawn first and learns about the open share a moment later.
+      await expect
+        .poll(() => driver.attr(`[data-testid="connections-row-${SMB_NICKNAME}"]`, "data-connected"), {
+          message: "the fixture's mounted share must read connected before a Disconnect is offered",
+          timeout: SETTLE_TIMEOUT_MS,
+        })
+        .toBe("true");
       await driver.click(`[data-testid="connections-row-${SMB_NICKNAME}"]`);
       const disconnectBtn = `[data-testid="connections-disconnect-${SMB_NICKNAME}"]`;
       await expect

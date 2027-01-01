@@ -275,7 +275,7 @@ test.describe("deterministic visual comparison harness", () => {
     await expect(page.getByTestId("pane-left-breadcrumbs")).toContainText("project", {
       timeout: 10_000,
     });
-    await expect(page.getByTestId("pane-left-rows").locator(".row")).toHaveCount(
+    await expect(page.getByTestId("pane-left-rows").locator(".row:not(.row--parent)")).toHaveCount(
       fixture.projectEntries.length,
       { timeout: 15_000 },
     );
@@ -286,7 +286,7 @@ test.describe("deterministic visual comparison harness", () => {
     await expect(page.getByTestId("pane-right-breadcrumbs")).toContainText("backup", {
       timeout: 10_000,
     });
-    await expect(page.getByTestId("pane-right-rows").locator(".row")).toHaveCount(
+    await expect(page.getByTestId("pane-right-rows").locator(".row:not(.row--parent)")).toHaveCount(
       fixture.backupEntries.length,
       { timeout: 15_000 },
     );

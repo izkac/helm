@@ -44,7 +44,7 @@ fn ordinary_connection_leader_keeps_typed_deadline_for_actual_favorite_follower(
     ws.attach_hotlist_store(store.clone()).expect("attach");
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("boot");
     ws.poll_favorite_health_cache();
     let args: FolderOpenArgs = serde_json::from_value(serde_json::json!({"intent":"favorite-follower", "context":ws.capture_folder_context(Some(PaneSide::Left)), "destination":{"target":target,"source":"favorites"}})).expect("follower arguments");
@@ -74,7 +74,7 @@ fn ordinary_connection_leader_keeps_typed_deadline_for_actual_favorite_follower(
     ws.poll_favorite_health();
     ws.favorite_health_flush_handle()
         .expect("writer")
-        .flush(Duration::from_secs(5))
+        .flush(Duration::from_secs(30))
         .expect("drain");
     let loaded = crate::favorite_state_store::FavoriteStateStore::for_favorites(&store)
         .load()

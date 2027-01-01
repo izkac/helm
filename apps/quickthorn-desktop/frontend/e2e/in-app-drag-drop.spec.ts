@@ -165,12 +165,7 @@ test.describe("in-app drag and drop in packaged WebKit", () => {
       leftListing: (await rowNames(page, '[data-testid="pane-left-rows"] .row')).sort(),
       rightListing: (await rowNames(page, '[data-testid="pane-right-rows"] .row')).sort(),
     });
-    // Clear task 3.2's selected set using the same Ctrl-click production input.
-    for (const chosen of [file("chosen-a"), file("chosen-b")]) {
-      await nativeClickSelector(page, `#${await exactRowId(page, "left", chosen.name)}`, {
-        ctrlKey: true,
-      });
-    }
+    // The confirmed transfer consumed task 3.2's selected set.
     await expect(page.locator('[data-testid="pane-left-rows"] .row--selected')).toHaveCount(0, {
       timeout: ASSERT_TIMEOUT_MS,
     });

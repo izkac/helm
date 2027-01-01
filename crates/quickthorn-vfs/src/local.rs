@@ -24,11 +24,11 @@ use crate::error::{Result, VfsError};
 use crate::list_pool::parallel_map;
 use crate::list_pool::PoolConfig;
 use crate::local_undo::{
-    backup_paths, capture_entry_state, capture_entry_state_like, capture_marker_fingerprint,
-    cheap_entry_identity, contains_owned_backup, create_or_validate_marker,
-    discard_quarantine_path, is_internal_name, is_owned_internal_path, marker_parent_identity,
-    physical_parent_identity, publish_cleanup_marker, remove_marker_if_unchanged,
-    remove_validated_cleanup, valid_cleanup_marker, valid_marker_content, valid_marker_content_at,
+    backup_paths, capture_entry_state_like, capture_marker_fingerprint, cheap_entry_identity,
+    contains_owned_backup, create_or_validate_marker, discard_quarantine_path, is_internal_name,
+    is_owned_internal_path, marker_parent_identity, physical_parent_identity,
+    publish_cleanup_marker, remove_marker_if_unchanged, remove_validated_cleanup,
+    valid_cleanup_marker, valid_marker_content, valid_marker_content_at,
     validated_marker_is_unchanged, BackupPaths, MarkerPublication, ValidatedCleanup,
     ValidatedMarker,
 };
@@ -3337,6 +3337,25 @@ impl LocalProvider {
     }
 }
 
+/// A Mac disk is formatted to tell `Name` from `name` or not, so ask it. A path
+/// that is not there yet gets the answer of the nearest folder that is.
+#[cfg(target_os = "macos")]
+fn disk_ignores_letter_case(path: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    path.ancestors()
+        .find_map(|path| {
+            let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+            // SAFETY: the path is NUL-terminated and stays alive for the call.
+            match unsafe { libc::pathconf(path.as_ptr(), libc::_PC_CASE_SENSITIVE) } {
+                0 => Some(true),
+                1 => Some(false),
+                _ => None,
+            }
+        })
+        .unwrap_or(false)
+}
+
 fn sync_relative<'a>(
     prefix: Option<&VPath>,
     path: &'a VPath,
@@ -3560,8 +3579,17 @@ impl VfsProvider for LocalProvider {
     /// elsewhere the local provider compares names exactly (a
     /// case-insensitive macOS volume is treated as exact — the conservative
     /// side: two spellings are then searched as two roots).
-    fn case_insensitive_names(&self, _path: &VPath) -> bool {
-        cfg!(windows)
+    fn case_insensitive_names(&self, path: &VPath) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            self.resolve(path)
+                .is_ok_and(|path| disk_ignores_letter_case(&path))
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = path;
+            cfg!(windows)
+        }
     }
 
     fn capabilities(&self) -> Capabilities {

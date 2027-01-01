@@ -90,12 +90,12 @@ async function request(operation:"Copy"|"Move",origin:string){
   await expect(page!.locator("#transfer-request-title")).toHaveText(operation);
   await expect(page!.locator(dialog+" .shell-overlay__hint").first()).toContainText(`Source: ${origin}`);
   await expect(page!.locator(input)).toHaveValue(destination+"/");
-  await page!.waitForFunction(`!document.querySelector('${dialog} .name-prompt__btn--primary')?.disabled`,20000);
+  await page!.waitForFunction(`!document.querySelector('${dialog} .shell-overlay__btn--primary')?.disabled`,20000);
   await noJobs();
 }
 async function confirm(name:string,move=false){
   const expected=await readFile(join(fixture.root,name));
-  await nativeClickSelector(page!,dialog+" .name-prompt__btn--primary");
+  await nativeClickSelector(page!,dialog+" .shell-overlay__btn--primary");
   await page!.waitForFunction(`!document.querySelector(${JSON.stringify(dialog)})`,20000);
   await expect(async()=>{
     expect(await readFile(join(destination,name))).toEqual(expected);
@@ -174,7 +174,10 @@ async function picker(operation:"Copy"|"Move"){
 async function activatePickerAction(operation:"Copy"|"Move"){
   const action=page!.locator('[aria-label="Folder actions"] button').filter({hasText:`${operation} selection here`});
   await expect(action).toHaveText(new RegExp(`^${operation} selection here`));
-  await expect(action).toBeEnabled();
+  await expect(async()=>{
+    const reason=await page!.evaluate<string|null>('document.querySelector("#picker-transfer-reason")?.textContent ?? null');
+    expect(await action.isEnabled(),`${operation} is not offered: ${reason}`).toBe(true);
+  }).toPass({timeout:20000,intervals:[50,100]});
   const box=await action.boundingBox();if(!box)throw Error("The chosen picker action is not visible");
   records.pickerAction={operation,box,text:await action.textContent()};
   const scale=await page!.evaluate<number>("window.devicePixelRatio");
@@ -183,7 +186,7 @@ async function activatePickerAction(operation:"Copy"|"Move"){
 for(const operation of ["Copy","Move"] as const)test(`05 picker ${operation} uses inactive invoking right pane and cancel returns unchanged`,async({tauriPage})=>{
   await ready(tauriPage);await select(roles[2]!,"right");await select(roles[4]!,"left");
   await picker(operation);
-  await nativeClickSelector(page!,dialog+" .name-prompt__btn:not(.name-prompt__btn--primary)");
+  await nativeClickSelector(page!,dialog+" .transfer-request__action-buttons .shell-overlay__btn:not(.shell-overlay__btn--primary)");
   await page!.waitForFunction(`!document.querySelector(${JSON.stringify(dialog)})`,20000);
   await page!.waitForFunction('document.activeElement === document.querySelector("[data-testid=favorites-search]")',20000);
   records.cancelReturnedSearchFocus=true;
@@ -198,6 +201,12 @@ for(const operation of ["Copy","Move"] as const)test(`05 picker ${operation} use
   await page!.waitForFunction('document.activeElement?.closest("[data-testid=pane-right]") != null',20000);
   await expect(page!.getByTestId("pane-right")).toHaveAttribute("data-active","true");
   expect(await readFile(join(fixture.root,roles[4]!))).toEqual(Buffer.concat([payload,Buffer.from("4")]));
+});
+test("05 picker Copy works while the active pane shows another folder",async({tauriPage})=>{
+  await ready(tauriPage);await select(roles[2]!,"right");
+  await select("save-folder","left");await nativeKeyInput({key:"Return"});
+  await select("leaf.txt","left");
+  await picker("Copy");await confirm(roles[2]!);
 });
 for(const cancel of [false,true])test(`06 foreign Shift drop ${cancel?"cancel":"confirm"} uses nondeleting copy handshake`,async({tauriPage})=>{
   await ready(tauriPage);
@@ -216,7 +225,7 @@ for(const cancel of [false,true])test(`06 foreign Shift drop ${cancel?"cancel":"
     expect(foreign.events.filter(event=>event.event==="data-delete")).toEqual([]);
     expect(foreign.events.find(event=>event.event==="end")?.action).toBe("copy");
     expect(foreign.events.some(event=>event.event==="data-get")).toBe(true);
-    if(cancel){await nativeClickSelector(page!,dialog+" .name-prompt__btn:not(.name-prompt__btn--primary)");await noJobs();}
+    if(cancel){await nativeClickSelector(page!,dialog+" .transfer-request__action-buttons .shell-overlay__btn:not(.shell-overlay__btn--primary)");await noJobs();}
     else await confirm(roles[3]!);
     expect(await readFile(join(fixture.root,roles[3]!))).toEqual(Buffer.concat([payload,Buffer.from("3")]));
   } finally {await nativeDragInput({phase:"end"});}
@@ -245,7 +254,9 @@ test("07 single folder offer persists once across complete process restart",asyn
   await page!.getByTestId("favorites-search").fill("save-folder");
   await page!.waitForFunction('document.querySelector("#favorites-results")?.textContent.includes("save-folder")',20000);
   expect(await readFile(join(fixture.isolation,"hotlist.toml"),"utf8")).toBe(savedStore);
-  await nativeKeyInput({key:"Escape"});
+  // The first Escape clears the search text, the second closes the picker.
+  await nativeKeyInput({key:"Escape"});await nativeKeyInput({key:"Escape"});
+  await expect(page!.getByTestId("favorites-picker")).toHaveCount(0);
   const folderRow=await select("save-folder");await beginInAppDrag(page!,folderRow,control);await dropInAppDrag(page!);
   await page!.waitForSelector('[data-testid="favorites-manager"]',20000);
   expect(await readFile(join(fixture.isolation,"hotlist.toml"),"utf8")).toBe(savedStore);
@@ -302,7 +313,7 @@ test(`08 ${theme} ${width}x${height} five raw surfaces before human acceptance`,
       await nativeWheelInput({target,direction:"down",ticks:12,scale});
       await page!.waitForFunction('document.querySelector("[aria-label=\\"Folder actions\\"]").scrollTop > 0',10000);
       const scrolled=JSON.parse(await page!.evaluate<string>(`JSON.stringify((()=>{
-        const menu=document.querySelector('[aria-label="Folder actions"]'),button=menu.querySelector('button:last-child');
+        const menu=document.querySelector('[aria-label="Folder actions"]'),button=menu.querySelector(':scope > button:last-child');
         const r=button.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
         return {scrollTop:menu.scrollTop,text:button.textContent,hitAtCenter:!!hit&&button.contains(hit)};
       })())`));
@@ -316,7 +327,7 @@ test(`08 ${theme} ${width}x${height} five raw surfaces before human acceptance`,
       const stack=JSON.parse(await page!.evaluate<string>(`JSON.stringify((()=>{
         const picker=document.querySelector('[data-testid="favorites-picker"]');
         const request=document.querySelector('dialog.transfer-request');
-        const button=request.querySelector('.name-prompt__btn--primary'),r=button.getBoundingClientRect();
+        const button=request.querySelector('.shell-overlay__btn--primary'),r=button.getBoundingClientRect();
         const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
         return {pickerOpen:picker.open,requestOpen:request.open,buttonDisabled:button.disabled,confirmHitAtCenter:!!hit&&button.contains(hit),activeElement:document.activeElement?.outerHTML};
       })())`));
@@ -328,7 +339,7 @@ test(`08 ${theme} ${width}x${height} five raw surfaces before human acceptance`,
   await select(roles[1]!);await nativeKeyInput({key:"F5"});await page!.waitForSelector(input,20000);
   await page!.locator(input).fill("archive");await page!.waitForSelector('[aria-label="Favorite destinations"] [aria-disabled="false"]',20000);
   await capture("destination-suggestions",dialog);
-  await nativeClickSelector(page!,dialog+" .name-prompt__btn:not(.name-prompt__btn--primary)");
+  await nativeClickSelector(page!,dialog+" .transfer-request__action-buttons .shell-overlay__btn:not(.shell-overlay__btn--primary)");
   await nativeKeyInput({key:"d",ctrlKey:true});await page!.waitForSelector('[data-testid="favorites-search"]:not(:disabled)',20000);
   await page!.getByTestId("favorites-search").fill("archive");
   await page!.waitForFunction('document.querySelector("#favorites-results [aria-selected=true]")?.textContent.includes("Archive")',20000);
@@ -337,9 +348,11 @@ test(`08 ${theme} ${width}x${height} five raw surfaces before human acceptance`,
   await activatePickerAction("Copy");await request("Copy","left pane");
   await expect(page!.getByTestId("favorites-picker")).toBeVisible();
   await capture("picker-stacked-request",dialog);
-  await nativeClickSelector(page!,dialog+" .name-prompt__btn:not(.name-prompt__btn--primary)");
+  await nativeClickSelector(page!,dialog+" .transfer-request__action-buttons .shell-overlay__btn:not(.shell-overlay__btn--primary)");
   await page!.waitForFunction(`!document.querySelector(${JSON.stringify(dialog)})`,20000);
-  await nativeKeyInput({key:"Escape"});await nativeKeyInput({key:"Escape"});
+  // One Escape each for the actions menu, the search text and the picker.
+  for(let step=0;step<3;step+=1){await nativeKeyInput({key:"Escape"});await new Promise(resolve=>setTimeout(resolve,150));}
+  await page!.waitForFunction("!document.querySelector('[data-testid=\"favorites-picker\"]')",20000);
   const source=await select(roles[1]!);
   try{await spring(source);await capture("spring-drop-menu",'[data-favorite-drop="menu"]');}finally{await endInAppDrag(page!);}
   const folderRow=await select("save-folder");await beginInAppDrag(page!,folderRow,control);await dropInAppDrag(page!);

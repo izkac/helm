@@ -53,7 +53,7 @@ fn query_jobs(app: &App) -> Vec<JobInfo> {
 }
 
 fn wait_all_jobs_settled(_engine: &Engine, app: &mut App) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let jobs = query_jobs(app);
         if !jobs.is_empty()
@@ -590,7 +590,7 @@ fn palette_file_delete_permanent_freezes_capture_and_file_in_trash_dir_keeps_nor
             ws.navigate(PaneSide::Left, vpath)
         })
         .expect("nav to Trash dir");
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let ready = app.shell.with_workspace(|ws, _, _| {
             ws.column(PaneSide::Left)

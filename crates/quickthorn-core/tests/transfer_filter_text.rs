@@ -280,19 +280,35 @@ fn review4_filtered_move_keeps_pending_cut_for_a_partial_folder() {
         workspace.job_event_sink(),
     ));
     workspace.attach_engine(engine.clone());
-    let draft = workspace
-        .prepare_transfer(quickthorn_api::TransferOperation::Move)
-        .unwrap();
-    let Some(QueryResult::TransferConfirmation(result)) = command(
-        &mut workspace,
-        json!({"ConfirmTransfer": {
-            "capture": draft.capture, "destination": destination.display(), "interpretation": "Directory",
-            "options": {"filter": {"include": ["*.rs"]}},
-        }}),
-    ) else {
-        panic!("expected a confirmation");
+    // macOS can report the files made above only now, and that listing refresh
+    // makes the prepared move out of date. Ask again then, as the dialog does.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let job = loop {
+        let draft = workspace
+            .prepare_transfer(quickthorn_api::TransferOperation::Move)
+            .unwrap();
+        let Some(QueryResult::TransferConfirmation(result)) = command(
+            &mut workspace,
+            json!({"ConfirmTransfer": {
+                "capture": draft.capture, "destination": destination.display(), "interpretation": "Directory",
+                "options": {"filter": {"include": ["*.rs"]}},
+            }}),
+        ) else {
+            panic!("expected a confirmation");
+        };
+        if let Some(job) = result.job {
+            break job;
+        }
+        assert_eq!(
+            result.validation.refusal,
+            Some(quickthorn_api::TransferRefusal::StaleCapture)
+        );
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the listing never settled"
+        );
+        wait_for_selection(&workspace);
     };
-    let job = result.job.unwrap();
     assert_eq!(engine.wait(job), Some(JobState::Completed));
     assert!(!src.join("file.rs").exists());
     assert_eq!(

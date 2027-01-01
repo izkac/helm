@@ -1798,6 +1798,8 @@ fn smb_remount_rebinds_only_basenames_still_present_on_the_share() {
             );
             std::thread::sleep(Duration::from_millis(5));
         }
+        // The listing may have ended just after the last request to rebind.
+        ws.apply_pending_session_rebinds();
     }
     let rebound = ws
         .column(PaneSide::Left)

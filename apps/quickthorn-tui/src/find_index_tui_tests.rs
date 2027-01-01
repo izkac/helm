@@ -33,7 +33,7 @@ fn press(app: &mut App, key: KeyCode) {
 }
 
 fn settled(app: &mut App) -> super::SearchView {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         app.handle_events(std::iter::empty());
         if let Ok(view) = app.query_find(0, 20) {

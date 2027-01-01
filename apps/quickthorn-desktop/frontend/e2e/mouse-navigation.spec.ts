@@ -81,14 +81,15 @@ test.describe("mouse navigation in the file panel", () => {
       "PageDown must move by the viewport page, not one row",
     ).toHaveClass(/row--cursor/, { timeout: 10_000 });
 
-    // Double-click enters the directory; the cursor lands on its first row.
+    // Double-click enters the directory; the cursor lands on its first row,
+    // which is the parent row.
     await row("subdir").dblclick();
     await expect(
       page.locator(`.pane[data-side="${side}"] [data-testid="pane-${side}-breadcrumbs"]`),
       "double-click must navigate into the directory",
     ).toContainText("subdir", { timeout: 10_000 });
     await expect(
-      row("inner-a.txt"),
+      row(".."),
       "entering a directory must land the cursor on its first row",
     ).toHaveClass(/row--cursor/, { timeout: 10_000 });
 
@@ -101,7 +102,7 @@ test.describe("mouse navigation in the file panel", () => {
     ).toHaveClass(/row--cursor/, { timeout: 10_000 });
   });
 
-  test("hover then ArrowUp keeps one core cursor and no row hover paint", async ({
+  test("hover then ArrowUp keeps one core cursor and no hover paint on it", async ({
     tauriPage,
   }) => {
     test.setTimeout(90_000);
@@ -132,7 +133,8 @@ test.describe("mouse navigation in the file panel", () => {
 
     // The Tauri bridge forwards the pointer path but cannot set WebKit's
     // :hover pseudo-class. Guard the loaded production CSS directly, then
-    // prove keyboard navigation still moves only the core cursor.
+    // prove keyboard navigation still moves only the core cursor. The hover
+    // paint must leave the cursor row and marked rows alone.
     const hoveredRow = row(hoveredName);
     await hoveredRow.hover();
     await page.keyboard.press("ArrowUp");
@@ -168,8 +170,11 @@ test.describe("mouse navigation in the file panel", () => {
       return selectors;
     });
     expect(
-      rowHoverSelectors,
-      "the loaded production CSS must not paint a separate row hover state",
+      rowHoverSelectors.filter(
+        (selector) =>
+          !selector.includes(":not(.row--selected)") || !selector.includes(":not(.row--cursor)"),
+      ),
+      "the loaded production CSS must not paint hover over the cursor row or a marked row",
     ).toEqual([]);
   });
 

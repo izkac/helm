@@ -23,6 +23,7 @@ export interface SplitterPointerEvent {
 export interface SplitterKeyboardEvent {
   key: string;
   preventDefault: () => void;
+  stopPropagation: () => void;
 }
 
 interface PaneSplitterInteractionOptions {
@@ -105,6 +106,9 @@ export function createPaneSplitterInteraction(
     );
     if (!transition.effect) return;
     event.preventDefault();
+    // The window's shortcuts must not see it too: Enter would open the file
+    // under the cursor.
+    event.stopPropagation();
     options.onPreview(transition.state.livePercent);
     options.onComplete(transition.effect.percent);
   }

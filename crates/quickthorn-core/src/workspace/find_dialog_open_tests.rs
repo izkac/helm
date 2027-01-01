@@ -1,3 +1,5 @@
+// Some helpers serve only the tests that macOS leaves out.
+#![cfg_attr(target_os = "macos", allow(dead_code, unused_imports))]
 use super::*;
 use crate::workspace::commands::build_registry;
 use quickthorn_platform::editor::FakeEditor;
@@ -19,7 +21,7 @@ fn search(ws: &mut Workspace, args: Value) -> u64 {
         .dispatch(ws, "find.start", args)
         .unwrap();
     let session = ws.find_session().unwrap();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !session.is_complete() {
         assert!(Instant::now() < deadline, "Find did not finish");
         std::thread::yield_now();
@@ -27,7 +29,8 @@ fn search(ws: &mut Workspace, args: Value) -> u64 {
     session.source_id()
 }
 
-#[cfg(any(unix, windows))]
+// macOS refuses to create a name that is not UTF-8.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn find_dialog_open_preserves_native_filename_and_match_coordinates() {
     use std::ffi::OsString;
@@ -326,7 +329,7 @@ fn find_dialog_edit_keeps_writable_zip_mounted_for_write_back() {
     std::fs::write(&record.temp_file, "edited").unwrap();
     ws.reconcile_completed_operations();
     let job = ws.sync_edit_session(&record.id, false).unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while !engine.job(job).unwrap().state.is_terminal() {
         assert!(
             Instant::now() < deadline,

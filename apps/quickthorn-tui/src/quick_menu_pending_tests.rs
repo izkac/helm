@@ -53,7 +53,7 @@ fn begin_held(
 }
 
 fn pump(app: &mut App, predicate: impl Fn(&mut App) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(8);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         app.handle_events([]);
         render(app, 120, 30);

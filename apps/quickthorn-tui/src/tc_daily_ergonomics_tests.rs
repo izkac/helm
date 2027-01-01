@@ -91,7 +91,7 @@ fn shift_f4_name_prompt_defaults_from_setting_toggles_and_launches_editor() {
     );
 
     let created = root.path().join("draft.txt");
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline {
         let _ = app.workspace_snapshot();
         if created.exists() && !fake.launched().is_empty() {

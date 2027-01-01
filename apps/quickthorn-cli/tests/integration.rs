@@ -5,6 +5,8 @@
 //! Run one file's tests: `cargo test -p <crate> --test integration <name>::`.
 
 // Helpers shared by several test modules.
+#[path = "support/folder_news.rs"]
+mod folder_news;
 #[path = "support/queued_recovery.rs"]
 mod queued_recovery;
 #[path = "support/favorite_identity.rs"]

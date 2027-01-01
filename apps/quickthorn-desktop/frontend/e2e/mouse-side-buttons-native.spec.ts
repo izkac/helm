@@ -111,6 +111,7 @@ test.describe("mouse side buttons", () => {
     await page.keyboard.press("Control+P");
     await expect(page.locator('dialog[aria-label="Command palette"]')).toBeVisible({ timeout: TIMEOUT_MS });
     await page.keyboard.type("Open Settings");
+    await expect(page.locator(".shell-overlay__row--active")).toContainText("Open Settings", { timeout: TIMEOUT_MS });
     await page.keyboard.press("Enter");
     await page.locator('[data-testid="settings-section-tab-general"]').click();
     await page.locator('[data-testid="general-mouse-back-parent"]').click();

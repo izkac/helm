@@ -112,19 +112,32 @@ fn viewer_preview_table_sniffs_and_returns_the_requested_cells() {
     assert_eq!(window["column_offset"], 1);
 }
 
+#[cfg(any(target_os = "linux", windows))]
 const PDF_PAGES: &[u8] =
     include_bytes!("../../../crates/quickthorn-core/tests/fixtures/pdf/pages.pdf");
+#[cfg(any(target_os = "linux", windows))]
 const PDF_ENCRYPTED: &[u8] =
     include_bytes!("../../../crates/quickthorn-core/tests/fixtures/pdf/encrypted.pdf");
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_renders_two_distinct_pages() {
     let dir = tempfile::tempdir().expect("fixture directory");
     let path = dir.path().join("pages.pdf");
     fs::write(&path, PDF_PAGES).expect("PDF fixture");
-    let first: Value = serde_json::from_str(&view(&path, &["--mode", "pdf"])).expect("first page");
-    let second: Value =
-        serde_json::from_str(&view(&path, &["--mode", "pdf", "--page", "2"])).expect("second page");
+    // A page has five seconds to render; a busy machine can miss that.
+    let page = |number: &str| -> Value {
+        for _ in 0..5 {
+            let output = view(&path, &["--mode", "pdf", "--page", number]);
+            if output.trim() != "pdf_preview_fallback: timed-out" {
+                return serde_json::from_str(&output)
+                    .unwrap_or_else(|error| panic!("page {number}: {error}: {output}"));
+            }
+        }
+        panic!("page {number} timed out five times");
+    };
+    let (first, second) = (page("1"), page("2"));
     assert_eq!(first["page"], 1);
     assert_eq!(second["page"], 2);
     for page in [&first, &second] {
@@ -139,6 +152,8 @@ fn viewer_pdf_renders_two_distinct_pages() {
     assert_ne!(first["png_base64"], second["png_base64"]);
 }
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_reports_corruption_and_preserves_raw_modes() {
     let dir = tempfile::tempdir().expect("fixture directory");
@@ -149,6 +164,8 @@ fn viewer_pdf_reports_corruption_and_preserves_raw_modes() {
     assert!(view(&path, &["--mode", "hex"]).contains("25 50 44 46"));
 }
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_refuses_encryption_invalid_pages_and_unsupported_input() {
     let dir = tempfile::tempdir().expect("fixture directory");
@@ -164,6 +181,8 @@ fn viewer_pdf_refuses_encryption_invalid_pages_and_unsupported_input() {
         .contains("pdf_preview_fallback: page-out-of-range"));
 }
 
+// macOS cannot cap the memory of the PDF reader, so it shows no PDF preview.
+#[cfg(any(target_os = "linux", windows))]
 #[test]
 fn viewer_pdf_renders_an_archive_member_through_the_workspace() {
     let dir = tempfile::tempdir().expect("fixture directory");

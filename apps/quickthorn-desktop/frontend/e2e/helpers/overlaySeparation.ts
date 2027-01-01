@@ -79,12 +79,13 @@ export function cssAlpha(text: string): number {
     const raw = parts[3]!;
     return raw.endsWith("%") ? Number(raw.slice(0, -1)) / 100 : Number(raw);
   }
-  const oklch = /^oklch\([^/)]*\/\s*([\d.]+%?)\s*\)$/.exec(value);
-  if (oklch) {
-    const raw = oklch[1]!;
+  // `color-mix()` computes to `oklab(…)` or `color(srgb …)`.
+  const slashed = /^(?:oklch\(|oklab\(|color\(srgb )[^/)]*\/\s*([\d.]+%?)\s*\)$/.exec(value);
+  if (slashed) {
+    const raw = slashed[1]!;
     return raw.endsWith("%") ? Number(raw.slice(0, -1)) / 100 : Number(raw);
   }
-  if (/^oklch\(/.test(value) || /^#[0-9a-f]{3,8}$/i.test(value) || /^[a-z]+$/i.test(value)) {
+  if (/^(?:oklch\(|oklab\(|color\(srgb )/.test(value) || /^#[0-9a-f]{3,8}$/i.test(value) || /^[a-z]+$/i.test(value)) {
     return 1;
   }
   throw new Error(`cannot read alpha from ${JSON.stringify(text)}`);

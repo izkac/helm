@@ -464,7 +464,7 @@ pub fn helper_main() -> std::process::ExitCode {
 }
 #[cfg(not(any(windows, target_os = "linux")))]
 #[derive(Default)]
-pub struct NativeElevation;
+pub struct NativeElevation {}
 #[cfg(not(any(windows, target_os = "linux")))]
 impl ElevationPort for NativeElevation {
     fn requester(&self) -> Result<String, Unavailable> {

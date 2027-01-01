@@ -3687,6 +3687,7 @@ export function FindOverlay(props: FindOverlayProps) {
         <p
           class="shell-overlay__hint find-overlay__footer"
           data-testid="find-footer"
+          data-session={snap().session ?? undefined}
           role="status"
           title={findFooterLabel(snap())}
           tabIndex={sources().length > 0 ? 0 : undefined}

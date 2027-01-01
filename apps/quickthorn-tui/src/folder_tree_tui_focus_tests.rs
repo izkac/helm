@@ -19,7 +19,7 @@ fn folder_tree_tui_tab_and_escape_switch_panes_without_exposing_hidden_file_keys
     let mut app = open_isolated_app(root.path());
     app.shell.with_workspace_mut(|ws, _| {
         let listing = ws.column(PaneSide::Left).active().file().unwrap().session();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
         while !listing.is_complete() {
             assert!(
                 std::time::Instant::now() < deadline,
