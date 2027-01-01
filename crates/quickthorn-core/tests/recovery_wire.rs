@@ -1346,6 +1346,11 @@ fn stop_recovery_attempt_discloses_only_the_job_genuinely_waiting_on_its_own_con
         quickthorn_ops::Engine::new(Arc::clone(&vfs), ws.job_event_sink()).with_max_concurrent(2),
     );
     ws.attach_engine(Arc::clone(&engine));
+    // A fast machine copies a tenth of a file between two looks at it, and then
+    // the early moment below is gone. At this speed it lasts about a second.
+    engine
+        .set_global_speed_limit(Some(4 * 1024 * 1024))
+        .expect("limit the copies");
 
     // G1 fix (group-4 review, round 2): a wide, deliberately-chosen retry
     // policy on BOTH connections, not the SFTP default — the default
