@@ -157,8 +157,12 @@ fn real_shell_stop_ends_shell_and_sleeping_child() {
             RunEvent::Chunk(_) => (),
         }
     }
+    // An ended child still counts as a process until the system clears it away.
     for pid in ids {
-        assert!(!process_alive(pid), "process {pid} survived Stop");
+        while process_alive(pid) {
+            assert!(Instant::now() < deadline, "process {pid} survived Stop");
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 }
 
