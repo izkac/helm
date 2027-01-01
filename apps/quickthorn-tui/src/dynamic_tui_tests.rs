@@ -76,6 +76,11 @@ fn add(app: &mut App, target: FavoriteTarget) -> String {
         .clone()
 }
 fn refresh_fixture(app: &mut App, dir: &std::path::Path) {
+    // Windows and macOS report the new files a moment late. A report that comes
+    // after a copy was prepared makes that copy out of date.
+    if cfg!(not(target_os = "linux")) {
+        std::thread::sleep(Duration::from_millis(500));
+    }
     let expected = std::fs::read_dir(dir).unwrap().count() as u64;
     for side in [PaneSide::Left, PaneSide::Right] {
         app.shell
@@ -727,7 +732,11 @@ fn assert_transfer_native_owner(suggestion: bool) {
             .send(app)
             .unwrap_or_else(|_| panic!("UI owner disappeared"));
     });
-    assert!(entered_rx.recv_timeout(Duration::from_secs(30)).is_ok());
+    if entered_rx.recv_timeout(Duration::from_secs(30)).is_err() {
+        // The terminal gives up at about the same time and says what it showed.
+        ui.join().unwrap();
+        panic!("the date in the typed target was never looked up");
+    }
     let response = done_rx.recv_timeout(Duration::from_secs(5));
     if response.is_err() {
         release_tx.send(()).unwrap();
