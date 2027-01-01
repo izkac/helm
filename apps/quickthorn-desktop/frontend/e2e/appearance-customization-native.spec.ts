@@ -89,6 +89,8 @@ async function painted(page: TauriPage): Promise<Record<string, string>> {
         action: token("--action"),
         actionFill: token("--action-fill"),
         directory: token("--entry-dir"),
+        selectionText: token("--selection-text"),
+        selectedStroke: style(pane + ' .row--selected [data-icon-role="folder"] path')?.stroke ?? "",
         folderStroke: style(pane + ' .row:not(.row--selected) [data-icon-role="folder"] path')?.stroke ?? "",
         notice: token("--notice"),
         attention: token("--attention"),
@@ -189,6 +191,7 @@ test.describe.serial("background and accent color", () => {
     expect(standard.actionFill).toBe(standard.action);
     expect(brass.actionFill).not.toBe(brass.action);
     expect(brass.folderStroke).toBe(brass.directory);
+    expect(brass.selectedStroke).toBe(brass.selectionText);
     unchanged = otherPart(brass);
     for (const [name, color] of Object.entries(unchanged)) expect(color, name).not.toBe("");
 

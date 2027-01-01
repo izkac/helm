@@ -159,6 +159,7 @@
   --surface-base: oklch(0.21 0.008 255);
   --surface-raised: oklch(0.245 0.009 255);
   --surface-sunken: oklch(0.175 0.007 255);
+  --surface-content: var(--surface-sunken);
   --surface-hover: oklch(0.28 0.01 255);
   /* The pane-framing strips that are NOT the listing surface. Consumers
      today (base.css): `.tabstrip`, `.panel__footer` (capacity lives here,
@@ -281,6 +282,7 @@
      remainder of a progress/capacity bar. */
   --action: oklch(0.64 0.17 258);
   --action-fill: var(--action);
+  --action-fill-hover: var(--action-hover);
   --action-hover: oklch(0.68 0.17 258);
   --action-ink: oklch(0.21 0.03 258);
   --action-track: oklch(0.3 0.01 255);
@@ -423,6 +425,7 @@
   --surface-base: oklch(0.997 0 264);
   --surface-raised: oklch(0.9846 0.0017 247.8);
   --surface-sunken: oklch(0.9697 0.0017 247.8);
+  --surface-content: var(--surface-sunken);
   /* Not pictured (the reference has no hovered row): re-picked one step
      below the sunken surface so a hover is visible on a near-white listing
      without reading as a second selection. */
@@ -512,6 +515,7 @@
 
   --action: oklch(0.5151 0.2069 259.7);
   --action-fill: var(--action);
+  --action-fill-hover: var(--action-hover);
   --action-hover: oklch(0.4751 0.19 259.7);
   --action-ink: oklch(1 0 264);
   --action-track: oklch(0.8973 0.0122 248);
@@ -537,6 +541,7 @@
     --surface-base: oklch(0.997 0 264);
     --surface-raised: oklch(0.9846 0.0017 247.8);
     --surface-sunken: oklch(0.9697 0.0017 247.8);
+    --surface-content: var(--surface-sunken);
     /* Not pictured (the reference has no hovered row): re-picked one step
        below the sunken surface so a hover is visible on a near-white listing
        without reading as a second selection. */
@@ -626,6 +631,7 @@
 
     --action: oklch(0.5151 0.2069 259.7);
     --action-fill: var(--action);
+    --action-fill-hover: var(--action-hover);
     --action-hover: oklch(0.4751 0.19 259.7);
     --action-ink: oklch(1 0 264);
     --action-track: oklch(0.8973 0.0122 248);
@@ -664,6 +670,7 @@
      *above* the listing; the toolbar and tab strip sit below it. */
   --surface-raised: oklch(0.2167 0.0254 246.7);
   --surface-sunken: oklch(0.1864 0.0237 246.6);
+  --surface-content: var(--surface-sunken);
   /* Not pictured (no hovered row in the reference): re-picked a step above
      `--border-subtle`'s neighbourhood so a hover reads on ink. */
   --surface-hover: oklch(0.2593 0.0259 248.9);
@@ -742,6 +749,7 @@
      cannot also carry white text. */
   --action: oklch(0.6105 0.1758 259.5);
   --action-fill: var(--action);
+  --action-fill-hover: var(--action-hover);
   --action-hover: oklch(0.6505 0.1758 259.5);
   --action-ink: oklch(0.186 0.024 247);
   --action-track: oklch(0.3318 0.0223 248.5);
@@ -769,6 +777,7 @@
   --surface-base: oklch(0.89 0.017 86);
   --surface-raised: oklch(0.94 0.012 90);
   --surface-sunken: oklch(0.81 0.012 104);
+  --surface-content: var(--surface-base);
   --surface-hover: oklch(0.845 0.022 150);
   --surface-chrome: var(--surface-sunken);
   --border-subtle: oklch(0.758 0.013 85);
@@ -826,6 +835,7 @@
   --attention: oklch(0.419 0.112 41);
   --action: oklch(0.404 0.078 231);
   --action-fill: oklch(0.46 0.103 238);
+  --action-fill-hover: oklch(0.42 0.091 238);
   --action-hover: oklch(0.367 0.068 231);
   --action-ink: oklch(0.985 0.01 90);
   --action-track: oklch(0.729 0.022 125);
@@ -839,6 +849,7 @@
   --surface-base: oklch(0.369 0.007 71);
   --surface-raised: oklch(0.411 0.006 88);
   --surface-sunken: oklch(0.291 0.008 179);
+  --surface-content: var(--surface-base);
   --surface-hover: oklch(0.417 0.012 152);
   --surface-chrome: var(--surface-sunken);
   --border-subtle: oklch(0.474 0.008 92);
@@ -851,13 +862,13 @@
   --text-secondary: oklch(0.812 0.009 88);
   --text-inverse: oklch(0.17 0.01 65);
   --entry-dir: oklch(0.844 0.096 70);
-  --syntax-keyword: oklch(0.78 0.11 258);
-  --syntax-comment: oklch(0.7 0.02 255);
+  --syntax-keyword: oklch(0.817 0.1 258);
+  --syntax-comment: oklch(0.79 0.012 94);
   --syntax-string: oklch(0.78 0.1 145);
-  --syntax-number: oklch(0.78 0.13 70);
+  --syntax-number: oklch(0.82 0.12 70);
   --syntax-key: oklch(0.8 0.095 205);
-  --syntax-type: oklch(0.78 0.11 310);
-  --syntax-operator: oklch(0.78 0.11 25);
+  --syntax-type: oklch(0.83 0.11 310);
+  --syntax-operator: oklch(0.825 0.11 25);
   --match-bg: var(--selection-bg);
   --match-text: var(--selection-text);
   --match-active-bg: var(--accent);
@@ -896,6 +907,7 @@
   --attention: oklch(0.835 0.11 54);
   --action: oklch(0.831 0.098 166);
   --action-fill: oklch(0.684 0.121 166);
+  --action-fill-hover: oklch(0.724 0.121 166);
   --action-hover: oklch(0.864 0.1 166);
   --action-ink: oklch(0.179 0.017 165);
   --action-track: oklch(0.48 0.018 159);
@@ -909,6 +921,7 @@
   --surface-base: oklch(0.368 0.025 276);
   --surface-raised: oklch(0.416 0.021 260);
   --surface-sunken: oklch(0.294 0.04 287);
+  --surface-content: var(--surface-base);
   --surface-hover: oklch(0.424 0.041 282);
   --surface-chrome: var(--surface-sunken);
   --border-subtle: oklch(0.48 0.026 267);
@@ -922,12 +935,12 @@
   --text-inverse: oklch(0.19 0.03 277);
   --entry-dir: oklch(0.846 0.085 204);
   --syntax-keyword: oklch(0.81 0.1 232);
-  --syntax-comment: oklch(0.7075 0.03 258);
+  --syntax-comment: oklch(0.8 0.018 254);
   --syntax-string: oklch(0.8 0.1 150);
   --syntax-number: oklch(0.82 0.12 85);
   --syntax-key: oklch(0.82 0.095 198);
-  --syntax-type: oklch(0.8 0.11 305);
-  --syntax-operator: oklch(0.8 0.114 25);
+  --syntax-type: oklch(0.83 0.11 305);
+  --syntax-operator: oklch(0.83 0.114 25);
   --match-bg: var(--selection-bg);
   --match-text: var(--selection-text);
   --match-active-bg: var(--accent);
@@ -966,6 +979,7 @@
   --attention: oklch(0.842 0.097 49);
   --action: oklch(0.844 0.089 229);
   --action-fill: oklch(0.69 0.123 231);
+  --action-fill-hover: oklch(0.73 0.123 231);
   --action-hover: oklch(0.884 0.071 228);
   --action-ink: oklch(0.161 0.027 294);
   --action-track: oklch(0.496 0.044 280);

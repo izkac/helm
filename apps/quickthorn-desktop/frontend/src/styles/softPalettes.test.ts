@@ -103,6 +103,17 @@ describe("the Soft palettes", () => {
     }
   });
 
+  it.each(THEMES)("uses the %s listing for Soft reading and a small hover step for fills", (theme) => {
+    const standard = palettes[theme]!;
+    const soft = palettes[softName(theme)]!;
+    expect(standard["surface-content"]).toBe(standard["surface-sunken"]);
+    expect(standard["action-fill-hover"]).toBe(standard["action-hover"]);
+    expect(soft["surface-content"]).toBe(soft["surface-base"]);
+    const step = Math.abs(lightness(soft["action-fill-hover"]!) - lightness(soft["action-fill"]!));
+    expect(step).toBeGreaterThan(0);
+    expect(step).toBeLessThanOrEqual(0.05);
+  });
+
   it("keeps notices in the theme's brass, declared literally", () => {
     for (const palette of Object.values(palettes)) {
       expect(palette["notice"]).toBe(palette["accent"]);

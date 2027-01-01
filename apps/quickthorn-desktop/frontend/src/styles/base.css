@@ -215,7 +215,7 @@ body {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  background: var(--surface-sunken);
+  background: var(--surface-content);
   border-radius: 4px;
   /* Selectable text is part of the surface's contract. */
   cursor: text;
@@ -313,7 +313,7 @@ body {
   flex: 1;
   min-height: 0;
   padding: var(--space-3);
-  background: var(--surface-sunken);
+  background: var(--surface-content);
   border-radius: 4px;
   font-family: var(--font-ui);
 }
@@ -365,12 +365,17 @@ body {
   max-height: 100%;
   object-fit: contain;
   /* Checkerboard behind the image only, so transparency reads as such. */
+  --image-checker: var(--surface-sunken);
   background-color: var(--surface-base);
   background-image:
-    linear-gradient(45deg, var(--surface-sunken) 25%, transparent 25%, transparent 75%, var(--surface-sunken) 75%),
-    linear-gradient(45deg, var(--surface-sunken) 25%, transparent 25%, transparent 75%, var(--surface-sunken) 75%);
+    linear-gradient(45deg, var(--image-checker) 25%, transparent 25%, transparent 75%, var(--image-checker) 75%),
+    linear-gradient(45deg, var(--image-checker) 25%, transparent 25%, transparent 75%, var(--image-checker) 75%);
   background-size: 16px 16px;
   background-position: 0 0, 8px 8px;
+}
+
+:root[data-background="soft"] .file-preview__image {
+  --image-checker: var(--row-divider);
 }
 
 .file-preview__image--pixelated {
@@ -3036,6 +3041,17 @@ img.row__icon {
   color: var(--selection-text);
 }
 
+/* The SVGs carry their own file colors. Follow the row's ink instead on
+   Soft selections, including inactive panes and alternative row styles. */
+:root[data-background="soft"] .row--selected [data-icon-role]:not([data-icon-set="solid"], [data-icon-set="prism"]) [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
+}
+
+:root[data-background="soft"] .row--selected :is([data-icon-set="prism"], [data-icon-set="solid"]) > path[fill-opacity] {
+  stroke: currentColor;
+  stroke-width: 4;
+}
+
 /* Custom selection opacity (`ui.selection_opacity` < 100%) blends the theme's
    `--selection-bg` token transparently. Below 65% (`data-selection-soft`),
    text switches to `--text-primary` / `--text-secondary` so pale tints stay
@@ -4586,7 +4602,7 @@ img.row__icon {
   flex-direction: column;
   position: relative;
   border-top: 1px solid var(--border-subtle);
-  background: var(--surface-sunken);
+  background: var(--surface-content);
   /* The same fixed action-slot width the band uses (`tokens.css`), so
      Details/Pause/Cancel occupy ONE column on both surfaces (task 8.5). */
   --band-slot: var(--action-slot-width);
@@ -5632,7 +5648,7 @@ img.row__icon {
 .intro-overlay__btn--primary:hover,
 .empty-state__action--primary:hover,
 .shell-overlay__btn--primary:hover {
-  background: var(--action-hover);
+  background: var(--action-fill-hover);
 }
 
 /* ---- first-run keymap intro ----
@@ -7159,7 +7175,7 @@ img.row__icon {
   margin: 0 var(--space-2) var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  background: var(--surface-content);
 }
 
 .help-overlay__detail-line {
@@ -10771,7 +10787,7 @@ button.find-overlay__inline:hover,
   margin: var(--space-2) 0 0;
   padding: 0;
   border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  background: var(--surface-content);
   color: var(--text-primary);
   font-size: var(--text-xs);
 }
@@ -13501,7 +13517,7 @@ td.catalogue__name-cell {
 }
 
 .catalogue__tool--primary:hover:not(:disabled) {
-  background: var(--action-hover);
+  background: var(--action-fill-hover);
 }
 
 .catalogue__tool--primary:disabled {
@@ -13595,6 +13611,14 @@ td.catalogue__name-cell {
   font-family: var(--font-ui);
 }
 
+/* Keep the Daylight Soft frame quieter than the sand page. */
+:root[data-theme="light"][data-background="soft"] :is(
+  .fnbar, .quick-view__header, .reader-toolbar, .reader-navigation,
+  .file-preview__toolbar, .file-preview__status
+) {
+  background: var(--surface-chrome);
+}
+
 /* Reading surfaces use document contrast even in the inactive pane. */
 .quick-view-host { height: 100%; min-height: 0; }
 .quick-view-window:modal {
@@ -13608,7 +13632,7 @@ td.catalogue__name-cell {
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--surface-sunken);
+  background: var(--surface-content);
 }
 .quick-view { color: var(--text-primary); }
 .quick-view__body { padding: 0; }
@@ -13796,7 +13820,7 @@ td.catalogue__name-cell {
 .reader-navigation .viewer-overlay__icon-btn { width: 26px; height: 26px; }
 .reader-table td.reader-table__number { text-align: end; }
 .reader-table tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--surface-raised) 55%, var(--surface-sunken));
+  background: color-mix(in srgb, var(--surface-raised) 55%, var(--surface-content));
 }
 .reader-table tbody tr:hover { background: var(--surface-hover); }
 

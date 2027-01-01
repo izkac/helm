@@ -313,7 +313,8 @@ const PAIRS = [
   // Check both the original action color and the control fill.
   ["action-ink", "action", BODY_TEXT_FLOOR, "action-ink text on action"],
   ["action-ink", "action-fill", BODY_TEXT_FLOOR, "action-ink text on action fill"],
-  ["action-ink", "action-hover", BODY_TEXT_FLOOR, "primary button label on hover"],
+  ["action-ink", "action-hover", BODY_TEXT_FLOOR, "action-ink on action hover"],
+  ["action-ink", "action-fill-hover", BODY_TEXT_FLOOR, "primary button label on hover"],
   // Notices (slow folder, pending status, rename error) written as text.
   ["notice", "surface-base", BODY_TEXT_FLOOR, "notice text on base surface"],
   ["notice", "surface-raised", BODY_TEXT_FLOOR, "notice text on raised surface"],
@@ -336,6 +337,16 @@ const INACTIVE_CURSOR_PAIR = [
  * on the sunken surface and keep their approved colors.
  */
 const SOFT_PAIRS = [
+  ["selection-text", "selection-bg", LARGE_OR_INDICATOR_FLOOR, "selected type icon"],
+  ["text-primary", "selection-bg-inactive", LARGE_OR_INDICATOR_FLOOR, "inactive selected type icon"],
+  ...["keyword", "comment", "string", "number", "key", "type", "operator"].flatMap((kind) =>
+    ["surface-content", "surface-raised"].map((surface) => [
+      `syntax-${kind}`, surface, BODY_TEXT_FLOOR, `reader ${kind} on ${surface}`,
+    ]),
+  ),
+  ...["text-primary", "text-secondary"].map((role) => [
+    role, "surface-hover", BODY_TEXT_FLOOR, `table ${role} on hover`,
+  ]),
   ["action", "selection-bg-inactive", BODY_TEXT_FLOOR, "selected segment label"],
   ...["surface-base", "surface-raised", "surface-sunken"].map((surface) => [
     "action-fill", surface, LARGE_OR_INDICATOR_FLOOR, `pressed control on ${surface}`,
