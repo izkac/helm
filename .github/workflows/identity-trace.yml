@@ -1,0 +1,53 @@
+# TEMPORARY: repeats one Windows test with extra logging. Never merge.
+name: Identity trace
+'on':
+  push:
+    branches:
+    - ci-back-on
+    paths:
+    - .github/qtrace.patch
+jobs:
+  trace:
+    name: trace ${{ matrix.filter }} ${{ matrix.copy }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        filter: [favorite_identity_tui_tests, 'app::']
+        copy: [1, 2]
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        # git apply needs the patch's own line endings.
+        fetch-depth: 1
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+      with:
+        save-if: 'false'
+    - name: Repeat
+      shell: bash
+      run: |
+        mkdir -p /c/quickthorn-temp
+        export TEMP='C:\quickthorn-temp' TMP='C:\quickthorn-temp'
+        git apply --ignore-whitespace .github/qtrace.patch
+        cargo test -p quickthorn-tui --lib --no-run
+        set +e
+        bin=$(ls target/debug/build/quickthorn-tui/*/out/quickthorn_tui-*.exe target/debug/deps/quickthorn_tui-*.exe 2>/dev/null | head -1)
+        bin=$(cygpath -a "$bin"); echo "bin $bin"
+        end=$((SECONDS + 1800))
+        cd apps/quickthorn-tui
+        worker() {
+          n=0; bad=0
+          while [ $SECONDS -lt $end ]; do
+            n=$((n+1))
+            "$bin" '${{ matrix.filter }}' > "../../w$1.log" 2>&1
+            code=$?
+            if [ $code -ne 0 ]; then
+              bad=$((bad+1)); echo "=== worker $1 run $n exit $code"
+              grep -a -B1 -A6 "QTRACE\|panicked" "../../w$1.log" | cut -c1-900 | head -60
+            fi
+          done
+          echo "RESULT worker $1 runs=$n bad=$bad"
+        }
+        worker 1 & worker 2 & wait
