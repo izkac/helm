@@ -3380,6 +3380,22 @@ struct FindArchiveVisitor<'a> {
     outcome: &'a mut DirOutcome,
 }
 
+impl FindArchiveVisitor<'_> {
+    /// Reads and drops what is left of a member, up to the size a nested archive
+    /// may have, because archives report damage only as their bytes are read.
+    fn read_to_end_of(&self, stream: &mut dyn Read) -> std::io::Result<()> {
+        let mut buf = vec![0u8; self.context.chunk_size.max(1)];
+        let mut left = self.limits.max_buffered_archive_bytes;
+        while left > 0 && !self.context.shared.cancelled() {
+            match stream.read(&mut buf)? {
+                0 => break,
+                n => left = left.saturating_sub(n as u64),
+            }
+        }
+        Ok(())
+    }
+}
+
 impl ArchiveVisitor for FindArchiveVisitor<'_> {
     fn decide(&mut self, info: &ArchiveMemberInfo) -> MemberAction {
         let shared = &self.context.shared;
@@ -3583,6 +3599,18 @@ impl ArchiveVisitor for FindArchiveVisitor<'_> {
                     self.outcome,
                     &mut self.unreadable_members,
                 );
+            } else if let Err(err) = self.read_to_end_of(stream) {
+                // Damage can hide what the file was: never call it searched.
+                if !shared.cancelled() {
+                    self.unreadable_members.push((
+                        self.outcome.hits.len(),
+                        member_path,
+                        CoreError::Vfs(VfsError::Io {
+                            message: err.to_string(),
+                        }),
+                    ));
+                    shared.mark_partial(self.root);
+                }
             }
             return !shared.cancelled();
         }

@@ -632,3 +632,40 @@ fn cancelling_session_stops_archive_search_promptly() {
         "cancelling mid-archive must settle Stopped, never Exhausted"
     );
 }
+
+/// Damage can turn a nested archive into bytes that no longer look like one, and
+/// the error comes only later in the stream. Without reading on, Find took it for
+/// an ordinary file and reported that everything was searched.
+#[test]
+fn damaged_nested_archive_that_no_longer_looks_like_one_marks_coverage_incomplete() {
+    for damaged in [false, true] {
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        let mut writer = ZipWriter::new(&mut cursor);
+        let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        writer.start_file("inner.zip", stored).expect("start");
+        writer.write_all(&[b'x'; 1_000]).expect("body");
+        writer.finish().expect("finish");
+        let mut outer = cursor.into_inner();
+        if damaged {
+            // Past the bytes that are looked at to recognize an archive.
+            outer[30 + "inner.zip".len() + 900] ^= 0xFF;
+        }
+        let vfs = FakeVfs::builder()
+            .dir("/")
+            .file_with_content("/outer.zip", outer)
+            .build();
+        let query =
+            FindQuery::new(vp("/"), "*.txt", Some("needle".into())).with_filters(FindFilters {
+                search_archives: true,
+                max_archive_depth: 2,
+                ..FindFilters::default()
+            });
+        let session = FindSession::start(Arc::new(vfs), query).expect("start");
+        wait_complete(&session);
+
+        let cov = session.coverage();
+        assert_eq!(cov.complete, !damaged, "damaged={damaged}: {cov:?}");
+        let skipped = cov.skipped_archives_corrupt + cov.skipped_unreadable;
+        assert_eq!(skipped > 0, damaged, "damaged={damaged}: {cov:?}");
+    }
+}
