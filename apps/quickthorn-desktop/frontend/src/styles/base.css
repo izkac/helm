@@ -10937,6 +10937,14 @@ button.find-overlay__inline:hover,
    use — tiles for a described choice, a search field with the sidebar's own
    magnifier chrome, and a bounded card. Every colour is an existing role
    token (ADR-0049), guarded by `no-color-literals.test.ts`. */
+.keymap-search-mode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
 .keymap-group__meta {
   margin: 0;
   color: var(--text-secondary);

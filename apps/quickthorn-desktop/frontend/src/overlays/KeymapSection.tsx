@@ -278,7 +278,7 @@ export function KeymapSection(props: KeymapSectionProps) {
     <>
       <h3 class="settings-overlay__panel-title">Keymap</h3>
       <p class="settings-overlay__panel-copy">Choose a preset and rebind commands without leaving the keyboard.</p>
-      <label class="appearance-choice__label" for="filename-search-mode">
+      <label class="appearance-choice__label keymap-search-mode" for="filename-search-mode">
         Find filenames by typing
         <select id="filename-search-mode" class="shell-overlay__filter" data-setting-id="keymap.quick_search" value={searchMode() ?? ""} disabled={searchSaving() || searchMode() === null}
           onChange={event => void saveSearchMode(event.currentTarget.value as QuickSearchMode)}>

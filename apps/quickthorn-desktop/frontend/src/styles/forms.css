@@ -23,15 +23,24 @@
 :root select:not([multiple]):not([size]),
 :root .find-overlay__type-toggle {
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 47%, var(--text-secondary) 48% 62%, transparent 63%),
-    linear-gradient(-45deg, transparent 47%, var(--text-secondary) 48% 62%, transparent 63%);
+  background-image: linear-gradient(45deg, transparent 37%, var(--text-secondary) 40% 58%, transparent 61%),
+    linear-gradient(-45deg, transparent 37%, var(--text-secondary) 40% 58%, transparent 61%);
   background-repeat: no-repeat;
-  background-size: .34rem .34rem;
-  background-position: right .875rem center, right .56rem center;
+  background-size: .375rem .375rem;
+  background-position: right .9375rem center, right .625rem center;
   padding-right: 1.625rem;
   text-overflow: ellipsis;
   font-family: var(--font-ui);
   cursor: pointer;
+}
+
+:root .settings-overlay select:not([multiple]):not([size]) {
+  padding-inline: var(--space-3) 2rem;
+  font-weight: 400;
+}
+
+:root .settings-overlay select:enabled:hover:not(:focus, [aria-invalid="true"]) {
+  border-color: var(--text-secondary);
 }
 
 :root :is(select, .find-overlay__type-toggle):disabled { cursor: default; }
@@ -66,6 +75,49 @@
 
 :root :is(input[type="checkbox"], input[type="radio"]):where(:not(.row__check)) {
   accent-color: var(--action);
+}
+
+/* WebKitGTK can paint a bright native box even on dark surfaces. Keep the
+   input and its focus behavior. File marks and switches draw their own UI. */
+@media not (forced-colors: active) {
+  input[type="checkbox"]:not(.row__check, .settings-switch) {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--text-secondary) 75%, var(--surface-base));
+    border-radius: var(--radius-sm);
+    background: var(--surface-base);
+    color: var(--action-ink);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"]:not(.row__check, .settings-switch):enabled:hover {
+    border-color: var(--action);
+  }
+
+  input[type="checkbox"]:not(.row__check, .settings-switch):checked {
+    border-color: var(--action-fill);
+    background: var(--action-fill);
+  }
+
+  input[type="checkbox"]:not(.row__check, .settings-switch):checked::before {
+    content: "";
+    width: 10px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  input[type="checkbox"]:not(.row__check, .settings-switch):disabled {
+    opacity: .5;
+    cursor: default;
+  }
 }
 
 :root body :is(button, summary, [role="button"]):focus-visible {
