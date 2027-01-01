@@ -159,14 +159,19 @@ Following the September 7 2026 pane-redesign correction, the frontend SHALL supp
 - **THEN** the rows take the new theme's slot values through CSS with no window re-query and no row motion
 
 ### Requirement: Every theme has a Soft background
-`tokens.css` SHALL provide a Soft palette for `light`, `dark` and `night-quickthorn`, selected by `data-background="soft"` on the root element. Soft SHALL be darker than Standard in Daylight and lighter than Standard in the dark themes. Each Soft palette SHALL put a darker frame around the listing and use a lighter raised panel. Daylight SHALL pair sand with deep blue-green controls, Dark warm stone gray with jade, and Night Quickthorn slate with violet selection and sky blue controls. Folder icons and action fills SHALL differ in hue from Standard. Soft SHALL define every color role its Standard theme defines. Standard palettes SHALL keep their existing values, except the Dark inactive cursor outline. The contrast gate SHALL check every Soft palette at 4.5:1 for text and 3:1 for non-text indicators, and the inactive cursor outline at 3:1 in all six palettes, with no exemptions. Native window frame colors that Quickthorn sets SHALL follow the chosen background.
+`tokens.css` SHALL provide a Soft palette for `light`, `dark` and `night-quickthorn`, selected by `data-background="soft"` on the root element. Soft SHALL be darker than Standard in Daylight and lighter than Standard in the dark themes. Each Soft palette SHALL put a darker frame around the listing and use a lighter raised panel. Daylight SHALL pair sand with deep blue-green controls, Dark evergreen with gold folder names and jade controls, and Night Quickthorn plum with violet selection and sky blue controls. Folder icons and action fills SHALL differ in hue from Standard. Soft SHALL define every color role its Standard theme defines. Standard palettes SHALL keep their existing values, except the Dark inactive cursor outline. The contrast gate SHALL check every Soft palette at 4.5:1 for text and 3:1 for non-text indicators, and the inactive cursor outline at 3:1 in all six palettes, with no exemptions. Native window frame colors that Quickthorn sets SHALL follow the chosen background.
 
 #### Scenario: Reading and selecting files in Soft
 - **WHEN** a Soft palette is active
-- **THEN** Quick View and the full viewer use the listing surface for content, including text and hex
+- **THEN** Quick View and the full viewer keep the listing lightness for content, including text and hex
 - **AND** syntax colors reach 4.5:1 on the reading surface and raised code blocks
 - **AND** file type icons reach 3:1 on both active and inactive filled selections
 - **AND** hovering a primary button changes its fill by at most 0.05 in OKLCH lightness
+
+#### Scenario: Recognizing the dark Soft palettes without selected files
+- **WHEN** Soft is active and no files are selected
+- **THEN** Dark uses a continuous evergreen listing, gold folder names unless overridden by file colors or ignored status, and a warm gray reading page
+- **AND** Night Quickthorn uses a plum listing with row dividers, an indigo reading page and a sky blue fill on the current tab of the active pane only
 
 #### Scenario: Soft applies live
 - **WHEN** the user chooses Soft

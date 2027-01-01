@@ -246,7 +246,7 @@ describe("the listing row", () => {
 
   const row = styleOf(".row");
 
-  it("draws every name in the primary text role — the icon carries the type", () => {
+  it("draws Standard names in primary text with the type on the icon", () => {
     // The approved listing writes folder and file names in one colour; the
     // blue belongs to the folder artwork. `--entry-dir` on the name is what
     // this replaces, so the absence is asserted, not just the presence.

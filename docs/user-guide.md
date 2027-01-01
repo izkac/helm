@@ -1121,9 +1121,10 @@ tree settings. Settings search finds them there too. Changes apply at once, and
 
 Screen too bright or too dark? Choose **Soft** under **Background**.
 Daylight pairs a sand-colored file list with deep blue-green controls.
-Dark has a warm gray list and jade controls. Night Quickthorn has a slate
-list, violet selection and sky blue controls. All three use a darker frame
-and a lighter Settings panel. **Standard** is the default.
+Dark has an evergreen file list, gold folder names and a warm gray reading page.
+Night Quickthorn pairs a plum file list with an indigo reading page. The sky
+blue tab shows which pane is active, and violet marks selected files.
+All three use a darker frame and a lighter Settings panel. **Standard** is the default.
 
 **Accent color** marks the active pane, the current file and keyboard focus.
 Choose **Brass** (default), **Teal**, **Green**, **Violet**, **Pink**,

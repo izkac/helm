@@ -268,12 +268,7 @@ const PAIRS = [
   ["text-secondary", "surface-base", BODY_TEXT_FLOOR, "secondary text on base surface"],
   ["text-secondary", "surface-raised", BODY_TEXT_FLOOR, "secondary text on raised surface"],
   ["text-secondary", "surface-sunken", BODY_TEXT_FLOOR, "secondary text on sunken surface"],
-  // Entry roles. `--entry-dir` colours the row's folder ICON now, not its
-  // name (workspace-visual-foundation: the approved listing writes every row
-  // name in `--text-primary` — see base.css `.row--dir .row__name`), so it is
-  // held to the non-text indicator floor rather than the body-text floor.
-  // Deliberately not dropped: an icon nobody can pick out of the surface is
-  // still a failure, just a 3:1 one.
+  // Soft Dark also uses this role for text, checked below.
   ["entry-dir", "surface-base", LARGE_OR_INDICATOR_FLOOR, "directory icon on base surface"],
   ["syntax-keyword", "surface-sunken", BODY_TEXT_FLOOR, "preview syntax keyword on the preview scroller"],
   ["syntax-comment", "surface-sunken", BODY_TEXT_FLOOR, "preview syntax comment on the preview scroller"],
@@ -336,7 +331,14 @@ const INACTIVE_CURSOR_PAIR = [
  * Gated for Soft only: the Standard Daylight values are known to fall short
  * on the sunken surface and keep their approved colors.
  */
+const DARK_SOFT_PAIRS = ["surface-base", "surface-content", "row-hover", ...ROW_TINT_SURFACES].map((surface) => [
+  "entry-dir", surface, BODY_TEXT_FLOOR, `folder name or heading on ${surface}`,
+]);
+
 const SOFT_PAIRS = [
+  ...["text-primary", "text-secondary", "action"].map((role) => [
+    role, "surface-content", BODY_TEXT_FLOOR, `reader ${role} on content`,
+  ]),
   ["selection-text", "selection-bg", LARGE_OR_INDICATOR_FLOOR, "selected type icon"],
   ["text-primary", "selection-bg-inactive", LARGE_OR_INDICATOR_FLOOR, "inactive selected type icon"],
   ...["keyword", "comment", "string", "number", "key", "type", "operator"].flatMap((kind) =>
@@ -539,6 +541,7 @@ export function checkContrast(tokensCss, baseCss = readComponentCss()) {
   for (const [themeName, roles] of Object.entries(themes)) {
     const soft = themeName.endsWith(" soft");
     const pairs = [...PAIRS, ...componentPairs, INACTIVE_CURSOR_PAIR, ...(soft ? SOFT_PAIRS : [])];
+    if (themeName === softName("dark")) pairs.push(...DARK_SOFT_PAIRS);
     for (const [fgRole, bgRole, floor, label] of pairs) {
       const fg = roles[fgRole];
       const bg = roles[bgRole];

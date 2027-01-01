@@ -72,17 +72,17 @@ def srgb(lightness, chroma, hue):
     return tuple(round(encode(min(max(c, 0.0), 1.0)) * 255) for c in linear)
 
 
-def surface(background):
-    """Daylight's listing surface, read from tokens.css."""
+def surface(background, theme="light"):
+    """Listing surface for Daylight or either dark Soft palette."""
     soft = r'\[data-background="soft"\]' if background == "soft" else ""
     block = re.search(
-        rf'^:root\[data-theme="light"\]{soft}(?:,[^{{]*)?\{{(.*?)^\}}',
+        rf'^:root\[data-theme="{theme}"\]{soft}(?:,[^{{]*)?\{{(.*?)^\}}',
         TOKENS.read_text(encoding="utf-8"),
         re.MULTILINE | re.DOTALL,
     )
-    assert block, f"no Daylight {background} block in {TOKENS}"
+    assert block, f"no {theme} {background} block in {TOKENS}"
     value = re.search(r"--surface-base:\s*oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)", block[1])
-    assert value, f"no --surface-base in the Daylight {background} block"
+    assert value, f"no --surface-base in the {theme} {background} block"
     return srgb(*map(float, value.groups()))
 
 
@@ -186,6 +186,17 @@ def main():
         terminal.settle()
         check_colors(terminal, "after a restart")
         terminal.quit()
+
+        daylight = settings.read_text()
+        for theme in ("dark", "night-quickthorn"):
+            settings.write_text(daylight.replace('theme = "light"', f'theme = "{theme}"'))
+            terminal = Terminal(program, folder, env)
+            terminal.wait(f"{theme} panes", lambda s: "inside.txt" in s)
+            terminal.settle()
+            assert sequence(48, surface("soft", theme)).search(terminal.sent), f"no {theme} Soft surface"
+            terminal.quit()
+            print(f"ok  {theme} Soft listing")
+        settings.write_text(daylight)
 
         del env["COLORTERM"]
         terminal = Terminal(program, folder, env)

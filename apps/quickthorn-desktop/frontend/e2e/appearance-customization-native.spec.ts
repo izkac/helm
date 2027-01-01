@@ -90,6 +90,8 @@ async function painted(page: TauriPage): Promise<Record<string, string>> {
         actionFill: token("--action-fill"),
         directory: token("--entry-dir"),
         selectionText: token("--selection-text"),
+        selectedName: style(pane + " .row--selected .row__name")?.color ?? "",
+        folderName: style(pane + " .row--dir:not(.row--selected) .row__name")?.color ?? "",
         selectedStroke: style(pane + ' .row--selected [data-icon-role="folder"] path')?.stroke ?? "",
         folderStroke: style(pane + ' .row:not(.row--selected) [data-icon-role="folder"] path')?.stroke ?? "",
         notice: token("--notice"),
@@ -190,6 +192,9 @@ test.describe.serial("background and accent color", () => {
     const brass = await painted(page);
     expect(standard.actionFill).toBe(standard.action);
     expect(brass.actionFill).not.toBe(brass.action);
+    expect(standard.folderName).not.toBe(standard.directory);
+    expect(brass.folderName).toBe(brass.directory);
+    expect(brass.selectedName).toBe(brass.selectionText);
     expect(brass.folderStroke).toBe(brass.directory);
     expect(brass.selectedStroke).toBe(brass.selectionText);
     unchanged = otherPart(brass);
@@ -268,5 +273,22 @@ test.describe.serial("background and accent color", () => {
       .poll(() => page.evaluate(`JSON.stringify(window.__deviceChanges)`), { timeout: TIMEOUT_MS })
       .toBe("[false]");
     await expect.poll(theme, { timeout: TIMEOUT_MS }).toBe("light");
+  });
+
+  test("Soft Night moves its filled tab with the active pane", async ({ tauriPage }) => {
+    const page = await openPanes(tauriPage);
+    await openAppearance(page);
+    await page.getByTestId("appearance-theme-night-quickthorn").click();
+    await page.getByTestId("appearance-background-soft").click();
+    await closeSettings(page);
+    await page.waitForSelector(':root[data-theme="night-quickthorn"][data-background="soft"]', TIMEOUT_MS);
+
+    const tabs = () => page.evaluate(`[...document.querySelectorAll(".tabstrip__tab--active")]
+      .map(tab => getComputedStyle(tab).backgroundColor)`);
+    const { actionFill, surface } = await painted(page);
+    expect(actionFill).not.toBe(surface);
+    await expect.poll(tabs).toEqual([actionFill, surface]);
+    await page.keyboard.press("Tab");
+    await expect.poll(tabs).toEqual([surface, actionFill]);
   });
 });

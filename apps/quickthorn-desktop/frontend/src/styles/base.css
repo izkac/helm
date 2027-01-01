@@ -2934,9 +2934,7 @@ img.row__icon {
   }
 }
 
-/* The approved listing writes every row name in one text role and lets the
-   artwork say what the row is — `--entry-dir` colours the folder ICON now,
-   which is why its contrast pair moved to the 3:1 indicator floor. */
+/* Standard leaves the name neutral. Soft Dark also colors folder names. */
 .row--dir .row__name { color: var(--text-primary); }
 .row--dir .row__icon { color: var(--entry-dir); }
 
@@ -13609,6 +13607,47 @@ td.catalogue__name-cell {
 .file-preview__rich {
   padding: var(--space-3);
   font-family: var(--font-ui);
+}
+
+/* Soft Dark: the active tab and the path form one raised band. Let the
+   folder names carry the warm color even with system icons or no selection. */
+:root[data-theme="dark"][data-background="soft"] :is(.tabstrip__tab--active, .panel__path-filter) {
+  background: var(--surface-raised);
+}
+
+:root[data-theme="dark"][data-background="soft"] :is(.panel__sort, .fnbar) {
+  background: var(--surface-chrome);
+}
+
+:root[data-theme="dark"][data-background="soft"] .row--dir:where(:not(.row--selected, .row--git-ignored, [data-file-color])) .row__name,
+:root[data-theme="dark"][data-background="soft"] .file-preview__rich article h1 {
+  color: var(--entry-dir);
+}
+
+/* Soft Night: fill just the current tab in the active file pane.
+   Quick View keeps its own focus edge when the reader takes the keys. */
+:root[data-theme="night-quickthorn"][data-background="soft"] .pane[data-active="true"] .tabstrip__tab--active {
+  background: var(--action-fill);
+  color: var(--action-ink);
+}
+
+:root[data-theme="night-quickthorn"][data-background="soft"] .pane[data-active="true"] .tabstrip__tab--active .tabstrip__label {
+  box-shadow: none;
+  outline-color: currentColor;
+}
+
+:root[data-theme="night-quickthorn"][data-background="soft"] .pane[data-active="true"] .tabstrip__tab--active :is(.tabstrip__lock, .tabstrip__close:not(:hover)) {
+  color: inherit;
+  outline-color: currentColor;
+  opacity: 1;
+}
+
+:root[data-theme="night-quickthorn"][data-background="soft"] .panel__sort {
+  background: var(--surface-content);
+}
+
+:root[data-theme="night-quickthorn"][data-background="soft"] :is(.panel__sort-button[aria-pressed="true"], .file-preview__rich article h2) {
+  color: var(--action);
 }
 
 /* Keep the Daylight Soft frame quieter than the sand page. */

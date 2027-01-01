@@ -83,13 +83,23 @@ describe("the Soft palettes", () => {
     expect(lightness(soft["surface-raised"]!) - listing).toBeGreaterThan(0.035);
   });
 
+  /** A color's place in the OKLab color plane: hue and chroma, no lightness. */
+  const tint = (value: string) => {
+    const [, , c, h] = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(value)!;
+    const radians = (Number(h) * Math.PI) / 180;
+    return [Number(c) * Math.cos(radians), Number(c) * Math.sin(radians)] as const;
+  };
+
+  it.each(["dark", "night-quickthorn"])("distinguishes %s Soft before any selection, ignoring brightness", (theme) => {
+    const soft = palettes[softName(theme)]!;
+    const [a, b] = tint(soft["surface-base"]!);
+    for (const other of [palettes[theme]!["surface-base"]!, soft["surface-content"]!]) {
+      const [x, y] = tint(other);
+      expect(Math.hypot(a - x, b - y)).toBeGreaterThan(0.03);
+    }
+  });
+
   it("keeps Standard fills and gives Soft distinct surface, action and folder colors", () => {
-    /** A color's place in the OKLab color plane: hue and chroma, no lightness. */
-    const tint = (value: string) => {
-      const [, , c, h] = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(value)!;
-      const radians = (Number(h) * Math.PI) / 180;
-      return [Number(c) * Math.cos(radians), Number(c) * Math.sin(radians)] as const;
-    };
     for (const theme of THEMES) {
       const standard = palettes[theme]!;
       const soft = palettes[softName(theme)]!;
@@ -103,12 +113,13 @@ describe("the Soft palettes", () => {
     }
   });
 
-  it.each(THEMES)("uses the %s listing for Soft reading and a small hover step for fills", (theme) => {
+  it.each(THEMES)("keeps %s Soft reading at listing lightness and a small hover step for fills", (theme) => {
     const standard = palettes[theme]!;
     const soft = palettes[softName(theme)]!;
     expect(standard["surface-content"]).toBe(standard["surface-sunken"]);
     expect(standard["action-fill-hover"]).toBe(standard["action-hover"]);
-    expect(soft["surface-content"]).toBe(soft["surface-base"]);
+    expect(lightness(soft["surface-content"]!)).toBe(lightness(soft["surface-base"]!));
+    if (theme === "light") expect(soft["surface-content"]).toBe(soft["surface-base"]);
     const step = Math.abs(lightness(soft["action-fill-hover"]!) - lightness(soft["action-fill"]!));
     expect(step).toBeGreaterThan(0);
     expect(step).toBeLessThanOrEqual(0.05);
