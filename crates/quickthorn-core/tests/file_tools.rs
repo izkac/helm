@@ -434,12 +434,16 @@ fn desktop_file_tools_close_wakes_worker_waiting_to_publish_a_full_page() {
     let id = prepare(&mut ws, "Properties");
     rx.recv_timeout(Duration::from_secs(10)).unwrap();
     command(&mut ws, json!({"CloseFileTool":{"request_id":id}}));
-    let w = window(&mut ws);
     let tab = ws.column(PaneSide::Left).active().id();
-    let request:Command=serde_json::from_value(json!({"PrepareFileTool":{"source":{"source_id":w.source_id,"generation":w.generation,"pane":"left","tab":tab,"fallback_index":0},"purpose":"OpenWith"}})).unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
-        if handle_command(&mut ws, &build_registry().unwrap(), request.clone()).is_ok() {
+        // Read again each time: a late report about the new files outdates the read.
+        let w = window(&mut ws);
+        let request: Command = serde_json::from_value(
+            json!({"PrepareFileTool":{"source":{"source_id":w.source_id,"generation":w.generation,"pane":"left","tab":tab,"fallback_index":0},"purpose":"OpenWith"}}),
+        )
+        .unwrap();
+        if handle_command(&mut ws, &build_registry().unwrap(), request).is_ok() {
             break;
         }
         assert!(

@@ -54,6 +54,7 @@ fn fixture(names: &[&str]) -> tempfile::TempDir {
         fs::write(dir.path().join(name), vec![b'x'; 16 + n]).expect("fixture file");
     }
     fs::create_dir(dir.path().join("dst")).expect("destination directory");
+    crate::folder_news::let_folder_news_pass();
     dir
 }
 

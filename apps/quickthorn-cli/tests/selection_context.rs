@@ -17,6 +17,7 @@ fn sample_dir() -> tempfile::TempDir {
     for (name, size) in fixture_order().into_iter().skip(1).zip([50, 10, 30, 40]) {
         fs::write(dir.path().join(name), vec![0u8; size]).expect("write fixture file");
     }
+    crate::folder_news::let_folder_news_pass();
     dir
 }
 
