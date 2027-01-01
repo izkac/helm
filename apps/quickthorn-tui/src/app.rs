@@ -21242,9 +21242,12 @@ id = "c{id:016x}"
         )
         .unwrap();
         app.shell.with_workspace_mut(|live, _| *live = ws);
-        fake.schedule(FaultRule::delay(OpKind::List, std::time::Duration::ZERO));
+        // Counts the walks: only Find lists this folder. The panes may list /find
+        // again on their own at any time.
+        let late = VPath::parse("/find/late").unwrap();
+        fake.schedule(FaultRule::delay(OpKind::List, std::time::Duration::ZERO).on_path(&late));
         let (rule, gate) = FaultRule::hang(OpKind::List);
-        fake.schedule(rule.on_path(&VPath::parse("/find/late").unwrap()));
+        fake.schedule(rule.on_path(&late));
         struct Release(quickthorn_testkit::HangGate);
         impl Drop for Release {
             fn drop(&mut self) {
@@ -21310,7 +21313,8 @@ id = "c{id:016x}"
             .hits
             .iter()
             .any(|hit| hit.hit == target.hit && hit.path == target.path));
-        let lists = fake.fault_reports()[0].calls_seen;
+        let walks = fake.fault_reports()[0].calls_seen;
+        assert_eq!(walks, 1);
         app.refine_search("z29".into(), quickthorn_api::FindResultSort::Name, true);
         let refined = app
             .search
@@ -21364,7 +21368,7 @@ id = "c{id:016x}"
         );
         assert_eq!(
             fake.fault_reports()[0].calls_seen,
-            lists,
+            walks,
             "refine and preview do not walk again"
         );
     }
