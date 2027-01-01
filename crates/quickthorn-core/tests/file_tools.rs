@@ -100,19 +100,37 @@ fn command(ws: &mut Workspace, value: Value) -> Value {
     serde_json::to_value(handle_command(ws, &build_registry().unwrap(), command).unwrap()).unwrap()
 }
 
+/// The system can report the files a test has just made between the read and the
+/// command. The command then asks for a fresh read, so give it one.
 fn prepare(ws: &mut Workspace, purpose: &str) -> u64 {
-    let w = window(ws);
-    let tab = ws.column(PaneSide::Left).active().id();
-    let content = w
-        .rows
-        .iter()
-        .position(|row| !row.is_parent)
-        .expect("a content row");
-    let response = command(
-        ws,
-        json!({"PrepareFileTool":{"source":{"source_id":w.source_id,"generation":w.generation,"pane":"left","tab":tab,"fallback_index":content},"purpose":purpose}}),
-    );
-    response["FileToolStarted"]["request_id"].as_u64().unwrap()
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let w = window(ws);
+        let tab = ws.column(PaneSide::Left).active().id();
+        let content = w
+            .rows
+            .iter()
+            .position(|row| !row.is_parent)
+            .expect("a content row");
+        let request: Command = serde_json::from_value(
+            json!({"PrepareFileTool":{"source":{"source_id":w.source_id,"generation":w.generation,"pane":"left","tab":tab,"fallback_index":content},"purpose":purpose}}),
+        )
+        .expect("file-tool command must be public");
+        match handle_command(ws, &build_registry().unwrap(), request) {
+            Err(error)
+                if matches!(
+                    error.kind,
+                    quickthorn_api::ApiErrorKind::CursorGenerationMismatch { .. }
+                ) =>
+            {
+                assert!(Instant::now() < deadline, "the listing never settled");
+            }
+            response => {
+                let response = serde_json::to_value(response.unwrap()).unwrap();
+                return response["FileToolStarted"]["request_id"].as_u64().unwrap();
+            }
+        }
+    }
 }
 
 fn poll(ws: &mut Workspace, id: u64) -> Value {
