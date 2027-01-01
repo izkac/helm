@@ -341,6 +341,9 @@ export function CataloguePanel(props: CataloguePanelProps) {
   function restoreLostRowFocus(): void {
     const id = lastFocusedRowId;
     if (id == null) return;
+    // An open menu of a rebuilt row takes the focus itself. Focusing the row would close it.
+    const open = menuId();
+    if (open != null && cursorIds().includes(open)) return;
     const active = document.activeElement;
     if (active != null && active !== document.body) return;
     queueMicrotask(() => {
