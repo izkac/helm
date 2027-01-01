@@ -3105,6 +3105,13 @@ impl ListingSession {
         self.shared.complete.load(Ordering::SeqCst)
     }
 
+    /// Put the session back into the moment when its phase already says
+    /// `Complete` and [`Self::is_complete`] does not yet.
+    #[cfg(test)]
+    pub(crate) fn set_complete_flag_for_test(&self, complete: bool) {
+        self.shared.complete.store(complete, Ordering::SeqCst);
+    }
+
     pub(crate) fn enumeration_observer(&self) -> EnumerationObserver {
         // A completed Rescan owns a fresh, fully enumerated table. New
         // activations may select it; observers minted before that Rescan

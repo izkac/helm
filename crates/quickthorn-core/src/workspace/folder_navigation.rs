@@ -3275,6 +3275,15 @@ impl Workspace {
                     | crate::EnumerationPhase::Slow
                     | crate::EnumerationPhase::Stalled,
                 ) => continue,
+                // The phase changes a moment before the rows can be searched.
+                Some(crate::EnumerationPhase::Complete)
+                    if self
+                        .find_tab(placeholder.tab)
+                        .and_then(|tab| tab.file().ok())
+                        .is_some_and(|file| !file.session().is_complete()) =>
+                {
+                    continue
+                }
                 Some(crate::EnumerationPhase::Complete) => {
                     if let Some(file) = self
                         .find_tab_mut(placeholder.tab)

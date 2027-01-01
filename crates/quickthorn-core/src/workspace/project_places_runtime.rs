@@ -1097,3 +1097,73 @@ mod watch_observer_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod show_file_tests {
+    use std::time::{Duration, Instant};
+
+    use quickthorn_api::{FolderWorkStatus, PaneSide, ProjectPlacesStatus};
+    use quickthorn_testkit::FakeVfs;
+    use quickthorn_vfs::{MountTable, ProviderKind, VPath};
+
+    use super::super::Workspace;
+
+    /// A listing says it is finished a moment before its rows can be searched.
+    /// Show looked in that moment and called the file missing.
+    #[test]
+    fn show_file_waits_until_the_finished_listing_can_be_searched() {
+        let path = |text: &str| VPath::parse(text).expect("fixture path");
+        let vfs = FakeVfs::builder()
+            .dir("/project")
+            .dir("/project/.quickthorn")
+            .file("/project/.quickthorn/a-before.txt", 1)
+            .file_with_content("/project/.quickthorn/places.toml", b"version = 2\n")
+            .dir("/other")
+            .build()
+            .with_kind(ProviderKind::Local);
+        let mut mounts = MountTable::new();
+        mounts.mount(VPath::root(), std::sync::Arc::new(vfs));
+        let mut workspace =
+            Workspace::new(mounts, path("/project/.quickthorn"), path("/other")).expect("opens");
+        let flag = |workspace: &Workspace, complete| {
+            let tab = workspace.column(PaneSide::Left).active();
+            tab.file()
+                .expect("file tab")
+                .session()
+                .set_complete_flag_for_test(complete);
+        };
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while workspace.project_places_state(PaneSide::Left).status != ProjectPlacesStatus::Invalid
+            || !workspace
+                .column(PaneSide::Left)
+                .active()
+                .file()
+                .expect("file tab")
+                .session()
+                .is_complete()
+        {
+            assert!(Instant::now() < deadline, "the fixture never settled");
+            std::thread::yield_now();
+        }
+
+        flag(&workspace, false);
+        let context = workspace.capture_folder_pane(PaneSide::Left);
+        let shown = workspace
+            .project_places_show_file(quickthorn_api::ProjectPlacesShowFileArgs { context })
+            .expect("accepted");
+        assert_eq!(shown.status, FolderWorkStatus::Pending, "{shown:?}");
+
+        flag(&workspace, true);
+        let shown = workspace
+            .wait_folder_open(&shown.intent, Duration::from_secs(30))
+            .expect("arrival");
+        assert_eq!(shown.status, FolderWorkStatus::Opened, "{shown:?}");
+        let row = workspace
+            .column(PaneSide::Left)
+            .active()
+            .file()
+            .expect("file tab")
+            .cursor_row_within_epoch();
+        assert_eq!(row.map(|row| row.name).as_deref(), Some("places.toml"));
+    }
+}
