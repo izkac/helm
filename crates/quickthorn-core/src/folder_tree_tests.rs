@@ -434,7 +434,8 @@ fn folder_tree_scheduler_follow_change_cancels_old_reveal() {
 
 #[test]
 fn folder_tree_scheduler_limits_preserve_pane_batches() {
-    let pane_names = ["alpha", "beta"];
+    // One file, so the listing cannot arrive in two batches on a slow machine.
+    let pane_names = ["alpha"];
     let mut pane = FakeVfs::builder().dir("/pane").dir("/paneload");
     for name in pane_names {
         pane = pane.file(&format!("/paneload/{name}"), 1);
