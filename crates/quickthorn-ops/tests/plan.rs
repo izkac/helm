@@ -1175,3 +1175,39 @@ fn items_from_different_folders_are_planned_one_after_the_other() {
         ["/dst/same", "/dst/same/x", "/dst/same", "/dst/same/y"]
     );
 }
+
+#[test]
+fn a_large_copy_makes_every_folder_first_and_fills_two_at_a_time() {
+    let mut vfs = FakeVfs::builder().dir("/out").dir("/src");
+    for (folder, files) in [("a", 5_000), ("b", 4_000), ("b/deep", 10)] {
+        vfs = vfs.dir(&format!("/src/{folder}"));
+        for file in 0..files {
+            vfs = vfs.file(&format!("/src/{folder}/{file}"), 1);
+        }
+    }
+    let vfs = vfs.build();
+    let plan = plan_for(
+        &vfs,
+        JobRequest::Copy {
+            sources: vec![vp("/src/a"), vp("/src/b")],
+            destination: vp("/out"),
+        },
+    );
+    let items = plan.items();
+    let folders = items
+        .iter()
+        .take_while(|item| item.action().makes_directory())
+        .count();
+    assert_eq!(folders, 3, "folders come before the files that need them");
+    let files = &items[folders..];
+    assert!(files
+        .iter()
+        .all(|item| item.action() == ItemAction::CopyFile));
+    let different: std::collections::HashSet<_> = files.iter().map(PlanItem::target).collect();
+    assert_eq!(different.len(), 9_010, "no file is lost or planned twice");
+    let of_a = files[..4_096]
+        .iter()
+        .filter(|item| is_under(&vp("/out/a"), item.target()))
+        .count();
+    assert_eq!(of_a, 2_048, "the first batch has work in both folders");
+}

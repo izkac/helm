@@ -318,7 +318,7 @@ fn a_parallel_delete_removes_each_directory_only_after_every_file_inside_it() {
 /// batch's items, and a `Finished` for every item of the job.
 #[test]
 fn each_batch_journals_one_started_batch_record_and_every_item_finishes_once() {
-    let wider_than_a_batch = nested_tree_with_wide_dir(WIDTH, BATCH_ITEM_CAP + 10);
+    let wider_than_a_batch = nested_tree_with_wide_dir(WIDTH, 2 * BATCH_ITEM_CAP);
     let parallel = run(wider_than_a_batch, &copy_tree());
     assert_eq!(parallel.state, Some(JobState::Completed));
 

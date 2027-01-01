@@ -1457,6 +1457,7 @@ fn scan_copies(
     // EnsureDir batches), and files at each depth are contiguous across
     // sibling directories (enabling full 256-item parallel copy batches).
     // Both width-1 and width>1 produce the exact same item order.
+    let planned = items.len();
     let mut level = Vec::new();
     let mut root_files = Vec::new();
     for (source, target, known) in roots {
@@ -1601,6 +1602,64 @@ fn scan_copies(
         items.append(&mut level_dirs);
         items.append(&mut level_files);
         level = next_level;
+    }
+    pair_folders(items, planned);
+}
+
+/// Files of one folder that stand together in a large copy: half of what the
+/// engine takes at once, so each batch has work in two folders.
+const PAIRED_RUN: usize = crate::engine::MAX_COPY_BATCH_ITEMS / 2;
+
+/// Reorder the copies in `items[from..]` so that two folders are filled side by
+/// side, all folders being made first. Windows lets one thread at a time add to
+/// a folder: planned one after the other, large folders keep the second worker
+/// waiting for the first. Copies that fit one batch stay as they are, because a
+/// batch spreads its workers over its folders itself.
+fn pair_folders(items: &mut Vec<PlanItem>, from: usize) {
+    fn folder(item: &PlanItem) -> Option<&[VfsName]> {
+        item.target()
+            .segments()
+            .split_last()
+            .map(|(_, folder)| folder)
+    }
+    if items.len() - from <= 2 * PAIRED_RUN {
+        return;
+    }
+    let (folders, files): (Vec<_>, Vec<_>) = items
+        .drain(from..)
+        .partition(|item: &PlanItem| item.action().makes_directory());
+    items.extend(folders);
+
+    let mut runs: Vec<Vec<PlanItem>> = Vec::new();
+    for file in files {
+        match runs.last_mut() {
+            Some(run) if run.last().and_then(folder) == folder(&file) => run.push(file),
+            _ => runs.push(vec![file]),
+        }
+    }
+    // The largest first, each to the side with less, so that both sides last
+    // about equally long. Within a side the planned order stays.
+    let mut by_size: Vec<usize> = (0..runs.len()).collect();
+    by_size.sort_by_key(|&run| std::cmp::Reverse(runs[run].len()));
+    let mut second = vec![false; runs.len()];
+    let (mut on_first, mut on_second) = (0, 0);
+    for run in by_size {
+        second[run] = on_second < on_first;
+        *(if second[run] {
+            &mut on_second
+        } else {
+            &mut on_first
+        }) += runs[run].len();
+    }
+    let mut sides = [Vec::with_capacity(on_first), Vec::with_capacity(on_second)];
+    for (run, second) in runs.into_iter().zip(second) {
+        sides[usize::from(second)].extend(run);
+    }
+    let [first, second] = sides;
+    let (mut first, mut second) = (first.into_iter(), second.into_iter());
+    while first.len() + second.len() > 0 {
+        items.extend(first.by_ref().take(PAIRED_RUN));
+        items.extend(second.by_ref().take(PAIRED_RUN));
     }
 }
 

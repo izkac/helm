@@ -9563,7 +9563,7 @@ const MAX_BATCH_ITEMS: usize = 1024;
 /// `starting_batch` journal fsyncs across large trees and lets copy batches
 /// span multiple sibling directories for disjoint NTFS worker scheduling.
 const MAX_DELETE_BATCH_ITEMS: usize = 4096;
-const MAX_COPY_BATCH_ITEMS: usize = 4096;
+pub(crate) const MAX_COPY_BATCH_ITEMS: usize = 4096;
 const MAX_MOVE_BATCH_ITEMS: usize = 4096;
 
 /// Maximum leaf deletions executed per worker slice inside [`delete_batch_step`].
@@ -9595,8 +9595,10 @@ fn change_pace(
     }
     let (name, usual) = match kind {
         // One folder has one name index, which only one thread can add to at
-        // a time: a second still helps a copy, a third only waits.
-        BatchKind::FileWork => ("copy", folders.clamp(2, WINDOWS_COPY_WORKERS)),
+        // a time: a second still helps a copy, a third only waits. Two folders
+        // already keep all four busy.
+        BatchKind::FileWork if folders <= 1 => ("copy into one folder", 2),
+        BatchKind::FileWork => ("copy", WINDOWS_COPY_WORKERS),
         BatchKind::Move => ("move", WINDOWS_CHANGE_WORKERS),
         _ => ("delete", WINDOWS_CHANGE_WORKERS),
     };
@@ -9609,7 +9611,9 @@ fn change_pace(
         place.finish()
     };
     match items.first() {
-        Some(first) if folders > WINDOWS_COPY_WORKERS && most > usual => {
+        Some(first)
+            if most > usual && (folders > WINDOWS_COPY_WORKERS || kind == BatchKind::FileWork) =>
+        {
             let to = place(first.target());
             Pace::start((name, first.source().map_or(to, place), to), usual, most)
         }
@@ -14934,6 +14938,7 @@ mod samples_capacity_tests {
             archive_test: None,
             archive_passwords: Default::default(),
             pack_encryption: None,
+            pack_no_compression: false,
             pending_failures: BTreeMap::new(),
             pending_scan_paths: Vec::new(),
             deferred_scan: false,
@@ -14946,7 +14951,6 @@ mod samples_capacity_tests {
             request: JobRequest::Copy {
                 sources: Vec::new(),
                 destination: vp("/dst"),
-            pack_no_compression: false,
             },
             conflict: ConflictPolicy::Fail,
             error: quickthorn_api::ErrorPolicy::Continue,

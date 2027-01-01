@@ -157,7 +157,7 @@ Same Windows 10 VMware guest, NTFS, Safe mode with undo, `quickthorn-cli` start 
 - **Listing is at the floor.** Of 481 ms, Windows itself takes 404 ms to hand over the names.
 - **Fast mode hardly helps plain copies any more:** 1.82 s and 1.88 s for the first two rows. It still helps unpacking.
 - What one Windows call costs here: folder attributes 45 µs, open + close a file 50 µs, open + read + close 77 µs, the path of an open file 22 µs. Count calls per file, not bytes.
-- More workers are slower on NTFS: a tree copy is fastest with 3 (8 take twice as long), one folder with 4, deleting with 3, checking files before an undo with 3.
+- More workers are slower on NTFS (the copy numbers are older than [§ 1.10](#110-very-many-small-files-2027-01-01-adr-0230)): a tree copy is fastest with 3 (8 take twice as long), one folder with 4, deleting with 3, checking files before an undo with 3.
 
 ### 1.9 Groups, folders side by side and native search (2026-12-24, [ADR-0216](adr/0216-replace-merge-and-undo-in-groups.md), [ADR-0217](adr/0217-search-local-folders-natively-and-announce-hits.md))
 
@@ -189,6 +189,33 @@ Replacing files that exist, and undoing it (`robocopy` keeps nothing to undo):
 - **Short 8.3 names cost about 30 %** when small files are created on a drive that still makes them. Check with `fsutil 8dot3name query S:`. Quickthorn does not change this Windows setting.
 - **Do not hand out search files in groups.** It saves processor time and loses elapsed time, because results wait for the slowest file of a group.
 - **Compare tools of the same version.** `rg` 16 and `fd` 10.5 need almost twice as long for names as `rg` 15 and `fd` 10.4, while `rg` 16 is faster at text.
+
+### 1.10 Very many small files (2027-01-01, [ADR-0230](adr/0230-copy-two-folders-at-a-time-and-learn-the-thread-count.md))
+
+Same computer, Safe mode with undo, `quickthorn-cli` start to end. 261,313 files in 8 folders, 2.1 GB; 135,311 of the files lie in one folder. Every copy had all files; one was compared byte for byte, with dates. "Before" is `8e067286c`.
+
+| Workload | Before | After |
+|---|---:|---:|
+| Copy, four rounds in turns | 154–170 s (median 161 s) | **134–143 s (median 137 s)** |
+| Two folders with 33,466 files | 18.0–18.6 s | **13.8–15.1 s** |
+
+All files against other tools, two rounds in turns (FastCopy 5.12.1 and Total Commander with their standard settings; the last two rows are from an earlier run the same evening, where Quickthorn took 129–166 s):
+
+| Tool | Time | Quickthorn is faster by |
+|---|---:|---:|
+| **Quickthorn** | **131–143 s** | |
+| FastCopy | 209–213 s | 1.5x |
+| `robocopy`, 4 threads | 213–217 s | 1.6x |
+| `robocopy`, 2 threads | 258–274 s | 1.9x |
+| `robocopy`, 1 thread | 410–412 s | 3.0x |
+| `robocopy /MT:8` | 194–195 s | 1.3x |
+| Total Commander | 1,095–1,137 s | 7.6x |
+
+Threads for the two folders: 2 took 17–24 s, 3 took 14.3–15.0 s, **4 took 13.8–15.1 s**, 5 took 15–20 s, 6 took 16–17 s.
+
+- **Packing is bound by opening files, not by compression.** Opening and reading the 261,313 files takes about 8 s, packing them 11–12 s with or without compression. Handing small files to the ZIP workers in groups changed nothing; fewer than 8 workers is slower.
+- **Journal records belong in grouped writes.** A finished pack wrote one record per file, which took about 3 s here.
+- **Packing, copying and unpacking is no shortcut.** Unpacking has to create the same files and takes longer than the copy.
 
 ## 2. Sequenced roadmap
 

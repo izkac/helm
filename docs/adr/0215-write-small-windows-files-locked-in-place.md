@@ -25,7 +25,7 @@ Copying 5,000 small files took 3–5 s where `robocopy` took about 2.5–3 s, an
 3. **An open file is asked for its path once** instead of asking about every folder above it. If Windows reports exactly the path that was opened, no link or junction led there; the recorded proof names the drive. Any other answer takes the earlier route.
 4. **Undo works on independent items side by side** (three at a time) and forces the journal to disk once per 64 items. After a crash, the items of an unfinished group are checked against the disk: an item found already undone counts as done.
 5. **Windows Explorer is told about changes in bundles**, at most twice a second and once at the end, instead of once per file.
-6. **Worker counts are measured, not derived from the processor count**: on NTFS, copying does best with 3 (many folders) or 4 (one folder), deleting with 3. Eight took twice as long.
+6. **Worker counts are measured, not derived from the processor count**: on NTFS, copying does best with 3 (many folders) or 4 (one folder), deleting with 3. Eight took twice as long. *(Copying: replaced by [ADR-0230](0230-copy-two-folders-at-a-time-and-learn-the-thread-count.md).)*
 
 ## Alternatives considered
 
