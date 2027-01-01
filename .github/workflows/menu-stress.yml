@@ -1,0 +1,50 @@
+# TEMPORARY: compares the old and the new Windows menu tests. Never merge.
+name: Menu stress
+on:
+  push:
+    branches: [ci-back-on]
+    paths: [.github/workflows/menu-stress.yml]
+jobs:
+  stress:
+    name: stress (${{ matrix.name }}, ${{ matrix.copy }})
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [old, new]
+        copy: [1, 2, 3]
+        include:
+          - name: old
+            ref: 7d69da53547ca44258028603ecf30af9afb65782
+          - name: new
+            ref: bcaea6142eb75673449e75cc6f34db87a74bd0ea
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - run: choco install tortoisesvn -y --no-progress
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\quickthorn-temp | Out-Null
+          "TEMP=C:\quickthorn-temp", "TMP=C:\quickthorn-temp" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Repeat
+        shell: bash
+        run: |
+          cargo test -p quickthorn-platform --lib --no-run --message-format=json > build.json
+          exe=$(grep -o '"executable":"[^"]*quickthorn_platform[^"]*"' build.json | tail -1 | sed 's/.*:"//;s/"$//;s/\\\\/\//g')
+          echo "$exe"
+          cd crates/quickthorn-platform
+          set +e
+          for filter in shell_menu::windows ""; do
+            declare -A codes=()
+            runs=0; end=$((SECONDS + 420))
+            while [ $SECONDS -lt $end ]; do
+              "$exe" $filter > out.txt 2>&1; code=$?
+              runs=$((runs + 1)); codes[$code]=$((${codes[$code]:-0} + 1))
+              if [ $code -ne 0 ]; then echo "--- exit $code"; tail -8 out.txt; fi
+            done
+            echo "RESULT filter='$filter' runs=$runs"
+            for c in "${!codes[@]}"; do echo "RESULT   exit $c: ${codes[$c]}"; done
+          done
