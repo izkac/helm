@@ -9,6 +9,7 @@ vi.mock("./api", () => ({ query: boundary.query }));
 vi.mock("./coreCommandBridge", () => ({ sendCoreCommand: boundary.send }));
 vi.mock("./events", () => ({ onFavoritesInvalidated: async () => () => {}, onProjectPlacesChanged: async () => () => {} }));
 const { coreCommands } = await import("./coreCommandGateway");
+const { CoreError } = await import("./coreError");
 const { HotlistOverlay } = await import("./overlays/HotlistOverlay");
 const { TransferRequestDialog } = await import("./keys/TransferRequestDialog");
 
@@ -392,6 +393,12 @@ it("6.1 echoes the selected search page with matching inner and outer generation
   const resolution = queried.filter(q => q.ResolveTransferDestination).at(-1)?.ResolveTransferDestination.query;
   expect(resolution.input).toMatchObject({ kind: "search_result", id: favorite.id, revision: "search",
     query: { text: "archive", source: "favorites", mode: "browse", offset: 0, len: 200, outline: true, generation: resolution.generation } });
+  // The list belongs to the invoking pane. Asked without it, the core ranks for
+  // the active pane and refuses the row whenever the two panes differ.
+  const shown = queried.filter(q => q.FolderSearch?.query.text === "archive").at(-1)!.FolderSearch.query;
+  const { generation: _shown, expected_revision: _expected, ...listed } = shown;
+  expect(listed.context).toEqual(context.source);
+  expect(resolution.input.query).toMatchObject(listed);
 });
 
 it.each(["favorites", "recent", "open_tabs"] as const)("6.1 Copy and Move are available for %s folder results", async source => {
@@ -413,6 +420,54 @@ it.each(["favorites", "recent", "open_tabs"] as const)("6.1 Copy and Move are av
   expect(queried.find(q => q.PrepareRecordedTransfer)?.PrepareRecordedTransfer).toMatchObject({ operation: "Move", source: { kind: "pane", source: sources.right } });
   expect(queried.filter(q => q.ResolveTransferDestination).at(-1)?.ResolveTransferDestination.query.input).toMatchObject({ kind: "search_result", id: source + "-row", query: { source } });
   expect(commands).toEqual([]);
+});
+
+/** The core refuses a row of an older list, as it does when a folder becomes recent meanwhile. */
+function outdate(refused: (revision: string, text: string) => boolean) {
+  let listed = 0;
+  wrapQuery(async q => {
+    if (q.FolderSearch) {
+      const args = q.FolderSearch.query;
+      return { FolderSearch: { rows: [favorite], revision: `list-${++listed}`, store_revision: "store", text: args.text, source: args.source,
+        mode: "browse", generation: args.generation, path_input: false, entry: { kind: "search" }, offset: 0, more: false, total: 1, quick_keys: [],
+        bindings: { open: "Enter", new_tab: "Ctrl+Enter", other: "Alt+Enter", quick_key_modifier: "Alt", copy_here: "F5", move_here: "F6" } } } as unknown as QueryResult;
+    }
+    if (q.ResolveTransferDestination && refused(q.ResolveTransferDestination.query.input.revision, q.ResolveTransferDestination.query.input.query.text))
+      throw new CoreError({ kind: "FolderTargetStale", reason: "The captured folder tab closed, moved, or navigated.", action: null, target: null });
+    return undefined;
+  });
+  return () => listed;
+}
+
+it("offers Copy and Move again after background work outdated the shown list", async () => {
+  let current = "";
+  // Typing loads a new list by itself, so only the list that typing loaded counts.
+  outdate((revision, text) => { if (!current && text) current = revision; return revision === current; });
+  await picker(); await coreCommands.awaitIdle(); await settle();
+  expect(current).not.toBe("");
+  expect(document.querySelector("#picker-transfer-reason")).toBeNull();
+  expect(button("Copy selection here").disabled).toBe(false);
+  expect(button("Move selection here").disabled).toBe(false);
+});
+
+it("says why Copy is unavailable when every new list is outdated too", async () => {
+  const listed = outdate(() => true);
+  await picker();
+  for (let i = 0; i < 8; i++) { await coreCommands.awaitIdle(); await settle(); }
+  expect(button("Copy selection here").disabled).toBe(true);
+  expect(document.querySelector("#picker-transfer-reason")?.textContent).toContain("closed, moved, or navigated");
+  expect(listed()).toBeLessThan(10);
+});
+
+it("reloads the list when it became outdated between the check and Copy", async () => {
+  let blocked = "";
+  outdate(revision => revision === blocked);
+  await picker(); await coreCommands.awaitIdle(); await settle();
+  blocked = queried.filter(q => q.ResolveTransferDestination).at(-1)!.ResolveTransferDestination.query.input.revision;
+  button("Copy selection here").click(); await coreCommands.awaitIdle(); await settle();
+  expect(document.body.textContent).toContain("The folder list has just changed. Try again.");
+  button("Copy selection here").click(); await coreCommands.awaitIdle(); await settle();
+  expect(transferInput().value).toBe("/archive/");
 });
 
 it("6.1 explicit path actions use the typed core-resolved target", async () => {

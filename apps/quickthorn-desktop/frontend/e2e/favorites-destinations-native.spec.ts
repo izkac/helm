@@ -174,7 +174,10 @@ async function picker(operation:"Copy"|"Move"){
 async function activatePickerAction(operation:"Copy"|"Move"){
   const action=page!.locator('[aria-label="Folder actions"] button').filter({hasText:`${operation} selection here`});
   await expect(action).toHaveText(new RegExp(`^${operation} selection here`));
-  await expect(action).toBeEnabled();
+  await expect(async()=>{
+    const reason=await page!.evaluate<string|null>('document.querySelector("#picker-transfer-reason")?.textContent ?? null');
+    expect(await action.isEnabled(),`${operation} is not offered: ${reason}`).toBe(true);
+  }).toPass({timeout:20000,intervals:[50,100]});
   const box=await action.boundingBox();if(!box)throw Error("The chosen picker action is not visible");
   records.pickerAction={operation,box,text:await action.textContent()};
   const scale=await page!.evaluate<number>("window.devicePixelRatio");
@@ -198,6 +201,12 @@ for(const operation of ["Copy","Move"] as const)test(`05 picker ${operation} use
   await page!.waitForFunction('document.activeElement?.closest("[data-testid=pane-right]") != null',20000);
   await expect(page!.getByTestId("pane-right")).toHaveAttribute("data-active","true");
   expect(await readFile(join(fixture.root,roles[4]!))).toEqual(Buffer.concat([payload,Buffer.from("4")]));
+});
+test("05 picker Copy works while the active pane shows another folder",async({tauriPage})=>{
+  await ready(tauriPage);await select(roles[2]!,"right");
+  await select("save-folder","left");await nativeKeyInput({key:"Return"});
+  await select("leaf.txt","left");
+  await picker("Copy");await confirm(roles[2]!);
 });
 for(const cancel of [false,true])test(`06 foreign Shift drop ${cancel?"cancel":"confirm"} uses nondeleting copy handshake`,async({tauriPage})=>{
   await ready(tauriPage);

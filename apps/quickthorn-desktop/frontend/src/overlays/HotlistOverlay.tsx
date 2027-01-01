@@ -5,6 +5,7 @@ import { createEffect, createMemo, createResource, createSignal, For, on, onClea
 import { query } from "../api";
 import { recordedHealthLabel } from "./favoriteObservations";
 import { coreCommands, execute } from "../coreCommandGateway";
+import { CoreError } from "../coreError";
 import { onFavoritesInvalidated, onProjectPlacesChanged } from "../events";
 import type { FavoriteMutationResult, FavoriteRecord, FolderOutlineSection, FolderSearchPairRow, FolderSearchRow, FolderCompletionWindow, FolderDestinationInput, FolderFavoriteDraft, FolderOpenContext, FolderOpenMode, FolderSearchSource, FolderSearchWindow, HotlistWindow, PairSide, PaneSide, PlaceAvailability, ResolvedFolderDestination, TransferOperation } from "../generated/api";
 import { phosphorPaths } from "../icons/phosphor";
@@ -89,7 +90,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
   const [transferOpen, setTransferOpen] = createSignal(false);
   let transferOwner: number | undefined;
   const [transferReason, setTransferReason] = createSignal<string | null>("Checking selection and destination…");
-  let transferRead = 0;
+  let transferRead = 0, outdatedReads = 0;
   /** The live argument-free bindings of `hotlist.go`. A chord that carries a favorite is not one. */
   const [shortcuts] = createResource(() => props.keymapRevision ?? 0, () => loadPaletteCommands("hotlist.go")
     .then(pickerViewKeys).catch(() => [])); // Optional: without it there is no hint and no view key.
@@ -224,8 +225,17 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
       return destination ? { kind: "target", target: destination.target, source: state().source } : null;
     }
     if (row?.project && !row.favorite_id) return null;
+    // The same query the list was read with: without the pane, the core ranks for the active one.
     return page && row ? { kind: "search_result", id: row.id, revision: page.revision,
-      query: { text: page.text, source: page.source, mode: "browse", offset: page.offset, len: WINDOW, outline: true } } : null;
+      query: { text: page.text, source: page.source, mode: "browse", offset: page.offset, len: WINDOW, outline: true, alias_len: 20, context: context()?.source } } : null;
+  }
+  /** Background work, such as a folder becoming recent, outdates the shown list. Reload it
+   *  around the same row: the check then runs again. Gives up after a few tries in a row. */
+  function reloadOutdated(error: unknown): boolean {
+    if (!(error instanceof CoreError) || error.api.kind !== "FolderTargetStale" || explicit() || outdatedReads >= 3) return false;
+    outdatedReads += 1;
+    void controller?.refresh(undefined, true);
+    return true;
   }
   createEffect(() => {
     const captured = context(), target = transferTarget(), loading = state().loading;
@@ -247,8 +257,8 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
       const exported = await query({ ExportFiles: { ...source, require_native: false } });
       if (typeof exported === "string" || !("FileExport" in exported) || !exported.FileExport.entries.length)
         throw new Error("There is nothing to copy or move in the invoking pane.");
-    }).then(() => { if (current()) setTransferReason(null); },
-      error => { if (current()) setTransferReason(String(error)); });
+    }).then(() => { if (current()) { outdatedReads = 0; setTransferReason(null); } },
+      error => { if (current() && !reloadOutdated(error)) setTransferReason(String(error)); });
   });
 
   async function transferHere(operation: TransferOperation) {
@@ -270,7 +280,7 @@ export function HotlistOverlay(props: HotlistOverlayProps) {
       }, () => transferAlias);
       if (alive && opened) { transferOwner = coreCommands.transfers.state()?.owner; setTransferOpen(transferOwner !== undefined); }
       else if (alive && dialog?.open) setActionError("Another transfer request is already opening or open.");
-    } catch (error) { if (alive) setActionError(String(error)); }
+    } catch (error) { if (alive) setActionError(reloadOutdated(error) ? "The folder list has just changed. Try again." : String(error)); }
     finally { if (alive) setTransferPending(false); }
   }
   let transferConfirmedPane: PaneSide | undefined;
