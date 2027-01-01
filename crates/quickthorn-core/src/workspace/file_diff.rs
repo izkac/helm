@@ -103,7 +103,7 @@ impl Workspace {
             }
         } else if tab.find_view().is_none() {
             let active = tab.file()?;
-            let selection = active.action_selection();
+            let selection = active.action_selection()?;
             if selection.len() == 2 {
                 let ids: Vec<_> = selection.iter().copied().collect();
                 if let Some(mut names) = active

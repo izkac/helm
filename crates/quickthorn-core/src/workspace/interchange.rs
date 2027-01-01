@@ -526,7 +526,7 @@ impl Workspace {
             (base, vec![(name, (hit.is_dir, hit.is_symlink, hit.size))])
         } else {
             let file = tab.file()?;
-            let selection = file.action_selection();
+            let selection = file.action_selection()?;
             // Bound the chosen set BEFORE collecting its ids or names.
             capture_count(selection.len().max(1))?;
             let shape = crate::view_shape::ViewShape {

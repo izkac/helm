@@ -1475,14 +1475,22 @@ impl FileTab {
     }
 
     /// Marks to use for a file action. A live row target uses the cursor fallback.
-    pub(super) fn action_selection(&self) -> &HashSet<EntryId> {
+    ///
+    /// A row target that the folder changed under is refused: its menu named one
+    /// row, so acting on the marks would take files the user did not choose.
+    pub(super) fn action_selection(&self) -> crate::Result<&HashSet<EntryId>> {
         static EMPTY: std::sync::LazyLock<HashSet<EntryId>> =
             std::sync::LazyLock::new(HashSet::new);
         if self.live_context_target().is_some() {
-            &EMPTY
-        } else {
-            self.selection()
+            return Ok(&EMPTY);
         }
+        let outdated = self.context_scope().is_some_and(|scope| {
+            scope.target.is_some() && scope.selection_revision == self.selection_revision
+        });
+        if outdated {
+            return Err(crate::CoreError::ContextScopeStale);
+        }
+        Ok(self.selection())
     }
 
     pub(super) fn live_context_target(&self) -> Option<EntryId> {
