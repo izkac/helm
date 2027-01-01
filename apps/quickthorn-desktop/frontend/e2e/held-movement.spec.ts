@@ -91,16 +91,23 @@ test.describe("cursor movement in the real WebKit product", () => {
       ).toBeLessThanOrEqual(1);
     };
 
-    await page.keyboard.press("PageDown");
-    await expectEdge("bottom");
-    await page.keyboard.press("PageDown");
-    await expectEdge("bottom");
-    await page.keyboard.press("PageDown");
-    await expectEdge("bottom");
-    await page.keyboard.press("PageUp");
-    await expectEdge("top");
-    await page.keyboard.press("PageUp");
-    await expectEdge("top");
+    // Measure once the cursor has moved: a slow machine needs more than a frame.
+    const pressAndMeasure = async (key: "PageDown" | "PageUp") => {
+      const before = await cursor.getAttribute("aria-posinset");
+      await page.keyboard.press(key);
+      await expect
+        .poll(() => cursor.getAttribute("aria-posinset"), {
+          message: `${key} did not move the cursor`,
+          timeout: ASSERT_TIMEOUT_MS,
+        })
+        .not.toBe(before);
+      await expectEdge(key === "PageDown" ? "bottom" : "top");
+    };
+    await pressAndMeasure("PageDown");
+    await pressAndMeasure("PageDown");
+    await pressAndMeasure("PageDown");
+    await pressAndMeasure("PageUp");
+    await pressAndMeasure("PageUp");
   });
 
   test("repeated keydowns before one keyup land the cursor and move its viewport", async ({
