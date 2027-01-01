@@ -305,14 +305,15 @@ const PAIRS = [
   // `.tabstrip__tab--active`), drawn over both surfaces those strips use.
   ["accent-edge", "surface-base", LARGE_OR_INDICATOR_FLOOR, "active-pane edge on base surface"],
   ["accent-edge", "surface-raised", LARGE_OR_INDICATOR_FLOOR, "active-pane edge on raised surface"],
-  // Action blue as text: the function-key caps (base.css .fnbar__cap) sit on
+  // Action as text: the function-key caps (base.css .fnbar__cap) sit on
   // the raised shortcut bar, and the same role labels quiet actions elsewhere.
   ["action", "surface-base", BODY_TEXT_FLOOR, "action text on base surface"],
   ["action", "surface-raised", BODY_TEXT_FLOOR, "action text on raised surface"],
   ["action", "surface-sunken", BODY_TEXT_FLOOR, "action text on sunken surface"],
-  // …and as a fill: the primary button's label sits on it
-  // (base.css .shell-overlay__btn--primary).
-  ["action-ink", "action", BODY_TEXT_FLOOR, "action-ink text on action fill"],
+  // Check both the original action color and the control fill.
+  ["action-ink", "action", BODY_TEXT_FLOOR, "action-ink text on action"],
+  ["action-ink", "action-fill", BODY_TEXT_FLOOR, "action-ink text on action fill"],
+  ["action-ink", "action-hover", BODY_TEXT_FLOOR, "primary button label on hover"],
   // Notices (slow folder, pending status, rename error) written as text.
   ["notice", "surface-base", BODY_TEXT_FLOOR, "notice text on base surface"],
   ["notice", "surface-raised", BODY_TEXT_FLOOR, "notice text on raised surface"],
@@ -335,6 +336,10 @@ const INACTIVE_CURSOR_PAIR = [
  * on the sunken surface and keep their approved colors.
  */
 const SOFT_PAIRS = [
+  ["action", "selection-bg-inactive", BODY_TEXT_FLOOR, "selected segment label"],
+  ...["surface-base", "surface-raised", "surface-sunken"].map((surface) => [
+    "action-fill", surface, LARGE_OR_INDICATOR_FLOOR, `pressed control on ${surface}`,
+  ]),
   ["accent-edge", "surface-sunken", LARGE_OR_INDICATOR_FLOOR, "active-pane edge on sunken surface"],
   ["cursor-outline", "surface-sunken", LARGE_OR_INDICATOR_FLOOR, "cursor outline on sunken surface"],
   ...["connected", "idle", "attention"].flatMap((status) =>

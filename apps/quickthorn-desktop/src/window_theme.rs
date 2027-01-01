@@ -84,14 +84,14 @@ pub(crate) const fn windows_caption_colors(appearance: WindowAppearance) -> Wind
             border: DWM_COLOR_DEFAULT,
         },
         (ThemeChoice::Dark, Standard) => colors((30, 33, 37), (230, 232, 235), (45, 49, 53)),
-        (ThemeChoice::Dark, Soft) => colors((74, 69, 65), (244, 240, 232), (93, 87, 81)),
+        (ThemeChoice::Dark, Soft) => colors((40, 45, 44), (241, 237, 228), (93, 92, 87)),
         (ThemeChoice::Light, Standard) => colors((249, 250, 251), (33, 41, 59), (219, 225, 231)),
-        (ThemeChoice::Light, Soft) => colors((220, 211, 195), (45, 35, 26), (198, 187, 167)),
+        (ThemeChoice::Light, Soft) => colors((194, 193, 185), (30, 40, 36), (180, 176, 167)),
         (ThemeChoice::NightQuickthorn, Standard) => {
             colors((10, 20, 29), (240, 243, 246), (34, 43, 53))
         }
         (ThemeChoice::NightQuickthorn, Soft) => {
-            colors((50, 54, 80), (240, 241, 251), (81, 86, 116))
+            colors((43, 41, 63), (238, 240, 244), (87, 93, 109))
         }
     }
 }

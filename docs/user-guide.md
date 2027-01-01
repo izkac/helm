@@ -1119,10 +1119,11 @@ holds the icon sets, folder color, active row, selected rows, hover and folder
 tree settings. Settings search finds them there too. Changes apply at once, and
 **Done** closes Settings.
 
-Screen too bright or too dark? Choose **Soft** under **Background**: it sits
-between light and dark, and gives each theme its own color (Daylight turns
-sand, Dark a warm gray, Night Quickthorn a violet blue). **Standard** is the
-default.
+Screen too bright or too dark? Choose **Soft** under **Background**.
+Daylight pairs a sand-colored file list with deep blue-green controls.
+Dark has a warm gray list and jade controls. Night Quickthorn has a slate
+list, violet selection and sky blue controls. All three use a darker frame
+and a lighter Settings panel. **Standard** is the default.
 
 **Accent color** marks the active pane, the current file and keyboard focus.
 Choose **Brass** (default), **Teal**, **Green**, **Violet**, **Pink**,

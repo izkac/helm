@@ -361,7 +361,7 @@ describe("the compact control shape", () => {
 
   it("fills only the primary button, in the action role", () => {
     const primary = styleOf(".shell-overlay__btn--primary");
-    expect(primary.background).toBe("var(--action)");
+    expect(primary.background).toBe("var(--action-fill)");
     expect(primary.color).toBe("var(--action-ink)");
     expect(styleOf(".shell-overlay__btn--primary:hover").background).toBe("var(--action-hover)");
   });

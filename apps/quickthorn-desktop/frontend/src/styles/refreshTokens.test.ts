@@ -362,7 +362,7 @@ describe("the theme structure the settings schema depends on", () => {
     // A role only some themes declare is a role that falls back to the base
     // dark value under the other themes — the exact bug the cascade makes easy
     // and the contrast gate would then check against the wrong colour.
-    const added = ["row-divider", "accent-edge", "action", "action-ink", "action-track", "surface-chrome", "notice"];
+    const added = ["row-divider", "accent-edge", "action", "action-fill", "action-ink", "action-track", "surface-chrome", "notice"];
     for (const theme of [null, LIGHT_SELECTOR, SYSTEM_LIGHT_SELECTOR, NIGHT_SELECTOR]) {
       const roles = theme === null ? declarations(BASE_SELECTOR) : declarations(theme);
       for (const role of added) {

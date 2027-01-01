@@ -272,9 +272,14 @@ fn a_color_is_reported_lighter_or_darker_per_theme() {
 fn closeness_to_selection_and_warnings_is_reported() {
     for background in BACKGROUNDS {
         for theme in THEMES {
-            let blue = resolve("#1a73e8", background);
-            assert!(of(&blue, theme).close_to_selection, "{theme}");
-            assert!(!of(&blue, theme).close_to_warning, "{theme}");
+            // The Soft themes no longer share Standard's blue controls.
+            let color = match background {
+                BackgroundChoice::Standard => "#1a73e8".to_owned(),
+                BackgroundChoice::Soft => to_hex(&palette(theme, background)["action-fill"]),
+            };
+            let matching = resolve(&color, background);
+            assert!(of(&matching, theme).close_to_selection, "{theme}");
+            assert!(!of(&matching, theme).close_to_warning, "{theme}");
             for preset in ACCENT_PRESETS {
                 let resolved = resolve(preset, background);
                 assert!(

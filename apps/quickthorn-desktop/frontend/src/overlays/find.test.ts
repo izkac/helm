@@ -1249,7 +1249,7 @@ describe("FilePanel find-results badge source shape", () => {
   });
 
   it("styles the chip from tokens with the action fill, no literals", () => {
-    expect(styles).toMatch(/\.panel__find-badge-label\s*\{[^}]*background:\s*var\(--action\)/s);
+    expect(styles).toMatch(/\.panel__find-badge-label\s*\{[^}]*background:\s*var\(--action-fill\)/s);
     expect(styles).toMatch(/\.panel__find-badge-label\s*\{[^}]*color:\s*var\(--action-ink\)/s);
     // The truncating footer pieces and the match highlight exist too.
     expect(styles).toContain(".find-overlay__footer-dir");
