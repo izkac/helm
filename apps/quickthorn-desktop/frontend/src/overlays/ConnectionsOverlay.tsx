@@ -165,7 +165,8 @@ export function ConnectionsOverlay(props: ConnectionsOverlayProps) {
     if (props.resumeOnMount) {
       void run(async () => {
         await controller.refresh();
-        if (props.pane) {
+        // A record picked while the refresh ran stays picked.
+        if (props.pane && selectedRecord() == null) {
           const index = Math.max(0, list().findIndex(entry => entry.nickname === props.initialNickname));
           setSelected(index);
           const entry = list()[index];

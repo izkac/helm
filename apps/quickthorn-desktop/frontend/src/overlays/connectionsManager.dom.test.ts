@@ -184,6 +184,30 @@ describe("saved locations in the invoking pane", () => {
     expect(h.commands).toEqual([]);
   });
 
+  it("keeps the record picked while the opening refresh is still running", async () => {
+    let release = () => {};
+    let hold: Promise<void> | null = null;
+    const controller = createConnectionsController({
+      query: async () => {
+        await hold;
+        return { Connections: [COLD, WARM] };
+      },
+      dispatch: async () => null,
+    });
+    await controller.refresh();
+    hold = new Promise((resolve) => { release = resolve; });
+    const host = mount(controller, "left");
+    await settle();
+    await click("connections-row-warm");
+    expect(host.querySelector(".net-detail h2")?.textContent).toBe(WARM.nickname);
+
+    release();
+    await settle();
+    await settle();
+    expect(host.querySelector(".net-detail h2")?.textContent).toBe(WARM.nickname);
+    expect(host.querySelector('[data-testid="connections-delete-warm"]')).not.toBeNull();
+  });
+
   it("changes startup for the selected SMB share without converting it to SFTP", async () => {
     const share = conn({ id: "archive", kind: "smb", nickname: "Archive", share: "Files" });
     const h = harness([share]);
