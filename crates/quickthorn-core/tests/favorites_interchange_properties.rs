@@ -222,10 +222,14 @@ fn encoding() -> impl Strategy<Value = &'static str> {
     ])
 }
 
+/// Any label except one that could hold sign-in details such as `//user:word@host`:
+/// those are refused for their own reason, which the credential tests cover. Without
+/// `@` or its encoded form, no text reads as sign-in details.
 fn label() -> impl Strategy<Value = String> {
     prop::collection::vec(
         prop_oneof![
-            prop::char::range(' ', '~'),
+            prop::char::range(' ', '?'),
+            prop::char::range('A', '~'),
             Just('界'),
             Just('é'),
             Just('\t'),
@@ -234,7 +238,10 @@ fn label() -> impl Strategy<Value = String> {
         ],
         0..180,
     )
-    .prop_map(|characters| characters.into_iter().collect())
+    .prop_map(|characters| {
+        let label: String = characters.into_iter().collect();
+        label.replace("%40", "%41")
+    })
 }
 
 proptest! {
