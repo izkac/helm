@@ -1875,7 +1875,10 @@ mod tests {
         });
 
         let deadline = Instant::now() + Duration::from_secs(10);
-        while !ready_file.exists() && Instant::now() < deadline {
+        // The file exists a moment before the number is in it.
+        while fs::read_to_string(&ready_file).map_or(true, |pid| pid.is_empty())
+            && Instant::now() < deadline
+        {
             std::thread::sleep(Duration::from_millis(20));
         }
         let child_pid: u32 = fs::read_to_string(&ready_file)
