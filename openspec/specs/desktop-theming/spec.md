@@ -159,7 +159,14 @@ Following the September 7 2026 pane-redesign correction, the frontend SHALL supp
 - **THEN** the rows take the new theme's slot values through CSS with no window re-query and no row motion
 
 ### Requirement: Every theme has a Soft background
-`tokens.css` SHALL provide a Soft palette for `light`, `dark` and `night-quickthorn`, selected by `data-background="soft"` on the root element. Soft SHALL be darker than Standard in Daylight and lighter than Standard in the dark themes. Each Soft palette SHALL also have its own surface hue, distinct from its Standard palette: sand for `light`, warm stone gray for `dark` and violet-blue for `night-quickthorn`. Soft SHALL define every color role its Standard theme defines. Standard palettes SHALL keep their existing values, except the Dark inactive cursor outline. The contrast gate SHALL check every Soft palette at 4.5:1 for text and 3:1 for non-text indicators, and the inactive cursor outline at 3:1 in all six palettes, with no exemptions. Native window frame colors that Quickthorn sets SHALL follow the chosen background.
+`tokens.css` SHALL provide a Soft palette for `light`, `dark` and `night-quickthorn`, selected by `data-background="soft"` on the root element. Soft SHALL be darker than Standard in Daylight and lighter than Standard in the dark themes. Each Soft palette SHALL put a darker frame around the listing and use a lighter raised panel. Daylight SHALL pair sand with deep blue-green controls, Dark warm stone gray with jade, and Night Quickthorn slate with violet selection and sky blue controls. Folder icons and action fills SHALL differ in hue from Standard. Soft SHALL define every color role its Standard theme defines. Standard palettes SHALL keep their existing values, except the Dark inactive cursor outline. The contrast gate SHALL check every Soft palette at 4.5:1 for text and 3:1 for non-text indicators, and the inactive cursor outline at 3:1 in all six palettes, with no exemptions. Native window frame colors that Quickthorn sets SHALL follow the chosen background.
+
+#### Scenario: Reading and selecting files in Soft
+- **WHEN** a Soft palette is active
+- **THEN** Quick View and the full viewer use the listing surface for content, including text and hex
+- **AND** syntax colors reach 4.5:1 on the reading surface and raised code blocks
+- **AND** file type icons reach 3:1 on both active and inactive filled selections
+- **AND** hovering a primary button changes its fill by at most 0.05 in OKLCH lightness
 
 #### Scenario: Soft applies live
 - **WHEN** the user chooses Soft
@@ -174,11 +181,11 @@ Following the September 7 2026 pane-redesign correction, the frontend SHALL supp
 - **THEN** the Standard palette renders with its existing values
 
 ### Requirement: The accent color marks keyboard position and search matches
-The accent SHALL color the active pane and tab edges, the current row, keyboard focus and search matches. It MUST NOT change selection, action buttons, progress, folder icons, file colors, network status, warnings or errors. Pressed controls and progress SHALL use the action role. Notices SHALL use a separate role that does not follow the accent. With the Brass accent, the desktop SHALL use the brass values declared in `tokens.css`. For any other accent it SHALL use the colors resolved by core and MUST NOT compute its own.
+The accent SHALL color the active pane and tab edges, the current row, keyboard focus and search matches. It MUST NOT change selection, action buttons, progress, folder icons, file colors, network status, warnings or errors. Pressed controls SHALL use the action fill and progress SHALL use the action text color. Standard SHALL use the same color for both. Notices SHALL use a separate role that does not follow the accent. With the Brass accent, the desktop SHALL use the brass values declared in `tokens.css`. For any other accent it SHALL use the colors resolved by core and MUST NOT compute its own.
 
 #### Scenario: Teal accent
 - **WHEN** the accent is Teal
-- **THEN** the active pane edge, current row, focus rings and search matches are teal, while selection, pressed buttons and the usage bar are blue and a slow-folder notice keeps its brass color
+- **THEN** the active pane edge, current row, focus rings and search matches are teal, while selection, pressed buttons and the usage bar keep their palette colors and a slow-folder notice keeps its brass color
 
 #### Scenario: The device changes while running
 - **WHEN** System is saved, a custom accent is in use and the device changes from light to dark

@@ -76,19 +76,42 @@ describe("the Soft palettes", () => {
     }
   });
 
-  it("gives every Soft palette its own surface hue", () => {
-    /** A surface's place in the OKLab color plane: hue and chroma, no lightness. */
+  it.each(THEMES)("separates the %s Soft frame, listing and raised panel", (theme) => {
+    const soft = palettes[softName(theme)]!;
+    const listing = lightness(soft["surface-base"]!);
+    expect(listing - lightness(soft["surface-chrome"]!)).toBeGreaterThan(0.06);
+    expect(lightness(soft["surface-raised"]!) - listing).toBeGreaterThan(0.035);
+  });
+
+  it("keeps Standard fills and gives Soft distinct surface, action and folder colors", () => {
+    /** A color's place in the OKLab color plane: hue and chroma, no lightness. */
     const tint = (value: string) => {
       const [, , c, h] = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(value)!;
       const radians = (Number(h) * Math.PI) / 180;
       return [Number(c) * Math.cos(radians), Number(c) * Math.sin(radians)] as const;
     };
     for (const theme of THEMES) {
-      const [a1, b1] = tint(palettes[theme]!["surface-base"]!);
-      const [a2, b2] = tint(palettes[softName(theme)]!["surface-base"]!);
-      // Far enough apart to see as another color, not only another lightness.
-      expect(Math.hypot(a2 - a1, b2 - b1), theme).toBeGreaterThan(0.01);
+      const standard = palettes[theme]!;
+      const soft = palettes[softName(theme)]!;
+      expect(standard["action-fill"]).toBe(standard["action"]);
+      for (const role of ["surface-base", "action-fill", "entry-dir"]) {
+        const [a1, b1] = tint(standard[role]!);
+        const [a2, b2] = tint(soft[role]!);
+        // Ignore brightness. The smaller icons and controls need a stronger color change.
+        expect(Math.hypot(a2 - a1, b2 - b1), `${theme} ${role}`).toBeGreaterThan(role === "surface-base" ? 0.01 : 0.04);
+      }
     }
+  });
+
+  it.each(THEMES)("uses the %s listing for Soft reading and a small hover step for fills", (theme) => {
+    const standard = palettes[theme]!;
+    const soft = palettes[softName(theme)]!;
+    expect(standard["surface-content"]).toBe(standard["surface-sunken"]);
+    expect(standard["action-fill-hover"]).toBe(standard["action-hover"]);
+    expect(soft["surface-content"]).toBe(soft["surface-base"]);
+    const step = Math.abs(lightness(soft["action-fill-hover"]!) - lightness(soft["action-fill"]!));
+    expect(step).toBeGreaterThan(0);
+    expect(step).toBeLessThanOrEqual(0.05);
   });
 
   it("keeps notices in the theme's brass, declared literally", () => {

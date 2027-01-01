@@ -153,6 +153,13 @@ describe("the accent marks only keyboard position and search matches", () => {
     expect(allowed.filter((entry) => !used.includes(entry))).toEqual([]);
   });
 
+  it("keeps action fills independent of the user accent in every palette", () => {
+    const tokens = readFileSync(join(src, "styles/tokens.css"), "utf8");
+    const fills = tokens.match(/--action-fill:[^;]+;/g) ?? [];
+    expect(fills.length).toBeGreaterThan(0);
+    for (const fill of fills) expect(fill).toMatch(/^--action-fill: (?:oklch\(|var\(--action\))/);
+  });
+
   it("reads a rule that has rules nested in it", () => {
     const css = "@media print { .a { color: var(--accent); & svg { fill: red; } } .b { color: red; } }";
     expect(accentSelectors(css)).toEqual([".a"]);

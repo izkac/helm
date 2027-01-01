@@ -303,8 +303,16 @@ Approved in the `appearance-customization` change
 - Appearance shows four theme tiles in one group: Daylight, Dark, Night
   Quickthorn and System. The “More themes” disclosure is gone.
 - Each theme also has a Soft palette, chosen by Background, and a choice of
-  accent colors. The Standard palettes with the Brass accent keep their approved
-  values and remain what the reference images are compared against.
+  accent colors. Soft frames the file list with darker strips and brings dialogs
+  forward with lighter panels. Daylight pairs sand with deep blue-green, Dark
+  pairs warm gray with jade, and Night Quickthorn pairs slate with violet
+  selection and sky blue controls.
+  In Soft, `--surface-content` matches the listing in Quick View and the full
+  viewer. Daylight Soft uses frame colors for the preview and function-key bars.
+  Selected file icons follow the row text. Use `--action-fill` and
+  `--action-fill-hover` for primary buttons, with a small change on hover.
+  The Standard palettes with the Brass accent keep their approved values
+  and remain the basis for image comparisons.
 - One Standard value changes: Dark has a stronger inactive pane cursor outline
   (3:1 or better), and its contrast exemption is removed.
 - Row, icon and folder tree settings sit in a closed group, Rows, icons and

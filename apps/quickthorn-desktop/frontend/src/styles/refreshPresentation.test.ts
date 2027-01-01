@@ -361,9 +361,15 @@ describe("the compact control shape", () => {
 
   it("fills only the primary button, in the action role", () => {
     const primary = styleOf(".shell-overlay__btn--primary");
-    expect(primary.background).toBe("var(--action)");
+    expect(primary.background).toBe("var(--action-fill)");
     expect(primary.color).toBe("var(--action-ink)");
-    expect(styleOf(".shell-overlay__btn--primary:hover").background).toBe("var(--action-hover)");
+    expect(styleOf(".shell-overlay__btn--primary:hover").background).toBe("var(--action-fill-hover)");
+  });
+
+  it("uses the content surface for Quick View and the full viewer", () => {
+    for (const selector of [".file-preview__scroller", ".file-preview__card", ".quick-view-window:modal"]) {
+      expect(styleOf(selector).background).toBe("var(--surface-content)");
+    }
   });
 
   it("draws the function-key caps as blue key text, not a filled cap box", () => {

@@ -22,9 +22,10 @@ invisible, and three frontends must agree on what a choice looks like.
   that answer and compute nothing themselves. Brass is not computed: it keeps the
   approved `tokens.css` values.
 - **The accent means "where the keyboard is", and search matches.** Pressed
-  controls and progress use `--action`; notices use `--notice`. Selection,
-  warnings and failures never follow the accent. In the terminal, running or
-  finished states do not follow it either.
+  controls use `--action-fill`, which follows `--action` in Standard. Soft can
+  use a stronger fill while keeping links and progress readable with `--action`.
+  Notices use `--notice`. Selection, warnings and failures never follow the
+  accent. In the terminal, running or finished states do not follow it either.
 - **System resolves to an explicit theme** (amends ADR-0049). The desktop reads
   the device preference, sets `data-theme` to the result and listens for
   changes. `ui.system_dark_theme` picks the dark side. The CSS media block only

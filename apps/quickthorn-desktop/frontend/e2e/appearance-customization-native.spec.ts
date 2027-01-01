@@ -87,6 +87,11 @@ async function painted(page: TauriPage): Promise<Record<string, string>> {
         usageBar: style(pane + " .row:not(.row--selected) .usage-share-fill")?.backgroundColor ?? "",
         surface: getComputedStyle(document.body).backgroundColor,
         action: token("--action"),
+        actionFill: token("--action-fill"),
+        directory: token("--entry-dir"),
+        selectionText: token("--selection-text"),
+        selectedStroke: style(pane + ' .row--selected [data-icon-role="folder"] path')?.stroke ?? "",
+        folderStroke: style(pane + ' .row:not(.row--selected) [data-icon-role="folder"] path')?.stroke ?? "",
         notice: token("--notice"),
         attention: token("--attention"),
         danger: token("--danger"),
@@ -183,10 +188,18 @@ test.describe.serial("background and accent color", () => {
     await closeSettings(page);
     await expect.poll(async () => (await painted(page)).surface, { timeout: TIMEOUT_MS }).not.toBe(standard.surface);
     const brass = await painted(page);
+    expect(standard.actionFill).toBe(standard.action);
+    expect(brass.actionFill).not.toBe(brass.action);
+    expect(brass.folderStroke).toBe(brass.directory);
+    expect(brass.selectedStroke).toBe(brass.selectionText);
     unchanged = otherPart(brass);
     for (const [name, color] of Object.entries(unchanged)) expect(color, name).not.toBe("");
 
     await openAppearance(page);
+    const sample = page.locator(".appearance-sample .row--selected");
+    await expect(sample).toBeVisible({ timeout: TIMEOUT_MS });
+    expect(await page.evaluate(`getComputedStyle(document.querySelector(".appearance-sample .row--selected")).backgroundColor`))
+      .toBe(brass.selection);
     await page.getByTestId("appearance-accent-custom").click();
     const picker = await page.evaluate(`document.querySelector(".appearance-accent__picker")?.type ?? ""`);
     expect(picker, "the webview has a native color input").toBe("color");

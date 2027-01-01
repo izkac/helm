@@ -1101,7 +1101,7 @@ With 24-bit color, the terminal SHALL draw Daylight, Dark and Night Quickthorn w
 
 #### Scenario: Soft with 24-bit color
 - **WHEN** COLORTERM advertises 24-bit color, the theme is `night-quickthorn` and Background is Soft
-- **THEN** surfaces and text use the Soft Night roles and the active pane border uses the resolved accent
+- **THEN** the listing uses Soft Night slate, folders use cyan, selection uses violet and the active pane border uses the resolved accent
 
 #### Scenario: Limited color
 - **WHEN** 24-bit color is not advertised and the accent is Teal with a Soft background
