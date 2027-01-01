@@ -49,10 +49,16 @@ test.describe("network share controls", () => {
       const savedRow = `[data-testid="catalogue-${side}"] [data-row-id="ep:smb:atheneum.local/storage"]`;
       await exists(savedRow);
       await click(`${savedRow} [data-testid="catalogue-row-menu-ep:smb:atheneum.local/storage"]`);
-      await dom(
-        `(() => { const b = [...document.querySelectorAll('[data-testid="context-menu"] button')]` +
-          `.find(b => b.textContent.trim() === 'Browse server'); if (!b) throw Error('Browse server missing'); b.click(); })()`,
-      );
+      await expect
+        .poll(
+          () =>
+            dom(
+              `(() => { const b = [...document.querySelectorAll('[data-testid="context-menu"] button')]` +
+                `.find(b => b.textContent.trim() === 'Browse server'); b?.click(); return Boolean(b); })()`,
+            ),
+          { message: "Browse server missing" },
+        )
+        .toBe(true);
       await exists(`[data-testid="catalogue-${side}"][data-route-kind="server"]`);
       // The Server route opens on the shares core already knows; Refresh is
       // the explicit bounded enumeration that finds the rest.
