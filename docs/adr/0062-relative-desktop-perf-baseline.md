@@ -34,6 +34,9 @@ Absolute R9 / frame-budget semantics stay timing-gated and unchanged.
 ### Negative
 - Baseline is machine-class specific; other hosts compare relatively, not
   absolutely.
+- Until 2027-01-01 the baseline came from the reference VM, which drew faster
+  than the GitHub runners that do the comparing, so a good build could fail. It
+  is now recorded on a GitHub runner.
 ### Neutral
 - Viewer-scroll autorun segment feeds the same report path.
 

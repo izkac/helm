@@ -1,33 +1,33 @@
 {
   "status": "recorded",
   "provenance": {
-    "host": "TestPC",
+    "host": "GitHub runner (ubuntu-24.04)",
     "os": "linux",
     "arch": "x64",
-    "recorded_at": "2026-08-07T09:53:11.656Z",
+    "product": "Virtual Machine",
+    "recorded_at": "2027-01-01T10:37:04.374Z",
     "rasteriser": "software",
-    "note": "Numbers from a software rasteriser (VMware/CI llvmpipe-class). Not hardware evidence; R9 absolute frame budgets stay QUICKTHORN_UI_TRUST_TIMING-gated.",
-    "product": "VMware Virtual Platform"
+    "note": "Numbers from a software rasteriser (CI llvmpipe-class). Typical of 48 runs on four GitHub runners, which measured 17 to 20 ms for acceptance frames. Not hardware evidence; R9 absolute frame budgets stay QUICKTHORN_UI_TRUST_TIMING-gated."
   },
   "metrics": {
-    "acceptance_frame_p95_ms": 15,
+    "acceptance_frame_p95_ms": 18,
     "acceptance_roundtrip_p95_ms": 1,
     "viewer_scroll_frame_p95_ms": 17
   },
   "runs": [
     {
-      "acceptance_frame_p95_ms": 16,
+      "acceptance_frame_p95_ms": 18,
+      "acceptance_roundtrip_p95_ms": 1.0000000000001137,
+      "viewer_scroll_frame_p95_ms": 17
+    },
+    {
+      "acceptance_frame_p95_ms": 18,
       "acceptance_roundtrip_p95_ms": 1,
       "viewer_scroll_frame_p95_ms": 17
     },
     {
-      "acceptance_frame_p95_ms": 15,
-      "acceptance_roundtrip_p95_ms": 1,
-      "viewer_scroll_frame_p95_ms": 17
-    },
-    {
-      "acceptance_frame_p95_ms": 15,
-      "acceptance_roundtrip_p95_ms": 1,
+      "acceptance_frame_p95_ms": 18,
+      "acceptance_roundtrip_p95_ms": 1.0000000000001137,
       "viewer_scroll_frame_p95_ms": 17
     }
   ],
