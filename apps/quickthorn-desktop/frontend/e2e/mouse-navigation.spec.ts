@@ -154,6 +154,8 @@ test.describe("mouse navigation in the file panel", () => {
           if (rule instanceof CSSStyleRule) {
             selectors.push(
               ...rule.selectorText
+                // `:not(:hover, …)` styles the rows the pointer is not on.
+                .replace(/:not\([^()]*:hover[^()]*\)/g, "")
                 .split(",")
                 .map((selector) => selector.trim())
                 .filter(
