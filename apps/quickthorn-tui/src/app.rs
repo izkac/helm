@@ -21089,7 +21089,14 @@ id = "c{id:016x}"
         ] {
             let path = fixture.path().join(name);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, bytes).unwrap();
+            std::fs::write(&path, bytes).unwrap();
+            // The search below asks for files of 2026: 1 June of that year.
+            std::fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_780_272_000))
+                .unwrap();
         }
         let mut app = open_app(fixture.path());
         app.handle_chord(Chord::from_str("Alt+F7").unwrap());
