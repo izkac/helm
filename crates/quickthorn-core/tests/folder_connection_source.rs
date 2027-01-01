@@ -68,15 +68,13 @@ fn fixture(favorites: impl FnOnce(&str) -> Vec<FavoriteRecord>) -> Fixture {
         VPath::parse("/start").expect("right"),
     )
     .expect("workspace");
-    let session = ws
-        .column(PaneSide::Left)
-        .active()
-        .file()
-        .expect("file")
-        .session();
+    // Both panes, or the other one's listing counts as a provider call later.
     let until = Instant::now() + Duration::from_secs(5);
-    while !session.is_complete() && Instant::now() < until {
-        std::thread::yield_now();
+    for side in [PaneSide::Left, PaneSide::Right] {
+        let session = ws.column(side).active().file().expect("file").session();
+        while !session.is_complete() && Instant::now() < until {
+            std::thread::yield_now();
+        }
     }
     ws.set_connection_store(ConnectionStore::at(dir.path().join("connections.toml")));
     ws.save_connection(saved(

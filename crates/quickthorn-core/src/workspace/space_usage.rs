@@ -1665,10 +1665,11 @@ mod tests_3_3 {
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         loop {
             let w = ws.query_list_window(left_tab, 0, 20).expect("win");
+            // The usage tree turns Stale a moment before the listing row does.
             let irena_stale = w.usage.as_ref().is_some_and(|u| {
                 w.rows
                     .iter()
-                    .position(|r| r.name == "Irena")
+                    .position(|r| r.name == "Irena" && !r.dir_size_computed)
                     .and_then(|idx| u.rows.get(idx).and_then(|e| *e))
                     .is_some_and(|e| e.state == UsageState::Stale)
             });

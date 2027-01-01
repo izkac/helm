@@ -654,15 +654,15 @@ mod typed {
             &[],
             &["/seen/test"],
         );
-        let window = favorites(&fx, "test");
         let context = FolderOpenContext {
             source: fx.ws.capture_folder_pane(PaneSide::Left),
             other: fx.ws.capture_folder_pane(PaneSide::Right),
         };
         for (row, target) in [(0, "/me/test-data"), (1, "/seen/test")] {
-            let resolved = fx
-                .ws
-                .resolve_transfer_destination(FolderDestinationArgs {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            let resolved = loop {
+                let window = favorites(&fx, "test");
+                let resolved = fx.ws.resolve_transfer_destination(FolderDestinationArgs {
                     input: FolderDestinationInput::SearchResult {
                         id: window.rows[row].id.clone(),
                         query: args(FolderSearchSource::Favorites, "test"),
@@ -670,8 +670,15 @@ mod typed {
                     },
                     context: Some(context.clone()),
                     generation: 0,
-                })
-                .expect("resolves");
+                });
+                // Like the picker, search again if the results went out of date
+                // while the workspace was still starting.
+                if !matches!(resolved, Err(CoreError::FolderTargetStale))
+                    || std::time::Instant::now() >= deadline
+                {
+                    break resolved.expect("resolves");
+                }
+            };
             assert_eq!(resolved.destination.display, target);
         }
     }
