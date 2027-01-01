@@ -1,6 +1,6 @@
 # 0227. Core resolves accent colors, and Soft is a second axis of every theme
 
-- **Status**: Accepted
+- **Status**: Accepted. [ADR-0229](0229-style-selects-a-workspace-family.md) replaces Soft with Modern.
 - **Date**: 2026-12-31
 - **Area**: core settings, desktop, terminal, CLI
 - **Related**: amends ADR-0049; ADR-0072; ADR-0099; `openspec/changes/archive/2026-12-31-appearance-customization/`

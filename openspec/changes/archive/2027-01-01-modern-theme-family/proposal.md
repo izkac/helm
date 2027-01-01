@@ -19,3 +19,7 @@ Changes to Soft kept the same tab, cursor and listing design. Users wanted a cho
 ## Impact
 
 Deploy core, CLI, terminal and desktop together. Snapshots emit `modern` for the previous `soft` value. The settings file stays at version 1.
+
+## Decision record
+
+[ADR-0229](../../../../docs/adr/0229-style-selects-a-workspace-family.md) records how Style selects a family of workspaces.

@@ -601,17 +601,6 @@ The Appearance section SHALL offer keyboard-accessible file and toolbar selector
 - **WHEN** a file exceeds 32 KiB or contains invalid geometry
 - **THEN** import shows a correction and leaves the previous pack in place
 
-### Requirement: Background and device-dark choices
-Appearance SHALL offer Background as Standard or Soft with one sentence explaining the effect. When System is the stored theme, it SHALL also offer which theme to use when the device is dark: Dark or Night Quickthorn. Both SHALL apply immediately, work with the keyboard, offer a reset to default and be found by Settings search under plain words including brightness, glare, contrast and night.
-
-#### Scenario: Choosing Soft
-- **WHEN** a user chooses Soft
-- **THEN** the window, the sample and the theme tiles change together and the choice survives a restart
-
-#### Scenario: Device choice is shown only when it matters
-- **WHEN** the stored theme is Dark, Daylight or Night Quickthorn
-- **THEN** the device-dark choice is not shown and its stored value is kept
-
 ### Requirement: Accent color choice with a custom color
 Appearance SHALL offer the six named accents and a custom color as one keyboard-operable group, with each name available to assistive technology and the chosen name shown as text. Custom SHALL offer a color picker and a code field. Changing the picker SHALL preview the resolved color without saving; closing it or entering a valid code SHALL save. The control SHALL say when a color was made lighter or darker, or is close to the selection or warning colors. An invalid code SHALL be explained with an example, keep the user's text and leave the saved accent unchanged.
 
@@ -626,3 +615,14 @@ Appearance SHALL offer the six named accents and a custom color as one keyboard-
 #### Scenario: Invalid code
 - **WHEN** a user enters `#12`
 - **THEN** an example of a valid code is shown and the previous accent stays in use
+
+### Requirement: Style and device-dark choices
+Appearance SHALL offer Style as Standard or Modern above the theme choices with one sentence explaining the effect. When System is the stored theme, it SHALL also offer which theme to use when the device is dark: Dark or Night Quickthorn for Standard, Carbon or Harbor for Modern. The light theme SHALL be Daylight for Standard and Porcelain for Modern. The toolbar SHALL use the same names. Both SHALL apply immediately, work with the keyboard, offer a reset to default and be found by Settings search under plain words including brightness, glare, contrast and night.
+
+#### Scenario: Choosing Modern
+- **WHEN** a user chooses Modern
+- **THEN** the window, the sample and the theme tiles change together and the choice survives a restart
+
+#### Scenario: Device choice is shown only when it matters
+- **WHEN** the stored theme is an explicit theme
+- **THEN** the device-dark choice is not shown and its stored value is kept

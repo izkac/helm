@@ -234,3 +234,4 @@ The product was called **Helm** until version 0.9.1. ADRs up to 0222 keep that n
 | [0226](0226-clipboard-privacy-clears-only-what-was-asked.md) | Automatic clipboard clearing touches only Quickthorn's own copies | Accepted | 2026-12-31 |
 | [0227](0227-core-resolves-accent-colors-and-soft-is-a-second-axis.md) | Core resolves accent colors, and Soft is a second axis of every theme | Accepted | 2026-12-31 |
 | [0228](0228-quickthorn-says-when-a-newer-version-exists.md) | Quickthorn says when a newer version exists, and never installs it | Accepted | 2026-12-31 |
+| [0229](0229-style-selects-a-workspace-family.md) | Style selects a family of workspaces | Accepted | 2027-01-01 |
