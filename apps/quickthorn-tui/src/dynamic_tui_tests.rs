@@ -1268,6 +1268,8 @@ fn dynamic_tui_scoped_show_target_rebind_and_unbind_are_effective_in_the_picker(
     app.open_favorites_picker().unwrap();
     key(&mut app, KeyCode::Down);
     key(&mut app, KeyCode::F(9));
+    // A lookup runs on its own thread, so ask for a started one, not its effect.
+    assert!(app.favorites.as_ref().unwrap().resolutions.is_empty());
     assert_eq!(calendar.calls(), 0);
     ctrl(&mut app, 'k');
     ctrl(&mut app, 't');
@@ -1283,8 +1285,12 @@ fn dynamic_tui_scoped_show_target_rebind_and_unbind_are_effective_in_the_picker(
     key(&mut app, KeyCode::Down);
     ctrl(&mut app, 'k');
     ctrl(&mut app, 't');
-    key(&mut app, KeyCode::F(9));
+    assert!(app.favorites.as_ref().unwrap().resolutions.is_empty());
     assert_eq!(calendar.calls(), 1);
+    // Without the custom chord the default key works again.
+    key(&mut app, KeyCode::F(9));
+    pump_until(&mut app, |app| screen(app).contains("Resolved:"));
+    assert_eq!(calendar.calls(), 2);
 }
 
 #[test]
