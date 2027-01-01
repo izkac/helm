@@ -392,7 +392,7 @@ check them again before relying on them.
 
 | Item | State on 2026-12-18 | Smallest acceptable close |
 |---|---|---|
-| Continuous integration | The `CI` workflow is disabled in GitHub and its push and pull-request triggers are commented out in `.github/workflows/ci.yml`. Its last run on `master` was 2026-07-30 | Restore the triggers, enable the workflow and get one green run on `master` |
+| Continuous integration | Back on since 2027-01-01: quick checks on every push to `master` and every pull request, slow ones nightly and for release tags, on Linux, Windows and macOS. See [monorepo](monorepo.md#ci) | Keep `master` green |
 | Release workflow | No tag run has succeeded. The runs for `v2.0.0`–`v2.2.0` never started because of an Actions billing block. The `v2.3.0` run failed on all three systems in the build step; the reported cause, a missing frontend lockfile, is fixed but the workflow has not been run since | One successful rehearsal of the tag path for every system the support statement names |
 | Published files | The `v2.3.0` release holds a Windows installer, a Debian package and a Windows terminal UI build, uploaded by hand. There is no macOS build, no AppImage and no static Linux terminal UI build | Build and test each file the release advertises, or leave it out of the support statement |
 | Version number | Decided 2026-12-27: the first public release is `0.9.0`, and the manifests say so. Older 2.x builds were never public | Do not reuse the 2.x numbers before the project gets there |

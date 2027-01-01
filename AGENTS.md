@@ -243,7 +243,7 @@ suite after every edit.
 | CLI | `cargo test` + manual | `cargo test -p quickthorn-cli`; exercise via `cargo run -p quickthorn-cli -- …` |
 | Property tests | `proptest` (dev-dep where present) | included in `cargo test -p <crate>` |
 | API snapshots | `insta` | `cargo test -p quickthorn-api` / `quickthorn-cli`; `cargo insta review` if needed |
-| Coverage gates | `cargo llvm-cov` | see CI: ≥90% `quickthorn-core`/`quickthorn-vfs`/`quickthorn-ops`, ≥80% `quickthorn-platform` |
+| Coverage gates | `cargo llvm-cov` | see `floors` in `.github/workflows/deep-checks.yml`: one per crate and system |
 
 Prefer **`quickthorn-testkit` / `FakeVfs`** for core logic. Real-disk tests validate providers,
 not the logic above them. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §8 for the
@@ -377,6 +377,15 @@ computer names and email addresses out of code, tests, documents and commit mess
 finish below. Do **not** run `git push`, `gh pr create`, or equivalent unless the user
 asks in the current message (e.g. "push this", "open a PR"). Branch hygiene and the rest
 of the git workflow are in [`docs/monorepo.md`](docs/monorepo.md) § Working in this repo.
+
+### GitHub checks: fix a red master first
+
+Work goes straight to `master`; the checks run on GitHub afterwards and nobody waits for
+them. So before starting new work, look at the latest runs:
+`gh run list --branch master --limit 5`. If **CI** or **Deep checks** failed, tell the
+user and fix that first, also when another session caused it. A flaky test counts as a
+failure: find the cause, do not just run it again. Tag a release only from a commit where
+both are green. When each runs: [`docs/monorepo.md`](docs/monorepo.md) § CI.
 
 ### After a Forge task: merge, push, clean up
 

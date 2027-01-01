@@ -74,11 +74,10 @@ cargo run -p quickthorn-cli -- ls <path-or-fixture>   # as implemented
 # Coverage (matches the nightly gates; every crate's tests count for every crate)
 cargo llvm-cov --no-report --workspace --exclude quickthorn-cli
 cargo llvm-cov --no-report -p quickthorn-cli --lib --bins --test integration
-cargo llvm-cov report -p quickthorn-core --fail-under-lines 90 --summary-only
-cargo llvm-cov report -p quickthorn-vfs --fail-under-lines 90 --summary-only
-cargo llvm-cov report -p quickthorn-ops --fail-under-lines 90 --summary-only
-cargo llvm-cov report -p quickthorn-platform --fail-under-lines 80 --summary-only
+cargo llvm-cov report -p quickthorn-core --summary-only   # one crate at a time
 ```
+
+The floors are per crate and system: `floors` in `.github/workflows/deep-checks.yml`.
 
 Set `QUICKTHORN_REQUIRE_SVN_TESTS=1` to make the `quickthorn-cli` SVN integration test fail if `svn` or `svnadmin` is missing. Without it, the test skips when either tool is missing.
 
@@ -94,8 +93,11 @@ GitHub runs the checks in two parts, both on Linux, Windows and macOS:
 | `ci.yml` | every push to `master`, every pull request | the frontend build and its tests, `fmt --check`, clippy `-D warnings`, all Rust tests except the soak tests |
 | `deep-checks.yml` | nightly, and for every `v*` tag | coverage floors, the real-disk suites by name; on Linux also benchmarks and the real app in a window |
 
-Start either by hand under **Actions**, on any branch: do that with **Deep checks**
-before tagging a release. `quickthorn-tui` has no coverage floor. Soak tests are a
+Nobody waits for these: push to `master` and carry on. A red run is the next thing to
+fix, before new work: `gh run list --branch master --limit 5` shows the latest ones.
+
+Start either by hand under **Actions**, on any branch. Tag a release only from a commit
+where both are green: start **Deep checks** by hand and wait for it first. `quickthorn-tui` has no coverage floor. Soak tests are a
 separate run (`soak.yml`), started by hand only.
 
 ### Local VM safeguards

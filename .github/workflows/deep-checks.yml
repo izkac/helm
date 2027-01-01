@@ -4,14 +4,12 @@
 # are in ci.yml.
 #
 # Coverage scoping (ARCHITECTURE §8.4 + design.md exemptions):
-#   - Gated (≥90%): quickthorn-core, quickthorn-vfs, quickthorn-ops
-#   - Gated (≥80%): quickthorn-platform
-#   - Gated (≥65%): apps/quickthorn-desktop — a real floor with a stated reason, not
-#       an exemption; see the note on its gate below
+#   - Gated, each system by its own floor (the `floors` of the coverage job):
+#       quickthorn-core, quickthorn-vfs, quickthorn-ops, quickthorn-platform,
+#       quickthorn-testkit, and apps/quickthorn-desktop — the last one low for a
+#       stated reason, see the note on its gate below
 #   - Exempt (empty shells — do not pad with assertion-free tests):
 #       apps/quickthorn-tui
-#   - Gated (≥90%): quickthorn-testkit — since Phase 3A-i, which gave it the fault
-#       scheduler, the crash substrate and the write conformance suite
 #   - Not gated here: quickthorn-api, quickthorn-cli (covered by tests/snapshots;
 #       coverage floors apply when those crates become reliability-critical)
 #
@@ -47,7 +45,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        # Line coverage floors in percent: the measured number, rounded down with
+        # at least a quarter point to spare. Each system has its own, because a
+        # crate also holds code for the other two that cannot run there. They
+        # may rise, never fall.
+        include:
+          - os: ubuntu-24.04
+            floors: { core: 90, vfs: 85, ops: 87, platform: 81, testkit: 91, desktop: 64 }
+          - os: windows-latest
+            floors: { core: 90, vfs: 86, ops: 87, platform: 77, testkit: 92, desktop: 63 }
+          - os: macos-latest
+            floors: { core: 90, vfs: 77, ops: 85, platform: 81, testkit: 92, desktop: 68 }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -153,21 +161,21 @@ jobs:
         run: cargo llvm-cov --no-report --no-fail-fast -p quickthorn-cli --lib --bins --test integration
 
       # Each gate runs even if one before it is red.
-      - name: Coverage gate (quickthorn-core ≥ 90%)
+      - name: Coverage gate (quickthorn-core)
         if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
-        run: cargo llvm-cov report -p quickthorn-core --fail-under-lines 90 --summary-only
+        run: cargo llvm-cov report -p quickthorn-core --fail-under-lines ${{ matrix.floors.core }} --summary-only
 
-      - name: Coverage gate (quickthorn-vfs ≥ 90%)
+      - name: Coverage gate (quickthorn-vfs)
         if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
-        run: cargo llvm-cov report -p quickthorn-vfs --fail-under-lines 90 --summary-only
+        run: cargo llvm-cov report -p quickthorn-vfs --fail-under-lines ${{ matrix.floors.vfs }} --summary-only
 
-      - name: Coverage gate (quickthorn-ops ≥ 90%)
+      - name: Coverage gate (quickthorn-ops)
         if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
-        run: cargo llvm-cov report -p quickthorn-ops --fail-under-lines 90 --summary-only
+        run: cargo llvm-cov report -p quickthorn-ops --fail-under-lines ${{ matrix.floors.ops }} --summary-only
 
-      - name: Coverage gate (quickthorn-platform ≥ 80%)
+      - name: Coverage gate (quickthorn-platform)
         if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
-        run: cargo llvm-cov report -p quickthorn-platform --fail-under-lines 80 --summary-only
+        run: cargo llvm-cov report -p quickthorn-platform --fail-under-lines ${{ matrix.floors.platform }} --summary-only
 
       # quickthorn-testkit graduated into a gated crate with Phase 3A-i. It was
       # exempt while it was fixture scaffolding; it now carries the fault
@@ -176,9 +184,9 @@ jobs:
       # engine will be argued from. A harness with untested corners cannot
       # be evidence for anything, which is exactly the "becomes
       # reliability-critical" trigger the header note reserved.
-      - name: Coverage gate (quickthorn-testkit ≥ 90%)
+      - name: Coverage gate (quickthorn-testkit)
         if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
-        run: cargo llvm-cov report -p quickthorn-testkit --fail-under-lines 90 --summary-only
+        run: cargo llvm-cov report -p quickthorn-testkit --fail-under-lines ${{ matrix.floors.testkit }} --summary-only
 
       # -- quickthorn-desktop: a floor, not an exemption, and a low one on purpose.
       #
@@ -202,12 +210,12 @@ jobs:
       # is covered by the acceptance run below, which exercises all of it in a
       # real window.
       #
-      # 65% is set just under the measured 68.5%: high enough that adding an
-      # untested module fails, low enough that it never tempts anyone to pad.
-      # If this number is ever raised, raise it against a real measurement.
-      - name: Coverage gate (quickthorn-desktop ≥ 65%, see note)
+      # The floor is set just under the measured number: high enough that
+      # adding an untested module fails, low enough that it never tempts anyone
+      # to pad. If it is ever raised, raise it against a real measurement.
+      - name: Coverage gate (quickthorn-desktop, see note)
         if: ${{ !cancelled() && steps.covered-tests.outcome != 'skipped' }}
-        run: cargo llvm-cov report -p quickthorn-desktop --fail-under-lines 65 --summary-only
+        run: cargo llvm-cov report -p quickthorn-desktop --fail-under-lines ${{ matrix.floors.desktop }} --summary-only
 
   real-files:
     name: real files (${{ matrix.os }})

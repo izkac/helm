@@ -18,7 +18,7 @@ Workspace Clippy lints SHALL deny `unwrap_used`, `expect_used`, and `panic` for 
 - **THEN** the macOS job of that push fails and the other jobs still report
 
 ### Requirement: The slow checks run nightly and for every release tag
-`.github/workflows/deep-checks.yml` SHALL run every night, for every `v*` tag and on request. It SHALL hold the coverage floors for crates with real logic and the real-filesystem suites on all three systems, and on Linux the benchmark budgets and the real app in a window.
+`.github/workflows/deep-checks.yml` SHALL run every night, for every `v*` tag and on request. It SHALL hold the coverage floors for crates with real logic, each system with its own floors, and the real-filesystem suites on all three systems, and on Linux the benchmark budgets and the real app in a window.
 
 #### Scenario: A release tag gets the slow checks
 - **WHEN** a `v*` tag is pushed
