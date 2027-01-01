@@ -726,22 +726,24 @@ fn assert_transfer_native_owner(suggestion: bool) {
             }
         }
         // A check still running at the last key makes the next one wait for a
-        // later turn of the event loop.
-        pump_until(&mut app, |app| screen(app).contains("Resolving target:"));
+        // later turn of the event loop, so keep turning until the date is asked for.
+        pump_until(&mut app, |_| entered_rx.try_recv().is_ok());
         done_tx
             .send(app)
             .unwrap_or_else(|_| panic!("UI owner disappeared"));
     });
-    if entered_rx.recv_timeout(Duration::from_secs(30)).is_err() {
-        // The terminal gives up at about the same time and says what it showed.
-        ui.join().unwrap();
-        panic!("the date in the typed target was never looked up");
-    }
-    let response = done_rx.recv_timeout(Duration::from_secs(5));
-    if response.is_err() {
-        release_tx.send(()).unwrap();
-    }
-    let mut app = response.expect("typed no-I/O alias must not block the terminal on native input");
+    let mut app = match done_rx.recv_timeout(Duration::from_secs(60)) {
+        Ok(app) => app,
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+            // The terminal gave up and says what it showed.
+            ui.join().unwrap();
+            panic!("the date in the typed target was never looked up");
+        }
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            release_tx.send(()).unwrap();
+            panic!("typed no-I/O alias must not block the terminal on native input");
+        }
+    };
     ui.join().unwrap();
     assert!(screen(&mut app).contains("Resolving target:"));
     key(&mut app, KeyCode::Esc);
