@@ -51,6 +51,7 @@ test.beforeAll(async () => {
 
 test.afterEach(async ({}, info) => {
   if (info.status === "passed") return;
+  console.log("ORIGIN " + await read("performance.timeOrigin"));
   console.log("EVENTS\n" + await read("window.__ev.join('\\n')"));
   console.log("STATUS " + await read("[...document.querySelectorAll('[role=status],[role=alert],footer')].map((e) => e.textContent).join(' # ')"));
   console.log("ROW " + await read(`JSON.stringify(document.querySelector('[data-testid="pane-left-rows"] .row[aria-label="0-folder"]')?.getBoundingClientRect())`));
@@ -189,3 +190,4 @@ test("reads, skims and leaves the split preview from the keyboard", async () => 
 });
 // Temporary recorder, see click-record.yml.
 // Second recording: after the files that ran before it.
+// Third recording: with a log of the windows.

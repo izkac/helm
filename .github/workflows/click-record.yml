@@ -10,17 +10,22 @@ env:
   CARGO_TERM_COLOR: always
 jobs:
   record:
-    name: record ${{ matrix.copy }}
+    name: record ${{ matrix.arm }} ${{ matrix.copy }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
+        arm:
+        - plain
+        - isolated
         copy:
         - 1
         - 2
         - 3
         - 4
+        - 5
+        - 6
     steps:
     - name: Checkout
       uses: actions/checkout@v4
@@ -58,46 +63,4 @@ jobs:
       env:
         LIBGL_ALWAYS_SOFTWARE: '1'
         GALLIUM_DRIVER: llvmpipe
-      run: 'set -euo pipefail
-
-        sudo apt-get update
-
-        sudo apt-get install -y xdotool wmctrl metacity x11-utils libxtst6 ffmpeg
-
-        # Not a release build: that one finishes a copy before a test can
-
-        # look at it, pause it or cancel it. The job "benchmarks and
-
-        # app window" runs the release build.
-
-        cargo build -p quickthorn-desktop --features e2e-testing --bin quickthorn-desktop --example e2e_drag_source
-
-        # Some tests read a setting back through the command-line program.
-
-        cargo build -p quickthorn-cli
-
-        export QUICKTHORN_DESKTOP_BIN="$PWD/target/debug/quickthorn-desktop"
-
-        export QUICKTHORN_E2E_DRAG_SOURCE_BIN="$PWD/target/debug/examples/e2e_drag_source"
-
-        export QUICKTHORN_NATIVE_EVIDENCE="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-evidence.XXXXXX")"
-
-        native_state="$(mktemp -d "$RUNNER_TEMP/quickthorn-native-state.XXXXXX")"
-
-        mkdir -p "$native_state/data" "$native_state/cache" "$native_state/config"
-
-        # Playwright keeps its browser in the cache folder hidden on the next line.
-
-        export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
-
-        export XDG_DATA_HOME="$native_state/data" XDG_CACHE_HOME="$native_state/cache" XDG_CONFIG_HOME="$native_state/config"
-
-        export QUICKTHORN_FAKE_CREDENTIALS=1
-
-        cd apps/quickthorn-desktop/frontend
-
-        cp ../../../.github/qv-record.spec.ts e2e/quick-view-keyboard-record.spec.ts
-
-        xvfb-run -a bash -c ''set -euo pipefail; metacity --replace --sm-disable & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; for _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id" && break; sleep .1; done; end=$((SECONDS + 900)); n=0; bad=0; while [ $SECONDS -lt $end ]; do n=$((n+1)); npx playwright test -c e2e/playwright.config.ts e2e/pane-operation-reconciliation-native.spec.ts e2e/pane-selection-contract.spec.ts e2e/quick-view-focus.spec.ts e2e/quick-view-keyboard-record.spec.ts --reporter=list > run.log 2>&1 || { bad=$((bad+1)); echo "=== FAILED run $n"; cat run.log; }; done; echo "RESULT runs=$n failed=$bad"''
-
-        '
+      run: "set -euo pipefail\nsudo apt-get update\nsudo apt-get install -y xdotool wmctrl metacity x11-utils libxtst6 ffmpeg\n# Not a release build: that one finishes a copy before a test can\n# look at it, pause it or cancel it. The job \"benchmarks and\n# app window\" runs the release build.\ncargo build -p quickthorn-desktop --features e2e-testing --bin quickthorn-desktop --example e2e_drag_source\n# Some tests read a setting back through the command-line program.\ncargo build -p quickthorn-cli\nexport QUICKTHORN_DESKTOP_BIN=\"$PWD/target/debug/quickthorn-desktop\"\nexport QUICKTHORN_E2E_DRAG_SOURCE_BIN=\"$PWD/target/debug/examples/e2e_drag_source\"\nexport QUICKTHORN_NATIVE_EVIDENCE=\"$(mktemp -d \"$RUNNER_TEMP/quickthorn-native-evidence.XXXXXX\")\"\nnative_state=\"$(mktemp -d \"$RUNNER_TEMP/quickthorn-native-state.XXXXXX\")\"\nmkdir -p \"$native_state/data\" \"$native_state/cache\" \"$native_state/config\"\n# Playwright keeps its browser in the cache folder hidden on the next line.\nexport PLAYWRIGHT_BROWSERS_PATH=\"$HOME/.cache/ms-playwright\"\nexport XDG_DATA_HOME=\"$native_state/data\" XDG_CACHE_HOME=\"$native_state/cache\" XDG_CONFIG_HOME=\"$native_state/config\"\nexport QUICKTHORN_FAKE_CREDENTIALS=1\ncd apps/quickthorn-desktop/frontend\ncp ../../../.github/qv-record.spec.ts e2e/quick-view-keyboard-record.spec.ts\ncat > loop.sh <<'LOOP'\nset -euo pipefail\nmetacity --replace --sm-disable & wm=$!\ntrap 'kill $wm 2>/dev/null || true' EXIT\nfor _ in $(seq 50); do xprop -root _NET_SUPPORTING_WM_CHECK | grep -q \"window id\" && break; sleep .1; done\nbash ../../../.github/xwatch.sh >> x.log 2>&1 &\nend=$((SECONDS + 1500)); n=0; bad=0\nwhile [ $SECONDS -lt $end ]; do\n  n=$((n+1)); : > x.log\n  npx playwright test -c e2e/playwright.config.ts e2e/pane-operation-reconciliation-native.spec.ts e2e/pane-selection-contract.spec.ts e2e/quick-view-focus.spec.ts e2e/quick-view-keyboard-record.spec.ts --reporter=list > run.log 2>&1 || {\n    bad=$((bad+1)); echo \"=== FAILED run $n\"; cat run.log; echo \"=== X LOG\"; tail -c 60000 x.log; echo \"=== PS\"; ps -eo pid,ppid,lstart,args --forest | grep -v '\\[' | cut -c1-170 | tail -60; }\ndone\necho \"RESULT runs=$n failed=$bad\"\nLOOP\nif [ \"${{ matrix.arm }}\" = isolated ]; then\n  export GDK_BACKEND=x11 NO_AT_BRIDGE=1\n  xvfb-run -a dbus-run-session --config-file=\"$PWD/e2e/helpers/isolated-session-bus.conf\" -- bash loop.sh\nelse\n  xvfb-run -a bash loop.sh\nfi\n"
