@@ -226,7 +226,7 @@ mod tests {
     use ratatui::{backend::TestBackend, Terminal};
 
     use super::*;
-    use crate::app::{format_row, ThemeChoice};
+    use crate::app::{format_row, FeedOutcome, ThemeChoice};
 
     fn tagged_repo() -> (tempfile::TempDir, crate::test_support::IsolatedApp) {
         let disk = tempfile::tempdir().unwrap();
@@ -310,12 +310,22 @@ mod tests {
         );
 
         // Comparing the revision pane against the disk pane in the other pane shows the notice.
-        app.execute_or_confirm("panel.compare_dirs", serde_json::Value::Null);
+        // A late file report can change a listing meanwhile. The app then asks to
+        // compare again, so do that.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let outcome = loop {
+            let outcome = app.execute_or_confirm("panel.compare_dirs", serde_json::Value::Null);
+            let again = matches!(&outcome, FeedOutcome::Failed { message }
+                if message.contains("Run Compare Directories again"));
+            if !again || std::time::Instant::now() > deadline {
+                break outcome;
+            }
+        };
         assert!(
             app.place_notice
                 .as_deref()
                 .is_some_and(|n| n.contains("Directory Sync")),
-            "expected compare notice, got {:?}",
+            "expected compare notice, got {:?} after {outcome:?}",
             app.place_notice
         );
     }
