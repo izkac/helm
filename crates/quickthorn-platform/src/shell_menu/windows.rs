@@ -1322,22 +1322,43 @@ fn find_verb_offset(cm: &IContextMenu, hmenu: HMENU, wanted: &str) -> Option<u32
 
 /// Test-only direct STA helper so unit tests can inspect real Windows menus
 /// without spawning the test binary as a worker process.
+///
+/// All callers share one thread that is never shut down, as in the worker. Shutting
+/// OLE down lets Windows unload menu add-ons that may still be running their own
+/// threads, which would crash the whole test process.
 #[cfg(test)]
 fn list_items_direct(
     target: &ShellMenuTarget,
     extended_verbs: bool,
 ) -> Result<Vec<ShellMenuItemInfo>, ShellMenuError> {
-    let target = target.clone();
-    thread::Builder::new()
-        .name("quickthorn-shell-menu-list".to_owned())
-        .spawn(move || {
-            let _ole = OleStaGuard::init()?;
-            let window = HiddenWindow::create()?;
-            list_items_on_sta(window.hwnd(), &target, extended_verbs)
-        })
-        .map_err(|err| ShellMenuError::Unavailable(format!("failed to spawn STA thread: {err}")))?
-        .join()
-        .map_err(|_| ShellMenuError::Unavailable("shell menu STA thread panicked".to_owned()))?
+    type Reply = Result<Vec<ShellMenuItemInfo>, ShellMenuError>;
+    type Job = (ShellMenuTarget, bool, mpsc::Sender<Reply>);
+    static JOBS: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
+
+    let gone = || ShellMenuError::Unavailable("the shell menu STA thread ended".to_owned());
+    let jobs = JOBS.get_or_init(|| {
+        let (jobs, incoming) = mpsc::channel::<Job>();
+        thread::spawn(move || {
+            let _ole = OleStaGuard::init().expect("start OLE");
+            let window = HiddenWindow::create().expect("create the hidden menu window");
+            loop {
+                pump_pending_messages();
+                match incoming.recv_timeout(Duration::from_millis(100)) {
+                    Ok((target, extended_verbs, reply)) => {
+                        let _ =
+                            reply.send(list_items_on_sta(window.hwnd(), &target, extended_verbs));
+                    }
+                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                }
+            }
+        });
+        jobs
+    });
+    let (reply, answer) = mpsc::channel();
+    jobs.send((target.clone(), extended_verbs, reply))
+        .map_err(|_| gone())?;
+    answer.recv().map_err(|_| gone())?
 }
 
 #[cfg(test)]
