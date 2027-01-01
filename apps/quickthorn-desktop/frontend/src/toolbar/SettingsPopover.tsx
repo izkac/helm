@@ -5,7 +5,7 @@
 import { For, Show } from "solid-js";
 
 import type { SystemDarkTheme, ThemeChoice } from "../generated/api";
-import { themeSwatchPanes } from "../overlays/appearance";
+import { themeLabel, themeSwatchPanes } from "../overlays/appearance";
 import { PHOSPHOR_VIEWBOX, phosphorPaths, type PhosphorIconName } from "../icons/phosphor";
 import {
   MORE_APPEARANCE_LABEL,
@@ -21,6 +21,7 @@ import {
   LOADING_THEME_COPY,
   LOAD_THEME_ERROR_COPY,
   MENU_THEME_OPTIONS,
+  menuThemeSubtitle,
   savingThemeDetail,
   savingThemeHeadline,
   type SettingsMenuThemeController,
@@ -198,12 +199,10 @@ export function SettingsPopover(props: SettingsPopoverProps) {
                     </span>
                     <ThemeSwatch id={option.id} systemDarkTheme={snap().systemDarkTheme} />
                     <span class="toolbar-popover__theme-copy">
-                      <span class="toolbar-popover__theme-name">{option.label}</span>
-                      <Show when={option.subtitle}>
-                        {(subtitle) => (
-                          <span class="toolbar-popover__theme-sub">{subtitle()}</span>
-                        )}
-                      </Show>
+                      <span class="toolbar-popover__theme-name">{themeLabel(option.id, snap().background)}</span>
+                      <span class="toolbar-popover__theme-sub">
+                        {menuThemeSubtitle(option.id, snap().background)}
+                      </span>
                     </span>
                     <Show when={pending() && snap().write === "saving"}>
                       <span class="toolbar-popover__badge">Pending</span>
@@ -224,8 +223,8 @@ export function SettingsPopover(props: SettingsPopoverProps) {
           <div class="toolbar-popover__status" data-testid="toolbar-theme-saving" aria-live="polite">
             <span class="toolbar-popover__spinner" aria-hidden="true" />
             <span class="toolbar-popover__status-copy">
-              <span class="toolbar-popover__status-head">{savingThemeHeadline(savingPending()!)}</span>
-              <span class="toolbar-popover__status-detail">{savingThemeDetail(savingCurrent()!)}</span>
+              <span class="toolbar-popover__status-head">{savingThemeHeadline(savingPending()!, snap().background)}</span>
+              <span class="toolbar-popover__status-detail">{savingThemeDetail(savingCurrent()!, snap().background)}</span>
             </span>
           </div>
         </Show>

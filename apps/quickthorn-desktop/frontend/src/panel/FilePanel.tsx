@@ -2628,6 +2628,8 @@ export function FilePanel(props: FilePanelProps) {
                            silent. */
                         aria-describedby={describedBy()}
                         aria-posinset={option().posInSet}
+                        /* Keep stripes fixed to the listing when virtual rows are recycled. */
+                        data-stripe={entry().index % 2 === 0 ? "" : undefined}
                         aria-setsize={option().setSize}
                         /* One diffed effect owns every dynamic class. A reactive
                            `class` alongside `classList` clobbers: when a reused

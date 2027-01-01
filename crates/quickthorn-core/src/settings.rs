@@ -465,11 +465,11 @@ pub fn parse_background(raw: &str) -> Result<quickthorn_api::BackgroundChoice, S
 
     match raw {
         "standard" => Ok(BackgroundChoice::Standard),
-        "soft" => Ok(BackgroundChoice::Soft),
+        "modern" | "soft" => Ok(BackgroundChoice::Modern),
         other => Err(SettingsError::InvalidChoice {
             key: "ui.background".to_owned(),
             value: other.to_owned(),
-            expected: "standard | soft".to_owned(),
+            expected: "standard | modern".to_owned(),
         }),
     }
 }
@@ -715,7 +715,7 @@ pub struct UiSettings {
     pub row_hover: bool,
     /// Tint colour for hovered file rows when `row_hover` is `true`; default `subtle`.
     pub row_hover_color: quickthorn_api::RowHoverColorChoice,
-    /// Standard or soft background; default `standard`.
+    /// Workspace style, Standard or Modern. Default `standard`.
     pub background: quickthorn_api::BackgroundChoice,
     /// A preset name or a lowercase `#rrggbb`; default `brass`.
     pub accent: String,

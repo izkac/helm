@@ -20254,13 +20254,15 @@ id = "c{id:016x}"
         let fixture = fixture();
         let mut app = crate::test_support::open_isolated_app_with_settings(
             fixture.path(),
-            "version = 1\n[ui]\ntheme = \"night-quickthorn\"\nbackground = \"soft\"\n\
+            "version = 1\n[ui]\ntheme = \"night-quickthorn\"\nbackground = \"modern\"\n\
              accent = \"teal\"\n",
         );
         app.theme_capabilities = Some((true, false));
-        let colors =
-            quickthorn_core::resolve_accent_colors("teal", quickthorn_api::BackgroundChoice::Soft)
-                .expect("teal");
+        let colors = quickthorn_core::resolve_accent_colors(
+            "teal",
+            quickthorn_api::BackgroundChoice::Modern,
+        )
+        .expect("teal");
         let hex = colors.night_quickthorn.accent;
         let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex");
         let teal = ratatui::style::Color::Rgb(channel(1), channel(3), channel(5));

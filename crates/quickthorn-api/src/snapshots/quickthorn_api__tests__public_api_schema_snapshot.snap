@@ -3416,20 +3416,20 @@ expression: rendered
       }
     },
     "BackgroundChoice": {
-      "description": "How bright the theme's background is (`[ui] background`).",
+      "description": "The workspace style (`[ui] background`).",
       "oneOf": [
         {
-          "description": "The theme's own background (default).",
+          "description": "Original theme family (default).",
           "type": "string",
           "enum": [
             "standard"
           ]
         },
         {
-          "description": "Easier on the eyes: darker in light themes, lighter in dark ones.",
+          "description": "Porcelain, Carbon and Harbor.",
           "type": "string",
           "enum": [
-            "soft"
+            "modern"
           ]
         }
       ]
@@ -6775,7 +6775,7 @@ expression: rendered
                   ]
                 },
                 "background": {
-                  "description": "`[ui] background` — `standard | soft`. Core validates the choice.",
+                  "description": "`[ui] background` — `standard | modern`. Core validates the choice.",
                   "type": [
                     "string",
                     "null"
@@ -40287,7 +40287,7 @@ expression: rendered
           "type": "boolean"
         },
         "background": {
-          "description": "Standard or soft background; default `standard`.",
+          "description": "Workspace style, Standard or Modern. Default `standard`.",
           "default": "standard",
           "allOf": [
             {

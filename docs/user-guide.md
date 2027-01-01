@@ -194,11 +194,9 @@ Nothing is decided when the button is drawn.
 **Settings, Keyboard Help and theme choices live in the toolbar's Settings control**,
 and **Find files** is a toolbar button. That matters if you hide the bottom
 shortcut bar: those stay reachable, because they are not in the bar you
-hid. The Settings popover opens Open Settings and Keyboard Help, then four
-named themes (Daylight, Night Quickthorn, System, Dark), each with a one-line description
-(Night Quickthorn is the navy reference theme; Dark is the original neutral graphite one),
-and More appearance settings, where **Background** (Standard or Soft) and **Accent
-color** are. `Ctrl+,` opens Settings directly.
+hid. The Settings popover lists the themes in your current style and includes
+**System**. Choose **More appearance settings** to switch styles or pick an accent
+color. `Ctrl+,` opens Settings directly.
 Cycle Theme remains available from the command palette; it is no longer a row
 in this menu. Every toolbar action is an existing command taking its existing
 route, so the keyboard shortcut for each one is unchanged.
@@ -1111,31 +1109,34 @@ Outline** switches both to Outline when applied and keeps your imported pack.
   an import saves its geometry in your profile and replaces the previous
   pack. **Remove pack** followed by **Apply icons** deletes that copy.
 
-**Settings → Appearance** shows, from top to bottom: a live sample; four
-**Theme** tiles (**Daylight**, **Dark**, **Night Quickthorn** and **System**, which
-follows your device); **Background**; **Accent color**; **Density**; **Icon
-size**; and **Rows, icons and more**. That last group is closed at first. It
-holds the icon sets, folder color, active row, selected rows, hover and folder
-tree settings. Settings search finds them there too. Changes apply at once, and
+Open **Settings → Appearance** and choose **Style** above the theme tiles.
+**Standard** is the default. Switching styles keeps your current light or dark
+choice, your shortcuts and the number of visible files. Changes appear immediately.
 **Done** closes Settings.
 
-Screen too bright or too dark? Choose **Soft** under **Background**.
-Daylight pairs a sand-colored file list with deep blue-green controls.
-Dark has an evergreen file list, gold folder names and a warm gray reading page.
-Night Quickthorn pairs a plum file list with an indigo reading page. The sky
-blue tab shows which pane is active, and violet marks selected files.
-All three use a darker frame and a lighter Settings panel. **Standard** is the default.
+| Standard | Modern | How Modern looks |
+| --- | --- | --- |
+| Daylight | Porcelain | Pale paper, cobalt tabs, alternating rows and a blue cursor outline |
+| Dark | Carbon | Graphite, square tabs, fine row lines and an amber cursor bar |
+| Night Quickthorn | Harbor | Rounded slate panes, inset paths and a pale cursor row |
 
-**Accent color** marks the active pane, the current file and keyboard focus.
-Choose **Brass** (default), **Teal**, **Green**, **Violet**, **Pink**,
-**Graphite** or **Custom color**. For a custom color, use the picker or type a
-code such as `#2A9D8F`. Quickthorn makes a color lighter or darker when needed to
-keep it readable, and says so. It also says when a color is close to the
-selection or warning colors. Selection, buttons and warnings do not change
-with the accent.
+**System** follows your device. A light device uses Daylight or Porcelain.
+**When your device is dark** chooses between Dark and Night Quickthorn in
+Standard, or Carbon and Harbor in Modern. If you used Soft before, your
+settings now open in Modern.
 
-With **System** chosen, **When your device is dark** picks **Dark** (default)
-or **Night Quickthorn**. A light device uses Daylight.
+**Accent color** marks the active pane, current file and keyboard focus.
+The default is **Brass** in Standard and **Theme color** in Modern.
+Choose **Teal**, **Green**, **Violet**, **Pink**, **Graphite** or **Custom color**
+to override it. Use the picker or type a code such as `#2A9D8F`. Quickthorn
+explains any adjustment it makes for readability and warns when the accent is
+close to the selection or warning colors. Changing the accent leaves
+selections, buttons and warnings alone.
+
+Expand **Rows, icons and more** for icon sets, folder color, active row,
+selected rows, hover and folder tree settings. In Modern, **Theme default**
+uses the cursor shown in the table. You can also choose a thin outline,
+a bar or an underline.
 
 **Density** offers **Compact**, **Default**, and **Comfortable**, which set row
 height to 22px, 27px, and 33px. Density and icon size apply live and persist
@@ -3010,12 +3011,12 @@ out; typing a command id still finds a command by id. From the palette, open **S
 rebinding, editor/viewer defaults, panel defaults, and trash/delete
 confirmation.
 
-In the terminal, **Settings → Appearance** also has **Background**, **Accent
+In the terminal, **Settings → Appearance** also has **Style**, **Accent
 color** and **System dark theme**. Press **Enter** to change the focused one
 and **0** to reset it; on Accent color, press **c** to type a color code.
-**Soft** and a custom color need 24-bit color (true color). Without it, a named
+**Modern** and a custom color need 24-bit color (true color). Without it, a named
 accent uses the nearest basic terminal color. With the **System** theme, the
-terminal keeps its own colors, so neither Background nor Accent color changes
+terminal keeps its own colors, so neither Style nor Accent color changes
 them. Settings says so beside the control. **System dark theme** is used by the
 desktop app.
 

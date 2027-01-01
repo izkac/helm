@@ -60,12 +60,12 @@ fn choices_survive_a_reopen_and_the_custom_color_is_lowercased() {
     let (_dir, file) = older_file();
     update(
         &mut workspace(&file),
-        json!({"background": "soft", "accent": "#2A9D8F", "system_dark_theme": "night-quickthorn"}),
+        json!({"background": "modern", "accent": "#2A9D8F", "system_dark_theme": "night-quickthorn"}),
     )
     .unwrap();
 
     let ui = snapshot(&mut workspace(&file)).ui;
-    assert_eq!(ui.background, BackgroundChoice::Soft);
+    assert_eq!(ui.background, BackgroundChoice::Modern);
     assert_eq!(ui.accent, "#2a9d8f");
     assert_eq!(ui.system_dark_theme, SystemDarkTheme::NightQuickthorn);
     assert_eq!(ui.theme, quickthorn_api::ThemeChoice::Dark);
@@ -74,7 +74,7 @@ fn choices_survive_a_reopen_and_the_custom_color_is_lowercased() {
     let saved = std::fs::read_to_string(&file).unwrap();
     for line in [
         "version = 1",
-        "background = \"soft\"",
+        "background = \"modern\"",
         "accent = \"#2a9d8f\"",
         "system_dark_theme = \"night-quickthorn\"",
     ] {
@@ -99,7 +99,7 @@ fn a_bad_value_names_its_key_and_writes_nothing() {
         "brass", "teal", "green", "violet", "pink", "graphite", "#2a9d8f",
     ];
     for (key, value, allowed) in [
-        ("background", "dim", &["standard", "soft"][..]),
+        ("background", "dim", &["standard", "modern"][..]),
         ("system_dark_theme", "light", &["dark", "night-quickthorn"]),
         ("accent", "turquoise", accent_help),
         ("accent", "#12345", accent_help),
@@ -150,4 +150,19 @@ fn a_snapshot_written_before_these_fields_still_decodes() {
     assert_eq!(older.ui.background, BackgroundChoice::Standard);
     assert_eq!(older.ui.accent, "brass");
     assert_eq!(older.ui.system_dark_theme, SystemDarkTheme::Dark);
+}
+
+#[test]
+fn legacy_soft_opens_as_modern_and_only_migrates_on_write() {
+    let (_dir, file) = older_file();
+    let legacy = format!("{OLDER}background = \"soft\"\n");
+    std::fs::write(&file, &legacy).unwrap();
+    let mut ws = workspace(&file);
+    assert_eq!(snapshot(&mut ws).ui.background.as_str(), "modern");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), legacy);
+    update(&mut ws, json!({"accent":"teal"})).unwrap();
+    assert!(std::fs::read_to_string(&file)
+        .unwrap()
+        .contains("background = \"modern\""));
+    assert!(snapshot(&mut workspace(&file)).ui.fn_bar_hidden);
 }

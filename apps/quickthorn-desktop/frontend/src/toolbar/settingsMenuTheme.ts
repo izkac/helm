@@ -3,67 +3,64 @@
  *
  * Appearance's ThemeListController applies on every arrow. This picker must
  * not: arrows move a pending highlight; Enter/Space/click writes through the
- * same `selectTheme` path Appearance uses. Writes are
+ * same `saveTheme` path Appearance uses. Writes are
  * serialized. A dismissed panel does not cancel an in-flight write.
  */
-import type { SystemDarkTheme, ThemeChoice, UiSettingsSnapshot } from "../generated/api";
-import { selectTheme, THEME_OPTIONS } from "../overlays/appearance";
+import type { BackgroundChoice, SystemDarkTheme, ThemeChoice, UiSettingsSnapshot } from "../generated/api";
+import { saveTheme, THEME_OPTIONS, themeLabel } from "../overlays/appearance";
 import { loadSettingsSnapshot } from "../overlays/setting-controls";
 
-/** Pictured order: Daylight, Night Quickthorn, System, Dark. */
+/** Pictured order, shown in both styles. */
 const MENU_THEME_ORDER = ["light", "night-quickthorn", "system", "dark"] as const;
 
-type ThemeCopy = { label: string; subtitle?: string };
-
 /**
- * Exhaustive over ThemeChoice so a new id is a compile error here, not a missing row.
+ * One line per theme and style, exhaustive so a new id is a compile error here.
  *
- * UX-29: Night Quickthorn and Dark are two real themes, not an alias — Night Quickthorn is
- * measured from the approved navy reference (blue-tinted ink, vivid blue
- * selection), Dark is Quickthorn's original neutral graphite palette, kept for
- * existing users (VISUAL-CONTRACT item 4). Their near-black bases looked
- * identical in the menu, so every row says what it is in one line.
+ * UX-29: the two dark themes looked identical in the menu, so every row says
+ * what sets it apart. The lines leave out the accent, which the user can change.
  */
-const MENU_THEME_COPY: Record<ThemeChoice, ThemeCopy> = {
-  light: { label: "Daylight", subtitle: "Bright, light panes" },
-  "night-quickthorn": { label: "Night Quickthorn", subtitle: "Navy ink, vivid blue selection" },
-  system: { label: "System", subtitle: "Match your device" },
-  dark: { label: "Dark", subtitle: "Neutral graphite, softer selection" },
+const MENU_THEME_SUBTITLES: Record<BackgroundChoice, Record<ThemeChoice, string>> = {
+  standard: {
+    light: "Bright, light panes",
+    "night-quickthorn": "Navy ink, vivid blue selection",
+    system: "Match your device",
+    dark: "Neutral graphite, softer selection",
+  },
+  modern: {
+    light: "Clean white panes, pale blue selection",
+    "night-quickthorn": "Deep blue-gray, teal selection",
+    system: "Match your device",
+    dark: "Warm charcoal, slate selection",
+  },
 };
 
 export interface MenuThemeOption {
   id: ThemeChoice;
-  label: string;
-  subtitle?: string;
 }
 
-export const MENU_THEME_OPTIONS: readonly MenuThemeOption[] = MENU_THEME_ORDER.map((id) => ({
-  id,
-  label: MENU_THEME_COPY[id].label,
-  ...(MENU_THEME_COPY[id].subtitle ? { subtitle: MENU_THEME_COPY[id].subtitle } : {}),
-}));
+export const MENU_THEME_OPTIONS: readonly MenuThemeOption[] = MENU_THEME_ORDER.map((id) => ({ id }));
+
+export function menuThemeSubtitle(id: ThemeChoice, background: BackgroundChoice): string {
+  return MENU_THEME_SUBTITLES[background][id];
+}
 
 export const LOADING_THEME_COPY = "Loading theme…";
 export const LOAD_THEME_ERROR_COPY = "Could not load the current theme";
 
-export function themeDisplayLabel(id: ThemeChoice): string {
-  return MENU_THEME_COPY[id].label;
+export function savingThemeHeadline(pending: ThemeChoice, background: BackgroundChoice): string {
+  return `Saving ${themeLabel(pending, background)}…`;
 }
 
-export function savingThemeHeadline(pending: ThemeChoice): string {
-  return `Saving ${themeDisplayLabel(pending)}…`;
+export function savingThemeDetail(current: ThemeChoice, background: BackgroundChoice): string {
+  return `${themeLabel(current, background)} stays active until saved.`;
 }
 
-export function savingThemeDetail(current: ThemeChoice): string {
-  return `${themeDisplayLabel(current)} stays active until saved.`;
+export function savingThemeStatus(pending: ThemeChoice, current: ThemeChoice, background: BackgroundChoice): string {
+  return `${savingThemeHeadline(pending, background)} ${savingThemeDetail(current, background)}`;
 }
 
-export function savingThemeStatus(pending: ThemeChoice, current: ThemeChoice): string {
-  return `${savingThemeHeadline(pending)} ${savingThemeDetail(current)}`;
-}
-
-export function saveThemeErrorCopy(pending: ThemeChoice): string {
-  return `Could not save ${themeDisplayLabel(pending)}. Your previous theme is still active.`;
+export function saveThemeErrorCopy(pending: ThemeChoice, background: BackgroundChoice): string {
+  return `Could not save ${themeLabel(pending, background)}. Your previous theme is still active.`;
 }
 
 export type ThemeReadState = "loading" | "ready" | "read-error";
@@ -78,6 +75,8 @@ export interface SettingsMenuThemeSnapshot {
   pending: ThemeChoice | null;
   /** The theme System uses on a dark device, for its color sample. */
   systemDarkTheme: SystemDarkTheme;
+  /** The stored style, which decides what the themes are called. */
+  background: BackgroundChoice;
   readError: string | null;
   saveError: string | null;
   status: string | null;
@@ -89,9 +88,12 @@ export interface SettingsMenuThemeCallbacks {
   onLateError?: (message: string) => void;
 }
 
+/** The settings the menu shows. */
+export type MenuThemeSettings = Pick<UiSettingsSnapshot, "theme" | "system_dark_theme" | "background">;
+
 export interface SettingsMenuThemeIo {
-  load?: () => Promise<ThemeChoice | Pick<UiSettingsSnapshot, "theme" | "system_dark_theme">>;
-  write?: (theme: ThemeChoice) => Promise<ThemeChoice>;
+  load?: () => Promise<MenuThemeSettings>;
+  write?: (theme: ThemeChoice) => Promise<MenuThemeSettings>;
 }
 
 function emptySnapshot(): SettingsMenuThemeSnapshot {
@@ -102,9 +104,23 @@ function emptySnapshot(): SettingsMenuThemeSnapshot {
     highlight: null,
     pending: null,
     systemDarkTheme: "dark",
+    background: "standard",
     readError: null,
     saveError: null,
     status: LOADING_THEME_COPY,
+  };
+}
+
+/** The menu at rest, showing what is stored. */
+function readySnapshot(ui: MenuThemeSettings): SettingsMenuThemeSnapshot {
+  return {
+    ...emptySnapshot(),
+    read: "ready",
+    current: ui.theme,
+    highlight: ui.theme,
+    systemDarkTheme: ui.system_dark_theme ?? "dark",
+    background: ui.background ?? "standard",
+    status: null,
   };
 }
 
@@ -130,7 +146,7 @@ export function menuThemeIdsMatchAppearance(): boolean {
 
 export class SettingsMenuThemeController {
   readonly #load: NonNullable<SettingsMenuThemeIo["load"]>;
-  readonly #write: (theme: ThemeChoice) => Promise<ThemeChoice>;
+  readonly #write: NonNullable<SettingsMenuThemeIo["write"]>;
   readonly #onChange: (snapshot: SettingsMenuThemeSnapshot) => void;
   readonly #onLateError?: (message: string) => void;
 
@@ -142,7 +158,7 @@ export class SettingsMenuThemeController {
 
   constructor(callbacks: SettingsMenuThemeCallbacks, io: SettingsMenuThemeIo = {}) {
     this.#load = io.load ?? (async () => (await loadSettingsSnapshot()).ui);
-    this.#write = io.write ?? selectTheme;
+    this.#write = io.write ?? saveTheme;
     this.#onChange = callbacks.onChange;
     this.#onLateError = callbacks.onLateError;
   }
@@ -211,31 +227,14 @@ export class SettingsMenuThemeController {
     try {
       const loaded = await this.#load();
       if (generation !== this.#readGeneration || this.#writing) return;
-      const ui = typeof loaded === "string" ? { theme: loaded } : loaded;
-      const current = ui.theme;
-      this.#snapshot = {
-        systemDarkTheme: ui.system_dark_theme ?? "dark",
-        read: "ready",
-        write: "idle",
-        current,
-        highlight: current,
-        pending: null,
-        readError: null,
-        saveError: null,
-        status: null,
-      };
+      this.#snapshot = readySnapshot(loaded);
       this.#emit();
     } catch {
       if (generation !== this.#readGeneration || this.#writing) return;
       this.#snapshot = {
-        systemDarkTheme: "dark",
+        ...emptySnapshot(),
         read: "read-error",
-        write: "idle",
-        current: null,
-        highlight: null,
-        pending: null,
         readError: LOAD_THEME_ERROR_COPY,
-        saveError: null,
         status: LOAD_THEME_ERROR_COPY,
       };
       this.#emit();
@@ -253,29 +252,19 @@ export class SettingsMenuThemeController {
       pending: target,
       highlight: target,
       saveError: null,
-      status: savingThemeStatus(target, current),
+      status: savingThemeStatus(target, current, this.#snapshot.background),
     };
     this.#emit();
     try {
       const persisted = await this.#write(target);
       if (generation !== this.#writeGeneration) return;
       this.#writing = false;
-      this.#snapshot = {
-        systemDarkTheme: this.#snapshot.systemDarkTheme,
-        read: "ready",
-        write: "idle",
-        current: persisted,
-        highlight: persisted,
-        pending: null,
-        readError: null,
-        saveError: null,
-        status: null,
-      };
+      this.#snapshot = readySnapshot(persisted);
       this.#emit();
     } catch {
       if (generation !== this.#writeGeneration) return;
       this.#writing = false;
-      const message = saveThemeErrorCopy(target);
+      const message = saveThemeErrorCopy(target, this.#snapshot.background);
       this.#snapshot = {
         ...this.#snapshot,
         write: "save-error",

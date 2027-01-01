@@ -2379,7 +2379,7 @@ fn classify(
         CoreError::SettingsInvalidChoice { key, .. } if key == "ui.background" => (
             Kind::SettingsInvalidChoice,
             Some(key.clone()),
-            Some("Set ui.background to standard or soft."),
+            Some("Set ui.background to standard or modern."),
         ),
         CoreError::SettingsInvalidChoice { key, .. } if key == "ui.accent" => (
             Kind::SettingsInvalidChoice,

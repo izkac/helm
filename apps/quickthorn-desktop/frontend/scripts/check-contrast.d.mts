@@ -1,5 +1,5 @@
 /** Types for the parts of `check-contrast.mjs` that tests import. */
-export function softName(theme: string): string;
+export function modernName(theme: string): string;
 
 export function loadPalettes(tokensCss: string): {
   themes: Record<string, Record<string, string>>;

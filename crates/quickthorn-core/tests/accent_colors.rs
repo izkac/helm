@@ -11,7 +11,7 @@ const TOKENS: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apps/quickthorn-desktop/frontend/src/styles/tokens.css"
 ));
-const BACKGROUNDS: [BackgroundChoice; 2] = [BackgroundChoice::Standard, BackgroundChoice::Soft];
+const BACKGROUNDS: [BackgroundChoice; 2] = [BackgroundChoice::Standard, BackgroundChoice::Modern];
 const EXTREMES: [&str; 12] = [
     "#000000", "#ffffff", "#808080", "#ff0000", "#00ff00", "#0000ff", "#ffff00", "#00ffff",
     "#ff00ff", "#010203", "#fefefe", "#7f7f00",
@@ -39,9 +39,9 @@ fn palette(theme: &str, background: BackgroundChoice) -> HashMap<String, String>
     if theme != "dark" {
         roles.extend(declarations(&format!(":root[data-theme=\"{theme}\"]")));
     }
-    if background == BackgroundChoice::Soft {
+    if background == BackgroundChoice::Modern {
         roles.extend(declarations(&format!(
-            ":root[data-theme=\"{theme}\"][data-background=\"soft\"]"
+            ":root[data-theme=\"{theme}\"][data-background=\"modern\"]"
         )));
     }
     roles
@@ -272,10 +272,10 @@ fn a_color_is_reported_lighter_or_darker_per_theme() {
 fn closeness_to_selection_and_warnings_is_reported() {
     for background in BACKGROUNDS {
         for theme in THEMES {
-            // The Soft themes no longer share Standard's blue controls.
+            // The Modern themes no longer share Standard's blue controls.
             let color = match background {
                 BackgroundChoice::Standard => "#1a73e8".to_owned(),
-                BackgroundChoice::Soft => to_hex(&palette(theme, background)["action-fill"]),
+                BackgroundChoice::Modern => to_hex(&palette(theme, background)["action-fill"]),
             };
             let matching = resolve(&color, background);
             assert!(of(&matching, theme).close_to_selection, "{theme}");

@@ -3,7 +3,7 @@
 
 Usage: python3 appearance-pty.py PATH_TO_QUICKTHORN_TUI
 
-Chooses the Soft background and a custom accent in Settings and checks the
+Chooses the Modern style and a custom accent in Settings and checks the
 colors the program sends to the terminal, also after a restart. Then starts it
 without 24-bit color and checks that no RGB color is sent. The home folder,
 stores and files are made up and live in a temporary directory. Standard
@@ -29,7 +29,7 @@ picker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(picker)
 
 CTRL_P, ESC, ENTER, DOWN = b"\x10", b"\x1b", b"\r", b"\x1b[B"
-# Dark enough to stay as typed on the Daylight Soft surfaces: core changes a
+# Dark enough to stay as typed on the Porcelain surfaces: core changes a
 # custom color only when it is hard to read.
 ACCENT = "#00403a"
 ANY_RGB = re.compile(rb"[34]8;2;\d")
@@ -73,10 +73,10 @@ def srgb(lightness, chroma, hue):
 
 
 def surface(background, theme="light"):
-    """Listing surface for Daylight or either dark Soft palette."""
-    soft = r'\[data-background="soft"\]' if background == "soft" else ""
+    """Listing surface for Daylight or any Modern palette."""
+    modern = r'\[data-background="modern"\]' if background == "modern" else ""
     block = re.search(
-        rf'^:root\[data-theme="{theme}"\]{soft}(?:,[^{{]*)?\{{(.*?)^\}}',
+        rf'^:root\[data-theme="{theme}"\]{modern}(?:,[^{{]*)?\{{(.*?)^\}}',
         TOKENS.read_text(encoding="utf-8"),
         re.MULTILINE | re.DOTALL,
     )
@@ -90,7 +90,7 @@ def sequence(layer, rgb):
     return re.compile((f"{layer};2;" + ";".join(map(str, rgb)) + r"(?=[;m])").encode())
 
 
-SOFT_SURFACE = sequence(48, surface("soft"))
+MODERN_SURFACE = sequence(48, surface("modern"))
 STANDARD_SURFACE = sequence(48, surface("standard"))
 ACCENT_INK = sequence(38, tuple(bytes.fromhex(ACCENT[1:])))
 
@@ -101,7 +101,7 @@ def open_settings(terminal):
     terminal.send(b"Open Settings")
     terminal.wait("the Settings command", lambda s: "Open Settings" in s)
     terminal.send(ENTER)
-    terminal.wait("Appearance settings", lambda s: "Background" in s and "Accent color" in s)
+    terminal.wait("Appearance settings", lambda s: "Style" in s and "Accent color" in s)
 
 
 def focus(terminal, label):
@@ -121,10 +121,10 @@ def close_settings(terminal):
 
 
 def check_colors(terminal, when):
-    assert SOFT_SURFACE.search(terminal.sent), f"no Soft surface color {when}"
+    assert MODERN_SURFACE.search(terminal.sent), f"no Modern surface color {when}"
     assert ACCENT_INK.search(terminal.sent), f"no accent color {when}"
     assert not STANDARD_SURFACE.search(terminal.sent), f"Standard surface color {when}"
-    print(f"ok  Soft surface and accent {when}")
+    print(f"ok  Modern surface and accent {when}")
 
 
 def main():
@@ -164,13 +164,17 @@ def main():
         terminal.wait("the panes", lambda s: "inside.txt" in s)
         terminal.settle()
         assert STANDARD_SURFACE.search(terminal.sent), "no Standard surface color at the start"
-        assert not SOFT_SURFACE.search(terminal.sent), "Soft surface before it was chosen"
+        assert not MODERN_SURFACE.search(terminal.sent), "Modern surface before it was chosen"
         assert not ACCENT_INK.search(terminal.sent), "the accent before it was chosen"
 
         open_settings(terminal)
-        focus(terminal, "Background")
+        focus(terminal, "Style")
         terminal.send(ENTER)
-        terminal.wait("Soft is saved", lambda _: 'background = "soft"' in settings.read_text())
+        terminal.wait("Modern is saved", lambda _: 'background = "modern"' in settings.read_text())
+        terminal.wait(
+            "Porcelain is shown",
+            lambda s: "Porcelain [light]" in s and "Theme color" in s,
+        )
         focus(terminal, "Accent color")
         terminal.send(b"c")
         terminal.send(ACCENT.encode())
@@ -187,16 +191,16 @@ def main():
         check_colors(terminal, "after a restart")
         terminal.quit()
 
-        daylight = settings.read_text()
-        for theme in ("dark", "night-quickthorn"):
-            settings.write_text(daylight.replace('theme = "light"', f'theme = "{theme}"'))
+        porcelain = settings.read_text()
+        for theme, name in (("dark", "Carbon"), ("night-quickthorn", "Harbor")):
+            settings.write_text(porcelain.replace('theme = "light"', f'theme = "{theme}"'))
             terminal = Terminal(program, folder, env)
-            terminal.wait(f"{theme} panes", lambda s: "inside.txt" in s)
+            terminal.wait(f"{name} panes", lambda s: "inside.txt" in s)
             terminal.settle()
-            assert sequence(48, surface("soft", theme)).search(terminal.sent), f"no {theme} Soft surface"
+            assert sequence(48, surface("modern", theme)).search(terminal.sent), f"no {name} surface"
             terminal.quit()
-            print(f"ok  {theme} Soft listing")
-        settings.write_text(daylight)
+            print(f"ok  {name} listing")
+        settings.write_text(porcelain)
 
         del env["COLORTERM"]
         terminal = Terminal(program, folder, env)

@@ -1,6 +1,6 @@
 /**
- * Appearance section — the sample listing, the theme tiles, density and icon
- * size, then a closed group with the row, icon and folder tree settings.
+ * Appearance section — the sample listing, the style, the theme tiles, density
+ * and icon size, then a closed group with the row, icon and folder tree settings.
  *
  * Decision logic lives in `./appearance.ts` (`ThemeListController` and its
  * twins). This component is the DOM glue.
@@ -42,6 +42,7 @@ import {
 import {
   BACKGROUND_OPTIONS,
   CURSOR_STYLE_OPTIONS,
+  cursorStyleLabel,
   CursorStyleListController,
   DENSITY_OPTIONS,
   DensityListController,
@@ -71,6 +72,7 @@ import {
   SYSTEM_DARK_OPTIONS,
   THEME_OPTIONS,
   THEME_TILE_OPTIONS,
+  themeLabel,
   ThemeListController,
   themeSwatchPanes,
   type ThemeOption,
@@ -429,6 +431,52 @@ export function AppearanceSection(props: AppearanceSectionProps) {
       <h3 class="settings-overlay__panel-title">Appearance</h3>
       <p class="settings-overlay__panel-copy">Make Quickthorn comfortable for the way you work.</p>
       <SampleListing accent={accentPreview()} />
+      <div class="appearance-choice appearance-choice--wraps">
+        <div class="appearance-choice__copy">
+          <p class="appearance-choice__label">Style</p>
+          <p class="appearance-choice__help">Changes the colors, controls and default accent for every theme.</p>
+        </div>
+        <Show when={theme()} fallback={<p class="shell-overlay__loading">Loading…</p>}>
+          <div class="appearance-choice__controls">
+            <button
+              type="button"
+              class="shell-overlay__btn settings-reset-btn"
+              aria-label="Reset Style to default"
+              disabled={background() === "standard"}
+              onClick={() => void backgroundController.select(0)}
+            >
+              Reset to default
+            </button>
+            <div
+              class="appearance-segmented"
+              role="radiogroup"
+              aria-label="Style"
+              data-testid="appearance-background-list"
+              data-setting-id="appearance.background"
+              tabIndex={0}
+              aria-activedescendant={`appearance-background-option-${BACKGROUND_OPTIONS[backgroundIndex()]?.id}`}
+              onKeyDown={segmentedKeyDownFor(backgroundController, BACKGROUND_OPTIONS.length)}
+            >
+              <For each={BACKGROUND_OPTIONS}>
+                {(option, index) => (
+                  <div
+                    id={`appearance-background-option-${option.id}`}
+                    class="appearance-segment"
+                    classList={{ "appearance-segment--selected": index() === backgroundIndex() }}
+                    role="radio"
+                    aria-checked={index() === backgroundIndex()}
+                    data-testid={`appearance-background-${option.id}`}
+                    onClick={() => void backgroundController.select(index())}
+                  >
+                    <span class="appearance-segment__label">{option.label}</span>
+                  </div>
+                )}
+              </For>
+            </div>
+          </div>
+        </Show>
+      </div>
+      <Show when={backgroundError()}>{(text) => <p class="shell-overlay__error">{text()}</p>}</Show>
       <Show when={theme()} fallback={<p class="shell-overlay__loading">Loading…</p>}>
         <p class="appearance-group__label">Theme</p>
         <div class="appearance-theme">
@@ -446,6 +494,7 @@ export function AppearanceSection(props: AppearanceSectionProps) {
               {(option) => (
                 <ThemeTile
                   option={option}
+                  background={background()}
                   systemDarkTheme={systemDarkTheme()}
                   selected={tileSelected(option.id)}
                   onSelect={() => selectThemeId(option.id)}
@@ -460,7 +509,7 @@ export function AppearanceSection(props: AppearanceSectionProps) {
         <div class="appearance-choice appearance-choice--wraps appearance-choice--under-tiles">
           <div class="appearance-choice__copy">
             <p class="appearance-choice__label">When your device is dark</p>
-            <p class="appearance-choice__help">System uses Daylight when your device is light.</p>
+            <p class="appearance-choice__help">System uses {themeLabel("light", background())} when your device is light.</p>
           </div>
           <div class="appearance-choice__controls">
             <button
@@ -493,7 +542,7 @@ export function AppearanceSection(props: AppearanceSectionProps) {
                     data-testid={`appearance-system-dark-${option.id}`}
                     onClick={() => void systemDarkController.select(index())}
                   >
-                    <span class="appearance-segment__label">{option.label}</span>
+                    <span class="appearance-segment__label">{themeLabel(option.id, background())}</span>
                   </div>
                 )}
               </For>
@@ -503,52 +552,6 @@ export function AppearanceSection(props: AppearanceSectionProps) {
       </Show>
       <Show when={systemDarkError()}>{(text) => <p class="shell-overlay__error">{text()}</p>}</Show>
       <hr class="settings-overlay__divider" />
-      <div class="appearance-choice appearance-choice--wraps">
-        <div class="appearance-choice__copy">
-          <p class="appearance-choice__label">Background</p>
-          <p class="appearance-choice__help">Soft sits between light and dark, and gives each theme its own color.</p>
-        </div>
-        <Show when={theme()} fallback={<p class="shell-overlay__loading">Loading…</p>}>
-          <div class="appearance-choice__controls">
-            <button
-              type="button"
-              class="shell-overlay__btn settings-reset-btn"
-              aria-label="Reset Background to default"
-              disabled={background() === "standard"}
-              onClick={() => void backgroundController.select(0)}
-            >
-              Reset to default
-            </button>
-            <div
-              class="appearance-segmented"
-              role="radiogroup"
-              aria-label="Background"
-              data-testid="appearance-background-list"
-              data-setting-id="appearance.background"
-              tabIndex={0}
-              aria-activedescendant={`appearance-background-option-${BACKGROUND_OPTIONS[backgroundIndex()]?.id}`}
-              onKeyDown={segmentedKeyDownFor(backgroundController, BACKGROUND_OPTIONS.length)}
-            >
-              <For each={BACKGROUND_OPTIONS}>
-                {(option, index) => (
-                  <div
-                    id={`appearance-background-option-${option.id}`}
-                    class="appearance-segment"
-                    classList={{ "appearance-segment--selected": index() === backgroundIndex() }}
-                    role="radio"
-                    aria-checked={index() === backgroundIndex()}
-                    data-testid={`appearance-background-${option.id}`}
-                    onClick={() => void backgroundController.select(index())}
-                  >
-                    <span class="appearance-segment__label">{option.label}</span>
-                  </div>
-                )}
-              </For>
-            </div>
-          </div>
-        </Show>
-      </div>
-      <Show when={backgroundError()}>{(text) => <p class="shell-overlay__error">{text()}</p>}</Show>
       <Show when={theme()}>
         {(stored) => (
           <AccentColorSetting
@@ -663,7 +666,7 @@ export function AppearanceSection(props: AppearanceSectionProps) {
                     data-testid={`appearance-cursor-style-${option.id}`}
                     onClick={() => cursorStyleController.select(index())}
                   >
-                    <span class="appearance-segment__label">{option.label}</span>
+                    <span class="appearance-segment__label">{cursorStyleLabel(option, background())}</span>
                   </div>
                 )}
               </For>
@@ -841,6 +844,7 @@ export function AppearanceSection(props: AppearanceSectionProps) {
 
 function ThemeTile(props: {
   option: ThemeOption;
+  background: BackgroundChoice;
   systemDarkTheme: SystemDarkTheme;
   selected: boolean;
   onSelect: () => void;
@@ -861,7 +865,7 @@ function ThemeTile(props: {
       <ThemeScene id={props.option.id} systemDarkTheme={props.systemDarkTheme} />
       <span class="appearance-theme-tile__check" aria-hidden="true" />
       <div class="appearance-theme-tile__caption">
-        <span class="appearance-theme-tile__name">{props.option.label}</span>
+        <span class="appearance-theme-tile__name">{themeLabel(props.option.id, props.background)}</span>
         <Show when={props.option.id === "system"}>
           <span class="appearance-theme-tile__sub">Match your device</span>
         </Show>
@@ -874,8 +878,8 @@ function ThemeTile(props: {
  * Miniature two-pane workspace, drawn from the real role tokens: each half
  * carries `data-theme`, and `tokens.css` re-picks the theme's roles under
  * `.appearance-theme-tile__scene[data-theme]`, so the tile shows the theme's
- * own surfaces, folder ink, selection fill and cursor outline — not a
- * hand-picked approximation. System splits Daylight | the chosen dark theme.
+ * own surfaces, folder ink, selection fill and cursor — not a
+ * hand-picked approximation. System splits the light theme | the chosen dark one.
  */
 interface SceneRow {
   kind: "dir" | "file";

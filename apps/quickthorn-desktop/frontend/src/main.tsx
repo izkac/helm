@@ -475,7 +475,7 @@ import "./styles/folderTree.css";
 import "./styles/history.css";
 import "./styles/forms.css";
 import "./panel/network.css";
-
+import "./styles/modern.css";
 /**
  * Warning-triangle icon shared by the two shell-level failure states
  * (workspace load failure, the ErrorBoundary fallback) — the vendored

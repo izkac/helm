@@ -1,0 +1,328 @@
+/* The Standard workspace keeps its approved geometry in base.css. Modern
+   shares its grid, toolbar actions and virtual rows. No changes to row pitch.
+   The three saved theme slots also select the family’s System variants. */
+:root[data-background="modern"] {
+  --font-ui: "Segoe UI Variable", "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", "Liberation Mono", monospace;
+  --text-chrome: 13px;
+}
+
+/* Only Carbon draws separators. This also keeps the inactive pane and
+   the alternate selection indicators free of an extra bottom edge. */
+:root[data-background="modern"]:not([data-theme="dark"]) .panel {
+  --row-divider: transparent;
+}
+
+:root[data-background="modern"] .toolbar {
+  padding-inline: 10px;
+  gap: 6px;
+  border-bottom: 0;
+  height: 32px;
+}
+
+:root[data-background="modern"] .toolbar :is(.toolbar__group-button, .toolbar__nav-button) {
+  color: var(--text-primary);
+  font-weight: 500;
+  gap: 6px;
+}
+
+:root[data-background="modern"] .toolbar__caret { display: none; }
+:root[data-background="modern"] .toolbar__favorites-chevron { padding-left: 0; }
+:root[data-background="modern"] .toolbar__favorites { gap: 0; }
+:root[data-background="modern"] .toolbar__icon { color: var(--text-secondary); }
+
+/* Let the preview pane keep its focus edge when it takes the keyboard. */
+:root[data-background="modern"] .pane[data-active="true"] .tabstrip,
+:root[data-background="modern"] .tabstrip__tab--active .tabstrip__label {
+  box-shadow: none;
+}
+
+:root[data-background="modern"] .pane[data-active] .tabstrip__active-mark { display: none; }
+:root[data-background="modern"] .tabstrip__tab { padding: 0 12px; }
+:root[data-background="modern"] .tabstrip__label { letter-spacing: .01em; }
+:root[data-background="modern"] .tabstrip__tab--active :is(.tabstrip__lock, .tabstrip__close:not(:hover)) { color: inherit; }
+:root[data-background="modern"] .panel__path-filter { border-bottom: 0; }
+:root[data-background="modern"] .panel__breadcrumbs button { font-size: 13px; }
+:root[data-background="modern"] .panel__sort-button { font-size: 12px; }
+:root[data-background="modern"] .pane[data-active="true"] .panel__sort-button[aria-pressed="true"] { color: var(--action); }
+
+:root[data-background="modern"] .row { font-variant-numeric: tabular-nums; }
+:root[data-background="modern"] .row :is(.row__extension, .row__size, .row__modified) { font-size: 12px; }
+:root[data-background="modern"] :is(.row--dir, .row--selected) .row__name { font-weight: 600; }
+
+/* Keep the mark column and its hit area. Reveal unmarked boxes on hover. */
+:root[data-background="modern"] .row:not(:hover, .row--selected) .row__check:not(:focus-visible, :checked, .row__check--on) {
+  opacity: 0;
+}
+
+/* Only change the built-in outline artwork. The path's own fill still
+   carries a user's folder tint. Imported and native icons stay intact. */
+:root[data-background="modern"] [data-icon-set="outline"][data-icon-role="folder"] path:first-child {
+  fill-opacity: 1;
+  stroke-width: 2;
+}
+
+:root[data-background="modern"] [data-icon-set="outline"][data-icon-role="folder"] path + path {
+  stroke: var(--surface-base);
+  opacity: .5;
+  stroke-width: 4;
+}
+
+:root[data-background="modern"]:not([data-cursor-style]) .pane[data-active="false"] .row--cursor {
+  outline-width: 1px;
+  outline-offset: -1px;
+}
+
+:root[data-background="modern"] .panel__footer {
+  background: var(--surface-raised);
+  font-size: 12px;
+  border-top: 0;
+}
+
+:root[data-background="modern"] .panel__footer-summary { font-weight: 500; color: var(--text-primary); }
+:root[data-background="modern"] .panel__capacity[data-capacity-level="normal"] .panel__capacity-fill { background: var(--border-strong); }
+
+:root[data-background="modern"] :is(.activity-row, .activity-row__progress--idle, .command-dock, .fnbar) {
+  background: var(--surface-chrome);
+}
+
+:root[data-background="modern"] :is(.activity-row__undo-button, .activity-row__queue-toggle):not(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: transparent;
+  background: transparent;
+}
+
+:root[data-background="modern"] :is(.activity-row__idle-line, .command-dock__row) { font-size: 12px; }
+:root[data-background="modern"] .fnbar__cap { font: 600 12px var(--font-mono); }
+:root[data-background="modern"] .fnbar__button { font-size: 12px; gap: 7px; }
+:root[data-background="modern"] .fnbar__button:not(:disabled) { color: var(--text-primary); }
+:root[data-background="modern"] .fnbar__button + .fnbar__button { border-left: 0; }
+
+/* Porcelain: cobalt pill tabs, paper panes and alternating lines. */
+:root[data-background="modern"][data-theme="light"] .toolbar {
+  height: 32px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+:root[data-background="modern"][data-theme="light"] .toolbar__nav-button .toolbar__icon { color: var(--action); }
+:root[data-background="modern"][data-theme="light"] .panes {
+  --pane-separator-width: 10px;
+  padding-inline: 8px;
+  background: var(--surface-chrome);
+}
+
+:root[data-background="modern"][data-theme="light"] .pane { background: var(--surface-chrome); }
+:root[data-background="modern"][data-theme="light"] .tabstrip { padding: 4px 0 2px; gap: 3px; }
+:root[data-background="modern"][data-theme="light"] .tabstrip__tab { border-radius: 20px; }
+:root[data-background="modern"][data-theme="light"] .tabstrip__tab--active { box-shadow: inset 0 0 0 1px var(--border-subtle); }
+:root[data-background="modern"][data-theme="light"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+:root[data-background="modern"][data-theme="light"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active :focus-visible { outline-color: currentColor; }
+:root[data-background="modern"][data-theme="light"] .panel {
+  border-radius: 8px;
+  background: var(--surface-base);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+}
+
+:root[data-background="modern"][data-theme="light"] .pane[data-active="false"] .panel { background: var(--surface-raised); }
+:root[data-background="modern"][data-theme="light"] :is(.panel__path-filter, .panel__sort) { background: transparent; }
+:root[data-background="modern"][data-theme="light"] .panel__sort-button { font-weight: 600; }
+:root[data-background="modern"][data-theme="light"] .panel:not(.panel--thumbnails) .row { margin-inline: 5px; padding-inline: 3px; }
+:root[data-background="modern"][data-theme="light"]:not([data-selection-style]) .row { border-radius: 5px; }
+:root[data-background="modern"][data-theme="light"] .row:where([data-stripe]:not(.row--selected, .row--cursor, .row--hover-preview)) {
+  background: color-mix(in srgb, var(--text-secondary) 5%, transparent);
+}
+
+:root[data-background="modern"][data-theme="light"] .row--selected .row__check--on {
+  background: var(--action);
+  color: var(--action-ink);
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+:root[data-background="modern"][data-theme="light"] .panel__footer { border-radius: 0 0 8px 8px; border-top: 1px solid var(--border-subtle); }
+:root[data-background="modern"][data-theme="light"] .fnbar { background: var(--surface-raised); }
+:root[data-background="modern"][data-theme="light"] .fnbar__cap {
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--surface-base);
+  padding: 2px 5px;
+}
+
+/* Carbon: square tabs, an uninterrupted ruled grid and fixed-width metadata. */
+:root[data-background="modern"][data-theme="dark"] .toolbar {
+  height: 33px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--surface-chrome);
+}
+
+:root[data-background="modern"][data-theme="dark"] .panes { --pane-separator-width: 7px; }
+:root[data-background="modern"][data-theme="dark"] .pane-separator {
+  background: linear-gradient(to right, transparent 3px, var(--border-strong) 3px 4px, transparent 4px), var(--surface-base);
+}
+
+:root[data-background="modern"][data-theme="dark"] .tabstrip { padding: 0; gap: 0; min-height: 31px; }
+:root[data-background="modern"][data-theme="dark"] .tabstrip__tab {
+  border-radius: 0;
+  border-right: 1px solid var(--border-subtle);
+  padding-inline: 17px;
+}
+
+:root[data-background="modern"][data-theme="dark"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active {
+  background: color-mix(in srgb, var(--text-primary) 92%, var(--surface-base));
+  color: var(--text-inverse);
+  box-shadow: inset 4px 0 var(--accent-edge);
+}
+
+:root[data-background="modern"][data-theme="dark"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active :focus-visible { outline-color: currentColor; }
+:root[data-background="modern"][data-theme="dark"] .panel__breadcrumb-separator svg { display: none; }
+:root[data-background="modern"][data-theme="dark"] .panel__breadcrumb-separator::after { content: "/"; }
+:root[data-background="modern"][data-theme="dark"] .panel__breadcrumbs button { font: 12px var(--font-mono); }
+:root[data-background="modern"][data-theme="dark"] .panel__sort {
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border-subtle);
+}
+
+:root[data-background="modern"][data-theme="dark"] .panel__sort-button {
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+:root[data-background="modern"][data-theme="dark"] .panel__sort-button:not(:first-child) {
+  box-shadow: inset 1px 0 var(--border-subtle);
+  padding-left: 8px;
+}
+
+:root[data-background="modern"][data-theme="dark"] .row :is(.row__extension, .row__modified, .row__size) {
+  font: 12px var(--font-mono);
+}
+
+:root[data-background="modern"][data-theme="dark"] .row__extension { padding-left: 8px; }
+:root[data-background="modern"][data-theme="dark"] .row,
+:root[data-background="modern"][data-theme="dark"] .command-dock :is(input, button),
+:root[data-background="modern"][data-theme="dark"] :is(.panel__capacity-track, .panel__capacity-fill) { border-radius: 0; }
+:root[data-background="modern"][data-theme="dark"] .row--selected .row__check--on {
+  background: transparent;
+  color: var(--selection-text);
+  border-color: transparent;
+}
+
+:root[data-background="modern"][data-theme="dark"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:not(.row--drop-target) {
+  outline: none;
+  box-shadow: inset 4px 0 var(--cursor-outline);
+}
+
+:root[data-background="modern"][data-theme="dark"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:not(.row--selected) {
+  background: var(--cursor-bg);
+}
+
+:root[data-background="modern"][data-theme="dark"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:where(:not(.row--selected, .row--git-ignored, [data-file-color])) .row__name {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+:root[data-background="modern"][data-theme="dark"] .panel__footer { border-top: 1px solid var(--border-subtle); }
+:root[data-background="modern"][data-theme="dark"] .fnbar__button + .fnbar__button { border-left: 1px solid var(--border-subtle); }
+:root[data-background="modern"][data-theme="dark"] .fnbar__button { justify-content: flex-start; padding-inline: 12px; }
+
+/* Harbor: two recessed paths, joined tabs and a light keyboard cursor.
+   The accent and its paired ink always change together, including custom
+   colors. Keep an outline instead when the row is also marked. */
+:root[data-background="modern"][data-theme="night-quickthorn"] .panes {
+  padding-inline: 8px;
+  --pane-separator-width: 8px;
+  background: var(--surface-chrome);
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"] .pane { border-radius: 11px; }
+:root[data-background="modern"][data-theme="night-quickthorn"] .pane[data-active="false"] {
+  background: color-mix(in srgb, var(--surface-base) 70%, var(--surface-sunken));
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"] .tabstrip { padding: 4px 5px 0; border-radius: 11px 11px 0 0; }
+:root[data-background="modern"][data-theme="night-quickthorn"] .tabstrip__tab--active {
+  border-radius: 8px 8px 0 0;
+  background: var(--surface-raised);
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active { color: var(--accent); }
+:root[data-background="modern"][data-theme="night-quickthorn"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active .tabstrip__label::before {
+  content: "";
+  display: inline-block;
+  background: currentColor;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin: 0 8px 1px 0;
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"] :is(.panel__path-filter, .panel__sort, .quick-view__header) { background: var(--surface-raised); }
+:root[data-background="modern"][data-theme="night-quickthorn"] .panel__breadcrumbs {
+  background: var(--surface-sunken);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"] .panel__sort { border-bottom-color: transparent; }
+:root[data-background="modern"][data-theme="night-quickthorn"] .panel__footer { border-radius: 0 0 11px 11px; }
+:root[data-background="modern"][data-theme="night-quickthorn"] .panel:not(.panel--thumbnails) .row { margin-inline: 6px; padding-inline: 2px; }
+:root[data-background="modern"][data-theme="night-quickthorn"]:not([data-selection-style]) .row { border-radius: 6px; }
+:root[data-background="modern"][data-theme="night-quickthorn"] .row--selected .row__check--on {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+  border-radius: 50%;
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:not(.row--selected) {
+  outline: none;
+  background: var(--cursor-fill, var(--cursor-outline));
+  color: var(--accent-ink);
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:not(.row--selected) :is(.row__name, .row__extension, .row__size, .row__modified, .row__icon) {
+  color: inherit;
+  font-weight: 600;
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:not(.row--selected) [data-icon-set="outline"] path[stroke] {
+  stroke: currentColor;
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"] :is(.activity-row, .command-dock__row, .fnbar) { border-color: transparent; }
+:root[data-background="modern"][data-theme="night-quickthorn"] .fnbar__cap {
+  padding: 3px 6px;
+  min-width: 25px;
+  border-radius: 5px;
+  background: var(--surface-raised);
+}
+
+:root[data-background="modern"][data-theme="night-quickthorn"] .file-preview :is(h1, h2) { font-family: Georgia, "Liberation Serif", serif; }
+
+@media (max-width: 64rem) {
+  :root[data-background="modern"] .fnbar__button { padding-inline: 2px; gap: 4px; justify-content: center; }
+  :root[data-background="modern"] .toolbar { padding-inline: 6px; gap: 2px; }
+}
+
+/* Each half of the System tile uses its own theme, even when the
+   current window is showing a different one. */
+:root[data-background="modern"] .appearance-theme-tile__scene[data-theme="dark"] .appearance-theme-tile__row--cursor {
+  background: var(--cursor-bg);
+  box-shadow: inset 2px 0 var(--cursor-outline);
+}
+
+:root[data-background="modern"] .appearance-theme-tile__scene[data-theme="night-quickthorn"] .appearance-theme-tile__row--cursor {
+  background: var(--cursor-fill, var(--cursor-outline));
+  color: var(--accent-ink);
+  box-shadow: none;
+  border-radius: 3px;
+}
+
+:root[data-background="modern"] .appearance-theme-tile__scene[data-theme="night-quickthorn"] .appearance-theme-tile__row--cursor .appearance-theme-tile__glyph {
+  background: currentColor;
+}

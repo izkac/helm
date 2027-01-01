@@ -14,6 +14,12 @@ export const ACCENT_PRESET_OPTIONS = [
   { id: "graphite", label: "Graphite" },
 ] as const;
 
+/** What an accent is called. In Modern the default accent is each theme's own
+ *  color, so "Brass" would be wrong there. */
+export function accentLabel(option: { id: string; label: string }, background: BackgroundChoice): string {
+  return option.id === "brass" && background === "modern" ? "Theme color" : option.label;
+}
+
 export const COLOR_CODE_ERROR = "Enter a color like #2A9D8F.";
 
 /** `#rrggbb` in lowercase from a typed code, or `null` if it is not a color. */

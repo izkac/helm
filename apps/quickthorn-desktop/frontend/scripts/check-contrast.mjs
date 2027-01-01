@@ -12,8 +12,8 @@
  * shell actually renders (see `src/styles/base.css` for the pairings this
  * list is drawn from).
  *
- * Each theme has two palettes: Standard and Soft (`data-background="soft"`).
- * A Soft block must declare every color role its Standard theme has, and is
+ * Each theme has two palettes: Standard and Modern (`data-background="modern"`).
+ * A Modern block must declare every color role its Standard theme has, and is
  * held to the same pairs.
  *
  * Run: node scripts/check-contrast.mjs
@@ -83,14 +83,14 @@ const THEMES = [
 ];
 
 /**
- * Color roles a Soft block leaves alone: the scrim is the same in every
+ * Color roles a Modern block leaves alone: the scrim is the same in every
  * theme, and `--pane-row-hover` belongs to the row hover color setting,
- * which a more specific Soft selector would override.
+ * which a more specific Modern selector would override.
  */
-const SOFT_EXEMPT_ROLES = new Set(["scrim", "pane-row-hover"]);
+const MODERN_EXEMPT_ROLES = new Set(["scrim", "pane-row-hover"]);
 
-/** Name of a theme's Soft palette in results and failure messages. */
-export const softName = (theme) => `${theme} soft`;
+/** Name of a theme's Modern palette in results and failure messages. */
+export const modernName = (theme) => `${theme} modern`;
 
 /** The roles of `roles` whose value is a color (directly or through `var()`). */
 function colorRoles(roles) {
@@ -100,8 +100,8 @@ function colorRoles(roles) {
 }
 
 /**
- * All palettes of `tokens.css`, Standard and Soft, with `var()` resolved.
- * `missing` lists what a Soft palette fails to declare itself.
+ * All palettes of `tokens.css`, Standard and Modern, with `var()` resolved.
+ * `missing` lists what a Modern palette fails to declare itself.
  */
 export function loadPalettes(css) {
   const base = parseDeclarations(extractBlock(css, ":root {").body);
@@ -131,18 +131,18 @@ export function loadPalettes(css) {
     const standard = { ...base, ...parseDeclarations(extractBlock(css, selector).body) };
     themes[theme] = resolveVars(standard);
 
-    const softSelector = `:root[data-theme="${theme}"][data-background="soft"]`;
-    if (!css.includes(softSelector)) {
-      missing.push(`  [${softName(theme)}] tokens.css has no block for ${softSelector}`);
+    const modernSelector = `:root[data-theme="${theme}"][data-background="modern"]`;
+    if (!css.includes(modernSelector)) {
+      missing.push(`  [${modernName(theme)}] tokens.css has no block for ${modernSelector}`);
       continue;
     }
-    const soft = parseDeclarations(extractBlock(css, softSelector).body);
+    const modern = parseDeclarations(extractBlock(css, modernSelector).body);
     for (const role of colorRoles(standard)) {
-      if (!soft[role] && !SOFT_EXEMPT_ROLES.has(role)) {
-        missing.push(`  [${softName(theme)}] missing role --${role}`);
+      if (!modern[role] && !MODERN_EXEMPT_ROLES.has(role)) {
+        missing.push(`  [${modernName(theme)}] missing role --${role}`);
       }
     }
-    themes[softName(theme)] = resolveVars({ ...standard, ...soft });
+    themes[modernName(theme)] = resolveVars({ ...standard, ...modern });
   }
 
   return { themes, light, systemLight, missing };
@@ -268,7 +268,7 @@ const PAIRS = [
   ["text-secondary", "surface-base", BODY_TEXT_FLOOR, "secondary text on base surface"],
   ["text-secondary", "surface-raised", BODY_TEXT_FLOOR, "secondary text on raised surface"],
   ["text-secondary", "surface-sunken", BODY_TEXT_FLOOR, "secondary text on sunken surface"],
-  // Soft Dark also uses this role for text, checked below.
+  // Modern Dark also uses this role for text, checked below.
   ["entry-dir", "surface-base", LARGE_OR_INDICATOR_FLOOR, "directory icon on base surface"],
   ["syntax-keyword", "surface-sunken", BODY_TEXT_FLOOR, "preview syntax keyword on the preview scroller"],
   ["syntax-comment", "surface-sunken", BODY_TEXT_FLOOR, "preview syntax comment on the preview scroller"],
@@ -328,14 +328,14 @@ const INACTIVE_CURSOR_PAIR = [
 ];
 
 /**
- * Gated for Soft only: the Standard Daylight values are known to fall short
+ * Gated for Modern only: the Standard Daylight values are known to fall short
  * on the sunken surface and keep their approved colors.
  */
-const DARK_SOFT_PAIRS = ["surface-base", "surface-content", "row-hover", ...ROW_TINT_SURFACES].map((surface) => [
+const DARK_MODERN_PAIRS = ["surface-base", "surface-content", "row-hover", ...ROW_TINT_SURFACES].map((surface) => [
   "entry-dir", surface, BODY_TEXT_FLOOR, `folder name or heading on ${surface}`,
 ]);
 
-const SOFT_PAIRS = [
+const MODERN_PAIRS = [
   ...["text-primary", "text-secondary", "action"].map((role) => [
     role, "surface-content", BODY_TEXT_FLOOR, `reader ${role} on content`,
   ]),
@@ -539,9 +539,9 @@ export function checkContrast(tokensCss, baseCss = readComponentCss()) {
   const componentPairs = resolveComponentPairs(baseCss);
 
   for (const [themeName, roles] of Object.entries(themes)) {
-    const soft = themeName.endsWith(" soft");
-    const pairs = [...PAIRS, ...componentPairs, INACTIVE_CURSOR_PAIR, ...(soft ? SOFT_PAIRS : [])];
-    if (themeName === softName("dark")) pairs.push(...DARK_SOFT_PAIRS);
+    const modern = themeName.endsWith(" modern");
+    const pairs = [...PAIRS, ...componentPairs, INACTIVE_CURSOR_PAIR, ...(modern ? MODERN_PAIRS : [])];
+    if (themeName === modernName("dark")) pairs.push(...DARK_MODERN_PAIRS);
     for (const [fgRole, bgRole, floor, label] of pairs) {
       const fg = roles[fgRole];
       const bg = roles[bgRole];

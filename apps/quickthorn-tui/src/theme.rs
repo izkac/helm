@@ -168,15 +168,15 @@ pub(crate) fn rgb_from_hex(hex: &str) -> Option<Color> {
     Some(Color::Rgb(r, g, b))
 }
 
-/// The terminal's roles in one Soft palette, converted from `tokens.css`.
+/// The terminal's roles in one Modern palette, converted from `tokens.css`.
 /// A test below fails when the two differ.
-struct SoftRoles {
+struct ModernRoles {
     text: Color,           // --text-primary
     base: Color,           // --surface-base
     border: Color,         // --border-subtle
     accent: Color,         // --accent
     muted: Color,          // --text-secondary
-    directory: Color,      // --action on Daylight, else --entry-dir
+    directory: Color,      // --action on Porcelain, else --entry-dir
     symlink: Color,        // --entry-symlink
     selection_text: Color, // --selection-text
     selection_bg: Color,   // --selection-bg
@@ -186,52 +186,52 @@ struct SoftRoles {
     action: Color,         // --action
 }
 
-const DAYLIGHT_SOFT: SoftRoles = SoftRoles {
-    text: Color::Rgb(30, 40, 36),
-    base: Color::Rgb(224, 218, 206),
-    border: Color::Rgb(180, 176, 167),
-    accent: Color::Rgb(116, 65, 9),
-    muted: Color::Rgb(63, 69, 65),
-    directory: Color::Rgb(8, 80, 107),
+const PORCELAIN: ModernRoles = ModernRoles {
+    text: Color::Rgb(35, 41, 51),
+    base: Color::Rgb(251, 251, 250),
+    border: Color::Rgb(209, 212, 215),
+    accent: Color::Rgb(41, 87, 188),
+    muted: Color::Rgb(83, 94, 108),
+    directory: Color::Rgb(41, 87, 188),
     symlink: Color::Rgb(96, 69, 133),
-    selection_text: Color::Rgb(253, 250, 243),
-    selection_bg: Color::Rgb(4, 101, 145),
-    notice: Color::Rgb(116, 65, 9),
-    danger: Color::Rgb(149, 24, 47),
+    selection_text: Color::Rgb(18, 50, 117),
+    selection_bg: Color::Rgb(220, 231, 254),
+    notice: Color::Rgb(41, 87, 188),
+    danger: Color::Rgb(172, 56, 54),
     success: Color::Rgb(27, 85, 44),
-    action: Color::Rgb(8, 80, 107),
+    action: Color::Rgb(41, 87, 188),
 };
 
-const DARK_SOFT: SoftRoles = SoftRoles {
-    text: Color::Rgb(241, 237, 228),
-    base: Color::Rgb(37, 71, 60),
-    border: Color::Rgb(81, 99, 88),
-    accent: Color::Rgb(242, 188, 90),
-    muted: Color::Rgb(189, 201, 188),
-    directory: Color::Rgb(244, 209, 125),
+const CARBON: ModernRoles = ModernRoles {
+    text: Color::Rgb(241, 238, 232),
+    base: Color::Rgb(41, 41, 40),
+    border: Color::Rgb(70, 70, 66),
+    accent: Color::Rgb(250, 193, 109),
+    muted: Color::Rgb(181, 180, 172),
+    directory: Color::Rgb(232, 188, 120),
     symlink: Color::Rgb(210, 185, 250),
-    selection_text: Color::Rgb(254, 252, 247),
-    selection_bg: Color::Rgb(0, 106, 146),
-    notice: Color::Rgb(242, 188, 90),
-    danger: Color::Rgb(255, 166, 152),
+    selection_text: Color::Rgb(249, 251, 254),
+    selection_bg: Color::Rgb(71, 81, 91),
+    notice: Color::Rgb(250, 193, 109),
+    danger: Color::Rgb(255, 148, 130),
     success: Color::Rgb(149, 208, 150),
-    action: Color::Rgb(134, 220, 185),
+    action: Color::Rgb(250, 193, 109),
 };
 
-const NIGHT_SOFT: SoftRoles = SoftRoles {
-    text: Color::Rgb(238, 240, 244),
-    base: Color::Rgb(73, 55, 82),
-    border: Color::Rgb(103, 93, 122),
-    accent: Color::Rgb(237, 193, 100),
-    muted: Color::Rgb(201, 193, 216),
-    directory: Color::Rgb(255, 187, 171),
+const HARBOR: ModernRoles = ModernRoles {
+    text: Color::Rgb(239, 245, 250),
+    base: Color::Rgb(39, 53, 66),
+    border: Color::Rgb(60, 81, 99),
+    accent: Color::Rgb(148, 223, 219),
+    muted: Color::Rgb(179, 197, 212),
+    directory: Color::Rgb(150, 204, 223),
     symlink: Color::Rgb(141, 225, 175),
-    selection_text: Color::Rgb(251, 251, 255),
-    selection_bg: Color::Rgb(100, 86, 204),
-    notice: Color::Rgb(237, 193, 100),
-    danger: Color::Rgb(255, 167, 155),
+    selection_text: Color::Rgb(222, 255, 250),
+    selection_bg: Color::Rgb(34, 88, 97),
+    notice: Color::Rgb(239, 206, 134),
+    danger: Color::Rgb(255, 167, 161),
     success: Color::Rgb(142, 208, 156),
-    action: Color::Rgb(140, 216, 250),
+    action: Color::Rgb(148, 223, 219),
 };
 
 /// What this terminal can show: (24-bit color, colorless).
@@ -295,11 +295,11 @@ impl TuiTheme {
         // System keeps the terminal's own colors, and a colorless terminal
         // draws every choice alike: both take the theme alone.
         let plain = monochrome || choice == ThemeChoice::System;
-        let soft = !plain && truecolor && look.background == BackgroundChoice::Soft;
+        let modern = !plain && truecolor && look.background == BackgroundChoice::Modern;
         let mut theme = match choice {
-            ThemeChoice::Light if soft => Self::soft(&DAYLIGHT_SOFT),
-            ThemeChoice::Dark if soft => Self::soft(&DARK_SOFT),
-            ThemeChoice::NightQuickthorn if soft => Self::soft(&NIGHT_SOFT),
+            ThemeChoice::Light if modern => Self::modern(&PORCELAIN),
+            ThemeChoice::Dark if modern => Self::modern(&CARBON),
+            ThemeChoice::NightQuickthorn if modern => Self::modern(&HARBOR),
             ThemeChoice::System => {
                 Self::new(Color::Reset, Color::Reset, Color::DarkGray, Color::Cyan)
             }
@@ -317,22 +317,24 @@ impl TuiTheme {
             static DARK: OnceLock<[Option<Color>; 9]> = OnceLock::new();
             static LIGHT: OnceLock<[Option<Color>; 9]> = OnceLock::new();
             static NIGHT: OnceLock<[Option<Color>; 9]> = OnceLock::new();
-            static DARK_SOFT_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
-            static LIGHT_SOFT_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
-            static NIGHT_SOFT_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
+            static DARK_MODERN_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
+            static LIGHT_MODERN_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
+            static NIGHT_MODERN_SLOTS: OnceLock<[Option<Color>; 9]> = OnceLock::new();
             theme.slot_palette = match choice {
                 ThemeChoice::System => None,
-                ThemeChoice::Dark if soft => Some(DARK_SOFT_SLOTS.get_or_init(|| {
-                    desktop_slot_palette(":root[data-theme=\"dark\"][data-background=\"soft\"]")
+                ThemeChoice::Dark if modern => Some(DARK_MODERN_SLOTS.get_or_init(|| {
+                    desktop_slot_palette(":root[data-theme=\"dark\"][data-background=\"modern\"]")
                 })),
-                ThemeChoice::Light if soft => Some(LIGHT_SOFT_SLOTS.get_or_init(|| {
-                    desktop_slot_palette(":root[data-theme=\"light\"][data-background=\"soft\"]")
+                ThemeChoice::Light if modern => Some(LIGHT_MODERN_SLOTS.get_or_init(|| {
+                    desktop_slot_palette(":root[data-theme=\"light\"][data-background=\"modern\"]")
                 })),
-                ThemeChoice::NightQuickthorn if soft => Some(NIGHT_SOFT_SLOTS.get_or_init(|| {
-                    desktop_slot_palette(
-                        ":root[data-theme=\"night-quickthorn\"][data-background=\"soft\"]",
-                    )
-                })),
+                ThemeChoice::NightQuickthorn if modern => {
+                    Some(NIGHT_MODERN_SLOTS.get_or_init(|| {
+                        desktop_slot_palette(
+                            ":root[data-theme=\"night-quickthorn\"][data-background=\"modern\"]",
+                        )
+                    }))
+                }
                 ThemeChoice::Dark => Some(DARK.get_or_init(|| desktop_slot_palette(":root {"))),
                 ThemeChoice::Light => {
                     Some(LIGHT.get_or_init(|| desktop_slot_palette(":root[data-theme=\"light\"]")))
@@ -357,8 +359,8 @@ impl TuiTheme {
         theme
     }
 
-    /// A Soft palette, with its roles mapped as the Standard ones are.
-    fn soft(roles: &SoftRoles) -> Self {
+    /// A Modern palette, with its roles mapped as the Standard ones are.
+    fn modern(roles: &ModernRoles) -> Self {
         let base = Style::default().fg(roles.text).bg(roles.base);
         let strong = |color| base.fg(color).add_modifier(Modifier::BOLD);
         Self {
@@ -997,7 +999,8 @@ mod tests {
         ThemeChoice::Light,
         ThemeChoice::NightQuickthorn,
     ];
-    const BACKGROUNDS: [BackgroundChoice; 2] = [BackgroundChoice::Standard, BackgroundChoice::Soft];
+    const BACKGROUNDS: [BackgroundChoice; 2] =
+        [BackgroundChoice::Standard, BackgroundChoice::Modern];
     const CUSTOM: &str = "#2a9d8f";
 
     /// The look for stored choices, with colors resolved by core.
@@ -1034,26 +1037,29 @@ mod tests {
         Color::Rgb(channel(1), channel(3), channel(5))
     }
 
-    /// A role the theme's Soft block declares itself; a role it lacks fails.
-    fn soft_role_srgb(theme: &str, role: &str) -> (u8, u8, u8) {
-        let soft = parse_declarations(extract_block(
+    /// A role the theme's Modern block declares itself; a role it lacks fails.
+    fn modern_role_srgb(theme: &str, role: &str) -> (u8, u8, u8) {
+        let modern = parse_declarations(extract_block(
             DESKTOP_TOKENS_CSS,
-            &format!(":root[data-theme=\"{theme}\"][data-background=\"soft\"]"),
+            &format!(":root[data-theme=\"{theme}\"][data-background=\"modern\"]"),
         ));
-        assert!(soft.contains_key(role), "{theme} Soft lacks --{role}");
-        let (l, c, h) = parse_oklch(&resolve_role(role, &soft, &HashMap::new()));
+        assert!(modern.contains_key(role), "{theme} Modern lacks --{role}");
+        let (l, c, h) = parse_oklch(&resolve_role(role, &modern, &HashMap::new()));
         oklch_to_srgb8(l, c, h)
     }
 
     #[test]
-    fn soft_truecolor_roles_equal_the_soft_tokens() {
+    fn modern_truecolor_roles_equal_the_modern_tokens() {
+        let default_accents =
+            quickthorn_core::resolve_accent_colors("brass", BackgroundChoice::Modern)
+                .expect("modern default accents");
         for (choice, name) in THEMES {
             let theme = TuiTheme::from_look_capabilities(
-                look(choice, BackgroundChoice::Soft, "brass"),
+                look(choice, BackgroundChoice::Modern, "brass"),
                 true,
                 false,
             );
-            // Daylight's folder names use the action color, as in Standard.
+            // Porcelain's folder names use the action color, as in Daylight.
             let directory = if choice == ThemeChoice::Light {
                 "action"
             } else {
@@ -1077,19 +1083,29 @@ mod tests {
             ] {
                 assert_rgb_within_1(
                     actual,
-                    soft_role_srgb(name, role),
+                    modern_role_srgb(name, role),
                     &format!("{name} {role}"),
                 );
             }
+            let expected_default_accent = match choice {
+                ThemeChoice::Light => &default_accents.light.accent,
+                ThemeChoice::Dark => &default_accents.dark.accent,
+                _ => &default_accents.night_quickthorn.accent,
+            };
+            assert_eq!(
+                theme.active_border.fg,
+                Some(hex_color(expected_default_accent)),
+                "{name} default accent matches core"
+            );
             for (slot, suffix, _) in super::FILE_COLOR_SLOTS {
                 let role = format!("file-color-{suffix}");
-                assert_rgb_within_1(theme.file_color(slot), soft_role_srgb(name, &role), &role);
+                assert_rgb_within_1(theme.file_color(slot), modern_role_srgb(name, &role), &role);
             }
         }
     }
 
     #[test]
-    fn soft_text_roles_are_readable() {
+    fn modern_text_roles_are_readable() {
         fn luminance(color: Option<Color>) -> f64 {
             let Some(Color::Rgb(r, g, b)) = color else {
                 panic!("controlled RGB required")
@@ -1107,7 +1123,7 @@ mod tests {
         for (choice, name) in THEMES {
             for accent in accents() {
                 let theme = TuiTheme::from_look_capabilities(
-                    look(choice, BackgroundChoice::Soft, accent),
+                    look(choice, BackgroundChoice::Modern, accent),
                     true,
                     false,
                 );
@@ -1214,7 +1230,7 @@ mod tests {
     }
 
     #[test]
-    fn without_24_bit_color_soft_and_custom_change_nothing_and_no_rgb_appears() {
+    fn without_24_bit_color_modern_and_custom_change_nothing_and_no_rgb_appears() {
         for choice in ALL_THEMES {
             let plain = TuiTheme::from_capabilities(choice, false, false);
             for background in BACKGROUNDS {

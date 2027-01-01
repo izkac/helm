@@ -6,11 +6,11 @@ import { segmentWindowLines } from "./filePreview";
 const stylesDir = resolve(import.meta.dirname, "../styles");
 
 describe("expanded syntax tokens and segment classes (task 4.1)", () => {
-  it("defines --syntax-key, --syntax-type, and --syntax-operator in all 4 Standard and 3 Soft theme blocks", () => {
+  it("defines --syntax-key, --syntax-type, and --syntax-operator in all 4 Standard and 3 Modern theme blocks", () => {
     const tokens = readFileSync(resolve(stylesDir, "tokens.css"), "utf8");
     for (const token of ["--syntax-key:", "--syntax-type:", "--syntax-operator:"]) {
       const count = tokens.split(token).length - 1;
-      expect(count, `${token} should appear in all 4 Standard and 3 Soft theme blocks`).toBe(7);
+      expect(count, `${token} should appear in all 4 Standard and 3 Modern theme blocks`).toBe(7);
     }
   });
 

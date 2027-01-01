@@ -63,7 +63,7 @@ native_app_icons = true
 # icon_pack = { folder = "M 6 14 H 26 L 34 22 H 58 V 52 H 6 Z" }
 row_hover_color = "subtle"    # subtle | teal | green | purple | rose
 # Soft is easier on the eyes: darker in light themes, lighter in dark ones.
-background = "standard"       # standard | soft
+background = "standard"       # standard | modern (Porcelain, Carbon, Harbor)
 # Marks the active pane, the current file and keyboard focus.
 accent = "brass"              # brass | teal | green | violet | pink | graphite, or "#2a9d8f"
 # The theme "system" uses when your device is dark.

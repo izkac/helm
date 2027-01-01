@@ -10,6 +10,7 @@ import type { AccentPalettes, AccentRoles, BackgroundChoice } from "../generated
 import type { ExplicitTheme } from "../theme";
 import {
   ACCENT_PRESET_OPTIONS,
+  accentLabel,
   accentNotes,
   AccentPreview,
   COLOR_CODE_ERROR,
@@ -225,7 +226,7 @@ export function AccentColorSetting(props: AccentColorSettingProps) {
     );
   /** The Custom swatch's own color; without one it shows the named colors. */
   const customColor = () => shown()?.palettes[paletteKey()].accent_edge;
-  const label = () => (checked() === "custom" ? "Custom" : OPTIONS[checkedIndex()]?.label);
+  const label = () => (checked() === "custom" ? "Custom" : accentLabel(OPTIONS[checkedIndex()]!, props.background));
 
   return (
     <>
@@ -263,8 +264,8 @@ export function AccentColorSetting(props: AccentColorSettingProps) {
                   classList={{ "appearance-swatch--checked": checked() === option.id }}
                   role="radio"
                   aria-checked={checked() === option.id}
-                  aria-label={option.label}
-                  title={option.label}
+                  aria-label={accentLabel(option, props.background)}
+                  title={accentLabel(option, props.background)}
                   data-testid={`appearance-accent-${option.id}`}
                   onClick={() => choose(index())}
                 >

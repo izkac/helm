@@ -2469,7 +2469,7 @@ pub enum SettingsAction {
     Show,
     /// Show the accent colors each theme would use. Saves nothing.
     Accents {
-        /// Background to show: standard or soft. Default: the saved one.
+        /// Workspace style to preview, standard or modern. Default: the saved one.
         #[arg(long)]
         background: Option<String>,
         /// Accent to try: brass, teal, green, violet, pink, graphite, or a
@@ -2487,7 +2487,7 @@ pub enum SettingsAction {
         /// Field name — one of `ui.theme`, `ui.first_run_seen`,
         /// `ui.pane_split_percent`, `ui.command_dock`, `ui.folder_tree`, `ui.context_menu` (`quickthorn` or `system`),
         /// `ui.mouse_back_button` (`previous` or `parent`),
-        /// `ui.background` (`standard` or `soft`; soft is easier on the eyes),
+        /// `ui.background` (`standard` or `modern` for Porcelain, Carbon and Harbor),
         /// `ui.accent` (brass, teal, green, violet, pink, graphite, or a color
         /// like "#2a9d8f"; marks the active pane, current file and focus),
         /// `ui.system_dark_theme` (`dark` or `night-quickthorn`; what the

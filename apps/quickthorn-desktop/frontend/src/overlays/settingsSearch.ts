@@ -60,33 +60,33 @@ export interface SettingsSearchEntry {
  *  credential or a command listing. */
 export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
   {
+    id: "appearance.background",
+    section: "appearance",
+    label: "Style",
+    description: "Choose the Standard or Modern theme family.",
+    keywords: ["background", "soft", "glare", "brightness", "contrast", "night", "look", "appearance", "standard", "modern", "porcelain", "carbon", "harbor", "ui.background"],
+  },
+  {
     id: "appearance.theme",
     section: "appearance",
     label: "Theme",
     description: "Colour scheme for the workspace chrome and panes.",
-    keywords: ["colors", "look", "daylight", "night"],
+    keywords: ["colors", "look", "daylight", "night", "dark", "porcelain", "carbon", "harbor"],
   },
   {
     id: "appearance.system-dark-theme",
     section: "appearance",
     label: "When your device is dark",
     description: "The theme System uses on a dark device. Shown while Theme is System.",
-    keywords: ["system", "night", "dark", "device", "brightness", "glare", "contrast", "dim", "eyes", "ui.system_dark_theme"],
+    keywords: ["system", "night", "dark", "device", "brightness", "glare", "contrast", "dim", "eyes", "carbon", "harbor", "ui.system_dark_theme"],
     fallbackId: "appearance.theme",
-  },
-  {
-    id: "appearance.background",
-    section: "appearance",
-    label: "Background",
-    description: "Standard, or Soft: between light and dark.",
-    keywords: ["soft", "brightness", "glare", "contrast", "night", "dim", "eyes", "standard", "ui.background"],
   },
   {
     id: "appearance.accent",
     section: "appearance",
     label: "Accent color",
     description: "Marks the active pane, the current file and keyboard focus.",
-    keywords: ["color", "colour", "highlight", "brand", "focus", "custom", "ui.accent"],
+    keywords: ["color", "colour", "highlight", "brand", "focus", "custom", "brass", "theme color", "ui.accent"],
   },
   {
     id: "appearance.density",
@@ -114,7 +114,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     section: "appearance",
     label: "Active row",
     description: "How the active row indicator is drawn in file panes.",
-    keywords: ["pointer", "cursor", "indicator", "border", "outline", "thin", "bar", "underline", "focus"],
+    keywords: ["pointer", "cursor", "indicator", "border", "outline", "theme default", "thin", "bar", "underline", "focus"],
   },
   {
     id: "appearance.selection-style",

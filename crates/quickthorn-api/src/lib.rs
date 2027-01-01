@@ -1,3 +1,8 @@
+//! Modern themes extend API v2 / crate 0.2.0. The settings file and commands
+//! still accept `soft`. Snapshots now emit `modern` for that style. Deploy the
+//! paired core, CLI, terminal and regenerated desktop types together because
+//! older clients cannot decode the new variant. Standard stays the default.
+//!
 //! Quickthorn frontend API types (commands, queries, events) — v2.
 //! SyncWindow adds a defaulted display filter and returns counts for all
 //! filters. Old wire requests still read all results. Rust constructors and
@@ -8896,7 +8901,7 @@ pub struct UiSettingsSnapshot {
     #[serde(default = "default_command_dock_visibility")]
     pub command_dock: bool,
     pub theme: ThemeChoice,
-    /// Standard or soft background; default `standard`.
+    /// Workspace style, Standard or Modern. Default `standard`.
     #[serde(default)]
     pub background: BackgroundChoice,
     /// Accent color: a preset name or a lowercase `#rrggbb`; default `brass`.
@@ -9059,22 +9064,23 @@ impl RowHoverColorChoice {
     }
 }
 
-/// How bright the theme's background is (`[ui] background`).
+/// The workspace style (`[ui] background`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum BackgroundChoice {
-    /// The theme's own background (default).
+    /// Original theme family (default).
     #[default]
     Standard,
-    /// Easier on the eyes: darker in light themes, lighter in dark ones.
-    Soft,
+    /// Porcelain, Carbon and Harbor.
+    #[serde(alias = "soft")]
+    Modern,
 }
 
 impl BackgroundChoice {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Standard => "standard",
-            Self::Soft => "soft",
+            Self::Modern => "modern",
         }
     }
 }
@@ -9432,7 +9438,7 @@ pub struct SettingsUpdateExtras {
     /// Tint colour for hovered file rows (`subtle | teal | green | purple | rose`). Core validates the choice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row_hover_color: Option<String>,
-    /// `[ui] background` — `standard | soft`. Core validates the choice.
+    /// `[ui] background` — `standard | modern`. Core validates the choice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
     /// `[ui] accent` — a preset name or `#rrggbb`. Core validates the value.

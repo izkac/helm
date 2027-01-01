@@ -78,9 +78,9 @@ does, change it safely and undo it. An LLM agent can do the same for them throug
 | `clipboard.skip_history` | Keep copies out of clipboard history |
 | `updates.check` | Tell me about new versions |
 | `ui.row_hover` | Row hover highlight |
-| `ui.background` | Background (`Standard` / `Soft`) |
-| `ui.accent` | Accent color (`Brass` / `Teal` / `Green` / `Violet` / `Pink` / `Graphite` / `Custom color`) |
-| `ui.system_dark_theme` | When your device is dark (desktop) / System dark theme (terminal): `Dark` / `Night Quickthorn` |
+| `ui.background` | Style (`Standard` / `Modern`), shown above the theme tiles |
+| `ui.accent` | Accent color (`Brass` in Standard or `Theme color` in Modern / `Teal` / `Green` / `Violet` / `Pink` / `Graphite` / `Custom color`) |
+| `ui.system_dark_theme` | When your device is dark (desktop) / System dark theme (terminal) offers `Dark` / `Night Quickthorn` or `Carbon` / `Harbor` |
 | `ui.row_hover_color` | Row hover color (`Subtle` / `Teal` / `Green` / `Purple` / `Rose`) |
 | `vcs.quick_actions` | Quick VCS actions |
 | `ui.pinned_commands` | User commands (`Pin to toolbar` in Tools; max 32 command or `user:<id>` entries) |
@@ -104,7 +104,7 @@ hands-on pass. A hands-on audit is a separate follow-up.
 | ---- | ----- | ---- |
 | Administrator retry | The Safety switch explains the two approvals. Search by label, id, admin, elevate, UAC or sudo. Reset restores the default offer. | The offer depends on the installation and the failed step. |
 | Overlay structure | Sections, search, keyboard navigation, truthful save states (rules 7, 9, 10) | No `Ctrl+,` to open Settings (UX-29) |
-| Appearance | Live sample listing (rule 3); **Row hover highlight** (`ui.row_hover`) and **Row hover color** (`ui.row_hover_color`) have plain labels, help, **Reset to default**, live hover preview row, search entries, palette toggle (`ui.row_hover_toggle`), and CLI `--dry-run`/`--json`. **Background**, **Accent color** and the device-dark choice have plain labels, help, **Reset to default**, search by words such as brightness, glare and night, and CLI `--dry-run`/`--json` (`settings accents` shows the resolved colors). The terminal says beside a choice when it has no effect there. | `Night Quickthorn` and `Dark` look nearly identical with no explanation (UX-29, rule 2) |
+| Appearance | Live sample listing (rule 3); **Row hover highlight** (`ui.row_hover`) and **Row hover color** (`ui.row_hover_color`) have plain labels, help, **Reset to default**, live hover preview row, search entries, palette toggle (`ui.row_hover_toggle`), and CLI `--dry-run`/`--json`. **Style**, **Accent color** and the device-dark choice have plain labels, help, **Reset to default**, search by words such as brightness, glare and night, and CLI `--dry-run`/`--json` (`settings accents` shows the resolved colors). The terminal says beside a choice when it has no effect there. | `Night Quickthorn` and `Dark` look nearly identical with no explanation (UX-29, rule 2) |
 | Folder tree (2026-12-05) | Plain labels and help, live layout preview, keyboard choices, desktop **Reset to default** (Off), Settings search and **Cycle Folder Tree Layout** in Commands. CLI supports JSON reads and dry runs. | The terminal uses Commands to cycle the layout. Its Settings screen has no direct layout chooser. |
 | Copy and move (2026-12-05) | **Verify copies** and **Speed limit for all transfers** in General, each with a one-line explanation. Search finds them by label, id and the synonyms check, bandwidth and throttle. Each has **Reset to default**. The range error states the limits and `off`. The palette offers **Toggle Verify Copies**. CLI `settings set transfer.*` supports `--json` and `--dry-run` | Match case for transfer filters is CLI-only (`--match-case`); the dialogs have no control for it |
 | Archives (2026-12-11) | Desktop exposes **Remember archive passwords** with memory-only help, **Reset to default**, and search by label, id, password, archive, zip and 7z. CLI supports JSON reads, validation and dry runs. | Terminal interaction tests cover changing retention. The native Windows desktop check exercised the password dialog. The Archives settings screen has component coverage. |

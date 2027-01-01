@@ -374,7 +374,7 @@ body {
   background-position: 0 0, 8px 8px;
 }
 
-:root[data-background="soft"] .file-preview__image {
+:root[data-background="modern"] .file-preview__image {
   --image-checker: var(--row-divider);
 }
 
@@ -2934,13 +2934,13 @@ img.row__icon {
   }
 }
 
-/* Standard leaves the name neutral. Soft Dark also colors folder names. */
+/* Keep folder names neutral alongside their colored icons. */
 .row--dir .row__name { color: var(--text-primary); }
 .row--dir .row__icon { color: var(--entry-dir); }
 
 /* Outline and Prism folders use the orange file slot inside the SVG.
-   Keep explicit folder colors intact and match Soft's sample listing. */
-:root[data-background="soft"] [data-icon-role="folder"] {
+   Keep explicit folder colors intact and match Modern's sample listing. */
+:root[data-background="modern"] [data-icon-role="folder"] {
   --file-color-orange: var(--entry-dir);
 }
 /* The parent row is navigation, not a folder: the reference draws a plain
@@ -3040,12 +3040,12 @@ img.row__icon {
 }
 
 /* The SVGs carry their own file colors. Follow the row's ink instead on
-   Soft selections, including inactive panes and alternative row styles. */
-:root[data-background="soft"] .row--selected [data-icon-role]:not([data-icon-set="solid"], [data-icon-set="prism"]) [stroke]:not([stroke="none"]) {
+   Modern selections, including inactive panes and alternative row styles. */
+:root[data-background="modern"] .row--selected [data-icon-role]:not([data-icon-set="solid"], [data-icon-set="prism"]) [stroke]:not([stroke="none"]) {
   stroke: currentColor;
 }
 
-:root[data-background="soft"] .row--selected :is([data-icon-set="prism"], [data-icon-set="solid"]) > path[fill-opacity] {
+:root[data-background="modern"] .row--selected :is([data-icon-set="prism"], [data-icon-set="solid"]) > path[fill-opacity] {
   stroke: currentColor;
   stroke-width: 4;
 }
@@ -9075,7 +9075,7 @@ button.find-overlay__inline:hover,
   overflow: hidden;
 }
 
-:root[data-background="soft"] .shell-overlay.settings-overlay {
+:root[data-background="modern"] .shell-overlay.settings-overlay {
   background: var(--surface-raised);
 }
 
@@ -10461,9 +10461,9 @@ button.find-overlay__inline:hover,
   font-size: var(--text-xs);
 }
 
-/* Standard keeps the reference dialog's action fill. In Soft the sample
+/* Standard keeps the reference dialog's action fill. In Modern the sample
    shows the actual pane selection, separate from the primary button. */
-:root[data-background="soft"] .appearance-sample {
+:root[data-background="modern"] .appearance-sample {
   --action-fill: var(--selection-bg);
   --action-ink: var(--selection-text);
 }
@@ -13607,55 +13607,6 @@ td.catalogue__name-cell {
 .file-preview__rich {
   padding: var(--space-3);
   font-family: var(--font-ui);
-}
-
-/* Soft Dark: the active tab and the path form one raised band. Let the
-   folder names carry the warm color even with system icons or no selection. */
-:root[data-theme="dark"][data-background="soft"] :is(.tabstrip__tab--active, .panel__path-filter) {
-  background: var(--surface-raised);
-}
-
-:root[data-theme="dark"][data-background="soft"] :is(.panel__sort, .fnbar) {
-  background: var(--surface-chrome);
-}
-
-:root[data-theme="dark"][data-background="soft"] .row--dir:where(:not(.row--selected, .row--git-ignored, [data-file-color])) .row__name,
-:root[data-theme="dark"][data-background="soft"] .file-preview__rich article h1 {
-  color: var(--entry-dir);
-}
-
-/* Soft Night: fill just the current tab in the active file pane.
-   Quick View keeps its own focus edge when the reader takes the keys. */
-:root[data-theme="night-quickthorn"][data-background="soft"] .pane[data-active="true"] .tabstrip__tab--active {
-  background: var(--action-fill);
-  color: var(--action-ink);
-}
-
-:root[data-theme="night-quickthorn"][data-background="soft"] .pane[data-active="true"] .tabstrip__tab--active .tabstrip__label {
-  box-shadow: none;
-  outline-color: currentColor;
-}
-
-:root[data-theme="night-quickthorn"][data-background="soft"] .pane[data-active="true"] .tabstrip__tab--active :is(.tabstrip__lock, .tabstrip__close:not(:hover)) {
-  color: inherit;
-  outline-color: currentColor;
-  opacity: 1;
-}
-
-:root[data-theme="night-quickthorn"][data-background="soft"] .panel__sort {
-  background: var(--surface-content);
-}
-
-:root[data-theme="night-quickthorn"][data-background="soft"] :is(.panel__sort-button[aria-pressed="true"], .file-preview__rich article h2) {
-  color: var(--action);
-}
-
-/* Keep the Daylight Soft frame quieter than the sand page. */
-:root[data-theme="light"][data-background="soft"] :is(
-  .fnbar, .quick-view__header, .reader-toolbar, .reader-navigation,
-  .file-preview__toolbar, .file-preview__status
-) {
-  background: var(--surface-chrome);
 }
 
 /* Reading surfaces use document contrast even in the inactive pane. */

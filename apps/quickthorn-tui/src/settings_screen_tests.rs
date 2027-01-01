@@ -910,13 +910,13 @@ fn appearance_look_fields_save_reopen_and_reset() {
         "version = 1\n[ui]\ntheme = \"dark\"\ndensity = \"compact\"\n",
         (true, false),
     );
-    for label in ["Background", "Accent color", "System dark theme"] {
+    for label in ["Style", "Accent color", "System dark theme"] {
         focus_field(&mut app, label);
         app.handle_key(key(KeyCode::Enter));
         assert!(render_screen(&mut app, 80, 24).contains("Saved"), "{label}");
     }
     let stored = load_settings(&app).ui;
-    assert_eq!(stored.background.as_str(), "soft");
+    assert_eq!(stored.background.as_str(), "modern");
     assert_eq!(stored.accent, quickthorn_core::ACCENT_PRESETS[1]);
     assert_eq!(stored.system_dark_theme.as_str(), "night-quickthorn");
     assert_eq!(stored.density.as_str(), "compact");
@@ -924,11 +924,12 @@ fn appearance_look_fields_save_reopen_and_reset() {
     let text = std::fs::read_to_string(settings_path(&app)).expect("persisted");
     let mut reopened = open_appearance(root.path(), &text, (true, false));
     let screen = render_screen(&mut reopened, 80, 24);
-    assert_eq!(field_of(&screen, "Background"), "Background Soft");
+    assert_eq!(field_of(&screen, "Theme"), "Theme Carbon [dark]");
+    assert_eq!(field_of(&screen, "Style"), "Style Modern");
     assert_eq!(field_of(&screen, "Accent color"), "Accent color Teal");
     assert_eq!(
         field_of(&screen, "System dark theme"),
-        "System dark theme Night Quickthorn"
+        "System dark theme Harbor"
     );
     focus_field(&mut reopened, "System dark theme");
     let focused = render_screen(&mut reopened, 80, 24);
@@ -941,7 +942,7 @@ fn appearance_look_fields_save_reopen_and_reset() {
         reopened.handle_key(key(KeyCode::Up));
     }
 
-    for label in ["Background", "Accent color", "System dark theme"] {
+    for label in ["Style", "Accent color", "System dark theme"] {
         focus_field(&mut reopened, label);
         reopened.handle_key(key(KeyCode::Char('0')));
     }
@@ -949,6 +950,56 @@ fn appearance_look_fields_save_reopen_and_reset() {
     assert_eq!(reset.background.as_str(), "standard");
     assert_eq!(reset.accent, "brass");
     assert_eq!(reset.system_dark_theme.as_str(), "dark");
+    let reset_screen = render_screen(&mut reopened, 80, 24);
+    assert_eq!(field_of(&reset_screen, "Theme"), "Theme Dark [dark]");
+    assert_eq!(field_of(&reset_screen, "Style"), "Style Standard");
+    assert_eq!(
+        field_of(&reset_screen, "Accent color"),
+        "Accent color Brass"
+    );
+    assert_eq!(
+        field_of(&reset_screen, "System dark theme"),
+        "System dark theme Dark"
+    );
+}
+
+#[test]
+fn appearance_modern_theme_names_and_default_accent_label() {
+    let root = fixture();
+    for (theme, expected_theme) in [
+        ("light", "Theme Porcelain [light]"),
+        ("dark", "Theme Carbon [dark]"),
+        ("night-quickthorn", "Theme Harbor [night-quickthorn]"),
+        ("system", "Theme System [system]"),
+    ] {
+        let source = format!("version = 1\n[ui]\ntheme = \"{theme}\"\nbackground = \"modern\"\n");
+        let mut app = open_appearance(root.path(), &source, (true, false));
+        let screen = render_screen(&mut app, 80, 24);
+        assert_eq!(field_of(&screen, "Theme"), expected_theme);
+        assert_eq!(field_of(&screen, "Style"), "Style Modern");
+        assert_eq!(
+            field_of(&screen, "Accent color"),
+            "Accent color Theme color"
+        );
+        assert_eq!(
+            field_of(&screen, "System dark theme"),
+            "System dark theme Carbon"
+        );
+    }
+
+    // Legacy `soft` opens as Modern in Settings.
+    let mut legacy = open_appearance(
+        root.path(),
+        "version = 1\n[ui]\ntheme = \"light\"\nbackground = \"soft\"\n",
+        (true, false),
+    );
+    let legacy_screen = render_screen(&mut legacy, 80, 24);
+    assert_eq!(field_of(&legacy_screen, "Theme"), "Theme Porcelain [light]");
+    assert_eq!(field_of(&legacy_screen, "Style"), "Style Modern");
+    assert_eq!(
+        field_of(&legacy_screen, "Accent color"),
+        "Accent color Theme color"
+    );
 }
 
 #[test]
@@ -1016,10 +1067,15 @@ fn appearance_custom_accent_entry_refusal_and_cancel() {
 fn appearance_look_fields_are_found_by_search() {
     let root = fixture();
     for (query, label) in [
-        ("brightness", "Background"),
-        ("soft", "Background"),
+        ("style", "Style"),
+        ("modern", "Style"),
+        ("ui.background", "Style"),
+        ("porcelain", "Theme"),
+        ("carbon", "Theme"),
+        ("harbor", "Theme"),
         ("accent", "Accent color"),
         ("color", "Accent color"),
+        ("theme color", "Accent color"),
         ("ui.system_dark_theme", "System dark theme"),
     ] {
         let mut app = open_appearance(root.path(), "version = 1\n", (true, false));
@@ -1035,11 +1091,18 @@ fn appearance_notes_show_only_where_a_choice_has_no_effect() {
     let notes = [NO_TRUECOLOR_NOTE, NO_COLOR_NOTE, SYSTEM_NOTE];
     // (theme, background, accent, (24-bit, colorless), note, how many fields)
     for (theme, background, accent, caps, note, count) in [
-        ("dark", "soft", "#2a9d8f", (true, false), "", 0),
+        ("dark", "modern", "#2a9d8f", (true, false), "", 0),
         ("dark", "standard", "brass", (false, false), "", 0),
         // A named accent still shows as a named color.
         ("dark", "standard", "teal", (false, false), "", 0),
-        ("dark", "soft", "teal", (false, false), NO_TRUECOLOR_NOTE, 1),
+        (
+            "dark",
+            "modern",
+            "teal",
+            (false, false),
+            NO_TRUECOLOR_NOTE,
+            1,
+        ),
         (
             "light",
             "standard",
@@ -1050,18 +1113,25 @@ fn appearance_notes_show_only_where_a_choice_has_no_effect() {
         ),
         (
             "light",
-            "soft",
+            "modern",
             "#2a9d8f",
             (false, false),
             NO_TRUECOLOR_NOTE,
             2,
         ),
-        ("dark", "soft", "teal", (true, true), NO_COLOR_NOTE, 2),
+        ("dark", "modern", "teal", (true, true), NO_COLOR_NOTE, 2),
         // Nothing was chosen, so there is nothing to explain yet.
         ("system", "standard", "brass", (true, false), "", 0),
         ("dark", "standard", "brass", (true, true), "", 0),
         ("system", "standard", "teal", (true, false), SYSTEM_NOTE, 1),
-        ("system", "soft", "#2a9d8f", (false, false), SYSTEM_NOTE, 2),
+        (
+            "system",
+            "modern",
+            "#2a9d8f",
+            (false, false),
+            SYSTEM_NOTE,
+            2,
+        ),
     ] {
         let source = format!(
             "version = 1\n[ui]\ntheme = \"{theme}\"\nbackground = \"{background}\"\naccent = \"{accent}\"\n"
@@ -1086,7 +1156,7 @@ fn appearance_notes_show_only_where_a_choice_has_no_effect() {
 fn appearance_system_note_shows_before_a_default_choice_is_changed() {
     let root = fixture();
     let mut app = open_appearance(root.path(), "version = 1\n", (true, false));
-    for label in ["Background", "Accent color"] {
+    for label in ["Style", "Accent color"] {
         focus_field(&mut app, label);
         let screen = words(&render_screen(&mut app, 80, 24));
         assert_eq!(screen.matches(SYSTEM_NOTE).count(), 1, "{label}: {screen}");

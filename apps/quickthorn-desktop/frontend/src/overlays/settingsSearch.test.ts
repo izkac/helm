@@ -58,9 +58,9 @@ const CONTRACT_CONTROLS: readonly {
   section: SettingsSearchEntry["section"];
   label: string;
 }[] = [
+  { id: "appearance.background", section: "appearance", label: "Style" },
   { id: "appearance.theme", section: "appearance", label: "Theme" },
   { id: "appearance.system-dark-theme", section: "appearance", label: "When your device is dark" },
-  { id: "appearance.background", section: "appearance", label: "Background" },
   { id: "appearance.accent", section: "appearance", label: "Accent color" },
   { id: "appearance.density", section: "appearance", label: "Density" },
   { id: "appearance.icon-size", section: "appearance", label: "Icon size" },

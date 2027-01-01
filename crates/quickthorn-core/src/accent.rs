@@ -60,26 +60,26 @@ const LIGHT: Palette = Palette {
         cursor_bg: [0.988, 0.024, 85.0],
     },
 };
-const LIGHT_SOFT: Palette = Palette {
+const LIGHT_MODERN: Palette = Palette {
     surfaces: [
-        [0.89, 0.017, 86.0],
-        [0.94, 0.012, 90.0],
-        [0.81, 0.012, 104.0],
+        [0.98781, 0.00132, 106.423],
+        [0.9666, 0.00265, 106.449],
+        [0.93318, 0.00401, 106.477],
     ],
-    text: [[0.265, 0.015, 170.0], [0.384, 0.012, 156.0]],
-    selection: [[0.48, 0.105, 238.0], [0.46, 0.103, 238.0]],
+    text: [[0.27946, 0.02041, 260.609], [0.47768, 0.02648, 254.529]],
+    selection: [[0.92669, 0.03347, 265.231], [0.39049, 0.14272, 262.856]],
     warnings: [
-        [0.437, 0.158, 18.0],
-        [0.419, 0.112, 41.0],
-        [0.429, 0.095, 61.0],
+        [0.50956, 0.15207, 25.172],
+        [0.49086, 0.12115, 50.29],
+        [0.48539, 0.16736, 263.154],
     ],
     brass: Roles {
-        accent: [0.429, 0.095, 61.0],
-        hover: [0.389, 0.085, 61.0],
-        ink: [1.0, 0.0, 90.0],
-        edge: [0.508, 0.105, 67.0],
-        outline: [0.505, 0.111, 58.0],
-        cursor_bg: [0.94, 0.034, 76.0],
+        accent: [0.48539, 0.16736, 263.154],
+        hover: [0.41278, 0.15202, 263.372],
+        ink: [1.0, 0.0, 89.876],
+        edge: [0.48539, 0.16736, 263.154],
+        outline: [0.5194, 0.16297, 263.161],
+        cursor_bg: [0.93304, 0.02459, 265.588],
     },
 };
 const DARK: Palette = Palette {
@@ -100,26 +100,26 @@ const DARK: Palette = Palette {
         cursor_bg: [0.265, 0.032, 82.0],
     },
 };
-const DARK_SOFT: Palette = Palette {
+const DARK_MODERN: Palette = Palette {
     surfaces: [
-        [0.369, 0.045, 170.0],
-        [0.411, 0.033, 162.0],
-        [0.274, 0.038, 186.0],
+        [0.28056, 0.0018, 106.515],
+        [0.32037, 0.00348, 106.595],
+        [0.24314, 0.00187, 106.538],
     ],
-    text: [[0.946, 0.012, 83.0], [0.823, 0.023, 144.0]],
-    selection: [[0.493, 0.104, 233.0], [0.684, 0.121, 166.0]],
+    text: [[0.94978, 0.00863, 84.573], [0.76843, 0.01125, 100.877]],
+    selection: [[0.4299, 0.02095, 248.314], [0.72386, 0.11469, 73.388]],
     warnings: [
-        [0.812, 0.11, 29.0],
-        [0.835, 0.11, 54.0],
-        [0.825, 0.13, 80.0],
+        [0.77546, 0.13239, 30.486],
+        [0.80339, 0.10609, 58.955],
+        [0.84557, 0.12085, 75.544],
     ],
     brass: Roles {
-        accent: [0.825, 0.13, 80.0],
-        hover: [0.865, 0.13, 80.0],
-        ink: [0.21, 0.03, 80.0],
-        edge: [0.85, 0.13, 80.0],
-        outline: [0.86, 0.12, 85.0],
-        cursor_bg: [0.41, 0.034, 76.0],
+        accent: [0.84557, 0.12085, 75.544],
+        hover: [0.89761, 0.08804, 76.301],
+        ink: [0.25234, 0.00963, 88.781],
+        edge: [0.84557, 0.12085, 75.544],
+        outline: [0.85257, 0.12398, 73.941],
+        cursor_bg: [0.35331, 0.02146, 75.726],
     },
 };
 const NIGHT: Palette = Palette {
@@ -144,54 +144,54 @@ const NIGHT: Palette = Palette {
         cursor_bg: [0.24, 0.04, 74.0],
     },
 };
-const NIGHT_SOFT: Palette = Palette {
+const NIGHT_MODERN: Palette = Palette {
     surfaces: [
-        [0.368, 0.051, 314.0],
-        [0.416, 0.048, 310.0],
-        [0.273, 0.063, 281.0],
+        [0.32219, 0.02984, 246.869],
+        [0.38328, 0.04004, 242.268],
+        [0.26085, 0.0327, 244.016],
     ],
-    text: [[0.955, 0.006, 260.0], [0.825, 0.032, 300.0]],
-    selection: [[0.532, 0.176, 284.0], [0.69, 0.123, 231.0]],
+    text: [[0.96706, 0.00927, 242.837], [0.81445, 0.02892, 243.178]],
+    selection: [[0.42844, 0.05807, 210.136], [0.71184, 0.0995, 238.009]],
     warnings: [
-        [0.815, 0.108, 28.0],
-        [0.842, 0.097, 49.0],
-        [0.832, 0.122, 84.0],
+        [0.8135, 0.10513, 23.9],
+        [0.85018, 0.10609, 63.767],
+        [0.86363, 0.09783, 85.803],
     ],
     brass: Roles {
-        accent: [0.832, 0.122, 84.0],
-        hover: [0.875, 0.113, 84.0],
-        ink: [0.19, 0.03, 83.0],
-        edge: [0.8272, 0.1586, 85.2],
-        outline: [0.765, 0.132, 75.0],
-        cursor_bg: [0.4, 0.034, 76.0],
+        accent: [0.85361, 0.07454, 191.593],
+        hover: [0.90526, 0.05862, 186.845],
+        ink: [0.2665, 0.04377, 241.796],
+        edge: [0.85361, 0.07454, 191.593],
+        outline: [0.9097, 0.02769, 219.778],
+        cursor_bg: [0.39558, 0.04034, 244.934],
     },
 };
 
 struct Theme {
     standard: Palette,
-    soft: Palette,
+    modern: Palette,
     /// Daylight: readable means darker.
     is_light: bool,
-    /// How far the current row's fill sits above a Standard and a Soft base.
+    /// How far the current row's fill sits above a Standard and a Modern base.
     row_lift: [f64; 2],
 }
 
 const PALETTES: [Theme; 3] = [
     Theme {
         standard: LIGHT,
-        soft: LIGHT_SOFT,
+        modern: LIGHT_MODERN,
         is_light: true,
-        row_lift: [-0.012, 0.045],
+        row_lift: [-0.012, -0.05],
     },
     Theme {
         standard: DARK,
-        soft: DARK_SOFT,
+        modern: DARK_MODERN,
         is_light: false,
         row_lift: [0.05, 0.05],
     },
     Theme {
         standard: NIGHT,
-        soft: NIGHT_SOFT,
+        modern: NIGHT_MODERN,
         is_light: false,
         row_lift: [0.035, 0.035],
     },
@@ -239,21 +239,25 @@ pub fn resolve_accent_colors(
 
 /// `accent` has passed [`parse_accent`].
 fn resolve(theme: &Theme, background: BackgroundChoice, accent: &str) -> AccentRoles {
-    let soft = background == BackgroundChoice::Soft;
-    let palette = if soft { &theme.soft } else { &theme.standard };
+    let modern = background == BackgroundChoice::Modern;
+    let palette = if modern {
+        &theme.modern
+    } else {
+        &theme.standard
+    };
     let preset = PRESETS.iter().find(|(name, ..)| *name == accent);
     let custom = from_hex(accent);
 
     let (colors, adjustment) = match (preset, custom) {
         (Some(&(_, chroma, hue)), _) => (
-            derive(theme, soft, |role| {
+            derive(theme, modern, |role| {
                 // A preset borrows Brass's lightness for the same role.
                 [role(&theme.standard.brass)[0], chroma, hue]
             }),
             AccentAdjustment::None,
         ),
         (None, Some(custom)) => {
-            let colors = derive(theme, soft, |_| custom);
+            let colors = derive(theme, modern, |_| custom);
             let adjustment = if to_hex(colors.accent) == accent {
                 AccentAdjustment::None
             } else if theme.is_light {
@@ -282,7 +286,7 @@ fn resolve(theme: &Theme, background: BackgroundChoice, accent: &str) -> AccentR
         cursor_bg: to_hex(colors.cursor_bg),
         adjustment,
         close_to_selection: near(&palette.selection, CLOSE_TO_SELECTION),
-        // Brass is the notice color by design.
+        // The default accent is part of the theme, not a user override.
         close_to_warning: accent != "brass" && near(&palette.warnings, CLOSE_TO_WARNING),
     }
 }
@@ -290,10 +294,14 @@ fn resolve(theme: &Theme, background: BackgroundChoice, accent: &str) -> AccentR
 /// Every role from a seed color per role.
 fn derive(
     theme: &Theme,
-    soft: bool,
+    modern: bool,
     seed: impl Fn(fn(&Roles<Oklch>) -> Oklch) -> Oklch,
 ) -> Roles<Oklch> {
-    let palette = if soft { &theme.soft } else { &theme.standard };
+    let palette = if modern {
+        &theme.modern
+    } else {
+        &theme.standard
+    };
     let brass = &theme.standard.brass;
     let surfaces = palette.surfaces;
     let accent_seed = seed(|roles| roles.accent);
@@ -314,7 +322,7 @@ fn derive(
 
     // The row's fill moves back toward the base until its text is readable.
     let base = surfaces[0];
-    let mut lift = theme.row_lift[usize::from(soft)];
+    let mut lift = theme.row_lift[usize::from(modern)];
     let cursor_bg = loop {
         let fill = fit([
             base[0] + lift,
@@ -533,15 +541,15 @@ mod tests {
     #[test]
     fn the_palette_table_matches_tokens_css() {
         for (theme, id) in PALETTES.iter().zip(["light", "dark", "night-quickthorn"]) {
-            for (palette, soft) in [(&theme.standard, false), (&theme.soft, true)] {
+            for (palette, modern) in [(&theme.standard, false), (&theme.modern, true)] {
                 let mut roles = declarations(":root {");
                 if id != "dark" {
                     roles.extend(declarations(&format!(":root[data-theme=\"{id}\"]")));
                 }
-                if soft {
-                    // A Soft block must declare each role itself.
+                if modern {
+                    // A Modern block must declare each role itself.
                     let block = declarations(&format!(
-                        ":root[data-theme=\"{id}\"][data-background=\"soft\"]"
+                        ":root[data-theme=\"{id}\"][data-background=\"modern\"]"
                     ));
                     roles.retain(|role, _| block.contains_key(role));
                     roles.extend(block);
@@ -566,7 +574,7 @@ mod tests {
                     ("cursor-bg", brass.cursor_bg),
                 ];
                 for (role, ours) in entries {
-                    assert_eq!(ours, token(&roles, role), "{id} soft={soft} --{role}");
+                    assert_eq!(ours, token(&roles, role), "{id} modern={modern} --{role}");
                 }
             }
         }

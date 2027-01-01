@@ -300,22 +300,19 @@ is altered.
 Approved in the `appearance-customization` change
 (`openspec/changes/archive/2026-12-31-appearance-customization/design.md`, ADR-0227):
 
-- Appearance shows four theme tiles in one group: Daylight, Dark, Night
-  Quickthorn and System. The “More themes” disclosure is gone.
-- Each theme also has a Soft palette, chosen by Background, and a choice of
-  accent colors. Soft frames the file list with darker strips and brings dialogs
-  forward with lighter panels. Daylight pairs sand with deep blue-green.
-  Dark uses an evergreen list without visible row dividers, gold folder names
-  and a warm gray page. File color rules and selection take priority.
-  Night Quickthorn uses a plum list, indigo page and violet selection.
-  Only the active pane's current tab has a sky blue fill.
-  In Quick View and the full viewer, `--surface-content` matches the listing's
-  lightness. Daylight Soft keeps the sand page and uses frame colors for the
-  preview and function-key bars.
-  Selected file icons follow the row text. Use `--action-fill` and
-  `--action-fill-hover` for primary buttons, with a small change on hover.
-  The Standard palettes with the Brass accent keep their approved values
-  and remain the basis for image comparisons.
+- The approved Modern family (January 1, 2027) replaces Soft. Style precedes
+  four tiles. Standard keeps Daylight, Dark, Night Quickthorn and System.
+  Modern offers Porcelain, Carbon, Harbor and System in the same slots.
+  Standard with Brass remains the reference for the original images.
+- Porcelain has cobalt pill tabs, alternating paper rows and an outlined cursor.
+  Carbon uses square tabs, a ruled graphite grid, monospaced metadata and a
+  warm left bar. Harbor has inset paths, rounded panes, no row dividers and
+  a pale cursor with dark ink. These are the default cursor treatments.
+  Selected rows retain checks independently of the cursor. Preserve custom
+  accents, icon packs, hover settings, shortcuts and the number of visible rows.
+- Quick View and the viewer retain listing lightness for Modern content.
+  Selected file icons follow row text. Primary buttons use `--action-fill`
+  and `--action-fill-hover` independently of custom accents.
 - One Standard value changes: Dark has a stronger inactive pane cursor outline
   (3:1 or better), and its contrast exemption is removed.
 - Row, icon and folder tree settings sit in a closed group, Rows, icons and

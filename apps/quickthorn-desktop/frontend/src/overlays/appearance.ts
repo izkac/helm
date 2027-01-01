@@ -48,13 +48,26 @@ export interface ThemeOption {
   label: string;
 }
 
-/** Display label per explicit theme id — "system" is handled separately
- *  below since it is not in `theme.ts`'s `EXPLICIT_THEMES` set. */
-const EXPLICIT_LABELS: Record<string, string> = {
-  dark: "Dark",
-  light: "Daylight",
-  "night-quickthorn": "Night Quickthorn",
+/** What each theme is called in each style (`ui.background`). */
+const THEME_LABELS: Record<BackgroundChoice, Record<ThemeChoice, string>> = {
+  standard: {
+    system: "System",
+    light: "Daylight",
+    dark: "Dark",
+    "night-quickthorn": "Night Quickthorn",
+  },
+  modern: {
+    system: "System",
+    light: "Porcelain",
+    dark: "Carbon",
+    "night-quickthorn": "Harbor",
+  },
 };
+
+/** The name to show for a theme in the style in use. */
+export function themeLabel(id: ThemeChoice, background: BackgroundChoice): string {
+  return THEME_LABELS[background][id];
+}
 
 /**
  * The picker's option list: "System" first, then every theme `theme.ts`
@@ -64,22 +77,21 @@ const EXPLICIT_LABELS: Record<string, string> = {
  * typed `Set<ExplicitTheme>` (a subset of `ThemeChoice`), so `id` here needs
  * no `as ThemeChoice` cast — if core ever adds a theme, `theme.ts`'s own
  * exhaustiveness check fails to compile before this list could go stale.
+ *
+ * The labels are the Standard names; show {@link themeLabel} instead.
  */
-export const THEME_OPTIONS: readonly ThemeOption[] = [
-  { id: "system", label: "System" },
-  ...Array.from(EXPLICIT_THEMES, (id) => ({
-    id,
-    label: EXPLICIT_LABELS[id] ?? id,
-  })),
-];
+export const THEME_OPTIONS: readonly ThemeOption[] = (["system", ...EXPLICIT_THEMES] as const).map((id) => ({
+  id,
+  label: themeLabel(id, "standard"),
+}));
 
 /** The theme tiles in the order they are shown, which the arrow keys follow. */
 export const THEME_TILE_OPTIONS: readonly ThemeOption[] = (
   ["light", "dark", "night-quickthorn", "system"] as const
 ).map((id) => THEME_OPTIONS.find((option) => option.id === id)!);
 
-/** The left and right half of a theme's picture. System shows Daylight beside
- *  the theme it uses on a dark device. */
+/** The left and right half of a theme's picture. System shows the light theme
+ *  beside the theme it uses on a dark device. */
 export function themeSwatchPanes(id: ThemeChoice, systemDarkTheme: SystemDarkTheme): [ThemeChoice, ThemeChoice] {
   return id === "system" ? ["light", systemDarkTheme] : [id, id];
 }
@@ -128,13 +140,19 @@ export async function applyStoredAppearance(): Promise<UiSettingsSnapshot> {
  * back through `Query::Settings`, which is what makes it survive a restart.
  */
 export async function selectTheme(theme: ThemeChoice): Promise<ThemeChoice> {
-  await dispatch({ UpdateSettings: { theme } });
-  return (await applyStoredAppearance()).theme;
+  return (await saveTheme(theme)).theme;
 }
 
+/** {@link selectTheme}, answering with all the stored interface settings. */
+export async function saveTheme(theme: ThemeChoice): Promise<UiSettingsSnapshot> {
+  await dispatch({ UpdateSettings: { theme } });
+  return applyStoredAppearance();
+}
+
+/** Shown as "Style"; stored as `ui.background`. */
 export const BACKGROUND_OPTIONS: readonly SettingChoiceOption<BackgroundChoice>[] = [
   { id: "standard", label: "Standard" },
-  { id: "soft", label: "Soft" },
+  { id: "modern", label: "Modern" },
 ];
 
 export async function selectBackground(background: BackgroundChoice): Promise<BackgroundChoice> {
@@ -142,9 +160,10 @@ export async function selectBackground(background: BackgroundChoice): Promise<Ba
   return (await applyStoredAppearance()).background ?? "standard";
 }
 
+/** The labels are the Standard names; show {@link themeLabel} instead. */
 export const SYSTEM_DARK_OPTIONS: readonly SettingChoiceOption<SystemDarkTheme>[] = [
-  { id: "dark", label: "Dark" },
-  { id: "night-quickthorn", label: "Night Quickthorn" },
+  { id: "dark", label: themeLabel("dark", "standard") },
+  { id: "night-quickthorn", label: themeLabel("night-quickthorn", "standard") },
 ];
 
 export async function selectSystemDarkTheme(theme: SystemDarkTheme): Promise<SystemDarkTheme> {
@@ -532,6 +551,12 @@ export const CURSOR_STYLE_OPTIONS: readonly CursorStyleOption[] = [
     label: EXPLICIT_CURSOR_STYLE_LABELS[id] ?? id,
   })),
 ];
+
+/** What a cursor style is called. In Modern each theme draws the default its
+ *  own way, so "Outline" would be wrong there. */
+export function cursorStyleLabel(option: CursorStyleOption, background: BackgroundChoice): string {
+  return option.id === "outline" && background === "modern" ? "Theme default" : option.label;
+}
 
 /** Read the persisted cursor style fresh from core. */
 export async function loadCursorStyle(): Promise<CursorStyleChoice> {

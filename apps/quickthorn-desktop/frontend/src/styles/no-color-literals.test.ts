@@ -56,7 +56,7 @@ const COLOR_LITERAL = new RegExp(
   "g",
 );
 
-describe.each(["base.css", "forms.css"])("%s holds no colour literals", (file) => {
+describe.each(["base.css", "forms.css", "modern.css"])("%s holds no colour literals", (file) => {
   it("references colours only through var(--role-token), never a raw value", () => {
     const css = readFileSync(resolve(here, file), "utf8");
 

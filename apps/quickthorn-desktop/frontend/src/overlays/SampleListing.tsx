@@ -23,6 +23,7 @@ export function SampleListing(props: { accent?: AccentRoles | null }) {
           "--accent-edge": roles.accent_edge,
           "--cursor-outline": roles.cursor_outline,
           "--cursor-bg": roles.cursor_bg,
+          "--cursor-fill": roles.accent,
         }
       : {};
   };
@@ -77,6 +78,7 @@ function SampleRow(props: { entry: SampleEntry; index: number }) {
         "row--hover-preview": Boolean(props.entry.hovered),
       }}
       style={{ height: "var(--row-height)" }}
+      data-stripe={props.index % 2 === 0 ? "" : undefined}
       data-testid={`appearance-sample-row-${props.index}`}
     >
       <span class="row__name-cell">

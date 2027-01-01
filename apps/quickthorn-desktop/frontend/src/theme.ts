@@ -116,8 +116,8 @@ function render(settings: AppearanceSettings): void {
   const theme = expectedThemeAttribute(settings);
   root.setAttribute("data-theme", theme);
   setRenderedTheme(theme);
-  if (settings.background === "soft") {
-    root.setAttribute("data-background", "soft");
+  if (settings.background === "modern") {
+    root.setAttribute("data-background", "modern");
   } else {
     root.removeAttribute("data-background");
   }
@@ -171,7 +171,7 @@ const FOCUS_RING_ALPHA: Record<ExplicitTheme, number> = {
 
 /**
  * The rule for one theme, on the root, its Appearance tile and its toolbar
- * pane. `:root` is repeated so the rule outranks the Soft blocks in
+ * pane. `:root` is repeated so the rule outranks the Modern blocks in
  * `tokens.css`. A theme with a color that is not `#rrggbb` gets no rule.
  */
 function accentRule(theme: ExplicitTheme, roles: AccentRoles): string {
@@ -182,6 +182,9 @@ function accentRule(theme: ExplicitTheme, roles: AccentRoles): string {
     ["--accent-edge", roles.accent_edge],
     ["--cursor-outline", roles.cursor_outline],
     ["--cursor-bg", roles.cursor_bg],
+    // Harbor uses a filled cursor. The custom accent is paired with its
+    // readable ink, whereas the outline is tested only as a thin edge.
+    ["--cursor-fill", roles.accent],
   ] as const;
   if (!colors.every(([, value]) => /^#[0-9a-f]{6}$/.test(value))) {
     return "";

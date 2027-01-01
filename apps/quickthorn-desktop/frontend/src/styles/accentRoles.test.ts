@@ -67,6 +67,14 @@ const ALLOWED: Record<string, string[]> = {
     ".panel__drop-target",
     ".row--drop-target",
   ],
+  "styles/modern.css": [
+    ':root[data-background="modern"] .appearance-theme-tile__scene[data-theme="night-quickthorn"] .appearance-theme-tile__row--cursor',
+    ':root[data-background="modern"][data-theme="light"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active',
+    ':root[data-background="modern"][data-theme="dark"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active',
+    ':root[data-background="modern"][data-theme="dark"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:where(:not(.row--selected, .row--git-ignored, [data-file-color])) .row__name',
+    ':root[data-background="modern"][data-theme="night-quickthorn"]:not(:has(.quick-view--focused)) .pane[data-active="true"] .tabstrip__tab--active',
+    ':root[data-background="modern"][data-theme="night-quickthorn"]:not([data-cursor-style], :has(.quick-view--focused)) [data-active="true"] .row--cursor:not(.row--selected)',
+  ],
   "styles/commandDock.css": [".command-dock [tabindex]:focus-visible"],
   "styles/iconSettings.css": [".icon-settings :is(button,input,summary,select):focus-visible"],
   "overlays/comparison.css": [

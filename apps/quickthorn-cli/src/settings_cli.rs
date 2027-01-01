@@ -103,12 +103,16 @@ fn accents(
         ));
     }
     let mut text = format!("accent: {accent}, background: {}\n", background.as_str());
-    for (theme, roles) in [
-        ("light", &colors.light),
-        ("dark", &colors.dark),
-        ("night-quickthorn", &colors.night_quickthorn),
+    for (theme, name, roles) in [
+        ("light", "Porcelain", &colors.light),
+        ("dark", "Carbon", &colors.dark),
+        ("night-quickthorn", "Harbor", &colors.night_quickthorn),
     ] {
-        text.push_str(&format!("\n{theme}\n"));
+        if background == quickthorn_api::BackgroundChoice::Modern {
+            text.push_str(&format!("\n{name} [{theme}]\n"));
+        } else {
+            text.push_str(&format!("\n{theme}\n"));
+        }
         for (role, color) in [
             ("accent", &roles.accent),
             ("accent_hover", &roles.accent_hover),

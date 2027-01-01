@@ -32,7 +32,7 @@ interface AccentReport {
 
 let desktop: RunningDesktop | undefined;
 let fixture: SmokeFixture;
-/** Colors that must not follow the accent, read under Soft with Brass. */
+/** Colors that must not follow the accent, read under Modern with Brass. */
 let unchanged: Record<string, string>;
 let chosen: Record<string, string>;
 
@@ -79,10 +79,13 @@ async function painted(page: TauriPage): Promise<Record<string, string>> {
         probe.remove();
         return color;
       };
-      const edge = style(pane + " .tabstrip")?.boxShadow ?? "";
+      const carbon = document.documentElement.dataset.background === "modern"
+        && document.documentElement.dataset.theme === "dark";
+      const edge = style(pane + (carbon ? " .tabstrip__tab--active" : " .tabstrip"))?.boxShadow ?? "";
+      const cursor = style(pane + " .row--cursor");
       return {
         paneEdge: edge.match(/rgba?\\([^)]*\\)|[a-z]+\\([^)]*\\)/)?.[0] ?? edge,
-        currentRow: style(pane + " .row--cursor")?.outlineColor ?? "",
+        currentRow: carbon ? cursor?.boxShadow.match(/rgba?\\([^)]+\\)/)?.[0] ?? cursor?.boxShadow : cursor?.outlineColor,
         selection: style(pane + " .row--selected")?.backgroundColor ?? "",
         usageBar: style(pane + " .row:not(.row--selected) .usage-share-fill")?.backgroundColor ?? "",
         surface: getComputedStyle(document.body).backgroundColor,
@@ -150,7 +153,7 @@ async function openAppearance(page: TauriPage) {
   // The settings chord, not the palette: letters typed before the palette
   // takes focus go to the command line.
   await page.keyboard.press("Control+,");
-  await expect(page.getByTestId("appearance-background-soft")).toBeVisible({ timeout: TIMEOUT_MS });
+  await expect(page.getByTestId("appearance-background-modern")).toBeVisible({ timeout: TIMEOUT_MS });
 }
 
 const storedSettings = () => expect.poll(() => readFile(fixture.settingsFile, "utf8"), { timeout: TIMEOUT_MS });
@@ -179,21 +182,21 @@ test.describe.serial("background and accent color", () => {
     desktop = undefined;
   });
 
-  test("Soft and a custom accent chosen on the Appearance screen are painted", async ({ tauriPage }) => {
+  test("Modern and a custom accent chosen on the Appearance screen are painted", async ({ tauriPage }) => {
     test.setTimeout(120_000);
     const page = await openPanes(tauriPage);
     const standard = await painted(page);
 
     await openAppearance(page);
-    await page.getByTestId("appearance-background-soft").click();
-    await storedSettings().toContain('background = "soft"');
+    await page.getByTestId("appearance-background-modern").click();
+    await storedSettings().toContain('background = "modern"');
     await closeSettings(page);
     await expect.poll(async () => (await painted(page)).surface, { timeout: TIMEOUT_MS }).not.toBe(standard.surface);
     const brass = await painted(page);
     expect(standard.actionFill).toBe(standard.action);
     expect(brass.actionFill).not.toBe(brass.action);
     expect(standard.folderName).not.toBe(standard.directory);
-    expect(brass.folderName).toBe(brass.directory);
+    expect(brass.folderName).not.toBe(brass.directory);
     expect(brass.selectedName).toBe(brass.selectionText);
     expect(brass.folderStroke).toBe(brass.directory);
     expect(brass.selectedStroke).toBe(brass.selectionText);
@@ -216,7 +219,7 @@ test.describe.serial("background and accent color", () => {
     await closeSettings(page);
 
     const { report } = await coreColors();
-    expect([report.accent, report.background]).toEqual([CUSTOM.toLowerCase(), "soft"]);
+    expect([report.accent, report.background]).toEqual([CUSTOM.toLowerCase(), "modern"]);
     await expectCoreColors(page, "the panes are drawn with the accent core resolved");
     chosen = await painted(page);
     expect(accentPart(chosen), "the accent changed what Brass painted").not.toEqual(accentPart(brass));
@@ -275,20 +278,85 @@ test.describe.serial("background and accent color", () => {
     await expect.poll(theme, { timeout: TIMEOUT_MS }).toBe("light");
   });
 
-  test("Soft Night moves its filled tab with the active pane", async ({ tauriPage }) => {
+  test("Modern workspaces preserve listing height and distinguish cursor, marks and active tab", async ({ tauriPage }) => {
+    test.setTimeout(120_000);
     const page = await openPanes(tauriPage);
+    // The restart can restore the mark on alpha. Put the cursor on a separate row.
+    const beta = page.locator('[data-testid="pane-left-rows"] .row[aria-label="beta"]');
+    await beta.click();
+    await expect(beta).toHaveClass(/row--cursor/);
+    await expect(beta).not.toHaveClass(/row--selected/);
+    const geometry = () => page.evaluate(`(() => {
+      const pane = document.querySelector('.pane[data-active="true"]');
+      const style = (selector) => getComputedStyle(pane.querySelector(selector));
+      const cursor = style(".row--cursor");
+      return {
+        height: pane.querySelector(".panel__scroller").clientHeight,
+        pitch: cursor.height,
+        cursor: cursor.backgroundColor,
+        outline: cursor.outlineStyle,
+        marked: style(".row--selected").backgroundColor,
+        tab: style(".tabstrip__tab--active").borderTopLeftRadius,
+        case: style(".panel__sort-button").textTransform,
+      };
+    })()`) as Promise<Record<string, string | number>>;
     await openAppearance(page);
-    await page.getByTestId("appearance-theme-night-quickthorn").click();
-    await page.getByTestId("appearance-background-soft").click();
-    await closeSettings(page);
-    await page.waitForSelector(':root[data-theme="night-quickthorn"][data-background="soft"]', TIMEOUT_MS);
-
-    const tabs = () => page.evaluate(`[...document.querySelectorAll(".tabstrip__tab--active")]
-      .map(tab => getComputedStyle(tab).backgroundColor)`);
-    const { actionFill, surface } = await painted(page);
-    expect(actionFill).not.toBe(surface);
-    await expect.poll(tabs).toEqual([actionFill, surface]);
+    const listingSizes = async () => {
+      const sizes = [];
+      for (const [density, pitch] of [["compact", "22px"], ["comfortable", "33px"], ["default", "27px"]] as const) {
+        await page.getByTestId("appearance-density-" + density).click();
+        await expect.poll(async () => (await geometry()).pitch).toBe(pitch);
+        sizes.push((await geometry()).height);
+      }
+      return sizes;
+    };
+    const standardSizes = await listingSizes();
+    const standard = await geometry();
+    await page.getByTestId("appearance-background-modern").click();
+    await storedSettings().toContain('background = "modern"');
+    for (const [id, label, radius] of [
+      ["light", "Porcelain", "20px"],
+      ["dark", "Carbon", "0px"],
+      ["night-quickthorn", "Harbor", "8px"],
+    ] as const) {
+      const tile = page.getByTestId("appearance-theme-" + id);
+      await expect(tile).toContainText(label);
+      await tile.click();
+      await storedSettings().toContain('theme = "' + id + '"');
+      await page.waitForSelector(':root[data-theme="' + id + '"][data-background="modern"]', TIMEOUT_MS);
+      expect(await listingSizes(), label).toEqual(standardSizes);
+      await closeSettings(page);
+      const current = await geometry();
+      expect(current.pitch, label).toBe(standard.pitch);
+      expect(current.height, label).toBe(standard.height);
+      expect(current.tab, label).toBe(radius);
+      expect(current.case === "uppercase", label).toBe(id === "dark");
+      expect(current.cursor, label).not.toBe(current.marked);
+      expect(current.outline, label).toBe(id === "light" ? "solid" : "none");
+      if (id !== "night-quickthorn") await openAppearance(page);
+    }
+    const dots = () => page.evaluate(`[...document.querySelectorAll(".tabstrip__tab--active .tabstrip__label")]
+      .map(label => getComputedStyle(label, "::before").content !== "none")`);
+    await expect.poll(dots).toEqual([true, false]);
     await page.keyboard.press("Tab");
-    await expect.poll(tabs).toEqual([surface, actionFill]);
+    await expect.poll(dots).toEqual([false, true]);
+
+    await page.locator('[data-testid="pane-right-rows"] .row[aria-label="beta"]').click();
+    await page.keyboard.press("Enter");
+    const file = page.locator('[data-testid="pane-right-rows"] .row[aria-label="data.txt"]');
+    await expect(file).toBeVisible({ timeout: TIMEOUT_MS });
+    await file.click();
+    await page.keyboard.press("Control+Q");
+    await page.keyboard.up("Control");
+    await page.getByTestId("quick-view-scroller").click();
+    await expect(page.getByTestId("quick-view")).toHaveClass(/quick-view--focused/);
+    const previewEdge = () => page.evaluate(`getComputedStyle(
+      document.querySelector(".pane:has(.quick-view-host) .tabstrip")
+    ).boxShadow`);
+    await expect.poll(previewEdge).not.toBe("none");
+    await expect.poll(dots).toEqual([false, false]);
+    await page.keyboard.press("Tab");
+    await expect.poll(dots).toEqual([false, true]);
+    await expect.poll(previewEdge).toBe("none");
   });
 });

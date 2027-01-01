@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 /**
- * The resolved theme, Soft background and accent style the shell puts on the
+ * The resolved theme, Modern background and accent style the shell puts on the
  * document: at startup, and again when the device preference changes.
  */
 import { readFileSync } from "node:fs";
@@ -136,11 +136,11 @@ describe("resolving the saved theme", () => {
   });
 });
 
-describe("the Soft background attribute", () => {
-  it("is set for Soft and absent for Standard", async () => {
+describe("the Modern background attribute", () => {
+  it("is set for Modern and absent for Standard", async () => {
     const { applyAppearance } = await freshTheme();
-    applyAppearance({ theme: "dark", background: "soft" });
-    expect(root().getAttribute("data-background")).toBe("soft");
+    applyAppearance({ theme: "dark", background: "modern" });
+    expect(root().getAttribute("data-background")).toBe("modern");
     applyAppearance({ theme: "dark", background: "standard" });
     expect(root().hasAttribute("data-background")).toBe(false);
   });
@@ -161,6 +161,7 @@ describe("the accent style", () => {
         "--accent-edge": colors.accent_edge,
         "--cursor-outline": colors.cursor_outline,
         "--cursor-bg": colors.cursor_bg,
+        "--cursor-fill": colors.accent,
       });
       // The focus ring is the accent at the alpha tokens.css gives this theme.
       const own = theme === "dark" ? /\n:root \{[^}]*\}/ : new RegExp(`\\n:root\\[data-theme="${theme}"\\],[^{]*\\{[^}]*\\}`);
@@ -174,15 +175,15 @@ describe("the accent style", () => {
     expect(document.querySelectorAll("#quickthorn-accent")).toHaveLength(1);
   });
 
-  it("outranks every Soft block in tokens.css", async () => {
+  it("outranks every Modern block in tokens.css", async () => {
     const { applyAppearance } = await freshTheme();
-    applyAppearance({ theme: "dark", background: "soft", accent: "teal", accent_colors: palettes() });
+    applyAppearance({ theme: "dark", background: "modern", accent: "teal", accent_colors: palettes() });
     const rank = (selector: string) => (selector.match(/:root|\.[\w-]+|\[[^\]]*\]/g) ?? []).length;
-    const soft = [...tokens.matchAll(/([^{}]*\[data-background="soft"\][^{}]*)\{/g)]
+    const modern = [...tokens.matchAll(/([^{}]*\[data-background="modern"\][^{}]*)\{/g)]
       .flatMap((m) => m[1]!.split(",").map((s) => s.trim()));
-    expect(soft).toHaveLength(THEMES.length * 3);
+    expect(modern).toHaveLength(THEMES.length * 3);
     const ours = accentStyle().match(/[^{}]+(?=\{)/g)!.flatMap((l) => l.split(",").map((s) => s.trim()));
-    for (const selector of soft) {
+    for (const selector of modern) {
       const theme = /data-theme="([\w-]+)"/.exec(selector)![1];
       const element = /\.[\w-]+/.exec(selector)?.[0];
       const match = ours.find(
@@ -248,7 +249,7 @@ describe("startup", () => {
         ui: {
           theme: "system",
           system_dark_theme: "night-quickthorn",
-          background: "soft",
+          background: "modern",
           accent: "teal",
           accent_colors: all,
         },
@@ -256,7 +257,7 @@ describe("startup", () => {
       },
     }));
     expect(atMount.theme).toBe("night-quickthorn");
-    expect(atMount.background).toBe("soft");
+    expect(atMount.background).toBe("modern");
     expect(atMount.accent).toContain(all.night_quickthorn.accent);
   }, COLD_APP_LOAD_MS);
 

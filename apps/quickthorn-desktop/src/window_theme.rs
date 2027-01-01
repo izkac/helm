@@ -76,7 +76,7 @@ pub(crate) const fn windows_caption_colors(appearance: WindowAppearance) -> Wind
             border: colorref(border.0, border.1, border.2),
         }
     }
-    use BackgroundChoice::{Soft, Standard};
+    use BackgroundChoice::{Modern, Standard};
     match (appearance.theme, appearance.background) {
         (ThemeChoice::System, _) => WindowsCaptionColors {
             caption: DWM_COLOR_DEFAULT,
@@ -84,14 +84,14 @@ pub(crate) const fn windows_caption_colors(appearance: WindowAppearance) -> Wind
             border: DWM_COLOR_DEFAULT,
         },
         (ThemeChoice::Dark, Standard) => colors((30, 33, 37), (230, 232, 235), (45, 49, 53)),
-        (ThemeChoice::Dark, Soft) => colors((13, 45, 42), (241, 237, 228), (81, 99, 88)),
+        (ThemeChoice::Dark, Modern) => colors((32, 32, 31), (241, 238, 232), (70, 70, 66)),
         (ThemeChoice::Light, Standard) => colors((249, 250, 251), (33, 41, 59), (219, 225, 231)),
-        (ThemeChoice::Light, Soft) => colors((194, 193, 185), (30, 40, 36), (180, 176, 167)),
+        (ThemeChoice::Light, Modern) => colors((233, 233, 230), (35, 41, 51), (209, 212, 215)),
         (ThemeChoice::NightQuickthorn, Standard) => {
             colors((10, 20, 29), (240, 243, 246), (34, 43, 53))
         }
-        (ThemeChoice::NightQuickthorn, Soft) => {
-            colors((34, 34, 69), (238, 240, 244), (103, 93, 122))
+        (ThemeChoice::NightQuickthorn, Modern) => {
+            colors((22, 38, 51), (239, 245, 250), (60, 81, 99))
         }
     }
 }
@@ -222,9 +222,9 @@ mod tests {
         if theme != "dark" {
             roles.extend(declarations(&format!(":root[data-theme=\"{theme}\"]")));
         }
-        if background == BackgroundChoice::Soft {
+        if background == BackgroundChoice::Modern {
             roles.extend(declarations(&format!(
-                ":root[data-theme=\"{theme}\"][data-background=\"soft\"]"
+                ":root[data-theme=\"{theme}\"][data-background=\"modern\"]"
             )));
         }
         let mut value = roles[role].as_str();
@@ -270,7 +270,7 @@ mod tests {
             (ThemeChoice::Light, "light"),
             (ThemeChoice::NightQuickthorn, "night-quickthorn"),
         ] {
-            for background in [BackgroundChoice::Standard, BackgroundChoice::Soft] {
+            for background in [BackgroundChoice::Standard, BackgroundChoice::Modern] {
                 let colors = windows_caption_colors(WindowAppearance { theme, background });
                 assert_eq!(
                     colors,
@@ -288,7 +288,7 @@ mod tests {
     #[test]
     fn system_leaves_the_native_frame_alone_with_any_background() {
         assert_eq!(native_theme(ThemeChoice::System), None);
-        for background in [BackgroundChoice::Standard, BackgroundChoice::Soft] {
+        for background in [BackgroundChoice::Standard, BackgroundChoice::Modern] {
             let colors = windows_caption_colors(WindowAppearance {
                 theme: ThemeChoice::System,
                 background,
@@ -318,7 +318,7 @@ mod tests {
                 .expect("UpdateSettings")
         };
         assert!(command_may_change_theme(&update(
-            serde_json::json!({ "background": "soft" })
+            serde_json::json!({ "background": "modern" })
         )));
         // Neither changes the frame: System keeps the native theme unset.
         assert!(!command_may_change_theme(&update(
@@ -364,16 +364,16 @@ mod tests {
             Some(BackgroundChoice::Standard)
         );
 
-        let to_soft: Command = serde_json::from_value(serde_json::json!({
-            "UpdateSettings": { "background": "soft" }
+        let to_modern: Command = serde_json::from_value(serde_json::json!({
+            "UpdateSettings": { "background": "modern" }
         }))
-        .expect("UpdateSettings soft");
-        crate::bridge::dispatch(&state, to_soft).expect("switch to soft");
+        .expect("UpdateSettings modern");
+        crate::bridge::dispatch(&state, to_modern).expect("switch to modern");
         assert_eq!(
             stored(),
             Some(WindowAppearance {
                 theme: ThemeChoice::NightQuickthorn,
-                background: BackgroundChoice::Soft,
+                background: BackgroundChoice::Modern,
             })
         );
 

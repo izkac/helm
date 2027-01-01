@@ -228,35 +228,82 @@ const reset = (label: string) => find<HTMLButtonElement>(`[aria-label="Reset ${l
 const pressOn = (element: Element, key: string) =>
   element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 
-describe("Background", () => {
+describe("Style", () => {
   const list = "appearance-background-list";
 
   it("saves the choice, colors the document and resets to Standard", async () => {
     await open();
-    expect(before(byId("appearance-theme-list"), byId(list))).toBe(true);
-    expect(before(byId(list), byId("appearance-density-list"))).toBe(true);
-    expect(radios(list).map(r => r.textContent)).toEqual(["Standard", "Soft"]);
+    expect(before(byId("appearance-sample"), byId(list))).toBe(true);
+    expect(before(byId(list), byId("appearance-theme-list"))).toBe(true);
+    expect(byId(list).getAttribute("aria-label")).toBe("Style");
+    expect(radios(list).map(r => r.textContent)).toEqual(["Standard", "Modern"]);
     expect(row(byId(list)).textContent).toContain(
-      "Soft sits between light and dark, and gives each theme its own color.");
+      "Changes the colors, controls and default accent for every theme.");
     expect(chosen(list)).toEqual(["Standard"]);
-    expect(reset("Background").disabled).toBe(true);
+    expect(reset("Style").disabled).toBe(true);
 
-    option(list, "Soft").click();
-    await vi.waitFor(() => expect(rootAttr("data-background")).toBe("soft"));
-    expect(chosen(list)).toEqual(["Soft"]);
-    expect(written()).toEqual([{ background: "soft" }]);
+    option(list, "Modern").click();
+    await vi.waitFor(() => expect(rootAttr("data-background")).toBe("modern"));
+    expect(chosen(list)).toEqual(["Modern"]);
+    expect(written()).toEqual([{ background: "modern" }]);
 
-    reset("Background").click();
+    reset("Style").click();
     await vi.waitFor(() => expect(rootAttr("data-background")).toBeNull());
     expect(chosen(list)).toEqual(["Standard"]);
     expect(written().at(-1)).toEqual({ background: "standard" });
+  });
+
+  const tileNames = () =>
+    [...document.querySelectorAll(".appearance-theme-tile__name")].map(e => e.textContent);
+  const standardNames = ["Daylight", "Dark", "Night Quickthorn", "System"];
+  const modernNames = ["Porcelain", "Carbon", "Harbor", "System"];
+
+  it("renames the themes with the style and keeps the chosen one", async () => {
+    await open();
+    expect(tileNames()).toEqual(standardNames);
+    option(list, "Modern").click();
+    await vi.waitFor(() => expect(tileNames()).toEqual(modernNames));
+    const darkList = "appearance-system-dark-list";
+    expect(radios(darkList).map(r => r.textContent)).toEqual(["Carbon", "Harbor"]);
+    expect(row(byId(darkList)).textContent).toContain("System uses Porcelain when your device is light.");
+    option(darkList, "Harbor").click();
+    await vi.waitFor(() => expect(ui.system_dark_theme).toBe("night-quickthorn"));
+    expect(ui.theme).toBe("system");
+
+    option(list, "Standard").click();
+    await vi.waitFor(() => expect(tileNames()).toEqual(standardNames));
+    expect(chosen(darkList)).toEqual(["Night Quickthorn"]);
+  });
+
+  it("calls the default active row Theme default in Modern only, without changing it", async () => {
+    await open();
+    const cursorList = "appearance-cursor-style-list";
+    const rest = ["Thin", "Left bar", "Underline"];
+    expect(radios(cursorList).map(r => r.textContent)).toEqual(["Outline", ...rest]);
+    option(list, "Modern").click();
+    await vi.waitFor(() => expect(radios(cursorList).map(r => r.textContent)).toEqual(["Theme default", ...rest]));
+    expect(chosen(cursorList)).toEqual(["Theme default"]);
+    expect(written()).toEqual([{ background: "modern" }]);
+    option(list, "Standard").click();
+    await vi.waitFor(() => expect(chosen(cursorList)).toEqual(["Outline"]));
+  });
+
+  it("opens with the names of the stored style, and keeps them when a change is refused", async () => {
+    ui.background = "modern";
+    await open();
+    expect(tileNames()).toEqual(modernNames);
+    expect(chosen(list)).toEqual(["Modern"]);
+    boundary.send.mockRejectedValueOnce(new Error("the settings file is read-only"));
+    option(list, "Standard").click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("the settings file is read-only"));
+    expect(tileNames()).toEqual(modernNames);
   });
 
   it("is chosen from the keyboard", async () => {
     await open();
     expect(byId(list).tabIndex).toBe(0);
     pressOn(byId(list), "ArrowRight");
-    await vi.waitFor(() => expect(ui.background).toBe("soft"));
+    await vi.waitFor(() => expect(ui.background).toBe("modern"));
     pressOn(byId(list), "ArrowLeft");
     await vi.waitFor(() => expect(ui.background).toBe("standard"));
     expect(chosen(list)).toEqual(["Standard"]);
@@ -265,7 +312,7 @@ describe("Background", () => {
   it("keeps the earlier value and says why when the write is refused", async () => {
     await open();
     boundary.send.mockRejectedValueOnce(new Error("the settings file is read-only"));
-    option(list, "Soft").click();
+    option(list, "Modern").click();
     await vi.waitFor(() => expect(document.body.textContent).toContain("the settings file is read-only"));
     expect(chosen(list)).toEqual(["Standard"]);
     expect(rootAttr("data-background")).toBeNull();
@@ -278,7 +325,7 @@ describe("Background", () => {
       const value = answer(request);
       return new Promise(resolve => replies.push(() => resolve(value)));
     });
-    option(list, "Soft").click();
+    option(list, "Modern").click();
     await vi.waitFor(() => expect(replies).toHaveLength(1));
     option(list, "Standard").click();
     await vi.waitFor(() => expect(replies).toHaveLength(2));
@@ -348,8 +395,8 @@ describe("the theme System uses on a dark device", () => {
 });
 
 describe("search words", () => {
-  it.each(["brightness", "glare", "contrast", "night", "soft", "dim", "eyes"])(
-    "finds Background by %s", word => {
+  it.each(["style", "background", "standard", "modern", "porcelain", "carbon", "harbor"])(
+    "finds Style by %s", word => {
       expect(searchSettings(word).map(e => e.id)).toContain("appearance.background");
     });
   it.each(["device", "night"])("finds the device-dark choice by %s", word => {
@@ -411,8 +458,8 @@ describe("Accent color", () => {
     expect(row(byId(list)).textContent).toContain("Accent color: Brass");
     expect(row(byId(list)).textContent).toContain("Marks the active pane, the current file and keyboard focus.");
     const color = (id: string) => byId(list).style.getPropertyValue(`--swatch-${id}`);
-    for (const background of ["standard", "soft"]) {
-      if (background === "soft") option("appearance-background-list", "Soft").click();
+    for (const background of ["standard", "modern"]) {
+      if (background === "modern") option("appearance-background-list", "Modern").click();
       for (const id of ["brass", "teal", "graphite"]) {
         await vi.waitFor(() => expect(color(id), id).toBe(palettes(background, id).light.accent_edge));
       }
@@ -432,6 +479,19 @@ describe("Accent color", () => {
     reset("Accent color").click();
     await vi.waitFor(() => expect(documentStyle()).toBe(""));
     expect(name()).toEqual(["Brass"]);
+  });
+
+  it("calls the default accent Theme color in Modern, and keeps a chosen accent", async () => {
+    ui.background = "modern";
+    await open();
+    expect(radios(list).map(r => r.getAttribute("aria-label"))).toEqual(["Theme color", ...names.slice(1)]);
+    expect(row(byId(list)).textContent).toContain("Accent color: Theme color");
+    swatch("Teal").click();
+    await vi.waitFor(() => expect(ui.accent).toBe("teal"));
+    option("appearance-background-list", "Standard").click();
+    await vi.waitFor(() => expect(swatch("Brass")).toBeDefined());
+    expect(name()).toEqual(["Teal"]);
+    expect(accentWrites()).toEqual([{ accent: "teal" }]);
   });
 
   it("moves with the arrows, and reaching Custom saves nothing", async () => {
@@ -471,6 +531,7 @@ describe("Accent color", () => {
     expect(sample("--accent")).toBe(shown.accent);
     expect(sample("--cursor-outline")).toBe(shown.cursor_outline);
     expect(sample("--cursor-bg")).toBe(shown.cursor_bg);
+    expect(sample("--cursor-fill")).toBe(shown.accent);
     expect(swatch("Custom color").querySelector("span")!.getAttribute("style")).toContain("background");
     expect(code().value).toBe("#333333");
     expect(documentStyle()).toBe("");
@@ -654,7 +715,7 @@ describe("Accent color", () => {
     expect(accentWrites()).toEqual([{ accent: "teal" }]);
   });
 
-  it("ends the preview when Background changes while a named color is being saved", async () => {
+  it("ends the preview when Style changes while a named color is being saved", async () => {
     await openCustom();
     type(picker(), "#336699");
     await settle();
@@ -662,7 +723,7 @@ describe("Accent color", () => {
     const read = holdNextRead();
     swatch("Teal").click();
     await read.reached();
-    option("appearance-background-list", "Soft").click();
+    option("appearance-background-list", "Modern").click();
     await settle();
     await read.release();
     expect(ui.accent).toBe("teal");

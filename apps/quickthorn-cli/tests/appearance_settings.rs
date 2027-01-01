@@ -40,7 +40,7 @@ fn choices_are_previewed_saved_and_read_back_with_their_colors() {
     let dir = tempfile::tempdir().unwrap();
     let store = dir.path().join("settings.toml");
     for (field, default, input, value) in [
-        ("ui.background", "standard", "soft", "soft"),
+        ("ui.background", "standard", "modern", "modern"),
         ("ui.accent", "brass", "#2A9D8F", "#2a9d8f"),
         (
             "ui.system_dark_theme",
@@ -68,7 +68,7 @@ fn choices_are_previewed_saved_and_read_back_with_their_colors() {
         &[
             "accents",
             "--background",
-            "soft",
+            "modern",
             "--accent",
             "#2a9d8f",
             "--json",
@@ -77,12 +77,24 @@ fn choices_are_previewed_saved_and_read_back_with_their_colors() {
     assert_eq!(shown["ui"]["accent_colors"], asked["colors"]);
     // Without options the command answers for the stored choices.
     assert_eq!(json_of(&store, &["accents", "--json"]), asked);
+    let modern = text(settings(&store, &["accents"]));
+    for label in [
+        "Porcelain [light]",
+        "Carbon [dark]",
+        "Harbor [night-quickthorn]",
+    ] {
+        assert!(modern.lines().any(|line| line == label), "{modern}");
+    }
+    assert_eq!(
+        json_of(&store, &["accents", "--background", "soft", "--json"]),
+        asked
+    );
     let standard = json_of(&store, &["accents", "--background", "standard", "--json"]);
     assert_ne!(standard["colors"], asked["colors"]);
 
     let human = text(settings(&store, &["show"]));
     for part in [
-        "ui.background=soft",
+        "ui.background=modern",
         "ui.accent=#2a9d8f",
         "ui.system_dark_theme=night-quickthorn",
     ] {

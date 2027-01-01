@@ -111,7 +111,7 @@ pub(crate) enum SettingsAction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FieldId {
     Theme,
-    Background,
+    Style,
     Accent,
     SystemDarkTheme,
     FileColors,
@@ -412,7 +412,7 @@ impl SettingsScreen {
                 self.saved = false;
                 self.save_error = None;
             }
-            KeyCode::Char('0') if self.focused_id() == Some(FieldId::Background) => {
+            KeyCode::Char('0') if self.focused_id() == Some(FieldId::Style) => {
                 self.edits.background = Some(BackgroundChoice::default());
                 return SettingsAction::Save;
             }
@@ -697,14 +697,14 @@ impl SettingsScreen {
     fn activate_field(&mut self) -> SettingsAction {
         match self.focused_id() {
             Some(FieldId::Theme) => self.cycle_theme(),
-            Some(FieldId::Background) => {
+            Some(FieldId::Style) => {
                 let Some(snapshot) = &self.loaded else {
                     return SettingsAction::Stay;
                 };
                 let current = self.edits.background.unwrap_or(snapshot.ui.background);
                 self.edits.background = Some(match current {
-                    BackgroundChoice::Standard => BackgroundChoice::Soft,
-                    BackgroundChoice::Soft => BackgroundChoice::Standard,
+                    BackgroundChoice::Standard => BackgroundChoice::Modern,
+                    BackgroundChoice::Modern => BackgroundChoice::Standard,
                 });
                 return SettingsAction::Save;
             }
@@ -1028,19 +1028,47 @@ fn matches_query(field: &Field, query: &str) -> bool {
             ]
             .iter()
             .any(|term| term.contains(&query)))
-        || (field.id == FieldId::Background
-            && ["ui.background", "brightness", "soft", "standard"]
-                .iter()
-                .any(|word| word.contains(&query)))
+        || (field.id == FieldId::Theme
+            && [
+                "ui.theme",
+                "daylight",
+                "dark",
+                "night quickthorn",
+                "porcelain",
+                "carbon",
+                "harbor",
+            ]
+            .iter()
+            .any(|word| word.contains(&query)))
+        || (field.id == FieldId::Style
+            && [
+                "ui.background",
+                "background",
+                "style",
+                "standard",
+                "modern",
+                "porcelain",
+                "carbon",
+                "harbor",
+            ]
+            .iter()
+            .any(|word| word.contains(&query)))
         || (field.id == FieldId::Accent
-            && ["ui.accent", "color", "colour", "custom"]
+            && ["ui.accent", "color", "colour", "custom", "theme color"]
                 .iter()
                 .chain(ACCENT_PRESETS.iter())
                 .any(|word| word.contains(&query)))
         || (field.id == FieldId::SystemDarkTheme
-            && ["ui.system_dark_theme", "device", "dark mode", "night"]
-                .iter()
-                .any(|word| word.contains(&query)))
+            && [
+                "ui.system_dark_theme",
+                "device",
+                "dark mode",
+                "night",
+                "carbon",
+                "harbor",
+            ]
+            .iter()
+            .any(|word| word.contains(&query)))
         || (field.id == FieldId::FileColors
             && [
                 "file colors",
@@ -1110,7 +1138,7 @@ fn matches_query(field: &Field, query: &str) -> bool {
 fn is_look_field(id: FieldId) -> bool {
     matches!(
         id,
-        FieldId::Background | FieldId::Accent | FieldId::SystemDarkTheme
+        FieldId::Style | FieldId::Accent | FieldId::SystemDarkTheme
     )
 }
 
@@ -1134,7 +1162,7 @@ fn is_suggestion_field(id: FieldId) -> bool {
 fn keys_hint(id: FieldId) -> Option<&'static str> {
     match id {
         FieldId::Accent => Some("Enter Next color · c Type a code · 0 Reset to default"),
-        FieldId::Background
+        FieldId::Style
         | FieldId::SystemDarkTheme
         | FieldId::IndexDefault
         | FieldId::ArchivePasswords
@@ -1147,8 +1175,9 @@ fn keys_hint(id: FieldId) -> Option<&'static str> {
     }
 }
 
-fn accent_label(accent: &str) -> String {
+fn accent_label(accent: &str, background: BackgroundChoice) -> String {
     match accent {
+        "brass" if background == BackgroundChoice::Modern => "Theme color".into(),
         "brass" => "Brass".into(),
         "teal" => "Teal".into(),
         "green" => "Green".into(),
@@ -1162,37 +1191,38 @@ fn accent_label(accent: &str) -> String {
 fn appearance_fields(snapshot: &SettingsSnapshot, edits: &Edits) -> Vec<Field> {
     let ui = &snapshot.ui;
     let theme = edits.theme.unwrap_or(ui.theme);
+    let background = edits.background.unwrap_or(ui.background);
+    let system_dark = match edits.system_dark_theme.unwrap_or(ui.system_dark_theme) {
+        SystemDarkTheme::Dark => ThemeChoice::Dark,
+        SystemDarkTheme::NightQuickthorn => ThemeChoice::NightQuickthorn,
+    };
     vec![
         Field {
             id: FieldId::Theme,
             label: "Theme",
-            value: format!("{} [{}]", theme_label(theme), theme_id(theme)),
+            value: format!("{} [{}]", theme_label(theme, background), theme_id(theme)),
             note: "",
         },
         Field {
-            id: FieldId::Background,
-            label: "Background",
-            value: match edits.background.unwrap_or(ui.background) {
+            id: FieldId::Style,
+            label: "Style",
+            value: match background {
                 BackgroundChoice::Standard => "Standard",
-                BackgroundChoice::Soft => "Soft",
+                BackgroundChoice::Modern => "Modern",
             }
             .into(),
-            note: "Soft sits between light and dark, and gives each theme its own color.",
+            note: "Standard or Modern: Porcelain, Carbon and Harbor.",
         },
         Field {
             id: FieldId::Accent,
             label: "Accent color",
-            value: accent_label(edits.accent.as_ref().unwrap_or(&ui.accent)),
+            value: accent_label(edits.accent.as_ref().unwrap_or(&ui.accent), background),
             note: "Marks the active pane and the current file.",
         },
         Field {
             id: FieldId::SystemDarkTheme,
             label: "System dark theme",
-            value: match edits.system_dark_theme.unwrap_or(ui.system_dark_theme) {
-                SystemDarkTheme::Dark => "Dark",
-                SystemDarkTheme::NightQuickthorn => "Night Quickthorn",
-            }
-            .into(),
+            value: theme_label(system_dark, background).into(),
             note: "Used by the desktop app when Theme is System and the device is dark.",
         },
         Field {
@@ -1486,12 +1516,15 @@ fn on_off(value: bool) -> String {
     }
 }
 
-fn theme_label(theme: ThemeChoice) -> &'static str {
-    match theme {
-        ThemeChoice::System => "System",
-        ThemeChoice::Dark => "Dark",
-        ThemeChoice::Light => "Daylight",
-        ThemeChoice::NightQuickthorn => "Night Quickthorn",
+fn theme_label(theme: ThemeChoice, background: BackgroundChoice) -> &'static str {
+    match (background, theme) {
+        (_, ThemeChoice::System) => "System",
+        (BackgroundChoice::Standard, ThemeChoice::Dark) => "Dark",
+        (BackgroundChoice::Standard, ThemeChoice::Light) => "Daylight",
+        (BackgroundChoice::Standard, ThemeChoice::NightQuickthorn) => "Night Quickthorn",
+        (BackgroundChoice::Modern, ThemeChoice::Dark) => "Carbon",
+        (BackgroundChoice::Modern, ThemeChoice::Light) => "Porcelain",
+        (BackgroundChoice::Modern, ThemeChoice::NightQuickthorn) => "Harbor",
     }
 }
 
@@ -1614,9 +1647,10 @@ impl SettingsScreen {
         let ui = &self.loaded.as_ref()?.ui;
         let (truecolor, monochrome) = self.capabilities;
         let (is_default, needs_truecolor) = match id {
-            FieldId::Background => {
-                let soft = self.edits.background.unwrap_or(ui.background) == BackgroundChoice::Soft;
-                (!soft, soft)
+            FieldId::Style => {
+                let modern =
+                    self.edits.background.unwrap_or(ui.background) == BackgroundChoice::Modern;
+                (!modern, modern)
             }
             FieldId::Accent => {
                 let accent = self.edits.accent.as_ref().unwrap_or(&ui.accent);
