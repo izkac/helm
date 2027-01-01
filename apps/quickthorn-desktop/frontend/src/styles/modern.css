@@ -188,7 +188,8 @@
 }
 
 :root[data-background="modern"][data-theme="dark"] .panel__sort-button {
-  font: 600 11px var(--font-ui);
+  /* A set line height: the bar must not grow or shrink with the installed font. */
+  font: 600 11px/15px var(--font-ui);
   text-transform: uppercase;
   letter-spacing: .1em;
 }
