@@ -1079,6 +1079,14 @@ fn changed_stash_collision_preserves_a_public_recovery_entry() {
     let dest = vp("/stash-collision.bin");
     let real = dir.path().join("stash-collision.bin");
     fs::write(&real, b"before").expect("seed destination");
+    // Aged for the same reason as in the test above.
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&real)
+        .and_then(|file| {
+            file.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000))
+        })
+        .expect("age destination");
     let mut external = fs::OpenOptions::new()
         .write(true)
         .open(&real)
