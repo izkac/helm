@@ -1196,8 +1196,9 @@ fn windows_fast_copy_direct(
     dest_vpath: &VPath,
     on_segment: &mut dyn FnMut(FastCopyProgress) -> bool,
 ) -> Result<FastCopyReport> {
-    use quickthorn_platform::native_copy::{copy_file, is_local_drive_path, NativeCopyOutcome};
+    use quickthorn_platform::native_copy::{is_local_drive_path, NativeCopyOutcome};
 
+    let mut gapped = None;
     if is_local_drive_path(source_os) && is_local_drive_path(dest_os) {
         let mut source = fs::File::open(source_os).map_err(|err| VfsError::Io {
             message: format!("open source {}: {err}", source_os.display()),
@@ -1246,11 +1247,14 @@ fn windows_fast_copy_direct(
                 proof: None,
             });
         }
+        if quickthorn_platform::sparse_copy::worth_it(&source, &meta) {
+            gapped = Some((source, meta));
+        }
     }
 
     let mut forwarded = 0u64;
     let mut transferred = 0u64;
-    let outcome = copy_file(source_os, dest_os, &mut |total| {
+    let (outcome, mechanism) = windows_platform_copy(gapped, source_os, dest_os, &mut |total| {
         transferred = total;
         if total.saturating_sub(forwarded) < FAST_COPY_SEGMENT_BYTES {
             return true;
@@ -1286,7 +1290,7 @@ fn windows_fast_copy_direct(
     }
     Ok(FastCopyReport {
         bytes_copied: bytes,
-        mechanism: FastCopyMechanism::CopyFileEx,
+        mechanism,
         proof: None,
     })
 }
@@ -1846,6 +1850,29 @@ fn macos_fast_copy(
     })
 }
 
+/// The platform's copy of a file that is not small. `gapped` is the open source
+/// when [`quickthorn_platform::sparse_copy`] spares writing its gaps.
+#[cfg(windows)]
+fn windows_platform_copy(
+    gapped: Option<(fs::File, fs::Metadata)>,
+    source_os: &Path,
+    dest_os: &Path,
+    on_progress: &mut dyn FnMut(u64) -> bool,
+) -> io::Result<(
+    quickthorn_platform::native_copy::NativeCopyOutcome,
+    FastCopyMechanism,
+)> {
+    use quickthorn_platform::{native_copy, sparse_copy};
+
+    if let Some((source, meta)) = gapped {
+        if let Some(outcome) = sparse_copy::copy(&source, &meta, dest_os, on_progress)? {
+            return Ok((outcome, FastCopyMechanism::AllocatedRanges));
+        }
+    }
+    native_copy::copy_file(source_os, dest_os, on_progress)
+        .map(|outcome| (outcome, FastCopyMechanism::CopyFileEx))
+}
+
 #[cfg(windows)]
 fn windows_fast_copy(
     source_os: &Path,
@@ -1853,12 +1880,13 @@ fn windows_fast_copy(
     dest_vpath: &VPath,
     on_segment: &mut dyn FnMut(FastCopyProgress) -> bool,
 ) -> Result<FastCopyReport> {
-    use quickthorn_platform::native_copy::{copy_file, is_local_drive_path, NativeCopyOutcome};
+    use quickthorn_platform::native_copy::{is_local_drive_path, NativeCopyOutcome};
 
     // Small local files: the bytes cost less than `CopyFileExW`'s setup (see
     // `SMALL_FILE_READ_WRITE_MAX_BYTES`). The source is opened once and sized
     // from its handle; a larger one is closed again and handed to the
     // platform call, which costs a large copy one extra open.
+    let mut gapped = None;
     if is_local_drive_path(source_os) && is_local_drive_path(staging) {
         let source = fs::File::open(source_os).map_err(|err| VfsError::Io {
             message: format!("open source {}: {err}", source_os.display()),
@@ -1875,6 +1903,9 @@ fn windows_fast_copy(
                 source, len, facts, source_os, staging, dest_vpath, on_segment,
             );
         }
+        if quickthorn_platform::sparse_copy::worth_it(&source, &meta) {
+            gapped = Some((source, meta));
+        }
     }
 
     // `CopyFileExW` creates the staging file itself (fail-if-exists, so a
@@ -1885,7 +1916,7 @@ fn windows_fast_copy(
     // copy, whereupon the platform deletes the partial staging file.
     let mut forwarded = 0u64;
     let mut transferred = 0u64;
-    let outcome = copy_file(source_os, staging, &mut |total| {
+    let (outcome, mechanism) = windows_platform_copy(gapped, source_os, staging, &mut |total| {
         transferred = total;
         if total.saturating_sub(forwarded) < FAST_COPY_SEGMENT_BYTES {
             return true;
@@ -1916,7 +1947,7 @@ fn windows_fast_copy(
     // through `remove_staged_file`. No fsync, as on every other path (D1).
     Ok(FastCopyReport {
         bytes_copied: bytes,
-        mechanism: FastCopyMechanism::CopyFileEx,
+        mechanism,
         proof: None,
     })
 }

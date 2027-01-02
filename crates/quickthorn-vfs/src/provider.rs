@@ -623,6 +623,9 @@ pub enum FastCopyMechanism {
     CloneFile,
     /// Windows `CopyFileExW`.
     CopyFileEx,
+    /// Windows: only the parts of a sparse file that hold data were read and
+    /// written; its gaps are gaps in the copy too.
+    AllocatedRanges,
     /// A plain read of the source and write of the staged artefact, with no
     /// platform copy call: Windows local-drive files small enough that
     /// `CopyFileExW`'s per-call cost outweighs moving the bytes (see

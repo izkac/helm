@@ -316,3 +316,87 @@ fn copyfileex_copies_past_the_legacy_windows_path_limit() {
         "CopyFileExW ran at the long path (it carries the last-write time)"
     );
 }
+
+/// A file with gaps keeps them, whether it is staged or written in place, and
+/// everything else the other ways carry and promise.
+#[test]
+fn a_file_with_gaps_is_copied_without_filling_them() {
+    use std::os::windows::fs::FileExt as _;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let len = 2 * SEGMENT + 12_345;
+    let source = dir.path().join("disk.img");
+    {
+        let file = fs::File::create(&source).expect("create source");
+        if quickthorn_platform::sparse_copy::allow_gaps(&file).is_err() {
+            eprintln!("this drive keeps no gaps");
+            return;
+        }
+        file.set_len(len).expect("size source");
+        for at in [0, SEGMENT + 77, len - 4] {
+            file.seek_write(b"data", at).expect("write source");
+        }
+        file.set_modified(old_mtime()).expect("age source");
+    }
+    set_readonly(&source, true);
+    let provider = LocalProvider::new(dir.path().to_path_buf());
+
+    for direct_new_file in [false, true] {
+        let options = || FastCopyOptions {
+            direct_new_file,
+            no_replace: true,
+            ..FastCopyOptions::default()
+        };
+        let mut last = 0;
+        let report = provider
+            .fast_copy(
+                &vp("/disk.img"),
+                &vp("/copy.img"),
+                options(),
+                &mut |progress| {
+                    assert!(progress.bytes_copied > last, "progress is cumulative");
+                    last = progress.bytes_copied;
+                    true
+                },
+            )
+            .expect("fast copy");
+        assert_eq!(report.mechanism, FastCopyMechanism::AllocatedRanges);
+        assert_eq!((report.bytes_copied, last), (len, len));
+        let copy = dir.path().join("copy.img");
+        assert!(
+            fs::read(&copy).expect("read copy") == fs::read(&source).expect("read source"),
+            "the same bytes"
+        );
+        assert_eq!(mtime(&copy), old_mtime());
+        assert!(fs::metadata(&copy).expect("stat").permissions().readonly());
+        let opened = fs::File::open(&copy).expect("open copy");
+        let metadata = opened.metadata().expect("stat copy");
+        assert!(
+            quickthorn_platform::sparse_copy::worth_it(&opened, &metadata),
+            "the copy has gaps too"
+        );
+        drop(opened);
+
+        let err = provider
+            .fast_copy(&vp("/disk.img"), &vp("/copy.img"), options(), &mut |_| true)
+            .expect_err("occupied destination");
+        assert!(matches!(err, VfsError::AlreadyExists { .. }), "got {err:?}");
+        let err = provider
+            .fast_copy(
+                &vp("/disk.img"),
+                &vp("/cancelled.img"),
+                options(),
+                &mut |_| false,
+            )
+            .expect_err("cancelled");
+        assert!(is_interrupted(&err), "got {err:?}");
+        assert_eq!(
+            raw_names(dir.path()),
+            vec!["copy.img".to_owned(), "disk.img".to_owned()],
+            "nothing else is left"
+        );
+        set_readonly(&copy, false);
+        fs::remove_file(&copy).expect("remove copy");
+    }
+    set_readonly(&source, false);
+}

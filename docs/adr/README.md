@@ -236,3 +236,4 @@ The product was called **Helm** until version 0.9.1. ADRs up to 0222 keep that n
 | [0228](0228-quickthorn-says-when-a-newer-version-exists.md) | Quickthorn says when a newer version exists, and never installs it | Accepted | 2026-12-31 |
 | [0229](0229-style-selects-a-workspace-family.md) | Style selects a family of workspaces | Accepted | 2027-01-01 |
 | [0230](0230-copy-two-folders-at-a-time-and-learn-the-thread-count.md) | Copy two folders at a time, and learn the thread count | Accepted | 2027-01-01 |
+| [0231](0231-copy-only-the-data-of-files-with-gaps.md) | Copy only the data of files with gaps | Accepted | 2027-01-02 |

@@ -217,6 +217,20 @@ Threads for the two folders: 2 took 17–24 s, 3 took 14.3–15.0 s, **4 took 13
 - **Journal records belong in grouped writes.** A finished pack wrote one record per file, which took about 3 s here.
 - **Packing, copying and unpacking is no shortcut.** Unpacking has to create the same files and takes longer than the copy.
 
+### 1.11 Files with gaps, and the limit of deleting (2027-01-02, [ADR-0231](adr/0231-copy-only-the-data-of-files-with-gaps.md))
+
+Same computer, `quickthorn-cli` start to end, medians of three rounds in turns. A 4 GB sparse file with 64 MB of data, same drive, all bytes compared:
+
+| Tool | Program ends | On the drive | Space taken |
+|---|---:|---:|---:|
+| Quickthorn before | 6.7 s | 8.3 s | 4,096 MB |
+| `robocopy /MT:8` | 10.3 s | 13.5 s | 4,096 MB |
+| **Quickthorn** | **0.20 s** | **0.32 s** | **65 MB** |
+
+- **Deleting file by file is at its limit.** Of 1.3 s for 10,000 files in 100 folders, Quickthorn itself takes about 0.2 s; the rest is NTFS removing the files. `rmdir /s /q` takes 2.6–3.2 s.
+- **Opening files relative to their folder does not help deleting.** Twelve rounds in turns: 1.28 s instead of 1.33 s with 100 folders, 1.69 s instead of 1.61 s with 1,000. In one large folder it was a third slower, because the threads then wait for each other more.
+- **Three rounds are not enough for deletes.** The same two programs differed by 1.5x in one run and by as much the other way in the next. Compare at least ten rounds, strictly in turns.
+
 ## 2. Sequenced roadmap
 
 Every phase keeps P1–P4 intact: staged atomic publish, no-replace rename, journal intent-before-write, undo proofs, cancel, and bounded frontend windows.

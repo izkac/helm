@@ -201,6 +201,8 @@ pub mod shell_hook;
 pub mod shell_menu;
 pub mod smb_mount;
 pub mod smb_network;
+#[cfg(windows)]
+pub mod sparse_copy;
 pub mod terminal;
 pub mod trash;
 pub mod user_env;

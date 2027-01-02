@@ -126,7 +126,10 @@ which mechanism ran so measurements can name it. On Windows, a file no larger th
 measured cut-over on a local fixed drive MAY instead be copied by plain read and write
 into the same staged artefact, because per-file setup of the kernel mechanism costs
 more than it saves for small files; the report then names that mechanism honestly.
-Network paths keep the kernel mechanism at every size. Cross-device conditions (EXDEV)
+Network paths keep the kernel mechanism at every size. On Windows, a sparse file on a
+local fixed drive of which at least an eighth is gaps SHALL be copied by its allocated
+ranges only, leaving the same gaps in the copy, unless it has named streams, extended
+attributes, encryption, is a link or is kept online by a cloud program. Cross-device conditions (EXDEV)
 and any runtime fast-path failure surface as a typed fallback signal, not as an
 item error.
 
@@ -141,6 +144,10 @@ item error.
 #### Scenario: A small local file on Windows is copied by read and write
 - **WHEN** a file at or below the cut-over is fast-copied between local fixed-drive paths on Windows
 - **THEN** it is written through the staged artefact and published atomically, the reported mechanism is read-and-write, and a file one byte larger is reported as the kernel mechanism
+
+#### Scenario: A file with gaps keeps them
+- **WHEN** a sparse file that is mostly gaps is fast-copied between local fixed-drive paths on Windows
+- **THEN** the copy has the same bytes, length, last-write time and flags, its gaps take no space, and the reported mechanism is allocated-ranges
 
 ### Requirement: Full-profile large-file fast copy meets the soak ratio
 On the calibration host, `LocalProvider` fast copy SHALL achieve a large-file
