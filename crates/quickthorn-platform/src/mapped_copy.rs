@@ -327,7 +327,7 @@ impl Memory {
             return None;
         }
         RESERVED
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |reserved| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |reserved| {
                 let all = reserved.checked_add(bytes)?;
                 (all <= status.ullAvailPhys / 2).then_some(all)
             })
@@ -358,7 +358,7 @@ impl Threads {
             .min(MOST_THREADS)
             - 1;
         let mut helpers = 0;
-        let _ = HELPERS.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
+        let _ = HELPERS.try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
             helpers = most.saturating_sub(used);
             Some(used + helpers)
         });
