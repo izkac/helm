@@ -7,7 +7,10 @@ use std::time::{Duration, Instant};
 use quickthorn_api::*;
 use quickthorn_core::managed::ManagedStore;
 use quickthorn_core::{default_keymap, handle_command, handle_query, Workspace};
-use quickthorn_platform::shell::{FakeShellRun, FakeShellRunner, OutputChunk, OutputStream};
+use quickthorn_platform::shell::{
+    FakeShellRun, FakeShellRunner, OutputChunk, OutputStream, RunHandle, ShellGrammar, ShellRunner,
+    ShellSpawnError,
+};
 use quickthorn_platform::terminal::FakeTerminal;
 use quickthorn_testkit::FakeVfs;
 use quickthorn_vfs::{LocalProvider, MountTable, VPath};
@@ -94,7 +97,7 @@ fn terminal_state(ws: &mut Workspace, run: CmdlineRunId) -> CmdlineRunState {
         if row.state != CmdlineRunState::Running {
             return row.state.clone();
         }
-        assert!(Instant::now() < deadline, "run did not complete");
+        assert!(Instant::now() < deadline, "run did not complete: {row:?}");
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -474,6 +477,25 @@ fn registry_and_settings_round_trip_through_dispatch() {
     assert!(!snapshot.ui.command_dock);
 }
 
+/// Starts the "echo wait" runs late, as a loaded machine does (Deep checks
+/// run 53274675963 failed that way).
+struct LateStart(Arc<FakeShellRunner>);
+
+impl ShellRunner for LateStart {
+    fn spawn(
+        &self,
+        shell: &Path,
+        grammar: ShellGrammar,
+        line: &str,
+        cwd: &Path,
+    ) -> Result<RunHandle, ShellSpawnError> {
+        if line == "echo wait" {
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        self.0.spawn(shell, grammar, line, cwd)
+    }
+}
+
 #[test]
 fn workspace_confirm_stop_evict_and_keep_absolute_completed_offsets() {
     let dir = tempfile::tempdir().unwrap();
@@ -495,7 +517,7 @@ fn workspace_confirm_stop_evict_and_keep_absolute_completed_offsets() {
                 exit_code: 0,
             }]),
     ));
-    ws.set_shell_runner(fake.clone());
+    ws.set_shell_runner(Arc::new(LateStart(fake.clone())));
     assert_eq!(
         submit(&mut ws, "echo keep && rm -rf fixture")
             .unwrap_err()
@@ -519,6 +541,13 @@ fn workspace_confirm_stop_evict_and_keep_absolute_completed_offsets() {
         submit(&mut ws, "echo overflow").unwrap_err().kind,
         ApiErrorKind::CmdlineTooManyRuns
     );
+    // The fake hands out its scripts in the order the run threads start, so
+    // all pending runs must have started before the one that finishes.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while fake.requests().len() < MAX_CMDLINE_RUNS {
+        assert!(Instant::now() < deadline, "the live runs did not start");
+        std::thread::sleep(Duration::from_millis(5));
+    }
     handle_command(&mut ws, &registry, Command::CmdlineStop { run: live[0] }).unwrap();
     assert_eq!(terminal_state(&mut ws, live[0]), CmdlineRunState::Stopped);
     let id = run(&mut ws, "echo tail");
