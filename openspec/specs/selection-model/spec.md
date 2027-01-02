@@ -77,6 +77,11 @@ Quickthorn SHALL store a successfully computed recursive directory byte total on
 - **THEN** a later `query_window` for that listing reports the computed
   recursive size on that entry's row with `dir_size_computed = true`
 
+#### Scenario: A running size walk is visible on the row
+- **WHEN** `select.toggle_size` runs on a directory with no computed total and the walk has not ended
+- **THEN** `query_window` reports that row with `dir_size_pending = true` and `dir_size_computed = false`, and the desktop and TUI show a busy mark in place of the size
+- **AND** once the walk completes or is cancelled, the row reports `dir_size_pending = false`
+
 #### Scenario: A metadata-only watch event keeps the cached size
 - **WHEN** a computed size is present and a watch `Modified` for that
   directory re-stats it with the same object identity, flags and mtime

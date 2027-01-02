@@ -3620,7 +3620,9 @@ the documented exception above. No internal editor.
 ### Directory sizes + open terminal (Phase 6 slice 6f — CLI/core)
 
 **Space / `select.toggle_size`:** toggles selection like Insert, and when the
-cursor is on a **directory**, starts an asynchronous size walk. The size lands
+cursor is on a **directory**, starts an asynchronous size walk. Until it ends,
+the row has `dir_size_pending = true`: the desktop shows a spinner in the Size
+column and the TUI shows `sizing…`. The size lands
 in the listing cache and shows up on the next `query window` (or UI refresh).
 Navigating away cancels an in-flight walk so a slow tree cannot hostage the pane.
 

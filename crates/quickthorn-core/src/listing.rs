@@ -38,7 +38,7 @@ mod sections;
 pub(crate) use sections::SectionOrder;
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use quickthorn_api::{EnumerationPhase, Row, WindowResult};
 use quickthorn_vfs::{
@@ -186,6 +186,7 @@ pub struct RowRef<'a> {
     name: &'a str,
     size: u64,
     size_cached: bool,
+    size_pending: bool,
     mtime: Option<i64>,
     flags: EntryFlags,
 }
@@ -243,6 +244,11 @@ impl<'a> RowRef<'a> {
     /// directories only after a cached recursive size lands.
     pub fn size_cached(&self) -> bool {
         self.size_cached
+    }
+
+    /// True while a directory-size job runs and no exact total is known yet.
+    pub fn size_pending(&self) -> bool {
+        self.size_pending
     }
 
     pub fn mtime(&self) -> Option<i64> {
@@ -564,6 +570,9 @@ pub struct ListingTable {
     /// stamps restart, which is exactly why every such caller also compares
     /// the session's enumeration epoch first.
     next_stamp: u64,
+    /// Directories a `select.toggle_size` job is walking right now. Kept apart
+    /// from `size_state`, so a watch re-stat during the walk does not clear it.
+    sizing: HashSet<EntryId>,
     known_dir_size: KnownDirSizeSlot,
     #[cfg(test)]
     known_dir_size_lookups: LookupCounter,
@@ -628,6 +637,7 @@ impl ListingTable {
             filtered: None,
             show_hidden: false,
             next_stamp: 0,
+            sizing: HashSet::new(),
             known_dir_size: KnownDirSizeSlot(None),
             #[cfg(test)]
             known_dir_size_lookups: LookupCounter(0),
@@ -1152,10 +1162,12 @@ impl ListingTable {
         if !*self.columns.occupied.get(idx)? {
             return None;
         }
+        let size_cached = *self.columns.size_state.get(idx)? == SizeState::Exact;
         Some(RowRef {
             name: self.columns.display_name(idx)?,
             size: *self.columns.sizes.get(idx)?,
-            size_cached: *self.columns.size_state.get(idx)? == SizeState::Exact,
+            size_cached,
+            size_pending: !size_cached && self.sizing.contains(&id),
             mtime: *self.columns.mtimes.get(idx)?,
             flags: *self.columns.flags.get(idx)?,
         })
@@ -2013,6 +2025,7 @@ impl ListingTable {
     ///
     /// `pub(crate)` for [`crate::session::DirectorySizeHandle::apply`].
     pub(crate) fn set_size(&mut self, id: EntryId, size: u64) -> bool {
+        self.sizing.remove(&id);
         self.invalidate_sections();
         let idx = id.index();
         if !*self.columns.occupied.get(idx).unwrap_or(&false) {
@@ -2029,6 +2042,18 @@ impl ListingTable {
             self.rebuild_view();
         }
         true
+    }
+
+    /// Mark or unmark `id` as being sized. Returns whether its row changed
+    /// ([`RowRef::size_pending`]); a folder that already shows a total keeps it.
+    pub(crate) fn set_sizing(&mut self, id: EntryId, running: bool) -> bool {
+        let before = self.get(id).map(|row| row.size_pending());
+        if running {
+            self.sizing.insert(id);
+        } else {
+            self.sizing.remove(&id);
+        }
+        before != self.get(id).map(|row| row.size_pending())
     }
 
     /// Overwrite the `size` column and mark `size_state = Exact` for every
@@ -2187,6 +2212,7 @@ impl ListingTable {
             // `size_cached` is always true for a file; for a directory it
             // means `set_size` landed a recursive total (ADR-0149).
             dir_size_computed: row_ref.is_dir() && row_ref.size_cached(),
+            dir_size_pending: row_ref.is_dir() && row_ref.size_pending(),
             is_parent: false,
             // The object token needs the insert stamp, which this row-building
             // helper is not handed; the session decorates it while it holds
@@ -2357,6 +2383,9 @@ impl ListingTable {
             return false;
         }
         self.retired_by_name = HashMap::new();
+        // The new epoch refuses the running jobs' results, so nothing else
+        // would unmark their folders.
+        self.sizing.clear();
         self.free_list = (0u32..)
             .zip(&self.columns.occupied)
             .filter_map(|(slot, occupied)| (!occupied).then_some(slot))
@@ -3705,6 +3734,7 @@ mod tests {
             selected: false,
             pending_cut: false,
             dir_size_computed: false,
+            dir_size_pending: false,
             is_parent: false,
             match_line: None,
             match_column: None,
@@ -3787,6 +3817,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -3805,6 +3836,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -4226,6 +4258,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -4244,6 +4277,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -4276,6 +4310,7 @@ mod tests {
             selected: false,
             pending_cut: false,
             dir_size_computed: false,
+            dir_size_pending: false,
             is_parent: false,
             match_line: None,
             match_column: None,
@@ -5317,6 +5352,7 @@ mod tests {
                     selected: false,
                     pending_cut: false,
                     dir_size_computed: false,
+                    dir_size_pending: false,
                     is_parent: false,
                     match_line: None,
                     match_column: None,
@@ -5545,7 +5581,7 @@ mod tests {
                                      match_column: None,
                                      entry_token: None,
                                      file_color: None,
-                                 pending_cut: false, dir_size_computed: false, is_parent: false,
+                                 pending_cut: false, dir_size_computed: false, dir_size_pending: false, is_parent: false,
         content_identity: None,
         entry_kind: None, },
                            Row { name: b.clone(), size: 0, is_dir: false, is_symlink: false,
@@ -5554,7 +5590,7 @@ mod tests {
                                      match_column: None,
                                      entry_token: None,
                                      file_color: None,
-                                 pending_cut: false, dir_size_computed: false, is_parent: false,
+                                 pending_cut: false, dir_size_computed: false, dir_size_pending: false, is_parent: false,
         content_identity: None,
         entry_kind: None, },
                        ]);
@@ -5595,7 +5631,7 @@ mod tests {
                                is_hidden: false,
                                mtime: Some((i % 4) as i64),
                                selected: false,
-                               pending_cut: false, dir_size_computed: false, is_parent: false,
+                               pending_cut: false, dir_size_computed: false, dir_size_pending: false, is_parent: false,
                                match_line: None,
                                match_column: None,
                                entry_token: None,
@@ -5857,6 +5893,7 @@ mod tests {
                     selected: false,
                     pending_cut: false,
                     dir_size_computed: false,
+                    dir_size_pending: false,
                     is_parent: false,
                     match_line: None,
                     match_column: None,
@@ -6076,6 +6113,7 @@ mod tests {
                         selected: false,
                         pending_cut: false,
                         dir_size_computed: false,
+                        dir_size_pending: false,
                         is_parent: false,
                         match_line: None,
                         match_column: None,
@@ -6163,6 +6201,7 @@ mod tests {
                         selected: false,
                         pending_cut: false,
                         dir_size_computed: false,
+                        dir_size_pending: false,
                         is_parent: false,
                         match_line: None,
                         match_column: None,
@@ -6234,6 +6273,7 @@ mod tests {
                     selected: false,
                     pending_cut: false,
                     dir_size_computed: false,
+                    dir_size_pending: false,
                     is_parent: false,
                     match_line: None,
                     match_column: None,
@@ -6547,6 +6587,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -6565,6 +6606,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -6583,6 +6625,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -6634,6 +6677,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -6778,6 +6822,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,

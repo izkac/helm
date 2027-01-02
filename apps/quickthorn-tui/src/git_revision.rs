@@ -347,6 +347,7 @@ mod tests {
             match_column: None,
             file_color: None,
             dir_size_computed: false,
+            dir_size_pending: false,
             entry_token: None,
             content_identity: Some("1234567890abcdef".into()),
             entry_kind: Some(RowEntryKind::GitSubmodule {
@@ -375,6 +376,7 @@ mod tests {
             match_column: None,
             file_color: None,
             dir_size_computed: false,
+            dir_size_pending: false,
             entry_token: None,
             content_identity: Some("deadbeef".into()),
             entry_kind: Some(RowEntryKind::GitLfsPointer {

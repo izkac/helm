@@ -398,6 +398,7 @@ fn production_loader_reads_the_checked_in_example() {
         pending_cut: false,
         is_parent: false,
         dir_size_computed: false,
+        dir_size_pending: false,
         entry_token: None,
         content_identity: None,
         entry_kind: None,

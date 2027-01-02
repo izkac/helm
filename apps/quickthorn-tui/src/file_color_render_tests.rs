@@ -19,6 +19,7 @@ fn file_color_named_fallback_and_precedence_reach_rendered_cells() {
         selected: false,
         pending_cut: true,
         dir_size_computed: false,
+        dir_size_pending: false,
         is_parent: false,
         match_line: None,
         match_column: None,

@@ -36053,6 +36053,11 @@ expression: rendered
           "default": false,
           "type": "boolean"
         },
+        "dir_size_pending": {
+          "description": "True only for a DIRECTORY row whose recursive size is being computed by `select.toggle_size` right now and has no computed total to show yet. A frontend shows a busy mark in place of the size. Never `true` together with [`Self::dir_size_computed`]; `false` when absent.",
+          "default": false,
+          "type": "boolean"
+        },
         "entry_kind": {
           "description": "Explicit non-ordinary entry marker (e.g. Git submodule or Git LFS pointer).",
           "anyOf": [

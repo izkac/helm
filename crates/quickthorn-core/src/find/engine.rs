@@ -343,6 +343,7 @@ impl FindHit {
             // Cut offer can name it — see `Row::pending_cut`.
             pending_cut: false,
             dir_size_computed: false,
+            dir_size_pending: false,
             is_parent: false,
             // Nor a row of any enumeration the rename token identifies: a find
             // hit's name is a full path and its listing slot is not one an

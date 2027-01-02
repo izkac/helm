@@ -15820,6 +15820,9 @@ fn view_len_hint(content_total: u64) -> u64 {
 fn format_size(row: &Row) -> String {
     // A directory's `size` is content bytes only once `select.toggle_size`
     // computed it (ADR-0149); otherwise it is the provider's raw size.
+    if row.dir_size_pending {
+        return "sizing…".to_string();
+    }
     if row.is_dir && !row.dir_size_computed {
         return "<DIR>".to_string();
     }
@@ -16285,6 +16288,7 @@ mod tests {
                         selected,
                         pending_cut,
                         dir_size_computed: false,
+                        dir_size_pending: false,
                         is_parent: false,
                         size: 23,
                         is_dir: name == "selected.txt",
@@ -16420,6 +16424,7 @@ mod tests {
             selected: false,
             pending_cut: false,
             dir_size_computed,
+            dir_size_pending: false,
             is_parent: false,
             match_line: None,
             match_column: None,
@@ -16430,6 +16435,9 @@ mod tests {
         };
         assert_eq!(format_size(&dir(4096, false)), "<DIR>");
         assert_eq!(format_size(&dir(2048, true)), format_bytes(2048));
+        let mut sizing = dir(4096, false);
+        sizing.dir_size_pending = true;
+        assert_eq!(format_size(&sizing), "sizing…");
     }
 
     /// Pending-cut is not selection: the panel's row marker must tell the two
@@ -16448,6 +16456,7 @@ mod tests {
                 selected,
                 pending_cut,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -24120,6 +24129,7 @@ theme = \"dark\"
                     selected: true,
                     pending_cut: true,
                     dir_size_computed: false,
+                    dir_size_pending: false,
                     is_parent: false,
                     match_line: None,
                     match_column: None,
@@ -24182,6 +24192,7 @@ theme = \"dark\"
                     selected: true,
                     pending_cut: false,
                     dir_size_computed: false,
+                    dir_size_pending: false,
                     is_parent: false,
                     match_line: None,
                     match_column: None,
@@ -24986,6 +24997,7 @@ record_recent_folders = false
             selected: true,
             pending_cut: false,
             dir_size_computed: false,
+            dir_size_pending: false,
             is_parent: false,
             match_line: None,
             match_column: None,
@@ -31015,6 +31027,7 @@ record_recent_folders = false
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,

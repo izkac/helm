@@ -979,10 +979,11 @@ impl Workspace {
         let cancel = Arc::new(AtomicBool::new(false));
         let cancel_for_job = Arc::clone(&cancel);
         let size_handle = self.active_tab().file()?.session().directory_size_handle();
+        size_handle.set_running(id, true);
         thread::spawn(move || {
-            if let Some(size) = sel::compute_dir_size(provider.as_ref(), &relative, &cancel_for_job)
-            {
-                size_handle.apply(id, size);
+            match sel::compute_dir_size(provider.as_ref(), &relative, &cancel_for_job) {
+                Some(size) => size_handle.apply(id, size),
+                None => size_handle.set_running(id, false),
             }
         });
         // Another folder's walk in this tab keeps running: jobs are added
@@ -2438,13 +2439,6 @@ mod tests {
             .cursor()
             .expect("cursor set on big");
         let tab_id = ws.column(PaneSide::Left).active().id();
-        let generation_before = ws
-            .column(PaneSide::Left)
-            .active()
-            .file()
-            .expect("file fixture")
-            .session()
-            .generation();
 
         // Dispatch returns here, BEFORE the gate is ever released — the
         // background thread is still blocked inside `provider.list("/a/big")`
@@ -2459,10 +2453,19 @@ mod tests {
                 .expect("file fixture")
                 .session()
                 .entry(big_id)
-                .map(|r| (r.size, r.dir_size_computed)),
-            Some((0, false)),
-            "the size must not be applied before the walk completes"
+                .map(|r| (r.size, r.dir_size_computed, r.dir_size_pending)),
+            Some((0, false, true)),
+            "the size must not be applied before the walk completes, \
+             and the row must say that it is being computed"
         );
+        // Read after dispatch: marking the row as pending moved it already.
+        let generation_before = ws
+            .column(PaneSide::Left)
+            .active()
+            .file()
+            .expect("file fixture")
+            .session()
+            .generation();
 
         // Subscribed before the gate is released: a fan-out has no backlog,
         // so a subscription only receives what arrives after it exists.
@@ -2511,6 +2514,38 @@ mod tests {
             big_row.dir_size_computed,
             "UX-04: the wire row must mark the total as computed"
         );
+        assert!(!big_row.dir_size_pending, "a landed total ends the wait");
+    }
+
+    /// A job cancelled while its listing stays open must not leave the folder
+    /// marked as being sized forever.
+    #[test]
+    fn a_cancelled_toggle_size_stops_marking_the_folder_as_pending() {
+        let vfs = FakeVfs::builder()
+            .dir("/a")
+            .dir("/a/big")
+            .file("/a/big/x.txt", 3)
+            .build();
+        let (mut ws, gate_tx) = gated_workspace("/a", "/a", "/a/big", vfs);
+        cursor_to_name(&mut ws, "big");
+        let tab_id = ws.column(PaneSide::Left).active().id();
+        let big = |ws: &Workspace| {
+            let file = ws.column(PaneSide::Left).active().file();
+            let window = file.expect("file fixture").query_window(0, 10);
+            let row = window.rows.into_iter().find(|row| row.name == "big");
+            row.expect("big must be listed")
+        };
+        ws.toggle_selection_and_size().expect("size big");
+        assert!(big(&ws).dir_size_pending);
+
+        ws.size_jobs.remove(&tab_id);
+        gate_tx.send(()).expect("release the gate");
+
+        assert!(
+            wait_for(|| !big(&ws).dir_size_pending, Duration::from_secs(5)),
+            "the cancelled job must clear the mark"
+        );
+        assert!(!big(&ws).dir_size_computed);
     }
 
     /// The SAME recoverability guarantee, proved the way Task 7.8's

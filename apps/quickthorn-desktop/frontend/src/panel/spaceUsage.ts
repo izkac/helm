@@ -43,7 +43,8 @@ function sharePercentOf(shareBps: number | null | undefined): number | null {
  * Format one listing row's Size cell when space usage is active.
  *
  * When `entry` is absent (no active scan or a row outside the scan), falls
- * back to plain {@link formatSize} with no share bar or spinner.
+ * back to plain {@link formatSize} with no share bar; a folder that Space
+ * (`select.toggle_size`) is still sizing shows the spinner alone.
  */
 export function formatUsageCell(
   row: Row,
@@ -51,8 +52,8 @@ export function formatUsageCell(
 ): UsageCellView {
   if (entry == null) {
     return {
-      text: formatSize(row),
-      spinning: false,
+      text: row.dir_size_pending ? "" : formatSize(row),
+      spinning: row.dir_size_pending === true,
       muted: false,
       tone: "muted",
       sharePercent: null,

@@ -140,6 +140,10 @@ describe("spaceUsage formatting", () => {
     expect(dir.sharePercent).toBeNull();
     expect(dir.spinning).toBe(false);
 
+    const sizing = formatUsageCell(makeRow({ is_dir: true, size: 4096, dir_size_pending: true }), null);
+    expect(sizing.text).toBe("");
+    expect(sizing.spinning).toBe(true);
+
     const file = formatUsageCell(makeRow({ is_dir: false, size: 512 }), undefined);
     expect(file.text).toBe("512 B");
     expect(file.sharePercent).toBeNull();

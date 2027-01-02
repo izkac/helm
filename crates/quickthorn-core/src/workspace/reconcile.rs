@@ -2410,6 +2410,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,

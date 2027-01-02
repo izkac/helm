@@ -578,7 +578,9 @@
 //! recursive total computed by `select.toggle_size` or a `done` total of a
 //! retained space-usage scan (ADR-0149). It defaults to `false`, so a row from
 //! an older core reads as "directory size unknown" — the same thing a frontend
-//! showed before the flag existed.
+//! showed before the flag existed. [`Row::dir_size_pending`] (also defaulted to
+//! `false`) marks a directory row while `select.toggle_size` is still computing
+//! its first total.
 //!
 //! # Space usage (additive v2)
 //!
@@ -6231,6 +6233,12 @@ pub struct Row {
     /// older core it reads `false`: the directory's size is unknown.
     #[serde(default)]
     pub dir_size_computed: bool,
+    /// True only for a DIRECTORY row whose recursive size is being computed by
+    /// `select.toggle_size` right now and has no computed total to show yet.
+    /// A frontend shows a busy mark in place of the size. Never `true`
+    /// together with [`Self::dir_size_computed`]; `false` when absent.
+    #[serde(default)]
+    pub dir_size_pending: bool,
     /// Opaque object-identity token for THIS row, minted by the session that
     /// produced the window — the evidence an inline single-rename draft
     /// captures and hands back to [`Query::RenameTargetValidate`].
@@ -11313,6 +11321,7 @@ mod tests {
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -11507,6 +11516,7 @@ mod tests {
             selected: true,
             pending_cut: true,
             dir_size_computed: false,
+            dir_size_pending: false,
             is_parent: false,
             match_line: None,
             match_column: None,
@@ -13138,7 +13148,7 @@ quick_search: None,
                     is_hidden: false,
                     mtime: Some(1_700_000_000),
                     selected: true,
-                    pending_cut: true, dir_size_computed: false, is_parent: false,
+                    pending_cut: true, dir_size_computed: false, dir_size_pending: false, is_parent: false,
                     match_line: None,
                     match_column: None,
                     entry_token: Some("oid:0000000000000001".into()),
@@ -13672,7 +13682,7 @@ quick_search: None,
                         is_hidden: false,
                         mtime: None,
                         selected: false,
-                        pending_cut: false, dir_size_computed: false, is_parent: false,
+                        pending_cut: false, dir_size_computed: false, dir_size_pending: false, is_parent: false,
                         match_line: None,
                         match_column: None,
                         entry_token: Some("oid:0000000000000001".into()),
@@ -14077,7 +14087,7 @@ quick_search: None,
                 is_hidden: true,
                 mtime: None,
                 selected: false,
-                pending_cut: false, dir_size_computed: false, is_parent: false,
+                pending_cut: false, dir_size_computed: false, dir_size_pending: false, is_parent: false,
                 match_line: None,
                 match_column: None,
                 entry_token: Some("oid:0000000000000001".into()),

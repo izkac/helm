@@ -23,6 +23,7 @@ fn make_row(name: &str, size: u64, is_dir: bool, is_symlink: bool) -> Row {
         selected: false,
         pending_cut: false,
         dir_size_computed: is_dir && size > 0,
+        dir_size_pending: false,
         is_parent: false,
         match_line: None,
         match_column: None,

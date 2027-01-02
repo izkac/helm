@@ -343,3 +343,16 @@ it("resizes a column from its header edge without sorting", async () => {
   await settle();
   expect(send.mock.calls.length).toBeGreaterThan(callsBefore);
 });
+
+it("shows a spinner in the Size cell while Space sizes a folder, then the size", async () => {
+  const folder: Row = { ...parent, name: "photos", is_parent: false, size: 4096, dir_size_pending: true };
+  current = { ...current, total: 1, rows: [parent, folder] };
+  const panel = mount(); await settle();
+  const cell = () => panel.host.querySelectorAll<HTMLElement>(".row__size")[1]!;
+  expect(cell().querySelector('.action-spinner[aria-label="Calculating size"]')).not.toBeNull();
+  expect(cell().textContent).toBe("");
+  current = { ...current, generation: 2, rows: [parent, { ...folder, size: 2048, dir_size_pending: false, dir_size_computed: true }] };
+  panel.setRevision(1); await settle(); await vi.advanceTimersByTimeAsync(500); await settle();
+  expect(cell().querySelector(".action-spinner")).toBeNull();
+  expect(cell().textContent).toBe("2.0 KB");
+});

@@ -319,6 +319,7 @@ fn row_from(row_ref: crate::listing::RowRef<'_>) -> Row {
         // session's — `Workspace::query_list_window` decorates it.
         pending_cut: false,
         dir_size_computed: row_ref.is_dir() && row_ref.size_cached(),
+        dir_size_pending: row_ref.is_dir() && row_ref.size_pending(),
         is_parent: false,
         // The object token needs the slot stamp, which this path does not
         // hold; `ListingSession::query_window_with_ids` decorates it, exactly
@@ -543,6 +544,19 @@ impl DirectorySizeHandle {
         }
         let applied = table.set_size(id, size);
         if applied {
+            self.shared.bump_and_emit_locked(&table);
+        }
+    }
+
+    /// Mark `id` as being sized while the job runs, or unmark it when the job
+    /// ends without a total ([`Self::apply`] unmarks it itself). Epoch-guarded
+    /// and announced exactly like [`Self::apply`].
+    pub(crate) fn set_running(&self, id: EntryId, running: bool) {
+        let mut table = lock_or_recover(&self.shared.table);
+        if self.shared.enumeration_epoch.load(Ordering::SeqCst) != self.epoch {
+            return;
+        }
+        if table.set_sizing(id, running) {
             self.shared.bump_and_emit_locked(&table);
         }
     }

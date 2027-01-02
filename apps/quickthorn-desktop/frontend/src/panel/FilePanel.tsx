@@ -2898,7 +2898,9 @@ export function FilePanel(props: FilePanelProps) {
                             fallback={
                               isParentRow(entry().row)
                                 ? parentEntryCells(entry().row).size
-                                : formatSize(entry().row)
+                                : entry().row.dir_size_pending
+                                  ? <span class="action-spinner usage-size__spinner" role="img" aria-label="Calculating size" />
+                                  : formatSize(entry().row)
                             }
                           >
                             {(() => {

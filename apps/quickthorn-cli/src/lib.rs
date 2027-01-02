@@ -6236,7 +6236,8 @@ fn active_pane_side(ws: &mut Workspace, ctx: &DispatchContext) -> Result<PaneSid
 }
 
 /// After `select.toggle_size` on a directory, poll until the listing generation
-/// advances (the size job's `DirectorySizeHandle::apply` bumps it). No-op when
+/// advances and the cursor row is no longer pending (starting the size job bumps
+/// the generation too, landing its total clears the mark). No-op when
 /// the cursor was not on a directory — that path starts no background job.
 fn wait_dir_size_ready(
     ws: &mut Workspace,
@@ -6248,7 +6249,11 @@ fn wait_dir_size_ready(
     let spin_until = Instant::now() + WAIT_SPIN_WINDOW;
     loop {
         let window = window_for_pane(ws, ctx, pane)?;
-        if window.generation > generation_before {
+        let pending = window
+            .cursor_index
+            .and_then(|idx| window.rows.get(idx as usize))
+            .is_some_and(|row| row.dir_size_pending);
+        if window.generation > generation_before && !pending {
             return Ok(());
         }
         if Instant::now() >= deadline {
@@ -12101,6 +12106,7 @@ fn newest_file_bench_rows(entries: usize) -> (Vec<quickthorn_api::Row>, Option<S
                 selected: false,
                 pending_cut: false,
                 dir_size_computed: false,
+                dir_size_pending: false,
                 is_parent: false,
                 match_line: None,
                 match_column: None,
@@ -18308,6 +18314,7 @@ mod tests {
             selected: false,
             pending_cut: false,
             dir_size_computed: false,
+            dir_size_pending: false,
             is_parent,
             match_line: None,
             match_column: None,
