@@ -412,6 +412,7 @@ fn local_concurrent_no_replace_fast_copies_publish_and_refuse_only_the_occupied_
                                 require_proof: false,
                                 no_replace: true,
                                 direct_new_file: false,
+                                source_stays: false,
                             },
                             &mut |_| true,
                         )

@@ -572,6 +572,10 @@ pub struct FastCopyOptions {
     /// rename. Only honored when `no_replace` is `true` and `require_proof` is
     /// `false`; overwrites ALWAYS stay staged and atomic.
     pub direct_new_file: bool,
+    /// The caller will not delete the source once the copy is made. Only then
+    /// may a large copy be complete while gigabytes of it are still in memory:
+    /// after a power cut the source is what is left.
+    pub source_stays: bool,
 }
 
 /// Cumulative progress after one bounded segment of a [`VfsProvider::fast_copy`].
@@ -626,6 +630,9 @@ pub enum FastCopyMechanism {
     /// Windows: only the parts of a sparse file that hold data were read and
     /// written; its gaps are gaps in the copy too.
     AllocatedRanges,
+    /// Windows: a large file on local solid-state drives, read straight into
+    /// the memory pages of its copy by several threads.
+    MappedPages,
     /// A plain read of the source and write of the staged artefact, with no
     /// platform copy call: Windows local-drive files small enough that
     /// `CopyFileExW`'s per-call cost outweighs moving the bytes (see

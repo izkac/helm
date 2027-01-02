@@ -42,6 +42,7 @@ fn proof_required_fast_copy_proves_large_and_small_files() {
                 require_proof: true,
                 no_replace: false,
                 direct_new_file: false,
+                source_stays: false,
             },
             &mut |_| true,
         )
@@ -85,6 +86,7 @@ fn proof_required_fast_copy_proves_large_and_small_files() {
                 require_proof: true,
                 no_replace: true,
                 direct_new_file: false,
+                source_stays: false,
             },
             &mut |_| true,
         )

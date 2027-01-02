@@ -457,6 +457,7 @@ fn cancellation_mid_split_and_mid_combine_leaves_no_partial_or_leaked_staging() 
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
         overwrite_backup: None,
     };
@@ -492,6 +493,7 @@ fn cancellation_mid_split_and_mid_combine_leaves_no_partial_or_leaked_staging() 
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
         overwrite_backup: None,
     };
@@ -524,6 +526,7 @@ fn cancellation_mid_split_and_mid_combine_leaves_no_partial_or_leaked_staging() 
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
         overwrite_backup: None,
     };
@@ -560,6 +563,7 @@ fn cancellation_mid_split_and_mid_combine_leaves_no_partial_or_leaked_staging() 
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
         overwrite_backup: None,
     };
@@ -1918,6 +1922,7 @@ fn refuses_output_path_equal_to_source_or_input_even_under_overwrite() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
         overwrite_backup: None,
     };

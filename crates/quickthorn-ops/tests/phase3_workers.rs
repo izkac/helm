@@ -9,6 +9,7 @@ struct ThreadRecordingProvider {
     inner: Arc<FakeVfs>,
     threads: Mutex<HashSet<std::thread::ThreadId>>,
     identity_checks: std::sync::atomic::AtomicU64,
+    source_stays: Mutex<Vec<bool>>,
 }
 fn vp(path: &str) -> VPath {
     VPath::parse(path).expect("path")
@@ -26,6 +27,10 @@ impl VfsProvider for ThreadRecordingProvider {
         opts: quickthorn_vfs::FastCopyOptions,
         on_segment: &mut dyn FnMut(quickthorn_vfs::FastCopyProgress) -> bool,
     ) -> Result<quickthorn_vfs::FastCopyReport, VfsError> {
+        self.source_stays
+            .lock()
+            .expect("source_stays")
+            .push(opts.source_stays);
         // A native-shaped final segment, backed by real FakeVfs byte effects.
         let mut reader = self.read(source)?;
         let mut writer = self.inner.write(
@@ -126,6 +131,12 @@ impl VfsProvider for ThreadRecordingProvider {
         to: &VPath,
         opts: quickthorn_vfs::RenameOptions,
     ) -> Result<(), VfsError> {
+        if from.segments().first() != to.segments().first() {
+            return Err(VfsError::CrossDevice {
+                from: from.display(),
+                to: to.display(),
+            });
+        }
         self.inner.rename(from, to, opts)
     }
 
@@ -151,6 +162,7 @@ fn phase3_workers_are_reused_across_copy_batches() {
         inner: Arc::new(builder.build()),
         threads: Mutex::new(HashSet::new()),
         identity_checks: Default::default(),
+        source_stays: Default::default(),
     });
     let dir = tempfile::tempdir().expect("journal root");
     let engine = Engine::open_with_provider_identity(
@@ -198,4 +210,40 @@ fn phase3_workers_are_reused_across_copy_batches() {
             500
         );
     }
+}
+
+/// A provider may leave much of a copy in memory when the source stays. After
+/// a move it is gone, and a power cut would then lose the file.
+#[test]
+fn only_a_copy_tells_the_provider_that_the_source_stays() {
+    let provider = Arc::new(ThreadRecordingProvider {
+        inner: Arc::new(
+            FakeVfs::builder()
+                .dir("/src")
+                .dir("/dst")
+                .file_with_content("/src/file", vec![1; 500_000])
+                .build(),
+        ),
+        threads: Mutex::new(HashSet::new()),
+        identity_checks: Default::default(),
+        source_stays: Default::default(),
+    });
+    let engine = Engine::new(provider.clone() as Arc<_>, |_| {});
+    let copy = JobRequest::CopyTo {
+        source: vp("/src/file"),
+        target: vp("/dst/copied"),
+    };
+    let moved = JobRequest::MoveTo {
+        source: vp("/src/file"),
+        target: vp("/dst/moved"),
+    };
+    for (request, expected) in [(copy, true), (moved, false)] {
+        let id = engine
+            .submit(JobSpec::new(request, ConflictPolicy::Fail))
+            .expect("submit");
+        assert_eq!(engine.wait(id), Some(JobState::Completed));
+        let seen = std::mem::take(&mut *provider.source_stays.lock().expect("source_stays"));
+        assert_eq!(seen, [expected]);
+    }
+    assert!(provider.metadata(&vp("/src/file")).is_err());
 }

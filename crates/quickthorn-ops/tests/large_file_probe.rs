@@ -438,6 +438,7 @@ fn run(v: V, cx: &Ctx<'_>) -> (Duration, Extra) {
                             require_proof: false,
                             no_replace: true,
                             direct_new_file: false,
+                            source_stays: false,
                         },
                         &mut |_| {
                             let c = Instant::now();

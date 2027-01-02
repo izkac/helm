@@ -92,6 +92,7 @@ fn local_provider_fast_copy_reports_cumulative_bytes_through_the_shared_progress
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
         overwrite_backup: None,
     };

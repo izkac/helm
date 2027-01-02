@@ -35,6 +35,7 @@ fn ctx<'a>(vfs: &'a FakeVfs, policy: ConflictPolicy, trash: &'a dyn Trash) -> It
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash,
     }
 }
@@ -282,6 +283,7 @@ fn trash_execute_moves_via_platform_port_without_vfs_delete() {
                 force_generic_copy: false,
                 require_copy_proof: false,
                 fast_write: false,
+                source_stays: false,
                 trash: &trash,
             },
         )
@@ -343,6 +345,7 @@ fn refused_trash_leaves_the_path_and_never_calls_delete() {
                 force_generic_copy: false,
                 require_copy_proof: false,
                 fast_write: false,
+                source_stays: false,
                 trash: &trash,
             },
         )
@@ -430,6 +433,7 @@ fn trash_of_zip_member_deletes_without_os_path() {
                 force_generic_copy: false,
                 require_copy_proof: false,
                 fast_write: false,
+                source_stays: false,
                 trash: &trash,
             },
         )
@@ -847,6 +851,7 @@ fn a_copy_stages_under_the_tag_it_was_given() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let outcome = quickthorn_ops::execute(

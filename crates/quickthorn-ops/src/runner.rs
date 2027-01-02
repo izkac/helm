@@ -652,6 +652,9 @@ pub struct ItemContext<'a> {
     /// Opt-in fast write mode (ADR-0197): create brand-new unverified files
     /// directly without staging, rename, or per-file undo proofs.
     pub fast_write: bool,
+    /// This is a copy and not half of a move. See
+    /// [`FastCopyOptions::source_stays`].
+    pub source_stays: bool,
     /// Platform trash port for [`ItemAction::Trash`]. Production injects
     /// [`quickthorn_platform::trash::OsTrash`]; tests inject
     /// [`quickthorn_platform::trash::FakeTrash`].
@@ -2814,6 +2817,7 @@ fn copy_bytes_evidenced(
                 // free, replacing once the policy has been applied.
                 no_replace,
                 direct_new_file: ctx.fast_write && no_replace && verify.is_none(),
+                source_stays: ctx.source_stays,
             },
             &mut on_segment,
         ) {
@@ -3654,6 +3658,7 @@ mod tests {
             force_generic_copy: false,
             require_copy_proof: false,
             fast_write: false,
+            source_stays: false,
             trash: &trash,
             overwrite_backup: None,
         };
@@ -3690,6 +3695,7 @@ mod tests {
             force_generic_copy: false,
             require_copy_proof: false,
             fast_write: false,
+            source_stays: false,
             trash: &trash,
             overwrite_backup: None,
         };

@@ -290,6 +290,7 @@ fn context<'a>(
         force_generic_copy,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash,
         overwrite_backup: None,
     }

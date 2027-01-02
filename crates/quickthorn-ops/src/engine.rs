@@ -10232,6 +10232,9 @@ fn run_item(
         force_generic_copy: false,
         require_copy_proof,
         fast_write,
+        source_stays: spec
+            .as_deref()
+            .is_some_and(|spec| undo_origin(&spec.request) == Some(UndoOrigin::Copy)),
         trash: &*shared.trash,
         overwrite_backup,
     };
@@ -11674,6 +11677,7 @@ fn trash_group_step(
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &*shared.trash,
         overwrite_backup: None,
     };
@@ -11715,6 +11719,7 @@ fn trash_purge_group_step(
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &*shared.trash,
         overwrite_backup: None,
     };

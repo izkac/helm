@@ -219,7 +219,7 @@ const LOCAL_PARALLEL_ITEMS: usize = 8;
 
 /// Process-wide cached drive probe so multiple [`LocalProvider`] mounts on the
 /// same volume share one OS storage-tier probe.
-fn shared_drive_cache() -> &'static quickthorn_platform::drives::DriveCache {
+pub(crate) fn shared_drive_cache() -> &'static quickthorn_platform::drives::DriveCache {
     static CACHE: std::sync::OnceLock<quickthorn_platform::drives::DriveCache> =
         std::sync::OnceLock::new();
     CACHE.get_or_init(quickthorn_platform::drives::DriveCache::native)

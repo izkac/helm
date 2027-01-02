@@ -218,6 +218,7 @@ pub(crate) fn fast_copy_local(
             source_os,
             dest_os,
             dest_vpath,
+            opts.source_stays,
             mutation_lock,
             bound_root,
             on_segment,
@@ -248,9 +249,33 @@ pub(crate) fn fast_copy_local(
         }
     }
 
-    let result = fast_copy_into_staging(source_os, &staging, dest_vpath, on_segment);
+    let result = fast_copy_into_staging(
+        source_os,
+        &staging,
+        dest_vpath,
+        opts.source_stays,
+        on_segment,
+    );
     match result {
-        Ok(mut report) => {
+        #[cfg(windows)]
+        Ok((mut report, Some(open))) => {
+            publish_staged(
+                Some(&open),
+                &staging,
+                dest_os,
+                dest_vpath,
+                opts.no_replace,
+                mutation_lock,
+                bound_root,
+            )?;
+            report.proof = opts
+                .require_proof
+                .then(|| crate::local_undo::open_staged_identity(open))
+                .flatten()
+                .and_then(|staged| staged.published_proof(dest_os, dest_vpath, bound_root));
+            Ok(report)
+        }
+        Ok((mut report, _)) => {
             // Elsewhere than on Windows a folder above that became a link
             // before the rename can be noticed only by looking twice.
             let staged = (opts.require_proof
@@ -258,6 +283,7 @@ pub(crate) fn fast_copy_local(
             .then(|| crate::local_undo::staged_identity(&staging))
             .flatten();
             publish_staged(
+                None,
                 &staging,
                 dest_os,
                 dest_vpath,
@@ -326,7 +352,7 @@ fn fast_copy_small_with_proof(
         if holds_more {
             // Windows' own copy keeps all of it. Should the source change in
             // between, the proof does not match and Undo leaves the copy alone.
-            fast_copy_into_staging(source_os, staging, dest_vpath, &mut |_| true)?;
+            fast_copy_into_staging(source_os, staging, dest_vpath, false, &mut |_| true)?;
             let staged = fs::File::open(staging).map_err(|err| {
                 let _ = fs::remove_file(staging);
                 VfsError::Io {
@@ -904,47 +930,13 @@ fn fast_copy_batch_siblings_inner(
                 continue;
             }
             #[cfg(windows)]
-            let publish_res =
-                if opts.no_replace {
-                    match quickthorn_platform::rename_open_handle_no_replace(
-                        &entry.staged,
-                        entry.dest_os,
-                    ) {
-                        Ok(()) => Ok(()),
-                        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
-                            Err(VfsError::AlreadyExists {
-                                path: entry.dest_vpath.display(),
-                            })
-                        }
-                        Err(err)
-                            if matches!(
-                                err.kind(),
-                                io::ErrorKind::Unsupported | io::ErrorKind::InvalidInput
-                            ) =>
-                        {
-                            publish_unless_refused(
-                                &entry.staging,
-                                entry.dest_os,
-                                entry.dest_vpath,
-                                opts.no_replace,
-                            )
-                        }
-                        Err(err) => Err(directory_occupant(entry.dest_os, entry.dest_vpath)
-                            .unwrap_or(VfsError::Io {
-                                message: format!(
-                                    "publishing {}: {err}",
-                                    entry.dest_vpath.display()
-                                ),
-                            })),
-                    }
-                } else {
-                    publish_unless_refused(
-                        &entry.staging,
-                        entry.dest_os,
-                        entry.dest_vpath,
-                        opts.no_replace,
-                    )
-                };
+            let publish_res = publish_open(
+                &entry.staged,
+                &entry.staging,
+                entry.dest_os,
+                entry.dest_vpath,
+                opts.no_replace,
+            );
             #[cfg(not(windows))]
             let publish_res = publish_unless_refused(
                 &entry.staging,
@@ -1157,10 +1149,13 @@ fn fast_copy_direct_new_file(
     source_os: &Path,
     dest_os: &Path,
     dest_vpath: &VPath,
+    source_stays: bool,
     mutation_lock: &RootMutationLock,
     bound_root: &BoundRoot,
     on_segment: &mut dyn FnMut(FastCopyProgress) -> bool,
 ) -> Result<FastCopyReport> {
+    #[cfg(not(windows))]
+    let _ = source_stays;
     let _guard = acquire_shared_mutation_lock(mutation_lock)?;
     bound_root.revalidate()?;
     if is_owned_internal_path(dest_os) {
@@ -1173,7 +1168,8 @@ fn fast_copy_direct_new_file(
     }
 
     #[cfg(windows)]
-    let report = windows_fast_copy_direct(source_os, dest_os, dest_vpath, on_segment)?;
+    let report =
+        windows_fast_copy_direct(source_os, dest_os, dest_vpath, source_stays, on_segment)?;
     #[cfg(target_os = "linux")]
     let report = linux_fast_copy_direct(source_os, dest_os, dest_vpath, on_segment)?;
     #[cfg(target_os = "macos")]
@@ -1194,11 +1190,12 @@ fn windows_fast_copy_direct(
     source_os: &Path,
     dest_os: &Path,
     dest_vpath: &VPath,
+    source_stays: bool,
     on_segment: &mut dyn FnMut(FastCopyProgress) -> bool,
 ) -> Result<FastCopyReport> {
     use quickthorn_platform::native_copy::{is_local_drive_path, NativeCopyOutcome};
 
-    let mut gapped = None;
+    let mut opened = None;
     if is_local_drive_path(source_os) && is_local_drive_path(dest_os) {
         let mut source = fs::File::open(source_os).map_err(|err| VfsError::Io {
             message: format!("open source {}: {err}", source_os.display()),
@@ -1247,35 +1244,35 @@ fn windows_fast_copy_direct(
                 proof: None,
             });
         }
-        if quickthorn_platform::sparse_copy::worth_it(&source, &meta) {
-            gapped = Some((source, meta));
-        }
+        opened = Some((source, meta));
     }
 
     let mut forwarded = 0u64;
     let mut transferred = 0u64;
-    let (outcome, mechanism) = windows_platform_copy(gapped, source_os, dest_os, &mut |total| {
-        transferred = total;
-        if total.saturating_sub(forwarded) < FAST_COPY_SEGMENT_BYTES {
-            return true;
-        }
-        forwarded = total;
-        on_segment(FastCopyProgress {
-            bytes_copied: total,
+    let (outcome, mechanism, open) =
+        windows_platform_copy(opened, source_os, dest_os, source_stays, &mut |total| {
+            transferred = total;
+            if total.saturating_sub(forwarded) < FAST_COPY_SEGMENT_BYTES {
+                return true;
+            }
+            forwarded = total;
+            on_segment(FastCopyProgress {
+                bytes_copied: total,
+            })
         })
-    })
-    .map_err(|err| {
-        if err.kind() == io::ErrorKind::AlreadyExists {
-            return VfsError::AlreadyExists {
-                path: dest_vpath.display(),
-            };
-        }
-        if let Some(dir_err) = directory_occupant(dest_os, dest_vpath) {
-            return dir_err;
-        }
-        map_copy_file_ex_err(err, source_os, dest_vpath)
-    })?;
+        .map_err(|err| {
+            if err.kind() == io::ErrorKind::AlreadyExists {
+                return VfsError::AlreadyExists {
+                    path: dest_vpath.display(),
+                };
+            }
+            if let Some(dir_err) = directory_occupant(dest_os, dest_vpath) {
+                return dir_err;
+            }
+            map_copy_file_ex_err(err, source_os, dest_vpath)
+        })?;
 
+    drop(open);
     let bytes = match outcome {
         NativeCopyOutcome::Cancelled => return Err(interrupted()),
         NativeCopyOutcome::Completed { bytes } => bytes,
@@ -1469,7 +1466,44 @@ fn macos_fast_copy_direct(
     result
 }
 
+/// [`publish_unless_refused`] through `open`, a handle on the staged file that
+/// may rename it.
+#[cfg(windows)]
+fn publish_open(
+    open: &fs::File,
+    staging: &Path,
+    dest: &Path,
+    dest_vpath: &VPath,
+    no_replace: bool,
+) -> Result<()> {
+    if !no_replace {
+        return publish_unless_refused(staging, dest, dest_vpath, no_replace);
+    }
+    match quickthorn_platform::rename_open_handle_no_replace(open, dest) {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Err(VfsError::AlreadyExists {
+            path: dest_vpath.display(),
+        }),
+        Err(err)
+            if matches!(
+                err.kind(),
+                io::ErrorKind::Unsupported | io::ErrorKind::InvalidInput
+            ) =>
+        {
+            publish_unless_refused(staging, dest, dest_vpath, no_replace)
+        }
+        Err(err) => Err(
+            directory_occupant(dest, dest_vpath).unwrap_or(VfsError::Io {
+                message: format!("publishing {}: {err}", dest_vpath.display()),
+            }),
+        ),
+    }
+}
+
+/// Publish a staged file. `open` is a handle on it that may rename it, which
+/// spares opening it anew.
 fn publish_staged(
+    open: Option<&fs::File>,
     staging: &Path,
     dest: &Path,
     dest_vpath: &VPath,
@@ -1497,7 +1531,17 @@ fn publish_staged(
             ),
         });
     }
-    if let Err(err) = publish_unless_refused(staging, dest, dest_vpath, no_replace) {
+    #[cfg(windows)]
+    let published = match open {
+        Some(open) => publish_open(open, staging, dest, dest_vpath, no_replace),
+        None => publish_unless_refused(staging, dest, dest_vpath, no_replace),
+    };
+    #[cfg(not(windows))]
+    let published = {
+        let _ = open;
+        publish_unless_refused(staging, dest, dest_vpath, no_replace)
+    };
+    if let Err(err) = published {
         let _ = fs::remove_file(staging);
         return Err(err);
     }
@@ -1506,19 +1550,24 @@ fn publish_staged(
     Ok(())
 }
 
+/// Fill the staging file. Some ways of copying give it back open, with the
+/// source's time and flags set, for [`publish_staged`].
 fn fast_copy_into_staging(
     source_os: &Path,
     staging: &Path,
     dest_vpath: &VPath,
+    source_stays: bool,
     on_segment: &mut dyn FnMut(FastCopyProgress) -> bool,
-) -> Result<FastCopyReport> {
+) -> Result<(FastCopyReport, Option<fs::File>)> {
+    #[cfg(not(windows))]
+    let _ = source_stays;
     #[cfg(target_os = "linux")]
     {
-        linux_fast_copy(source_os, staging, dest_vpath, on_segment)
+        linux_fast_copy(source_os, staging, dest_vpath, on_segment).map(|report| (report, None))
     }
     #[cfg(target_os = "macos")]
     {
-        macos_fast_copy(source_os, staging, dest_vpath, on_segment)
+        macos_fast_copy(source_os, staging, dest_vpath, on_segment).map(|report| (report, None))
     }
     #[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
     {
@@ -1527,7 +1576,7 @@ fn fast_copy_into_staging(
     }
     #[cfg(windows)]
     {
-        windows_fast_copy(source_os, staging, dest_vpath, on_segment)
+        windows_fast_copy(source_os, staging, dest_vpath, source_stays, on_segment)
     }
     #[cfg(not(any(unix, windows)))]
     {
@@ -1850,27 +1899,61 @@ fn macos_fast_copy(
     })
 }
 
-/// The platform's copy of a file that is not small. `gapped` is the open source
-/// when [`quickthorn_platform::sparse_copy`] spares writing its gaps.
+/// The fastest copy of a file that is not small. `opened` is the source when
+/// both it and the copy are on local drives. The copy is given back open when
+/// it was made through a handle that can also rename it.
 #[cfg(windows)]
 fn windows_platform_copy(
-    gapped: Option<(fs::File, fs::Metadata)>,
+    opened: Option<(fs::File, fs::Metadata)>,
     source_os: &Path,
     dest_os: &Path,
+    source_stays: bool,
     on_progress: &mut dyn FnMut(u64) -> bool,
 ) -> io::Result<(
     quickthorn_platform::native_copy::NativeCopyOutcome,
     FastCopyMechanism,
+    Option<fs::File>,
 )> {
-    use quickthorn_platform::{native_copy, sparse_copy};
+    use quickthorn_platform::mapped_copy::{self, MappedCopy};
+    use quickthorn_platform::native_copy::{self, NativeCopyOutcome};
+    use quickthorn_platform::sparse_copy;
 
-    if let Some((source, meta)) = gapped {
-        if let Some(outcome) = sparse_copy::copy(&source, &meta, dest_os, on_progress)? {
-            return Ok((outcome, FastCopyMechanism::AllocatedRanges));
+    if let Some((source, meta)) = opened {
+        if sparse_copy::worth_it(&source, &meta) {
+            if let Some(outcome) = sparse_copy::copy(&source, &meta, dest_os, on_progress)? {
+                return Ok((outcome, FastCopyMechanism::AllocatedRanges, None));
+            }
+        } else if source_stays
+            && mapped_copy::worth_it(&source, &meta)
+            && on_solid_state(source_os)
+            && on_solid_state(dest_os)
+        {
+            let mechanism = FastCopyMechanism::MappedPages;
+            match mapped_copy::copy(&source, &meta, dest_os, on_progress) {
+                Some(MappedCopy::Complete(copy)) => {
+                    let outcome = NativeCopyOutcome::Completed { bytes: meta.len() };
+                    return Ok((outcome, mechanism, Some(copy)));
+                }
+                Some(MappedCopy::Cancelled) => {
+                    return Ok((NativeCopyOutcome::Cancelled, mechanism, None))
+                }
+                None => {}
+            }
         }
     }
     native_copy::copy_file(source_os, dest_os, on_progress)
-        .map(|outcome| (outcome, FastCopyMechanism::CopyFileEx))
+        .map(|outcome| (outcome, FastCopyMechanism::CopyFileEx, None))
+}
+
+/// Whether several threads may read or write at once there without making a
+/// disk head jump.
+#[cfg(windows)]
+fn on_solid_state(path: &Path) -> bool {
+    use quickthorn_platform::drives::StorageTier;
+    matches!(
+        crate::local::shared_drive_cache().storage_tier(path),
+        StorageTier::Nvme | StorageTier::Ssd
+    )
 }
 
 #[cfg(windows)]
@@ -1878,15 +1961,16 @@ fn windows_fast_copy(
     source_os: &Path,
     staging: &Path,
     dest_vpath: &VPath,
+    source_stays: bool,
     on_segment: &mut dyn FnMut(FastCopyProgress) -> bool,
-) -> Result<FastCopyReport> {
+) -> Result<(FastCopyReport, Option<fs::File>)> {
     use quickthorn_platform::native_copy::{is_local_drive_path, NativeCopyOutcome};
 
     // Small local files: the bytes cost less than `CopyFileExW`'s setup (see
     // `SMALL_FILE_READ_WRITE_MAX_BYTES`). The source is opened once and sized
     // from its handle; a larger one is closed again and handed to the
     // platform call, which costs a large copy one extra open.
-    let mut gapped = None;
+    let mut opened = None;
     if is_local_drive_path(source_os) && is_local_drive_path(staging) {
         let source = fs::File::open(source_os).map_err(|err| VfsError::Io {
             message: format!("open source {}: {err}", source_os.display()),
@@ -1901,11 +1985,10 @@ fn windows_fast_copy(
             let facts = FileFacts::of(&meta);
             return windows_read_write(
                 source, len, facts, source_os, staging, dest_vpath, on_segment,
-            );
+            )
+            .map(|report| (report, None));
         }
-        if quickthorn_platform::sparse_copy::worth_it(&source, &meta) {
-            gapped = Some((source, meta));
-        }
+        opened = Some((source, meta));
     }
 
     // `CopyFileExW` creates the staging file itself (fail-if-exists, so a
@@ -1916,17 +1999,18 @@ fn windows_fast_copy(
     // copy, whereupon the platform deletes the partial staging file.
     let mut forwarded = 0u64;
     let mut transferred = 0u64;
-    let (outcome, mechanism) = windows_platform_copy(gapped, source_os, staging, &mut |total| {
-        transferred = total;
-        if total.saturating_sub(forwarded) < FAST_COPY_SEGMENT_BYTES {
-            return true;
-        }
-        forwarded = total;
-        on_segment(FastCopyProgress {
-            bytes_copied: total,
+    let (outcome, mechanism, open) =
+        windows_platform_copy(opened, source_os, staging, source_stays, &mut |total| {
+            transferred = total;
+            if total.saturating_sub(forwarded) < FAST_COPY_SEGMENT_BYTES {
+                return true;
+            }
+            forwarded = total;
+            on_segment(FastCopyProgress {
+                bytes_copied: total,
+            })
         })
-    })
-    .map_err(|err| map_copy_file_ex_err(err, source_os, dest_vpath))?;
+        .map_err(|err| map_copy_file_ex_err(err, source_os, dest_vpath))?;
 
     let bytes = match outcome {
         NativeCopyOutcome::Cancelled => return Err(interrupted()),
@@ -1945,11 +2029,12 @@ fn windows_fast_copy(
     // onto the copy — a read-only source makes a read-only staging file,
     // which publishing renames like any other and every cleanup path removes
     // through `remove_staged_file`. No fsync, as on every other path (D1).
-    Ok(FastCopyReport {
+    let report = FastCopyReport {
         bytes_copied: bytes,
         mechanism,
         proof: None,
-    })
+    };
+    Ok((report, open))
 }
 
 /// Copy a small, already opened source into a new staging file with one read
@@ -2362,6 +2447,7 @@ mod tests {
                 require_proof: false,
                 no_replace: false,
                 direct_new_file: false,
+                source_stays: false,
             },
             &RootMutationLock::new(dir.path().to_path_buf()),
             &BoundRoot::open(dir.path()).expect("bound root"),
@@ -2408,6 +2494,7 @@ mod tests {
                 require_proof: false,
                 no_replace: false,
                 direct_new_file: false,
+                source_stays: false,
             },
             &RootMutationLock::new(dir.path().to_path_buf()),
             &BoundRoot::open(dir.path()).expect("bound root"),

@@ -44,6 +44,7 @@ fn fake_vfs_copy_takes_generic_path() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let item = PlanItem::copy_file(vp("/a.bin"), vp("/b.bin"), 7);
@@ -84,6 +85,7 @@ fn local_provider_copy_takes_fast_path() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let item = PlanItem::copy_file(vp("/a.bin"), vp("/b.bin"), 10);
@@ -284,6 +286,7 @@ fn force_generic_flag_uses_generic_even_when_fast_advertised() {
         force_generic_copy: true,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let item = PlanItem::copy_file(vp("/a.bin"), vp("/b.bin"), 6);
@@ -327,6 +330,7 @@ fn assert_proof_required_copy(len: usize, expected: CopyPathKind) {
         force_generic_copy: false,
         require_copy_proof: true,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
 
@@ -399,6 +403,7 @@ fn local_fast_copy_cancel_stops_within_segment_bound_and_cleans_up() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let item = PlanItem::copy_file(vp("/big.bin"), vp("/out.bin"), size);
@@ -472,6 +477,7 @@ fn local_fast_copy_pause_stops_at_segment_boundary() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let item = PlanItem::copy_file(vp("/big.bin"), vp("/out.bin"), size);
@@ -595,6 +601,7 @@ fn one_shot_fast_progress_observes_control_changed_by_progress_sink() {
             force_generic_copy: false,
             require_copy_proof: false,
             fast_write: false,
+            source_stays: false,
             trash: &trash,
         };
         let item = PlanItem::copy_file(vp("/a.bin"), vp("/b.bin"), payload.len() as u64);
@@ -735,6 +742,7 @@ fn typed_fast_copy_fallback_runs_generic_once_and_records_fallback_after_fast() 
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let item = PlanItem::copy_file(vp("/a.bin"), vp("/b.bin"), 16);
@@ -779,6 +787,7 @@ fn cross_device_fast_copy_fallback_is_silent_and_singular() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
     };
     let item = PlanItem::copy_file(vp("/a.bin"), vp("/b.bin"), 13);

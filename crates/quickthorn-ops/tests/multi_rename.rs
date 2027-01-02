@@ -64,6 +64,7 @@ fn run(vfs: &FakeVfs, request: JobRequest, policy: ConflictPolicy) -> quickthorn
             force_generic_copy: false,
             require_copy_proof: false,
             fast_write: false,
+            source_stays: false,
             trash: &trash,
         },
     )

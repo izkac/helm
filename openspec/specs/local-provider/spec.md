@@ -129,7 +129,11 @@ more than it saves for small files; the report then names that mechanism honestl
 Network paths keep the kernel mechanism at every size. On Windows, a sparse file on a
 local fixed drive of which at least an eighth is gaps SHALL be copied by its allocated
 ranges only, leaving the same gaps in the copy, unless it has named streams, extended
-attributes, encryption, is a link or is kept online by a cloud program. Cross-device conditions (EXDEV)
+attributes, encryption, is a link or is kept online by a cloud program. On Windows, a
+large plain file between local solid-state NTFS drives MAY be copied by reading it with
+several threads into the mapped pages of the staged artefact, but only when the caller
+says that the source stays and while all such copies together fit in half of the free
+memory; a move SHALL NOT be copied that way. Cross-device conditions (EXDEV)
 and any runtime fast-path failure surface as a typed fallback signal, not as an
 item error.
 
@@ -148,6 +152,14 @@ item error.
 #### Scenario: A file with gaps keeps them
 - **WHEN** a sparse file that is mostly gaps is fast-copied between local fixed-drive paths on Windows
 - **THEN** the copy has the same bytes, length, last-write time and flags, its gaps take no space, and the reported mechanism is allocated-ranges
+
+#### Scenario: A large file is copied through mapped pages
+- **WHEN** a large plain file is fast-copied between local solid-state NTFS drives on Windows, the source stays and enough memory is free
+- **THEN** the copy is staged and published like any other, has the same bytes, last-write time and flags, keeps a valid undo proof after Windows has written the pages, and the reported mechanism is mapped-pages
+
+#### Scenario: A large file is moved to another drive
+- **WHEN** the copy is half of a move, whose source is then deleted
+- **THEN** the kernel mechanism copies it
 
 ### Requirement: Full-profile large-file fast copy meets the soak ratio
 On the calibration host, `LocalProvider` fast copy SHALL achieve a large-file

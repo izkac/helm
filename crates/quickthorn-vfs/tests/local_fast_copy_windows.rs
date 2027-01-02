@@ -400,3 +400,88 @@ fn a_file_with_gaps_is_copied_without_filling_them() {
     }
     set_readonly(&source, false);
 }
+
+/// A large file takes the way with several threads where the drive allows it,
+/// and the ordinary one elsewhere. Either way it keeps what every other copy
+/// promises, also once Windows has written the pages to the drive.
+#[test]
+fn a_large_file_is_copied_whole_and_can_be_undone_later() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let bytes = payload(SEGMENT as usize + 12_345);
+    let source = dir.path().join("big.bin");
+    write_source(&source, &bytes);
+    let copy = dir.path().join("copy.bin");
+    let provider = LocalProvider::new(dir.path().to_path_buf());
+
+    // Staged into a free name, staged over an old file, and written in place.
+    // Last, half of a move: it must not leave that much unwritten.
+    for (no_replace, direct_new_file, source_stays) in [
+        (true, false, true),
+        (false, false, true),
+        (true, true, true),
+        (true, false, false),
+    ] {
+        let options = || FastCopyOptions {
+            no_replace,
+            direct_new_file,
+            source_stays,
+            require_proof: !direct_new_file,
+            ..FastCopyOptions::default()
+        };
+        if !no_replace {
+            fs::write(&copy, b"old").expect("write old copy");
+        }
+        let mut last = 0;
+        let report = provider
+            .fast_copy(&vp("/big.bin"), &vp("/copy.bin"), options(), &mut |tick| {
+                assert!(tick.bytes_copied > last, "progress is cumulative");
+                last = tick.bytes_copied;
+                true
+            })
+            .expect("fast copy");
+        eprintln!("copied with {:?}", report.mechanism);
+        assert!(matches!(
+            report.mechanism,
+            FastCopyMechanism::MappedPages | FastCopyMechanism::CopyFileEx
+        ));
+        assert!(source_stays || report.mechanism == FastCopyMechanism::CopyFileEx);
+        let len = bytes.len() as u64;
+        assert_eq!((report.bytes_copied, last), (len, len));
+        assert!(fs::read(&copy).expect("read copy") == bytes, "same bytes");
+
+        // Have Windows write what it still holds back. Undo must still know
+        // the copy afterwards.
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&copy)
+            .and_then(|file| file.sync_all())
+            .expect("flush copy");
+        assert_eq!(mtime(&copy), old_mtime());
+        if let Some(proof) = &report.proof {
+            assert!(provider
+                .mutation_proof_matches(&vp("/copy.bin"), proof)
+                .expect("check proof"));
+        }
+        // That way is only taken where such a proof can be had.
+        if report.mechanism == FastCopyMechanism::MappedPages {
+            assert_eq!(report.proof.is_some(), !direct_new_file);
+        }
+
+        if no_replace {
+            let err = provider
+                .fast_copy(&vp("/big.bin"), &vp("/copy.bin"), options(), &mut |_| true)
+                .expect_err("occupied destination");
+            assert!(matches!(err, VfsError::AlreadyExists { .. }), "got {err:?}");
+        }
+        let err = provider
+            .fast_copy(&vp("/big.bin"), &vp("/new.bin"), options(), &mut |_| false)
+            .expect_err("cancelled");
+        assert!(is_interrupted(&err), "got {err:?}");
+        assert_eq!(
+            raw_names(dir.path()),
+            vec!["big.bin".to_owned(), "copy.bin".to_owned()],
+            "nothing else is left"
+        );
+        fs::remove_file(&copy).expect("remove copy");
+    }
+}

@@ -331,7 +331,13 @@ pub(crate) struct StagedIdentity {
 
 #[cfg(windows)]
 pub(crate) fn staged_identity(staging: &Path) -> Option<StagedIdentity> {
-    let file = quickthorn_platform::locked_file::open_unwritten(staging).ok()?;
+    open_staged_identity(quickthorn_platform::locked_file::open_unwritten(staging).ok()?)
+}
+
+/// [`staged_identity`] through a handle that keeps writers out and that set the
+/// file's time itself, which closing it then leaves as it is.
+#[cfg(windows)]
+pub(crate) fn open_staged_identity(file: fs::File) -> Option<StagedIdentity> {
     let before = open_fingerprint(&file).ok()??;
     Some(StagedIdentity { before, file })
 }

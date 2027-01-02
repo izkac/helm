@@ -231,6 +231,23 @@ Same computer, `quickthorn-cli` start to end, medians of three rounds in turns. 
 - **Opening files relative to their folder does not help deleting.** Twelve rounds in turns: 1.28 s instead of 1.33 s with 100 folders, 1.69 s instead of 1.61 s with 1,000. In one large folder it was a third slower, because the threads then wait for each other more.
 - **Three rounds are not enough for deletes.** The same two programs differed by 1.5x in one run and by as much the other way in the next. Compare at least ten rounds, strictly in turns.
 
+### 1.12 Large files (2027-01-02, [ADR-0232](adr/0232-read-large-files-straight-into-their-copy.md))
+
+Same computer, 24 GB of memory, `quickthorn-cli` start to end, Safe mode with undo, source already in memory, same drive. Medians of 5–9 rounds strictly in turns; all bytes and times compared. "Ends" is when the program returns, "drive" when all data is written.
+
+| Workload | Before: ends / drive | `robocopy /MT:8`: ends / drive | **Now: ends / drive** |
+|---|---:|---:|---:|
+| 1 GB | 0.79 / 3.2 s | 0.76 / 3.0 s | **0.68 / 2.8 s** |
+| 2 GB | 3.03 / 6.8 s | 2.76 / 6.8 s | **1.25 / 6.9 s** |
+| 4 GB | 13.5 / 17.7 s | 13.0 / 17.2 s | **2.4 / 17.0 s** |
+| 8 files of 256 MB | 2.46 / 8.6 s | 1.97 / 7.1 s | **1.37 / 7.0 s** |
+| 1 GB twice in a row | 5.4 / 8.6 s | 2.9 / 8.1 s | **1.35 / 6.7 s** |
+
+- **The drive is the limit for when the data is safe.** No way of copying got it there reliably sooner; what changes is how long the user waits.
+- **1 GB is near the floor.** The bytes alone take 0.55 s here with 8 threads, 0.59 s with 6 and 0.71 s with 4. At this size the ranges of the three programs overlap.
+- **Keep one handle from creation to rename.** Renaming and closing then take no measurable time. Opening a fresh 2 GB copy anew cost 0.3–0.45 s.
+- **One large file after another, each with all threads, is as good as eight at once** (1.2 s both for the eight files); two or four at once were slower.
+
 ## 2. Sequenced roadmap
 
 Every phase keeps P1–P4 intact: staged atomic publish, no-replace rename, journal intent-before-write, undo proofs, cancel, and bounded frontend windows.

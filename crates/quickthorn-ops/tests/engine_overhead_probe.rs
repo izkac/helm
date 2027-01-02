@@ -1134,6 +1134,7 @@ fn run_variant(
                                         require_proof: false,
                                         no_replace: variant == Variant::Provider,
                                         direct_new_file: false,
+                                        source_stays: false,
                                     },
                                     &mut |_| true,
                                 )
@@ -1487,6 +1488,7 @@ fn run_size_variant(
                                         require_proof: false,
                                         no_replace: true,
                                         direct_new_file: false,
+                                        source_stays: false,
                                     },
                                     &mut |_| true,
                                 )

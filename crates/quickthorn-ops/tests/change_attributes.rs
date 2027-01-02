@@ -264,6 +264,7 @@ fn cancelling_mid_batch_halts_remaining_items_cleanly() {
         force_generic_copy: false,
         require_copy_proof: false,
         fast_write: false,
+        source_stays: false,
         trash: &trash,
         overwrite_backup: None,
     };
