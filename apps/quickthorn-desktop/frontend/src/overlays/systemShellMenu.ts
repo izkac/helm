@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 export type DesktopShellMenuTargetKind = "items" | "folder_background";
 
@@ -49,10 +49,14 @@ export async function warmSystemShellMenu(): Promise<void> {
   }
 }
 
+/** Resolves when the menu closes; `onShown` runs when it is about to appear. */
 export function showSystemShellMenu(
   request: DesktopShellMenuRequest,
+  onShown: () => void,
 ): Promise<DesktopShellMenuOutcome> {
-  return invoke<DesktopShellMenuOutcome>("show_system_shell_menu", { request });
+  const shown = new Channel<null>();
+  shown.onmessage = onShown;
+  return invoke<DesktopShellMenuOutcome>("show_system_shell_menu", { request, onShown: shown });
 }
 
 export async function cancelSystemShellMenu(): Promise<void> {

@@ -14,7 +14,7 @@ use quickthorn_platform::shell_menu::{
     ShellMenuService, Support,
 };
 use serde::{Deserialize, Serialize};
-use tauri::{State, WebviewWindow};
+use tauri::{ipc::Channel, State, WebviewWindow};
 
 /// Shared desktop state owning the warm shell-menu worker host and the active
 /// build-phase cancellation token.
@@ -203,18 +203,20 @@ pub fn warm_system_shell_menu(state: State<'_, ShellMenuState>) {
 }
 
 /// Cancel an in-flight native shell menu build (called when the user presses
-/// Escape while "Loading Explorer menu…" is shown).
+/// Escape while the "Opening Explorer menu…" notice is shown).
 #[tauri::command]
 pub fn cancel_system_shell_menu(state: State<'_, ShellMenuState>) {
     state.cancel_active();
 }
 
 /// Open the native OS shell context menu at the requested webview coordinates.
+/// Answers when the menu closes; `on_shown` fires when it is about to appear.
 #[tauri::command]
 pub async fn show_system_shell_menu(
     window: WebviewWindow,
     state: State<'_, ShellMenuState>,
     request: DesktopShellMenuRequest,
+    on_shown: Channel<()>,
 ) -> Result<DesktopShellMenuOutcome, ShellMenuCommandError> {
     let validated = match request.target_kind {
         DesktopShellMenuTargetKind::Items => {
@@ -258,7 +260,9 @@ pub async fn show_system_shell_menu(
     let host = Arc::clone(&state.host);
     let cancel = state.begin_request();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        host.show_popup(&validated, anchor, options, &cancel)
+        host.show_popup(&validated, anchor, options, &cancel, || {
+            let _ = on_shown.send(());
+        })
     })
     .await
     .map_err(|err| ShellMenuCommandError {

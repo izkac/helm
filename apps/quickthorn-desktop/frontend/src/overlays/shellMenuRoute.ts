@@ -9,7 +9,8 @@
  * - Never drops items silently: core answers all paths or none with a reason.
  * - Supersedes earlier in-flight requests cleanly when the user right-clicks
  *   again.
- * - Shows a loading notice only if building takes longer than 150 ms.
+ * - Shows a loading notice only if building takes longer than 150 ms, and only
+ *   until the menu appears (not until it closes).
  * - Maps canonical standard verbs (`cut`/`copy`/`paste`/`delete`/`rename`) back
  *   to Quickthorn's own commands instead of executing them inside Explorer.
  */
@@ -23,7 +24,6 @@ import type {
 } from "./systemShellMenu";
 
 export const SHELL_MENU_LOADING_DELAY_MS = 150;
-export const SHELL_MENU_LOADING_MESSAGE = "Loading Explorer menu… Esc to cancel";
 /** Sentinel command id for the "More Quickthorn Commands…" item merged into the
  *  native Windows Explorer menu in Explorer-default mode. */
 export const QUICKTHORN_MORE_MENU_ACTION_ID = "__quickthorn_more_menu__";
@@ -143,10 +143,14 @@ export interface ShellMenuCallHandlers {
 
 export interface ShellMenuRouterDeps {
   query: (request: Query) => Promise<QueryResult>;
-  showPopup: (request: DesktopShellMenuRequest) => Promise<DesktopShellMenuOutcome>;
+  showPopup: (
+    request: DesktopShellMenuRequest,
+    onShown: () => void,
+  ) => Promise<DesktopShellMenuOutcome>;
   isDarkTheme: () => boolean;
   onActiveChange?: (active: boolean) => void;
-  onLoadingChange: (loading: boolean) => void;
+  /** Where the menu being built will open, or null once nothing is loading. */
+  onLoadingChange: (at: { clientX: number; clientY: number } | null) => void;
   onUnavailable: (reason: string) => void | Promise<void>;
   onError: (message: string) => void;
   onCancelled?: () => void;
@@ -228,6 +232,14 @@ export function createShellMenuRouter(deps: ShellMenuRouterDeps) {
 
     deps.onActiveChange?.(true);
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const stopLoading = () => {
+      if (timer !== undefined) unschedule(timer);
+      if (gen !== generation || !loadingVisible) return;
+      loadingVisible = false;
+      deps.onLoadingChange(null);
+    };
+    // A notice left by the request this one supersedes sits at the old spot.
+    stopLoading();
 
     try {
       let routeResult: QueryResult;
@@ -260,7 +272,7 @@ export function createShellMenuRouter(deps: ShellMenuRouterDeps) {
       timer = schedule(() => {
         if (gen !== generation) return;
         loadingVisible = true;
-        deps.onLoadingChange(true);
+        deps.onLoadingChange({ clientX: open.clientX, clientY: open.clientY });
       }, SHELL_MENU_LOADING_DELAY_MS);
 
       const outcome = await deps.showPopup({
@@ -273,7 +285,7 @@ export function createShellMenuRouter(deps: ShellMenuRouterDeps) {
         dark_mode: deps.isDarkTheme(),
         keyboard: open.keyboard,
         ...(quickthornItems.length === 0 ? {} : { quickthorn_items: quickthornItems }),
-      });
+      }, stopLoading);
       if (gen !== generation) return { kind: "superseded" };
       if (outcome.kind === "cancelled") {
         onCancelled?.();
@@ -304,14 +316,8 @@ export function createShellMenuRouter(deps: ShellMenuRouterDeps) {
       deps.onError(message);
       return { kind: "error", message };
     } finally {
-      if (timer !== undefined) unschedule(timer);
-      if (gen === generation) {
-        if (loadingVisible) {
-          loadingVisible = false;
-          deps.onLoadingChange(false);
-        }
-        deps.onActiveChange?.(false);
-      }
+      stopLoading();
+      if (gen === generation) deps.onActiveChange?.(false);
     }
   }
 

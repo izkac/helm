@@ -332,12 +332,15 @@ impl ShellMenuHost {
 
     /// Show the native popup menu at `anchor` for `request`, supervising build
     /// timeout, cancellation, foreground handoff, and crash isolation.
+    /// `on_shown` runs once the menu is built and about to appear; the call
+    /// itself returns only after the menu closes.
     pub fn show_popup(
         &self,
         request: &ShellMenuRequest,
         anchor: ShellMenuAnchor,
         options: ShellMenuOptions,
         cancel: &ShellMenuCancel,
+        on_shown: impl Fn(),
     ) -> Result<ShellMenuOutcome, ShellMenuError> {
         if cancel.is_cancelled() {
             return Err(ShellMenuError::Cancelled);
@@ -425,6 +428,7 @@ impl ShellMenuHost {
                 }
                 Some(Ok(WorkerEvent::Ready)) => {
                     ready = true;
+                    on_shown();
                 }
                 Some(Ok(WorkerEvent::Invoking)) => {
                     invoking = true;
@@ -670,6 +674,7 @@ mod tests {
                 anchor(),
                 ShellMenuOptions::default(),
                 &ShellMenuCancel::new(),
+                || {},
             )
             .expect_err("crash must surface as WorkerCrashed");
         assert!(
@@ -691,14 +696,17 @@ mod tests {
             r#"$null = [Console]::In.ReadLine(); [Console]::Out.WriteLine('{"event":"ready"}'); [Console]::Out.WriteLine('{"event":"invoking"}'); [Console]::Out.Flush(); exit 139"#,
             Duration::from_secs(5),
         );
+        let shown = std::cell::Cell::new(0);
         let err = host
             .show_popup(
                 &test_request(),
                 anchor(),
                 ShellMenuOptions::default(),
                 &ShellMenuCancel::new(),
+                || shown.set(shown.get() + 1),
             )
             .expect_err("crash after invoke must surface");
+        assert_eq!(shown.get(), 1, "a built menu must be announced once");
         assert!(
             matches!(
                 err,
@@ -730,6 +738,7 @@ mod tests {
                 anchor(),
                 ShellMenuOptions::default(),
                 &cancel,
+                || {},
             )
             .expect_err("cancel must abort build");
         assert_eq!(err, ShellMenuError::Cancelled);
@@ -748,6 +757,7 @@ mod tests {
                 anchor(),
                 ShellMenuOptions::default(),
                 &ShellMenuCancel::new(),
+                || panic!("a menu that never appeared must not be announced"),
             )
             .expect_err("build timeout must kill hung worker");
         assert!(matches!(err, ShellMenuError::TimedOut(_)), "{err:?}");
@@ -771,6 +781,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
                 anchor(),
                 ShellMenuOptions::default(),
                 &ShellMenuCancel::new(),
+                || {},
             )
             .expect("first popup");
         let second = host
@@ -779,6 +790,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
                 anchor(),
                 ShellMenuOptions::default(),
                 &ShellMenuCancel::new(),
+                || {},
             )
             .expect("second popup");
         assert_eq!(
@@ -813,6 +825,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
                 anchor(),
                 ShellMenuOptions::default(),
                 &ShellMenuCancel::new(),
+                || {},
             )
             .expect("popup after prewarm");
         assert_eq!(

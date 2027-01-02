@@ -2290,6 +2290,27 @@ body {
   cursor: progress;
 }
 
+/* Where a slow Windows Explorer menu is about to open. */
+.shell-menu-loading {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.shell-menu-loading__hint {
+  color: var(--text-secondary);
+}
+
 .action-spinner {
   box-sizing: border-box;
   display: inline-block;

@@ -131,11 +131,12 @@ describe("shellMenuRoute", () => {
     ]);
   });
 
-  it("shows loading feedback only after 150ms and clears it when the popup settles", async () => {
+  it("shows loading feedback only after 150ms and clears it when the menu appears, not when it closes", async () => {
     vi.useFakeTimers();
     try {
       let resolvePopup!: (outcome: DesktopShellMenuOutcome) => void;
-      const loadingEvents: boolean[] = [];
+      let menuShown!: () => void;
+      const loadingEvents: unknown[] = [];
       const onInvoked = vi.fn();
       const router = createShellMenuRouter({
         query: async () => ({
@@ -146,12 +147,13 @@ describe("shellMenuRoute", () => {
             paths: ["C:\\work"],
           },
         }),
-        showPopup: () =>
+        showPopup: (_request, onShown) =>
           new Promise<DesktopShellMenuOutcome>((resolve) => {
+            menuShown = onShown;
             resolvePopup = resolve;
           }),
         isDarkTheme: () => false,
-        onLoadingChange: (loading) => loadingEvents.push(loading),
+        onLoadingChange: (at) => loadingEvents.push(at),
         onUnavailable: vi.fn(),
         onError: vi.fn(),
         onCancelled: vi.fn(),
@@ -169,12 +171,15 @@ describe("shellMenuRoute", () => {
       expect(loadingEvents).toEqual([]);
 
       await vi.advanceTimersByTimeAsync(20);
-      expect(loadingEvents).toEqual([true]);
+      expect(loadingEvents).toEqual([{ clientX: 10, clientY: 20 }]);
+
+      menuShown();
+      expect(loadingEvents).toEqual([{ clientX: 10, clientY: 20 }, null]);
 
       resolvePopup({ kind: "invoked", verb: "TortoiseGit" });
       const result = await pending;
       expect(result).toEqual({ kind: "invoked", verb: "TortoiseGit" });
-      expect(loadingEvents).toEqual([true, false]);
+      expect(loadingEvents).toHaveLength(2);
       expect(onInvoked).toHaveBeenCalledWith("TortoiseGit");
     } finally {
       vi.useRealTimers();

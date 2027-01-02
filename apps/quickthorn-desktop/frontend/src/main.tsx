@@ -193,7 +193,6 @@ import {
   mergedQuickthornItemsForSelection,
   planFindModeCommandAction,
   samePathList,
-  SHELL_MENU_LOADING_MESSAGE,
 } from "./overlays/shellMenuRoute";
 import {
   cancelSystemShellMenu,
@@ -1976,13 +1975,7 @@ function App(props: AppProps) {
     }
   });
 
-  function setShellMenuLoadingState(loading: boolean): void {
-    if (loading) {
-      setMessage(SHELL_MENU_LOADING_MESSAGE);
-    } else if (message() === SHELL_MENU_LOADING_MESSAGE) {
-      setMessage(null);
-    }
-  }
+  const [shellMenuLoading, setShellMenuLoading] = createSignal<{ clientX: number; clientY: number } | null>(null);
 
   // Single shared router so a second right-click supersedes any in-flight build
   // and drops stale delegate/invoke results from an earlier popup.
@@ -1991,7 +1984,7 @@ function App(props: AppProps) {
     showPopup: showSystemShellMenu,
     isDarkTheme: isDarkThemeActive,
     onActiveChange: setShellMenuActive,
-    onLoadingChange: setShellMenuLoadingState,
+    onLoadingChange: setShellMenuLoading,
     onUnavailable: setMessage,
     onError: setMessage,
   });
@@ -8534,6 +8527,22 @@ function App(props: AppProps) {
           })()}
           onActivate={(id) => void activateShellCommand(id)}
         />
+      </Show>
+      <Show when={shellMenuLoading()}>
+        {(at) => (
+          <div
+            class="shell-menu-loading"
+            role="status"
+            style={{
+              left: `min(${at().clientX}px, calc(100vw - 18rem))`,
+              top: `min(${at().clientY}px, calc(100vh - 3rem))`,
+            }}
+          >
+            <span class="action-spinner" aria-hidden="true" />
+            Opening Explorer menu…
+            <span class="shell-menu-loading__hint">Esc to cancel</span>
+          </div>
+        )}
       </Show>
       {/* Each popup owns its captured intent through close-to-dispatch. A live
           non-keyed Show accessor becomes invalid while closing the menu. */}
